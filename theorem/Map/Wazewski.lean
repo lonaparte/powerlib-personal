@@ -25,11 +25,11 @@ Scope.
 * Intended use: the strong resonance `1:4` on the band `|d| = |c₁|`
   (`theorem/Map/StrongResonanceBoundary.lean`), where the orbits that stay in the closed sectors
   around the fast ray are characterized (`StrongResonanceBoundary.resonance14_boundary_dichotomy`)
-  but their existence beyond `0` is not proved; on either side of one sector the off-sector
-  region lies in a different sign class of `Re u`, `Im u` (rotating-frame coordinate `u`), and
-  these classes would be the exit sets. The quantitative part of that application (forward
-  invariance of each sign class, continuity of `F` and of the normal-form coordinate) is not
-  formalized here.
+  and their existence beyond `0` is proved with this theorem: on either side of one sector the
+  off-sector region lies in a different sign class of `Im (ξ w²)` (rotating frame), each class
+  is forward invariant there, and the exit sets are these classes on `ℕ × ℝ²` (time and point)
+  (`StrongResonanceBoundary.resonance14_boundary`, `F` and the normal-form coordinate
+  continuous).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: T. Ważewski, *Sur un principe topologique de l'examen de l'allure asymptotique des

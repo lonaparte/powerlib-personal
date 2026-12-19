@@ -296,10 +296,10 @@ returns are eventually in every closed sector have no such `a`; those have
   rw [← hd] at hdc ⊢
   obtain ⟨hst, hun⟩ := resonance14_boundary_of_jet hμ h4 h2 hPf hF hl hdc
   refine ⟨fun h => ?_, fun h hP' => hun h (hLS.mpr hP')⟩
-  obtain ⟨hr, ⟨δ, hδ, A, hA, B, hB, hrB⟩, hsec, hfast⟩ := hst h
+  obtain ⟨hr, ⟨δ, hδ, A, hA, B, hB, hrB⟩, hsec, hfast, -⟩ := hst h
   have hP' := hLAS hr
   obtain ⟨hUx, hDn, hFx, -⟩ := resonance14_nf14_of_jet hμ h4 h2 hPf hF
-  obtain ⟨hdich, δc, hδc, ac, hac, hchar⟩ :=
+  obtain ⟨hdich, ⟨δc, hδc, ac, hac, hchar⟩, -⟩ :=
     resonance14_boundary_dichotomy hμ h4 hUx hDn hFx hl hdc h
   obtain ⟨δo, hδo, horb⟩ :=
     ReducedMapRate.surface_orbit_of_reduced hWV hWy hyL hy0 hρ' hcj hP'.1

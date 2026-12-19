@@ -1,5 +1,6 @@
 import theorem.Map.StrongResonance
 import theorem.Map.NeimarkSackerHigher
+import theorem.Map.Wazewski
 
 /-! # Strong resonance `1:4` on the band `|d| = |c₁|`: the fifth-order verdict
 
@@ -51,6 +52,15 @@ verdict.
   `resonance14_boundary_dichotomy`). Exactly the orbits that are eventually in every closed
   sector around the fast ray have `liminf k^{1/4} ‖Fᵏ y‖ = 0`, and they are `≍ k^{−1/2}`:
   `a ≤ k ‖Fᵏ y‖² ≤ b` for large `k` (`resonance14_boundary_dichotomy`, second part).
+* **Starts that stay near the fast ray exist** (`exists_stay_fast_sector`, Ważewski). In the
+  coordinate `z = ξ w²` (`ξ² = μ² c̄₁/d`) the fast ray is `Im z = 0`, `2 V − S = 2 (Im z)²` and
+  `|A|² S = 2 (Re (A z))²` (`fast_coord`), so in the closed off-sector region `λ S ≤ 2 V − S` one
+  has `(Im z)² ≳ |w|⁴`, and a step moves `z` by `O(|w|⁴)`: the side `sign Im z` (read in the
+  rotating frame) is kept there (`step_side`). On an arc across one sector the starts whose
+  orbits leave on the left and those whose orbits leave on the right are disjoint open sets
+  (`F`, `U` continuous), and `Map.Wazewski.exists_stay_of_exits` gives a start `y ≠ 0`, arbitrarily
+  close to `0`, whose orbit stays in the sector; for `λ = 1` and `y` small it is in `𝓕`
+  (`resonance14_boundary`, `resonance14_boundary_dichotomy`, third part).
 * **Instance** (`r14Example_boundary`): the maps `z ↦ μ(z − z² z̄ + z̄³ + σ z |z|⁴)` have `Λ = −σ`:
   stable for every `σ < 0`, unstable for every `σ > 0`.
 
@@ -71,15 +81,12 @@ Scope.
   `liminf k^{1/4} ‖Fᵏ y‖ > 0` (`resonance14_boundary_dichotomy`); the set `𝓕` of starts whose
   orbits are eventually in every closed sector around the fast ray is invariant
   (`F y ∈ 𝓕 ⟺ y ∈ 𝓕`), its orbits are `≍ k^{−1/2}`, and every small `y ∉ 𝓕` has
-  `liminf k^{1/4} ‖Fᵏ y‖ > 0` (`resonance14_boundary_dichotomy`, second part). Not proved for
-  general `F`: that `𝓕` contains points other than `0` and is a curve tangent to the fast ray
-  (existence, uniqueness, regularity; the hypotheses control `F` only to `O(‖x‖⁶)` in value, not
-  in derivative, so a graph-transform argument is not available from them); no invariant
-  circles. The topological part of an existence argument (an arc of starts whose orbits leave
-  the sector through two disjoint exit sets contains a start that stays) is
-  `Map.Wazewski.exists_stay_of_exits`; the exit sets here would be the sign classes of `Re u`,
-  `Im u` (rotating-frame coordinate `u`) in the off-sector region on either side of one sector,
-  whose forward invariance is not formalized.
+  `liminf k^{1/4} ‖Fᵏ y‖ > 0` (`resonance14_boundary_dichotomy`, second part); for `F` and `U`
+  continuous, `𝓕` contains points `y ≠ 0` arbitrarily close to `0`
+  (`resonance14_boundary_dichotomy`, third part; Ważewski). Not proved for general `F`: that `𝓕`
+  is a curve tangent to the fast ray (uniqueness, regularity; the hypotheses control `F` only
+  to `O(‖x‖⁶)` in value, not in derivative, so a graph-transform argument is not available from
+  them); no invariant circles.
 * Not covered: a criterion on the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray
   is then a double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
@@ -100,7 +107,8 @@ Results.
 * **`r14BoundaryCoeff`**, **`resonance14_boundary`** — the decisive quantity and the verdict.
 * **`resonance14_boundary_dichotomy`** — every orbit stays in a closed sector around the fast ray
   or has `liminf k^{1/4} ‖Fᵏ y‖ > 0`; `liminf k^{1/4} ‖Fᵏ y‖ > 0` exactly off the orbits that are
-  eventually in every such sector, and those are `≍ k^{−1/2}`.
+  eventually in every such sector, and those are `≍ k^{−1/2}`; for continuous `F` and `U` such
+  orbits exist from starts `y ≠ 0` arbitrarily close to `0`.
 * **`r14Example_boundary`** — the family `Map.r14Example` decided for every `σ ≠ 0`.
 * **`r14Example_fast_ray`** — its fast ray decays like `k^{−1/2}`: no uniform lower rate
   `k^{−1/4}`.
@@ -1065,6 +1073,230 @@ in the closed sector `2 V − S ≤ λ S` around the fast ray (`V = quartic γ`,
     linarith
   linarith
 
+/-- **The coordinate in which the fast ray is real.** For `ξ² = 2γ − κ` (`η = 2γ − κ = μ²c̄₁/d` in
+`resonance14_boundary`) and `z = ξ w²`: `|w|⁴ = |z|²`, the form vanishing on the fast ray is
+`2 V − S = quartic η w = 2 (Im z)²`, and `|A|² S = 2 (Re (A z))²` (`A η = −Ā κ`); `|ξ| = 1`. So the
+fast ray is `Im z = 0` and the neutral ray `Re (A z) = 0`. -/
+@[tmio T, powerlib_foundation] private theorem fast_coord (hA0 : A ≠ 0) (hk : κ * conj κ = 1)
+    (hγ : 2 * A * γ = (A - conj A) * κ) {ξ : ℂ} (hξ : ξ ^ 2 = 2 * γ - κ) (w : ℂ) :
+    ‖w‖ ^ 4 = (ξ * w ^ 2).re ^ 2 + (ξ * w ^ 2).im ^ 2 ∧
+      2 * quartic γ w - quartic κ w = 2 * (ξ * w ^ 2).im ^ 2 ∧
+      (A.re ^ 2 + A.im ^ 2) * quartic κ w =
+        2 * (A.re * (ξ * w ^ 2).re - A.im * (ξ * w ^ 2).im) ^ 2 ∧ ‖ξ‖ = 1 := by
+  have hAξ : A * ξ ^ 2 = -(conj A * κ) := by linear_combination A * hξ + hγ
+  have hκn : ‖κ‖ = 1 := by
+    have h1 : ‖κ‖ ^ 2 = 1 := by
+      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+    nlinarith [norm_nonneg κ]
+  have hξn : ‖ξ‖ ^ 2 = 1 := by
+    have h := congrArg norm hAξ
+    rw [norm_mul, norm_pow, norm_neg, norm_mul, Complex.norm_conj, hκn, mul_one] at h
+    have hA : 0 < ‖A‖ := norm_pos_iff.2 hA0
+    nlinarith
+  set z := ξ * w ^ 2 with hz
+  have hzn : ‖w‖ ^ 4 = z.re ^ 2 + z.im ^ 2 := by
+    have : ‖z‖ ^ 2 = ‖w‖ ^ 4 := by
+      rw [hz, norm_mul, norm_pow, mul_pow, hξn, one_mul]; ring
+    rw [← this, Complex.sq_norm, Complex.normSq_apply]; ring
+  have hz2 : z ^ 2 = (2 * γ - κ) * w ^ 4 := by rw [hz, mul_pow, hξ]; ring
+  refine ⟨hzn, ?_, ?_, by nlinarith [norm_nonneg ξ]⟩
+  · have e : ((2 * γ - κ) * w ^ 4).re = 2 * (γ * w ^ 4).re - (κ * w ^ 4).re := by
+      rw [sub_mul, Complex.sub_re, mul_assoc]; simp
+    have e2 : (z ^ 2).re = z.re ^ 2 - z.im ^ 2 := by
+      rw [sq, Complex.mul_re]; ring
+    simp only [quartic]
+    rw [hz2] at e2
+    linarith
+  · have hN : ((A.re ^ 2 + A.im ^ 2 : ℝ) : ℂ) = A * conj A := by
+      rw [Complex.mul_conj, Complex.normSq_apply]; push_cast; ring
+    have e : ((A.re ^ 2 + A.im ^ 2 : ℝ) : ℂ) * (κ * w ^ 4) = -(A * z) ^ 2 := by
+      rw [hN]
+      have : (A * z) ^ 2 = A * (A * ξ ^ 2) * w ^ 4 := by rw [hz]; ring
+      rw [this, hAξ]; ring
+    have e2 : (A.re ^ 2 + A.im ^ 2) * (κ * w ^ 4).re = -((A * z) ^ 2).re := by
+      rw [← Complex.re_ofReal_mul, e, Complex.neg_re]
+    have e3 : ∀ u : ℂ, ((A * u) ^ 2).re = (A.re * u.re - A.im * u.im) ^ 2 -
+        (A.re * u.im + A.im * u.re) ^ 2 := fun u => by
+      rw [sq, Complex.mul_re, Complex.mul_re, Complex.mul_im]; ring
+    simp only [quartic]
+    rw [mul_sub, hzn, e2, e3]; ring
+
+
+set_option maxHeartbeats 1000000 in
+/-- **The side of the fast ray is kept off the sector.** In the setting of `step_sector` with
+`‖γ‖ < 1` and `0 < θ ≤ 1/4`, there is `r₁ > 0` such that, for `|w| ≤ r₁` in the closed region
+`V − (1/2 + θ) S ≥ 0` off the sector around the fast ray, `w + δ` is again in that region and, for
+every `ξ` with `ξ² = 2γ − κ`, `Im (ξ w²) > 0` implies `Im (ξ (w + δ)²) > 0`: in the region
+`(Im z)² ≥ (θ (Re A)²/(3|A|²)) |w|⁴` (`fast_coord`), while `|ξ (w + δ)² − ξ w²| ≤ 3 D |w|⁴`. -/
+@[tmio T, powerlib_foundation] private theorem step_side (hA : A.re < 0) (hk : κ * conj κ = 1)
+    (hγ : 2 * A * γ = (A - conj A) * κ) (hγn : ‖γ‖ < 1) {K : ℝ} (hK : 0 ≤ K) {θ : ℝ}
+    (hθ : 0 < θ) (hθ4 : θ ≤ 1 / 4) :
+    ∃ r₁ > 0, ∀ w δ : ℂ, ‖w‖ ≤ r₁ → ‖δ - cub A κ w - quint p q s w‖ ≤ K * ‖w‖ ^ 6 →
+      0 ≤ quartic γ w - (1 / 2 + θ) * quartic κ w →
+      0 ≤ quartic γ (w + δ) - (1 / 2 + θ) * quartic κ (w + δ) ∧
+      ∀ ξ : ℂ, ξ ^ 2 = 2 * γ - κ → 0 < (ξ * w ^ 2).im → 0 < (ξ * (w + δ) ^ 2).im := by
+  have hA0 : A ≠ 0 := fun h => by rw [h, Complex.zero_re] at hA; exact lt_irrefl _ hA
+  have hκn : ‖κ‖ = 1 := by
+    have h1 : ‖κ‖ ^ 2 = 1 := by
+      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+    nlinarith [norm_nonneg κ]
+  have hS0 : ∀ z : ℂ, 0 ≤ quartic κ z := fun z => by
+    have := (quartic_bounds (γ := κ) z).1
+    rw [hκn, sub_self, zero_mul] at this; exact this
+  obtain ⟨r₃, hr₃, -, C₃, hC₃, hst⟩ := step_sector (p := p) (q := q) (s := s) hA hk hγ
+    hγn.le hK hθ (by linarith)
+  set g' := 1 - ‖γ‖ with hg'
+  have hg'0 : 0 < g' := by rw [hg']; linarith
+  set t := -A.re with ht
+  have ht0 : 0 < t := by rw [ht]; linarith
+  set N := A.re ^ 2 + A.im ^ 2 with hN
+  have hN0 : 0 < N := by rw [hN]; nlinarith [sq_nonneg A.im]
+  set c := θ * A.re ^ 2 / (3 * N) with hc
+  have hc0 : 0 < c := div_pos (mul_pos hθ (by nlinarith)) (by linarith)
+  set D := 2 * ‖A‖ + (‖p‖ + ‖q‖ + ‖s‖) + K with hD
+  have hD0 : 0 ≤ D := by positivity
+  set r₁ := min (min r₃ 1) (min (min (2 * t * θ * g' / (C₃ + 1)) (5 / 8 * g' / (C₃ + 1)))
+    (min (1 / (D + 1)) (c / (18 * D ^ 2 + 1)))) with hr₁
+  have hr₁0 : 0 < r₁ := lt_min (lt_min hr₃ one_pos) (lt_min (lt_min (by positivity)
+    (by positivity)) (lt_min (by positivity) (by positivity)))
+  refine ⟨r₁, hr₁0, fun w δ hw hR hL => ⟨?_, fun ξ hξ hy => ?_⟩⟩
+  all_goals
+    set r := ‖w‖ with hr
+    have hr0 : 0 ≤ r := norm_nonneg _
+    have hr3 : r ≤ r₃ := hw.trans ((min_le_left _ _).trans (min_le_left _ _))
+    have hr1 : r ≤ 1 := hw.trans ((min_le_left _ _).trans (min_le_right _ _))
+    have hrA : r ≤ 2 * t * θ * g' / (C₃ + 1) := hw.trans ((min_le_right _ _).trans
+      ((min_le_left _ _).trans (min_le_left _ _)))
+    have hrB : r ≤ 5 / 8 * g' / (C₃ + 1) := hw.trans ((min_le_right _ _).trans
+      ((min_le_left _ _).trans (min_le_right _ _)))
+    have hrD : r ≤ 1 / (D + 1) := hw.trans ((min_le_right _ _).trans
+      ((min_le_right _ _).trans (min_le_left _ _)))
+    have hrc : r ≤ c / (18 * D ^ 2 + 1) := hw.trans ((min_le_right _ _).trans
+      ((min_le_right _ _).trans (min_le_right _ _)))
+  · -- the closed off-sector region is forward invariant
+    have h3 := hst w δ hr3 hR
+    rw [← hr] at h3
+    have hsq : r ^ 2 ≤ r := pow_le_of_le_one hr0 hr1 two_ne_zero
+    have hC3r : C₃ * r ^ 2 ≤ 2 * t * θ * g' ∧ C₃ * r ^ 2 ≤ 5 / 8 * g' := by
+      rw [le_div_iff₀ (by linarith)] at hrA hrB
+      have h1 : C₃ * r ^ 2 ≤ C₃ * r := mul_le_mul_of_nonneg_left hsq hC₃
+      constructor <;> linarith
+    have hVlow := (quartic_bounds (γ := γ) w).1
+    rw [← hr, ← hg'] at hVlow
+    have hSw := hS0 w
+    have hr4 : 0 ≤ r ^ 4 := by positivity
+    have hr6 : 0 ≤ r ^ 6 := by positivity
+    by_cases hSc : g' / 2 * r ^ 4 ≤ quartic κ w
+    · have e1 : 4 * t * θ * r ^ 2 * (g' / 2 * r ^ 4) ≤ 4 * t * θ * r ^ 2 * quartic κ w :=
+        mul_le_mul_of_nonneg_left hSc (by positivity)
+      have e2 : C₃ * r ^ 8 ≤ 2 * t * θ * g' * r ^ 6 := by
+        have := mul_le_mul_of_nonneg_right hC3r.1 hr6
+        calc C₃ * r ^ 8 = C₃ * r ^ 2 * r ^ 6 := by ring
+          _ ≤ _ := this
+      linarith
+    · push Not at hSc
+      have e2 : C₃ * r ^ 8 ≤ 5 / 8 * g' * r ^ 4 := by
+        have h44 : r ^ 4 ≤ r ^ 2 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+        have : C₃ * r ^ 4 ≤ 5 / 8 * g' := le_trans
+          (mul_le_mul_of_nonneg_left h44 hC₃) hC3r.2
+        have := mul_le_mul_of_nonneg_right this hr4
+        calc C₃ * r ^ 8 = C₃ * r ^ 4 * r ^ 4 := by ring
+          _ ≤ _ := this
+      have e3 : 0 ≤ 4 * t * θ * r ^ 2 * quartic κ w := by positivity
+      have e4 : (1 / 2 + θ) * quartic κ w ≤ 3 / 4 * (g' / 2 * r ^ 4) := by
+        have : (1 / 2 + θ) * quartic κ w ≤ 3 / 4 * quartic κ w :=
+          mul_le_mul_of_nonneg_right (by linarith) hSw
+        linarith
+      linarith
+  · -- the side of the fast ray is kept
+    obtain ⟨hzn, h2VS, hNS, hξn⟩ := fast_coord hA0 hk hγ hξ w
+    set x := (ξ * w ^ 2).re with hx
+    set y := (ξ * w ^ 2).im with hy'
+    rw [← hr] at hzn
+    have hSw := hS0 w
+    -- `c r⁴ ≤ y²` in the region
+    have hlow : c * r ^ 4 ≤ y ^ 2 := by
+      have h1 : θ * quartic κ w ≤ y ^ 2 := by linarith
+      have h2 : θ * (N * quartic κ w) ≤ N * y ^ 2 := by
+        have := mul_le_mul_of_nonneg_left h1 hN0.le
+        have e : θ * (N * quartic κ w) = N * (θ * quartic κ w) := by ring
+        linarith
+      rw [hNS] at h2
+      have h3 : θ * (A.re ^ 2 * x ^ 2) ≤ (N + 2 * θ * A.im ^ 2) * y ^ 2 := by
+        have hsq := mul_nonneg hθ.le (sq_nonneg (A.re * x - 2 * A.im * y))
+        have e : θ * (2 * (A.re * x - A.im * y) ^ 2) = θ * (A.re ^ 2 * x ^ 2) -
+            2 * θ * A.im ^ 2 * y ^ 2 + θ * (A.re * x - 2 * A.im * y) ^ 2 := by ring
+        linarith
+      have h4 : θ * A.re ^ 2 * r ^ 4 ≤ 3 * N * y ^ 2 := by
+        rw [hzn]
+        have hb : θ * A.im ^ 2 ≤ 1 / 4 * A.im ^ 2 :=
+          mul_le_mul_of_nonneg_right hθ4 (sq_nonneg _)
+        have ha : θ * A.re ^ 2 ≤ 1 / 4 * A.re ^ 2 :=
+          mul_le_mul_of_nonneg_right hθ4 (sq_nonneg _)
+        have hb' : 2 * θ * A.im ^ 2 * y ^ 2 ≤ N / 2 * y ^ 2 := by
+          refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
+          rw [hN]; nlinarith [sq_nonneg A.re]
+        have ha' : θ * A.re ^ 2 * y ^ 2 ≤ N / 4 * y ^ 2 := by
+          refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
+          rw [hN]; linarith [sq_nonneg A.im]
+        have e : θ * A.re ^ 2 * (x ^ 2 + y ^ 2) =
+            θ * (A.re ^ 2 * x ^ 2) + θ * A.re ^ 2 * y ^ 2 := by ring
+        have e2 : (N + 2 * θ * A.im ^ 2) * y ^ 2 = N * y ^ 2 + 2 * θ * A.im ^ 2 * y ^ 2 := by
+          ring
+        have : 0 ≤ N * y ^ 2 := by positivity
+        linarith
+      rw [hc, div_mul_eq_mul_div, div_le_iff₀ (by linarith)]
+      linarith
+    -- `‖δ‖ ≤ D r³`
+    have hδ : ‖δ‖ ≤ D * r ^ 3 := by
+      have h1 := norm_cub_le (A := A) hk w
+      have h2 := norm_quint_le (p := p) (q := q) (s := s) w
+      have h3 : ‖δ‖ ≤ ‖δ - cub A κ w - quint p q s w‖ + ‖cub A κ w‖ + ‖quint p q s w‖ := by
+        have := norm_add₃_le (a := δ - cub A κ w - quint p q s w) (b := cub A κ w)
+          (c := quint p q s w)
+        have e : δ - cub A κ w - quint p q s w + cub A κ w + quint p q s w = δ := by ring
+        rwa [e] at this
+      rw [← hr] at h1 h2
+      have h5 : r ^ 5 ≤ r ^ 3 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+      have h6 : r ^ 6 ≤ r ^ 3 := pow_le_pow_of_le_one hr0 hr1 (by norm_num)
+      have : (‖p‖ + ‖q‖ + ‖s‖) * r ^ 5 ≤ (‖p‖ + ‖q‖ + ‖s‖) * r ^ 3 :=
+        mul_le_mul_of_nonneg_left h5 (by positivity)
+      have : K * r ^ 6 ≤ K * r ^ 3 := mul_le_mul_of_nonneg_left h6 hK
+      rw [hD]; linarith
+    have hDr : D * r ≤ 1 := by
+      have h := (le_div_iff₀ (by linarith : (0 : ℝ) < D + 1)).1 hrD
+      linarith
+    have hdz : ‖ξ * (w + δ) ^ 2 - ξ * w ^ 2‖ ≤ 3 * D * r ^ 4 := by
+      have e : ξ * (w + δ) ^ 2 - ξ * w ^ 2 = ξ * δ * (2 * w + δ) := by ring
+      rw [e, norm_mul, norm_mul, hξn, one_mul]
+      have h2 : ‖2 * w + δ‖ ≤ 3 * r := by
+        have : ‖2 * w + δ‖ ≤ ‖2 * w‖ + ‖δ‖ := norm_add_le _ _
+        rw [norm_mul, show ‖(2 : ℂ)‖ = 2 by norm_num, ← hr] at this
+        have h1 := mul_le_mul_of_nonneg_right hDr (sq_nonneg r)
+        have h2 : r ^ 2 ≤ r := pow_le_of_le_one hr0 hr1 two_ne_zero
+        have : D * r ^ 3 = D * r * r ^ 2 := by ring
+        linarith
+      calc ‖δ‖ * ‖2 * w + δ‖ ≤ (D * r ^ 3) * (3 * r) :=
+            mul_le_mul hδ h2 (norm_nonneg _) (by positivity)
+        _ = 3 * D * r ^ 4 := by ring
+    have him := (Complex.abs_im_le_norm _).trans hdz
+    rw [Complex.sub_im, ← hy'] at him
+    have hsmall : (3 * D * r ^ 4) ^ 2 < y ^ 2 := by
+      have h0 := (le_div_iff₀ (by positivity : (0 : ℝ) < 18 * D ^ 2 + 1)).1 hrc
+      have h1 : 18 * D ^ 2 * r ≤ c := by linarith
+      have h2 : r ^ 4 ≤ r := pow_le_of_le_one hr0 hr1 (by norm_num)
+      have h2' : 9 * D ^ 2 * r ^ 4 ≤ 9 * D ^ 2 * r :=
+        mul_le_mul_of_nonneg_left h2 (by positivity)
+      have h3 : 9 * D ^ 2 * r ^ 4 ≤ c / 2 := by linarith
+      have h4 : (3 * D * r ^ 4) ^ 2 ≤ c / 2 * r ^ 4 := by
+        have : (3 * D * r ^ 4) ^ 2 = 9 * D ^ 2 * r ^ 4 * r ^ 4 := by ring
+        rw [this]; exact mul_le_mul_of_nonneg_right h3 (by positivity)
+      have : 0 < y ^ 2 := by positivity
+      linarith
+    have : 3 * D * r ^ 4 < y :=
+      (pow_lt_pow_iff_left₀ (by positivity) hy.le two_ne_zero).1 hsmall
+    linarith [(abs_le.mp him).1]
+
 end Step
 
 /-! ## Points on the neutral ray -/
@@ -1647,6 +1879,300 @@ closed sector `2 V − S ≤ λ S` around the fast ray (`V = quartic γ`, `S = q
   rw [e, le_div_iff₀ hg1]
   nlinarith
 
+set_option maxHeartbeats 2000000 in
+/-- **Orbits that stay in a sector around the fast ray exist (Ważewski).** In the rotating frame
+of `resonance14_boundary` (as in `rate_off_fast_ray`), with `F` and `U` continuous and
+`‖U x − cplx x‖ ≤ K₀ ‖x‖²`: for every `0 < λ ≤ 1/2` and `ε > 0` some `y ≠ 0`, `‖y‖ < ε`, has
+`2 V − S ≤ λ S` along its whole orbit. The arc `cplx x = r ζ (1 + iτ)`, `|τ| ≤ 1` (`ξ ζ² = 1`)
+crosses the sector; its ends are strictly off it, with `Im (ξ U²)` of opposite signs. Strictly
+off the sector the side `sign Im (ξ (μ̄ʲ U(Fʲ y))²)` (rotating frame) is defined, and it is kept
+forever once the orbit leaves (`step_side`), so no orbit leaves on both sides;
+`Map.Wazewski.exists_stay_of_exits` on `ℕ × ℝ²` (time and point) gives a start that never leaves. -/
+@[tmio T, powerlib_foundation] private theorem exists_stay_fast_sector {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
+    {μ A κ γ p q s : ℂ} {K K₀ r₀ : ℝ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (hl : A.re < 0)
+    (hk : κ * conj κ = 1) (hγ : 2 * A * γ = (A - conj A) * κ) (hγn : ‖γ‖ < 1) (hK : 0 ≤ K)
+    (hK₀ : 0 ≤ K₀) (hr₀ : 0 < r₀) (hLS : Map.LyapunovStable F 0) (hFc : Continuous F)
+    (hUc : Continuous U) (hU : ∀ x : ℝ², ‖x‖ < r₀ → ‖U x - Map.cplx x‖ ≤ K₀ * ‖x‖ ^ 2)
+    (hstep : ∀ x : ℝ², ‖x‖ < r₀ → ∃ δ : ℂ, U (F x) = μ * (U x + δ) ∧
+      ‖δ - cub A κ (U x) - quint p q s (U x)‖ ≤ K * ‖U x‖ ^ 6)
+    {lam : ℝ} (hlam : 0 < lam) (hlam2 : lam ≤ 1 / 2) {ε : ℝ} (hε : 0 < ε) :
+    ∃ y : ℝ², y ≠ 0 ∧ ‖y‖ < ε ∧ ∀ j : ℕ,
+      2 * quartic γ (U (F^[j] y)) - quartic κ (U (F^[j] y)) ≤
+        lam * quartic κ (U (F^[j] y)) := by
+  have hA0 : A ≠ 0 := fun h => by rw [h, Complex.zero_re] at hl; exact lt_irrefl _ hl
+  have hκn : ‖κ‖ = 1 := by
+    have h1 : ‖κ‖ ^ 2 = 1 := by
+      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+    nlinarith [norm_nonneg κ]
+  have hS0 : ∀ z : ℂ, 0 ≤ quartic κ z := fun z => by
+    have := (quartic_bounds (γ := κ) z).1
+    rw [hκn, sub_self, zero_mul] at this; exact this
+  obtain ⟨r₁, hr₁, hside⟩ := step_side (p := p) (q := q) (s := s) hl hk hγ hγn hK
+    (half_pos hlam) (by linarith : lam / 2 ≤ 1 / 4)
+  -- the ball in which the steps hold
+  set ρ := min r₀ (min (r₁ / 2) (1 / (K₀ + 1))) with hρ
+  have hρ0 : 0 < ρ := lt_min hr₀ (lt_min (half_pos hr₁) (by positivity))
+  have hUn : ∀ x : ℝ², ‖x‖ < ρ → ‖U x‖ ≤ r₁ := by
+    intro x hx
+    have h1 := hU x (hx.trans_le (min_le_left _ _))
+    have hx1 : ‖x‖ ≤ 1 / (K₀ + 1) := hx.le.trans ((min_le_right _ _).trans (min_le_right _ _))
+    have hx2 : ‖x‖ ≤ r₁ / 2 := hx.le.trans ((min_le_right _ _).trans (min_le_left _ _))
+    have hxK : K₀ * ‖x‖ ≤ 1 := by
+      rw [le_div_iff₀ (by positivity)] at hx1; nlinarith [norm_nonneg x]
+    have h2 := norm_sub_norm_le (U x) (Map.cplx x)
+    rw [Map.norm_cplx] at h2
+    have h3 : K₀ * ‖x‖ ^ 2 ≤ ‖x‖ := by nlinarith [norm_nonneg x]
+    linarith
+  -- rotations by powers of `μ̄`
+  have hμc : conj μ * μ = 1 := by
+    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  have hν4 : ∀ n : ℕ, (conj μ ^ n) ^ 4 = 1 := fun n => by
+    rw [← pow_mul, mul_comm, pow_mul, ← map_pow, h4, map_one, one_pow]
+  -- one step of an orbit in the closed off-sector region keeps the region and the side
+  have horb : ∀ x : ℝ², ‖x‖ < ρ → ∀ n : ℕ, ∀ ξ' : ℂ, ξ' ^ 2 = 2 * γ - κ →
+      0 ≤ quartic γ (U x) - (1 / 2 + lam / 2) * quartic κ (U x) →
+      0 < (ξ' * (conj μ ^ n * U x) ^ 2).im →
+      0 ≤ quartic γ (U (F x)) - (1 / 2 + lam / 2) * quartic κ (U (F x)) ∧
+        0 < (ξ' * (conj μ ^ (n + 1) * U (F x)) ^ 2).im := by
+    intro x hx n ξ' hξ' hreg hpos
+    obtain ⟨δ, hδ, hR⟩ := hstep x (hx.trans_le (min_le_left _ _))
+    have hξ'' : (ξ' * (conj μ ^ n) ^ 2) ^ 2 = 2 * γ - κ := by
+      rw [mul_pow, ← pow_mul, show 2 * 2 = 4 from rfl, hν4 n, mul_one, hξ']
+    obtain ⟨h1, h2⟩ := hside (U x) δ (hUn x hx) hR hreg
+    refine ⟨?_, ?_⟩
+    · rw [hδ, quartic_rot hμ h4, quartic_rot hμ h4]; exact h1
+    · have e1 : ξ' * (conj μ ^ (n + 1) * U (F x)) ^ 2 =
+          ξ' * (conj μ ^ n) ^ 2 * (U x + δ) ^ 2 := by
+        rw [hδ, pow_succ]
+        linear_combination ξ' * (conj μ ^ n) ^ 2 * (U x + δ) ^ 2 * (conj μ * μ + 1) * hμc
+      have e0 : ξ' * (conj μ ^ n * U x) ^ 2 = ξ' * (conj μ ^ n) ^ 2 * U x ^ 2 := by ring
+      rw [e1]; rw [e0] at hpos; exact h2 _ hξ'' hpos
+  obtain ⟨δL, hδL, hball⟩ := hLS ρ hρ0
+  have hin : ∀ y : ℝ², ‖y‖ < δL → ∀ j : ℕ, ‖F^[j] y‖ < ρ := fun y hy j => by
+    simpa using hball y (by simpa using hy) j
+  -- once strictly off the sector on one side, an orbit stays on that side
+  have hkeep : ∀ y : ℝ², ‖y‖ < δL → ∀ ξ' : ℂ, ξ' ^ 2 = 2 * γ - κ → ∀ i : ℕ,
+      lam * quartic κ (U (F^[i] y)) <
+        2 * quartic γ (U (F^[i] y)) - quartic κ (U (F^[i] y)) →
+      0 < (ξ' * (conj μ ^ i * U (F^[i] y)) ^ 2).im → ∀ m : ℕ, i ≤ m →
+      0 < (ξ' * (conj μ ^ m * U (F^[m] y)) ^ 2).im := by
+    intro y hy ξ' hξ' i hoff hpos
+    have key : ∀ m : ℕ, i ≤ m →
+        0 ≤ quartic γ (U (F^[m] y)) - (1 / 2 + lam / 2) * quartic κ (U (F^[m] y)) ∧
+          0 < (ξ' * (conj μ ^ m * U (F^[m] y)) ^ 2).im := by
+      intro m hm
+      induction m, hm using Nat.le_induction with
+      | base => exact ⟨by linarith, hpos⟩
+      | succ m hm ih =>
+        rw [Function.iterate_succ_apply']
+        exact horb _ (hin y hy m) m ξ' hξ' ih.1 ih.2
+    exact fun m hm => (key m hm).2
+  -- the coordinate `ξ w²` in which the fast ray is real
+  obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_pow_nat_eq (2 * γ - κ) (by norm_num : 0 < 2)
+  have hξn : ‖ξ‖ = 1 := (fast_coord hA0 hk hγ hξ 0).2.2.2
+  have hnξ : (-ξ) ^ 2 = 2 * γ - κ := by rw [neg_sq, hξ]
+  obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_pow_nat_eq (conj ξ) (by norm_num : 0 < 2)
+  have hξζ : ξ * ζ ^ 2 = 1 := by
+    rw [hζ, Complex.mul_conj, Complex.normSq_eq_norm_sq, hξn]; norm_num
+  have hζn : ‖ζ‖ = 1 := by
+    have h1 : ‖ζ‖ ^ 2 = 1 := by rw [← norm_pow, hζ, Complex.norm_conj, hξn]
+    nlinarith [norm_nonneg ζ]
+  -- strictly off the sector, the side is defined
+  have hside0 : ∀ n : ℕ, ∀ w : ℂ, lam * quartic κ w < 2 * quartic γ w - quartic κ w →
+      (ξ * (conj μ ^ n * w) ^ 2).im ≠ 0 := by
+    intro n w hoff h0
+    have hξ'' : (ξ * (conj μ ^ n) ^ 2) ^ 2 = 2 * γ - κ := by
+      rw [mul_pow, ← pow_mul, show 2 * 2 = 4 from rfl, hν4 n, mul_one, hξ]
+    have h := (fast_coord hA0 hk hγ hξ'' w).2.1
+    have e0 : ξ * (conj μ ^ n * w) ^ 2 = ξ * (conj μ ^ n) ^ 2 * w ^ 2 := by ring
+    rw [e0] at h0
+    rw [h0] at h
+    have := hS0 w
+    nlinarith
+  -- the arc across the sector around the fast ray `ξ (cplx x)² > 0`
+  set r := min (min (δL / 4) (ε / 4)) (min (ρ / 4) (1 / (40 * K₀ + 1))) with hr
+  have hr0 : 0 < r := lt_min (lt_min (by positivity) (by positivity))
+    (lt_min (by positivity) (by positivity))
+  have hrK : 40 * K₀ * r ≤ 1 := by
+    have h' : r ≤ 1 / (40 * K₀ + 1) := by
+      rw [hr]; exact (min_le_right _ _).trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h'
+    nlinarith
+  set arc : ℝ → ℝ² := fun τ => Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)) with harc
+  have harcc : Continuous arc :=
+    Complex.orthonormalBasisOneI.repr.continuous.comp (continuous_const.mul
+      (continuous_const.add (Complex.continuous_ofReal.mul continuous_const)))
+  have hcarc : ∀ τ : ℝ, Map.cplx (arc τ) = (r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I) :=
+    fun τ => Map.cplx_ofCplx _
+  have harcn : ∀ τ : ℝ, ‖arc τ‖ = r * ‖1 + (τ : ℂ) * Complex.I‖ := fun τ => by
+    rw [harc, Map.norm_ofCplx, norm_mul, norm_mul, Complex.norm_real, hζn, mul_one,
+      Real.norm_of_nonneg hr0.le]
+  have harc2 : ∀ τ ∈ Set.Icc (-1 : ℝ) 1, ‖arc τ‖ ≤ 2 * r := fun τ hτ => by
+    rw [harcn]
+    have : ‖1 + (τ : ℂ) * Complex.I‖ ≤ 2 := by
+      calc ‖1 + (τ : ℂ) * Complex.I‖ ≤ ‖(1 : ℂ)‖ + ‖(τ : ℂ) * Complex.I‖ := norm_add_le _ _
+        _ = 1 + |τ| := by rw [norm_one, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
+              Real.norm_eq_abs]
+        _ ≤ 2 := by linarith [abs_le.mpr ⟨hτ.1, hτ.2⟩]
+    nlinarith
+  have hrδ : 2 * r < δL := by
+    have : r ≤ δL / 4 := by rw [hr]; exact (min_le_left _ _).trans (min_le_left _ _)
+    linarith
+  have hrε : 2 * r < ε := by
+    have : r ≤ ε / 4 := by rw [hr]; exact (min_le_left _ _).trans (min_le_right _ _)
+    linarith
+  have hrρ : 2 * r < ρ := by
+    have : r ≤ ρ / 4 := by rw [hr]; exact (min_le_right _ _).trans (min_le_left _ _)
+    linarith
+  -- the two ends of the arc are strictly off the sector, on opposite sides
+  have hend : ∀ τ : ℝ, τ ^ 2 = 1 →
+      lam * quartic κ (U (arc τ)) < 2 * quartic γ (U (arc τ)) - quartic κ (U (arc τ)) ∧
+        0 < τ * (ξ * U (arc τ) ^ 2).im := by
+    intro τ hτ
+    have hτa : |τ| = 1 :=
+      (pow_left_inj₀ (abs_nonneg τ) zero_le_one two_ne_zero).1 (by rw [sq_abs, hτ, one_pow])
+    have hτm : τ ∈ Set.Icc (-1 : ℝ) 1 := abs_le.mp hτa.le
+    have h2r := harc2 τ hτm
+    set w := U (arc τ) with hw
+    set c := Map.cplx (arc τ) with hc
+    have hcn : ‖c‖ ≤ 2 * r := by rw [hc, Map.norm_cplx]; exact h2r
+    have hK4 : 4 * K₀ * r ^ 2 ≤ r / 10 := by
+      have : 4 * K₀ * r ^ 2 = (40 * K₀ * r) * r / 10 := by ring
+      rw [this]
+      have := mul_le_mul_of_nonneg_right hrK hr0.le
+      linarith
+    have hwc : ‖w - c‖ ≤ 4 * K₀ * r ^ 2 := by
+      have h1 := hU (arc τ) (by linarith [hrρ, min_le_left r₀ (min (r₁ / 2) (1 / (K₀ + 1)))])
+      have h4 : ‖arc τ‖ ^ 2 ≤ (2 * r) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h2r 2
+      have h5 := mul_le_mul_of_nonneg_left h4 hK₀
+      rw [hw, hc]
+      linarith
+    have hwn : ‖w + c‖ ≤ 5 * r := by
+      have h1 : ‖w + c‖ ≤ ‖w - c‖ + 2 * ‖c‖ := by
+        have : w + c = (w - c) + 2 * c := by ring
+        rw [this]
+        calc ‖(w - c) + 2 * c‖ ≤ ‖w - c‖ + ‖2 * c‖ := norm_add_le _ _
+          _ = ‖w - c‖ + 2 * ‖c‖ := by rw [norm_mul]; norm_num
+      linarith
+    have hz0 : ξ * c ^ 2 = ((2 * τ * r ^ 2 : ℝ) : ℂ) * Complex.I := by
+      rw [hc, hcarc]; push_cast
+      have hI : Complex.I ^ 2 = -1 := Complex.I_sq
+      have hτc : (τ : ℂ) ^ 2 = 1 := by exact_mod_cast hτ
+      linear_combination (r : ℂ) ^ 2 * (1 + (τ : ℂ) * Complex.I) ^ 2 * hξζ +
+        (r : ℂ) ^ 2 * (τ : ℂ) ^ 2 * hI - (r : ℂ) ^ 2 * hτc
+    have hdz : ‖ξ * w ^ 2 - ξ * c ^ 2‖ ≤ r ^ 2 / 2 := by
+      have e : ξ * w ^ 2 - ξ * c ^ 2 = ξ * ((w - c) * (w + c)) := by ring
+      rw [e, norm_mul, hξn, one_mul, norm_mul]
+      calc ‖w - c‖ * ‖w + c‖ ≤ (r / 10) * (5 * r) :=
+            mul_le_mul (hwc.trans hK4) hwn (norm_nonneg _) (by positivity)
+        _ = r ^ 2 / 2 := by ring
+    rw [hz0] at hdz
+    have hre := (Complex.abs_re_le_norm _).trans hdz
+    have him := (Complex.abs_im_le_norm _).trans hdz
+    rw [Complex.sub_re, Complex.re_ofReal_mul, Complex.I_re, mul_zero, sub_zero] at hre
+    rw [Complex.sub_im, Complex.im_ofReal_mul, Complex.I_im, mul_one] at him
+    obtain ⟨hzn, h2VS, hNS, -⟩ := fast_coord hA0 hk hγ hξ w
+    set x := (ξ * w ^ 2).re
+    set y := (ξ * w ^ 2).im
+    have h3 : |τ * (y - 2 * τ * r ^ 2)| ≤ r ^ 2 / 2 := by rw [abs_mul, hτa, one_mul]; exact him
+    have e : τ * (y - 2 * τ * r ^ 2) = τ * y - 2 * r ^ 2 := by
+      rw [mul_sub, show τ * (2 * τ * r ^ 2) = 2 * τ ^ 2 * r ^ 2 by ring, hτ]; ring
+    rw [e] at h3
+    have hr2 : 0 < r ^ 2 := pow_pos hr0 2
+    have hτy : r ^ 2 ≤ τ * y := by linarith [(abs_le.mp h3).1]
+    refine ⟨?_, by linarith⟩
+    have hN0 : 0 < A.re ^ 2 + A.im ^ 2 := by
+      have : A.re ≠ 0 := hl.ne
+      positivity
+    have hSle : quartic κ w ≤ 2 * (x ^ 2 + y ^ 2) := by
+      have e2 : (A.re ^ 2 + A.im ^ 2) * (2 * (x ^ 2 + y ^ 2)) - 2 * (A.re * x - A.im * y) ^ 2 =
+          2 * (A.re * y + A.im * x) ^ 2 := by ring
+      have h1 : 2 * (A.re * x - A.im * y) ^ 2 ≤ (A.re ^ 2 + A.im ^ 2) * (2 * (x ^ 2 + y ^ 2)) := by
+        have := sq_nonneg (A.re * y + A.im * x)
+        linarith
+      rw [← hNS] at h1
+      exact le_of_mul_le_mul_left h1 hN0
+    have hxy : x ^ 2 < y ^ 2 := by
+      have h2 : r ^ 2 ≤ |y| := by
+        have : |τ * y| = |y| := by rw [abs_mul, hτa, one_mul]
+        linarith [le_abs_self (τ * y)]
+      have h7 : x ^ 2 ≤ (r ^ 2 / 2) ^ 2 := by
+        rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hre 2
+      have h8 : (r ^ 2) ^ 2 ≤ y ^ 2 := by
+        rw [← sq_abs y]; exact pow_le_pow_left₀ hr2.le h2 2
+      have h9 : 0 < (r ^ 2) ^ 2 := pow_pos hr2 2
+      linarith
+    have hS := hS0 w
+    have : lam * quartic κ w ≤ 1 / 2 * quartic κ w := mul_le_mul_of_nonneg_right hlam2 hS
+    linarith
+  -- the exit argument on `ℕ × ℝ²` (time, point): the side is read in the rotating frame
+  set G : ℕ × ℝ² → ℕ × ℝ² := Prod.map Nat.succ F with hGdef
+  have hGc : Continuous G := (continuous_of_discreteTopology (f := Nat.succ)).prodMap hFc
+  have hGj : ∀ (j : ℕ) (x : ℝ²), G^[j] (0, x) = (j, F^[j] x) := by
+    intro j x
+    induction j with
+    | zero => rfl
+    | succ j ih => rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply']; rfl
+  have hq : ∀ g : ℂ, Continuous fun w : ℂ => quartic g w := fun g => by
+    unfold quartic; fun_prop
+  have hcq : ∀ g : ℂ, Continuous fun z : ℕ × ℝ² => quartic g (U z.2) := fun g =>
+    (hq g).comp (hUc.comp continuous_snd)
+  have hcS : Continuous fun z : ℕ × ℝ² => (ξ * (conj μ ^ z.1 * U z.2) ^ 2).im :=
+    Complex.continuous_im.comp (continuous_const.mul
+      ((((continuous_of_discreteTopology (f := fun n : ℕ => conj μ ^ n)).comp
+        continuous_fst).mul (hUc.comp continuous_snd)).pow 2))
+  have hcoff : Continuous fun z : ℕ × ℝ² =>
+      2 * quartic γ (U z.2) - quartic κ (U z.2) := ((hcq γ).const_mul 2).sub (hcq κ)
+  have hLo : IsOpen {z : ℕ × ℝ² | lam * quartic κ (U z.2) <
+      2 * quartic γ (U z.2) - quartic κ (U z.2) ∧ 0 < (ξ * (conj μ ^ z.1 * U z.2) ^ 2).im} :=
+    (isOpen_lt ((hcq κ).const_mul lam) hcoff).inter (isOpen_lt continuous_const hcS)
+  have hRo : IsOpen {z : ℕ × ℝ² | lam * quartic κ (U z.2) <
+      2 * quartic γ (U z.2) - quartic κ (U z.2) ∧ (ξ * (conj μ ^ z.1 * U z.2) ^ 2).im < 0} :=
+    (isOpen_lt ((hcq κ).const_mul lam) hcoff).inter (isOpen_lt hcS continuous_const)
+  have hm1 : (1 : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := ⟨by norm_num, le_rfl⟩
+  have hm2 : (-1 : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := ⟨le_rfl, by norm_num⟩
+  obtain ⟨t, hts, hstay⟩ := Map.Wazewski.exists_stay_of_exits hGc
+    (γ := fun τ : ℝ => ((0 : ℕ), arc τ)) (continuous_const.prodMk harcc) isPreconnected_Icc
+    (S := {z : ℕ × ℝ² | 2 * quartic γ (U z.2) - quartic κ (U z.2) ≤
+      lam * quartic κ (U z.2)}) hLo hRo (fun τ _ j => by
+      rw [hGj]
+      by_cases h : 2 * quartic γ (U (F^[j] (arc τ))) - quartic κ (U (F^[j] (arc τ))) ≤
+          lam * quartic κ (U (F^[j] (arc τ)))
+      · exact Or.inl h
+      · push Not at h
+        rcases lt_or_gt_of_ne (hside0 j _ h) with h' | h'
+        · exact Or.inr (Or.inr ⟨h, h'⟩)
+        · exact Or.inr (Or.inl ⟨h, h'⟩))
+    (fun τ hτ i j hi hj => by
+      rw [hGj] at hi hj
+      have hy : ‖arc τ‖ < δL := (harc2 τ hτ).trans_lt hrδ
+      rcases le_total i j with hij | hji
+      · exact absurd hj.2 (not_lt.2 (hkeep _ hy ξ hξ i hi.1 hi.2 j hij).le)
+      · have h := hkeep _ hy (-ξ) hnξ j hj.1 (by rw [neg_mul, Complex.neg_im]; linarith [hj.2])
+          i hji
+        rw [neg_mul, Complex.neg_im] at h
+        linarith [hi.2])
+    hm1 hm2 ⟨0, by
+      have h := hend 1 (by norm_num)
+      rw [hGj]
+      refine ⟨h.1, ?_⟩
+      simpa using h.2⟩ ⟨0, by
+      have h := hend (-1) (by norm_num)
+      rw [hGj]
+      refine ⟨h.1, ?_⟩
+      simp only [Function.iterate_zero, id, pow_zero, one_mul]
+      linarith [h.2]⟩
+  refine ⟨arc t, fun h0 => ?_, (harc2 t hts).trans_lt hrε, fun j => ?_⟩
+  · have h1 : (1 : ℝ) ≤ ‖1 + (t : ℂ) * Complex.I‖ := by
+      have := Complex.abs_re_le_norm (1 + (t : ℂ) * Complex.I)
+      simpa using this
+    have h2 := harcn t
+    rw [h0, norm_zero] at h2
+    nlinarith
+  · have h := hstay j
+    rw [hGj] at h
+    exact h
+
 set_option maxHeartbeats 4000000 in
 /-- **The strong resonance `1:4` on the band `|d| = |c₁|`: the fifth-order verdict.** Let
 `F : ℝ² → ℝ²` and a coordinate `U : ℝ² → ℂ` with `U(x) = cplx x + O(‖x‖²)` in which `F` reads, to
@@ -1663,7 +2189,9 @@ fifth order, as the `1:4` normal form (`nf14`):
   `λ S ≥ quartic (μ² c̄₁/d)` around the fast ray (`S = quartic (−c₁/d)`),
   `‖y‖⁴ ≤ B ‖Fᵏ y‖⁴ (1 + B k ‖y‖⁴)` (`‖Fᵏ y‖ ≳ k^{−1/4}`, `rate_off_fast_ray`), while the orbits
   that stay in the sector (`quartic (μ² c̄₁/d) (U (Fʲ y)) ≤ λ S (U (Fʲ y))` for every `j`) satisfy
-  `‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²` (`‖Fᵏ y‖ = O(k^{−1/2})`, `rate_in_fast_sector`);
+  `‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²` (`‖Fᵏ y‖ = O(k^{−1/2})`, `rate_in_fast_sector`), and, for
+  `F` and `U` continuous, such orbits exist: for every `λ > 0` and `ε > 0` some `y ≠ 0`,
+  `‖y‖ < ε`, stays in the sector (`exists_stay_fast_sector`, Ważewski);
 * `Λ < 0` (and `U` continuous) ⇒ `0` is unstable.
 The averaged cubic flow `ẇ = A|w|²w + B w̄³` (`A = μ̄c₁`, `B = μ̄d`) has a neutral invariant ray
 `A + B e^{−4iφ} = 0`. The quartic form `V = |w|⁴ − Re(γ w⁴)`, `γ = (A − Ā)κ/(2A)`, `κ = −A/B`,
@@ -1685,10 +2213,13 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
         (∀ lam > 0, ∃ δ > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ →
           lam * quartic (-c / d) (U y) ≤ quartic (μ ^ 2 * conj c / d) (U y) → ∀ k : ℕ,
             ‖y‖ ^ 4 ≤ B * ‖F^[k] y‖ ^ 4 * (1 + B * k * ‖y‖ ^ 4)) ∧
-        ∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ →
+        (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ →
           (∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
             lam * quartic (-c / d) (U (F^[j] y))) → ∀ k : ℕ,
             ‖F^[k] y‖ ^ 2 * (1 + A * k * ‖y‖ ^ 2) ≤ B * ‖y‖ ^ 2) ∧
+        (Continuous F → Continuous U → ∀ lam > 0, ∀ ε > 0, ∃ y : ℝ², y ≠ 0 ∧ ‖y‖ < ε ∧
+          ∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+            lam * quartic (-c / d) (U (F^[j] y)))) ∧
       (r14BoundaryCoeff c d c₂ e₁ e₀ < 0 → Continuous U → Map.Unstable F 0) := by
   -- the parameters of the rotating frame
   have hμc : μ * conj μ = 1 := by
@@ -2007,7 +2538,19 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
     have hσ0 : 0 < σ := by positivity
     refine ⟨hLAS, ⟨min (min δ δ₂) (min 1 (1 / (2 * (D * σ + 1)))), by positivity,
       2 * ((-Q / 8) / 2) * a₀ ^ 2, by positivity, 32 / a₀ ^ 2 + σ / a₀ + 2 * D * σ,
-      by positivity, fun y hy k => ⟨?_, ?_⟩⟩, hsector, hfast⟩
+      by positivity, fun y hy k => ⟨?_, ?_⟩⟩, hsector, hfast, ?_⟩
+    rotate_right
+    · -- orbits that stay in a sector around the fast ray (`exists_stay_fast_sector`)
+      intro hFc hUc lam hlam ε hε
+      obtain ⟨y, hy0, hyε, hyin⟩ := exists_stay_fast_sector (p := p) (q := q) (s := s) hμ h4
+        hl hk hγ hγn hK0 (abs_nonneg K₀) hr₀0 hLAS.1 hFc hUc (fun x hx => (hloc x hx).2.1)
+        hstep (lt_min hlam (by norm_num : (0 : ℝ) < 1 / 2)) (min_le_right _ _) hε
+      refine ⟨y, hy0, hyε, fun j => ?_⟩
+      rw [hη]
+      have hS : 0 ≤ quartic κ (U (F^[j] y)) := by
+        have := (quartic_bounds (γ := κ) (U (F^[j] y))).1
+        rw [hκn, sub_self, zero_mul] at this; exact this
+      exact (hyin j).trans (mul_le_mul_of_nonneg_right (min_le_left _ _) hS)
     · have hyδ : ‖y‖ < δ := lt_of_lt_of_le hy ((min_le_left _ _).trans (min_le_left _ _))
       have h := (hrate y hyδ k).1
       have hb : Real.sqrt 32 ^ 2 = 32 := Real.sq_sqrt (by norm_num)
@@ -2163,7 +2706,12 @@ Second part, **the exact rate of every orbit**: there are `δ, a > 0` such that 
   `a ≤ k ‖Fᵏ y‖²` for large `k` (the ball-wide lower rate): `‖Fᵏ y‖ ≍ k^{−1/2}`.
 An orbit that is not eventually in the sector for some `λ` is outside it at some `j` with
 `F^j y` already in the ball of the first part for that `λ` (local asymptotic stability), so the
-first part applies to `F^j y`. -/
+first part applies to `F^j y`.
+
+Third part, **`𝓕 ≠ {0}`**: if `F` and `U` are continuous, every `ε > 0` has `y ≠ 0`, `‖y‖ < ε`,
+whose orbit is eventually in every closed sector around the fast ray. A start that stays in the
+sector `λ = 1` (`resonance14_boundary`, Ważewski) has `k ‖Fᵏ y‖² ≤ B/A` (fast-sector rate), so
+`k ‖Fᵏ y‖⁴ → 0`, and the second part puts it in `𝓕`. -/
 @[tmio T, powerlib_foundation] theorem resonance14_boundary_dichotomy {F : ℝ² → ℝ²}
     {U : ℝ² → ℂ} {μ c d c₂ e₁ e₀ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
     (hUx : (fun x => U x - Map.cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2)
@@ -2174,14 +2722,17 @@ first part applies to `F^j y`. -/
       (∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
         lam * quartic (-c / d) (U (F^[j] y))) ∨
       ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 4) ∧
-    ∃ δ > 0, ∃ a > 0, ∀ y : ℝ², ‖y‖ < δ →
+    (∃ δ > 0, ∃ a > 0, ∀ y : ℝ², ‖y‖ < δ →
       ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
           lam * quartic (-c / d) (U (F^[j] y))) ↔
         ¬ ∃ a' > 0, ∀ᶠ k : ℕ in atTop, a' ≤ k * ‖F^[k] y‖ ^ 4) ∧
       ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
           lam * quartic (-c / d) (U (F^[j] y))) →
         ∃ b, ∀ᶠ k : ℕ in atTop, k * ‖F^[k] y‖ ^ 2 ≤ b) ∧
-      (y ≠ 0 → ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 2) := by
+      (y ≠ 0 → ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 2)) ∧
+    (Continuous F → Continuous U → ∀ ε > 0, ∃ y : ℝ², y ≠ 0 ∧ ‖y‖ < ε ∧
+      ∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+        lam * quartic (-c / d) (U (F^[j] y))) := by
   have hdich : ∀ lam > 0, ∃ δ > 0, ∀ y : ℝ², ‖y‖ < δ →
       (∀ j : ℕ, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
         lam * quartic (-c / d) (U (F^[j] y))) ∨
@@ -2232,99 +2783,134 @@ first part applies to `F^j y`. -/
       have h4 : ‖z‖ ^ 4 * 1 ≤ ‖z‖ ^ 4 * (m * ‖F^[m] z‖ ^ 4 * (2 * B ^ 2)) := by nlinarith
       exact le_of_mul_le_mul_left h4 hZ
     exact h3.trans (mul_le_mul_of_nonneg_right hmk (by positivity))
-  refine ⟨hdich, ?_⟩
-  obtain ⟨hLAS, hrates, -, hfast⟩ := (resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ
-  obtain ⟨δ0, hδ0, A0, hA0, B0, hB0, hr0⟩ := hrates
+  have hpart2 : ∃ δ > 0, ∃ a > 0, ∀ y : ℝ², ‖y‖ < δ →
+      ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+          lam * quartic (-c / d) (U (F^[j] y))) ↔
+        ¬ ∃ a' > 0, ∀ᶠ k : ℕ in atTop, a' ≤ k * ‖F^[k] y‖ ^ 4) ∧
+      ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+          lam * quartic (-c / d) (U (F^[j] y))) →
+        ∃ b, ∀ᶠ k : ℕ in atTop, k * ‖F^[k] y‖ ^ 2 ≤ b) ∧
+      (y ≠ 0 → ∀ᶠ k : ℕ in atTop, a ≤ k * ‖F^[k] y‖ ^ 2) := by
+    obtain ⟨hLAS, hrates, -, hfast, -⟩ := (resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ
+    obtain ⟨δ0, hδ0, A0, hA0, B0, hB0, hr0⟩ := hrates
+    obtain ⟨δ1, hδ1, A1, hA1, B1, hB1, hf1⟩ := hfast 1 one_pos
+    obtain ⟨c0, hc0, hconv⟩ := hLAS.2
+    have hF0 : F 0 = 0 := by
+      obtain ⟨C, hC⟩ := hFx.bound
+      simpa using hC.self_of_nhds
+    refine ⟨min c0 δ0, lt_min hc0 hδ0, 1 / (2 * B0 ^ 2), by positivity, fun y hy => ?_⟩
+    have hyc : ‖y‖ < c0 := hy.trans_le (min_le_left _ _)
+    have hy0 : ‖y‖ < δ0 := hy.trans_le (min_le_right _ _)
+    have hsmall : ∀ ε > 0, ∀ᶠ k : ℕ in atTop, ‖F^[k] y‖ < ε := by
+      intro ε hε
+      have := (hconv y (by rwa [sub_zero])).eventually (Metric.ball_mem_nhds 0 hε)
+      filter_upwards [this] with k hk
+      rwa [dist_zero_right] at hk
+    -- the upper rate for orbits that eventually stay in the sector
+    have hup : (∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
+        lam * quartic (-c / d) (U (F^[j] y))) →
+        ∃ b, ∀ᶠ k : ℕ in atTop, k * ‖F^[k] y‖ ^ 2 ≤ b := by
+      intro hev
+      obtain ⟨N, hN⟩ := eventually_atTop.1 ((hev 1 one_pos).and (hsmall δ1 hδ1))
+      set z := F^[N] y with hz
+      have hFz : ∀ j, F^[j] z = F^[j + N] y := fun j => by
+        rw [hz, ← Function.iterate_add_apply]
+      have hzin : ∀ j, quartic (μ ^ 2 * conj c / d) (U (F^[j] z)) ≤
+          1 * quartic (-c / d) (U (F^[j] z)) := fun j => by
+        rw [hFz]; exact (hN (j + N) (Nat.le_add_left _ _)).1
+      have hzr := hf1 z (by simpa [hz] using (hN N le_rfl).2) hzin
+      refine ⟨2 * B1 / A1, ?_⟩
+      filter_upwards [eventually_ge_atTop (2 * N + 1)] with k hk
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (show N ≤ k by omega)
+      have hm1 : 1 ≤ m := by omega
+      have hkm : ((N + m : ℕ) : ℝ) ≤ 2 * m := by
+        have : N + m ≤ 2 * m := by omega
+        exact_mod_cast this
+      have hFk : F^[N + m] y = F^[m] z := by rw [hFz, add_comm]
+      rw [hFk]
+      by_cases hz0 : z = 0
+      · have : F^[m] z = 0 := by rw [hz0]; exact Function.iterate_fixed hF0 m
+        rw [this, norm_zero]; simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+          zero_pow, mul_zero]; positivity
+      have hZ : 0 < ‖z‖ ^ 2 := pow_pos (norm_pos_iff.2 hz0) 2
+      have h1 := hzr m
+      have h2 : A1 * (m * ‖F^[m] z‖ ^ 2) ≤ B1 := by
+        have : ‖z‖ ^ 2 * (A1 * (m * ‖F^[m] z‖ ^ 2)) ≤ ‖z‖ ^ 2 * B1 := by
+          nlinarith [sq_nonneg ‖F^[m] z‖]
+        exact le_of_mul_le_mul_left this hZ
+      have h3 : m * ‖F^[m] z‖ ^ 2 ≤ B1 / A1 := by rw [le_div_iff₀ hA1]; linarith
+      calc ((N + m : ℕ) : ℝ) * ‖F^[m] z‖ ^ 2 ≤ 2 * m * ‖F^[m] z‖ ^ 2 :=
+            mul_le_mul_of_nonneg_right hkm (by positivity)
+        _ ≤ 2 * B1 / A1 := by rw [mul_div_assoc, mul_assoc]; linarith
+    refine ⟨⟨fun hev => ?_, fun hno => ?_⟩, hup, fun hy0' => ?_⟩
+    · rintro ⟨a', ha', hlow⟩
+      obtain ⟨b, hb⟩ := hup hev
+      obtain ⟨k, ⟨hk1, hk2⟩, hk3⟩ := ((hlow.and hb).and
+        (eventually_gt_atTop ⌈b ^ 2 / a'⌉₊)).exists
+      have hk : b ^ 2 / a' < k := (Nat.le_ceil _).trans_lt (by exact_mod_cast hk3)
+      rw [div_lt_iff₀ ha'] at hk
+      have h0 : 0 ≤ (k : ℝ) * ‖F^[k] y‖ ^ 2 := by positivity
+      have : (k : ℝ) * (k * ‖F^[k] y‖ ^ 4) ≤ b ^ 2 := by
+        have : (k : ℝ) * (k * ‖F^[k] y‖ ^ 4) = (k * ‖F^[k] y‖ ^ 2) ^ 2 := by ring
+        rw [this]; exact pow_le_pow_left₀ h0 hk2 2
+      nlinarith [Nat.cast_nonneg (α := ℝ) k]
+    · by_contra hev
+      push Not at hev
+      obtain ⟨lam, hlam, hnot⟩ := hev
+      apply hno
+      obtain ⟨δl, hδl, hd⟩ := hdich lam hlam
+      obtain ⟨j, hj1, hj2⟩ := (hnot.and_eventually (hsmall δl hδl)).exists
+      rcases hd (F^[j] y) hj2 with h | ⟨a', ha', hlow⟩
+      · exact absurd (h 0) (not_le.2 (by simpa using hj1))
+      refine ⟨a', ha', ?_⟩
+      obtain ⟨N, hN⟩ := eventually_atTop.1 hlow
+      filter_upwards [eventually_ge_atTop (N + j)] with k hk
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (show j ≤ k by omega)
+      have hFk : F^[j + m] y = F^[m] (F^[j] y) := by
+        rw [add_comm, Function.iterate_add_apply]
+      rw [hFk]
+      have hm : (m : ℝ) ≤ ((j + m : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left m j
+      exact (hN m (by omega)).trans (mul_le_mul_of_nonneg_right hm (by positivity))
+    · have hY : 0 < ‖y‖ ^ 2 := pow_pos (norm_pos_iff.2 hy0') 2
+      filter_upwards [eventually_ge_atTop ⌈1 / (B0 * ‖y‖ ^ 2)⌉₊] with k hk
+      have hlow := (hr0 y hy0 k).2
+      have hBk : 1 ≤ B0 * k * ‖y‖ ^ 2 := by
+        have h1 : 1 / (B0 * ‖y‖ ^ 2) ≤ k := (Nat.le_ceil _).trans (by exact_mod_cast hk)
+        rw [div_le_iff₀ (mul_pos hB0 hY)] at h1
+        linarith
+      have h2 : ‖y‖ ^ 2 ≤ B0 * ‖F^[k] y‖ ^ 2 * (2 * (B0 * k * ‖y‖ ^ 2)) :=
+        hlow.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
+      rw [div_le_iff₀ (by positivity)]
+      have h4 : ‖y‖ ^ 2 * 1 ≤ ‖y‖ ^ 2 * (k * ‖F^[k] y‖ ^ 2 * (2 * B0 ^ 2)) := by nlinarith
+      exact le_of_mul_le_mul_left h4 hY
+  refine ⟨hdich, hpart2, fun hFc hUc ε hε => ?_⟩
+  -- a start that stays in the sector `λ = 1` is in `𝓕` (`exists_stay_fast_sector`)
+  obtain ⟨δc, hδc, _a, _ha, hchar⟩ := hpart2
+  obtain ⟨-, -, -, hfast, hex⟩ := (resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ
   obtain ⟨δ1, hδ1, A1, hA1, B1, hB1, hf1⟩ := hfast 1 one_pos
-  obtain ⟨c0, hc0, hconv⟩ := hLAS.2
-  have hF0 : F 0 = 0 := by
-    obtain ⟨C, hC⟩ := hFx.bound
-    simpa using hC.self_of_nhds
-  refine ⟨min c0 δ0, lt_min hc0 hδ0, 1 / (2 * B0 ^ 2), by positivity, fun y hy => ?_⟩
-  have hyc : ‖y‖ < c0 := hy.trans_le (min_le_left _ _)
-  have hy0 : ‖y‖ < δ0 := hy.trans_le (min_le_right _ _)
-  have hsmall : ∀ ε > 0, ∀ᶠ k : ℕ in atTop, ‖F^[k] y‖ < ε := by
-    intro ε hε
-    have := (hconv y (by rwa [sub_zero])).eventually (Metric.ball_mem_nhds 0 hε)
-    filter_upwards [this] with k hk
-    rwa [dist_zero_right] at hk
-  -- the upper rate for orbits that eventually stay in the sector
-  have hup : (∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
-      lam * quartic (-c / d) (U (F^[j] y))) →
-      ∃ b, ∀ᶠ k : ℕ in atTop, k * ‖F^[k] y‖ ^ 2 ≤ b := by
-    intro hev
-    obtain ⟨N, hN⟩ := eventually_atTop.1 ((hev 1 one_pos).and (hsmall δ1 hδ1))
-    set z := F^[N] y with hz
-    have hFz : ∀ j, F^[j] z = F^[j + N] y := fun j => by
-      rw [hz, ← Function.iterate_add_apply]
-    have hzin : ∀ j, quartic (μ ^ 2 * conj c / d) (U (F^[j] z)) ≤
-        1 * quartic (-c / d) (U (F^[j] z)) := fun j => by
-      rw [hFz]; exact (hN (j + N) (Nat.le_add_left _ _)).1
-    have hzr := hf1 z (by simpa [hz] using (hN N le_rfl).2) hzin
-    refine ⟨2 * B1 / A1, ?_⟩
-    filter_upwards [eventually_ge_atTop (2 * N + 1)] with k hk
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (show N ≤ k by omega)
-    have hm1 : 1 ≤ m := by omega
-    have hkm : ((N + m : ℕ) : ℝ) ≤ 2 * m := by
-      have : N + m ≤ 2 * m := by omega
-      exact_mod_cast this
-    have hFk : F^[N + m] y = F^[m] z := by rw [hFz, add_comm]
-    rw [hFk]
-    by_cases hz0 : z = 0
-    · have : F^[m] z = 0 := by rw [hz0]; exact Function.iterate_fixed hF0 m
-      rw [this, norm_zero]; simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-        zero_pow, mul_zero]; positivity
-    have hZ : 0 < ‖z‖ ^ 2 := pow_pos (norm_pos_iff.2 hz0) 2
-    have h1 := hzr m
-    have h2 : A1 * (m * ‖F^[m] z‖ ^ 2) ≤ B1 := by
-      have : ‖z‖ ^ 2 * (A1 * (m * ‖F^[m] z‖ ^ 2)) ≤ ‖z‖ ^ 2 * B1 := by
-        nlinarith [sq_nonneg ‖F^[m] z‖]
-      exact le_of_mul_le_mul_left this hZ
-    have h3 : m * ‖F^[m] z‖ ^ 2 ≤ B1 / A1 := by rw [le_div_iff₀ hA1]; linarith
-    calc ((N + m : ℕ) : ℝ) * ‖F^[m] z‖ ^ 2 ≤ 2 * m * ‖F^[m] z‖ ^ 2 :=
-          mul_le_mul_of_nonneg_right hkm (by positivity)
-      _ ≤ 2 * B1 / A1 := by rw [mul_div_assoc, mul_assoc]; linarith
-  refine ⟨⟨fun hev => ?_, fun hno => ?_⟩, hup, fun hy0' => ?_⟩
-  · rintro ⟨a', ha', hlow⟩
-    obtain ⟨b, hb⟩ := hup hev
-    obtain ⟨k, ⟨hk1, hk2⟩, hk3⟩ := ((hlow.and hb).and
-      (eventually_gt_atTop ⌈b ^ 2 / a'⌉₊)).exists
-    have hk : b ^ 2 / a' < k := (Nat.le_ceil _).trans_lt (by exact_mod_cast hk3)
-    rw [div_lt_iff₀ ha'] at hk
-    have h0 : 0 ≤ (k : ℝ) * ‖F^[k] y‖ ^ 2 := by positivity
-    have : (k : ℝ) * (k * ‖F^[k] y‖ ^ 4) ≤ b ^ 2 := by
-      have : (k : ℝ) * (k * ‖F^[k] y‖ ^ 4) = (k * ‖F^[k] y‖ ^ 2) ^ 2 := by ring
-      rw [this]; exact pow_le_pow_left₀ h0 hk2 2
-    nlinarith [Nat.cast_nonneg (α := ℝ) k]
-  · by_contra hev
-    push Not at hev
-    obtain ⟨lam, hlam, hnot⟩ := hev
-    apply hno
-    obtain ⟨δl, hδl, hd⟩ := hdich lam hlam
-    obtain ⟨j, hj1, hj2⟩ := (hnot.and_eventually (hsmall δl hδl)).exists
-    rcases hd (F^[j] y) hj2 with h | ⟨a', ha', hlow⟩
-    · exact absurd (h 0) (not_le.2 (by simpa using hj1))
-    refine ⟨a', ha', ?_⟩
-    obtain ⟨N, hN⟩ := eventually_atTop.1 hlow
-    filter_upwards [eventually_ge_atTop (N + j)] with k hk
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (show j ≤ k by omega)
-    have hFk : F^[j + m] y = F^[m] (F^[j] y) := by
-      rw [add_comm, Function.iterate_add_apply]
-    rw [hFk]
-    have hm : (m : ℝ) ≤ ((j + m : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left m j
-    exact (hN m (by omega)).trans (mul_le_mul_of_nonneg_right hm (by positivity))
-  · have hY : 0 < ‖y‖ ^ 2 := pow_pos (norm_pos_iff.2 hy0') 2
-    filter_upwards [eventually_ge_atTop ⌈1 / (B0 * ‖y‖ ^ 2)⌉₊] with k hk
-    have hlow := (hr0 y hy0 k).2
-    have hBk : 1 ≤ B0 * k * ‖y‖ ^ 2 := by
-      have h1 : 1 / (B0 * ‖y‖ ^ 2) ≤ k := (Nat.le_ceil _).trans (by exact_mod_cast hk)
-      rw [div_le_iff₀ (mul_pos hB0 hY)] at h1
-      linarith
-    have h2 : ‖y‖ ^ 2 ≤ B0 * ‖F^[k] y‖ ^ 2 * (2 * (B0 * k * ‖y‖ ^ 2)) :=
-      hlow.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
-    rw [div_le_iff₀ (by positivity)]
-    have h4 : ‖y‖ ^ 2 * 1 ≤ ‖y‖ ^ 2 * (k * ‖F^[k] y‖ ^ 2 * (2 * B0 ^ 2)) := by nlinarith
-    exact le_of_mul_le_mul_left h4 hY
+  obtain ⟨y, hy0, hyε, hyin⟩ := hex hFc hUc 1 one_pos (min ε (min δc δ1))
+    (lt_min hε (lt_min hδc hδ1))
+  refine ⟨y, hy0, hyε.trans_le (min_le_left _ _), ?_⟩
+  have hyc : ‖y‖ < δc := hyε.trans_le ((min_le_right _ _).trans (min_le_left _ _))
+  have hy1 : ‖y‖ < δ1 := hyε.trans_le ((min_le_right _ _).trans (min_le_right _ _))
+  refine (hchar y hyc).1.2 ?_
+  rintro ⟨a', ha', hlow⟩
+  have hY : 0 < ‖y‖ ^ 2 := pow_pos (norm_pos_iff.2 hy0) 2
+  have hb : ∀ k : ℕ, (k : ℝ) * ‖F^[k] y‖ ^ 2 ≤ B1 / A1 := fun k => by
+    have h1 := hf1 y hy1 hyin k
+    have h2 : ‖y‖ ^ 2 * (A1 * (k * ‖F^[k] y‖ ^ 2)) ≤ ‖y‖ ^ 2 * B1 := by
+      nlinarith [sq_nonneg ‖F^[k] y‖]
+    rw [le_div_iff₀ hA1]
+    linarith [le_of_mul_le_mul_left h2 hY]
+  set b := B1 / A1 with hbdef
+  obtain ⟨k, hk1, hk3⟩ := (hlow.and (eventually_gt_atTop ⌈b ^ 2 / a'⌉₊)).exists
+  have hk : b ^ 2 / a' < k := (Nat.le_ceil _).trans_lt (by exact_mod_cast hk3)
+  rw [div_lt_iff₀ ha'] at hk
+  have h0 : 0 ≤ (k : ℝ) * ‖F^[k] y‖ ^ 2 := by positivity
+  have : (k : ℝ) * (k * ‖F^[k] y‖ ^ 4) ≤ b ^ 2 := by
+    have : (k : ℝ) * (k * ‖F^[k] y‖ ^ 4) = (k * ‖F^[k] y‖ ^ 2) ^ 2 := by ring
+    rw [this]; exact pow_le_pow_left₀ h0 (hb k) 2
+  nlinarith [Nat.cast_nonneg (α := ℝ) k]
 
 /-- **The family `r14Example` on the whole band.** For `μ = ±i` and every real `σ ≠ 0` the maps
 `z ↦ μ (z − z² z̄ + z̄³ + σ z |z|⁴)` (`Map.r14Example`) are exactly the normal form `nf14` with
