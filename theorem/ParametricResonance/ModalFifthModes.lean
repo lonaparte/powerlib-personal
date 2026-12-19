@@ -37,6 +37,10 @@ Scope.
   `A_s = V diag(λ) W` with `W V = 1`, complex `λᵢ`, `Re λᵢ ≠ 0` (the verdicts: `Re λᵢ < 0`,
   `ω > 0`, `T = 2π/ω`, all sufficiently small `ε > 0`).
 * Defective (Jordan) stable blocks at fifth order: `JordanFifthOrder`.
+* Sixth order: `ModalSixthModes` (diagonalizable and Jordan stable blocks, the verdict, `κ₅` and
+  the critical multiplier); path words of every length as sums over the modes:
+  `ModalWordSums.pathW_modalRes_runWord`, of which the lemmas `pathW_modalRes_*` here are the
+  cases with four resolvents.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the explicit mode sums at fifth order, left open in

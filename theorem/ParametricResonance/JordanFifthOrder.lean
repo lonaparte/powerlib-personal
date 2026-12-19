@@ -32,6 +32,10 @@ Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite) with a stable block in complex
   Jordan form `V (diag(λ) + N) W`, `W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`,
   `Re λᵢ ≠ 0` (the verdicts: `Re λᵢ < 0`, `ω > 0`, all small `ε > 0`), real harmonic data.
+* Sixth order: `ModalSixthModes` (`ModalSixthModes.jordan_sixth_order`,
+  `ModalSixthModes.physical_jordan_sixth_order`); words of single Jordan resolvents of every
+  length as modal sums, with no commutation hypothesis on `N`:
+  `ModalWordSums.pathW_jordanRes_runWord`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the Jordan-block modal sums at fifth order, left
