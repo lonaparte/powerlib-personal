@@ -18,6 +18,9 @@ This file computes `κ₄` in closed form, for every `(b, d)`:
   `Q = cexQ4 b d = −18144000 (3b − 4d)⁴ − 195955200 b³ − 2090188800 b² d + 2185639200 b² + …`;
 * `two_state_conic_kappa_four_sign` — on the conic the sign of `Q` decides for all small `ε > 0`:
   `Q < 0` the forced orbit is locally exponentially stable, `Q > 0` unstable;
+* `two_state_conic_kappa_four_region` — on the conic, in `u = 3b − 4d`, `726 Q = q(u)` for the
+  quintic `q = cexConicQ` with exactly one real root `u₀ ∈ (6/5, 121/100)`: `κ₄ < 0` (stable) for
+  `u < u₀`, `κ₄ > 0` (unstable) for `u > u₀`;
 * `two_state_degenerate_stable` — at the degenerate point `b = −5563/4752`, `d = −5563/6336` of
   `TwoStateCounterexample.two_state_degenerate`, `κ₄ = −1346088576661π/3372171264000 < 0`: stable.
 
@@ -25,9 +28,10 @@ Scope.
 * One explicit two-parameter family of normalized forced oscillators (two states, no stable
   block, zero detuning); generic mathematics, no engineering model.
 * `κ₄` for every `(b, d)`; off the conic `κ₂ = −Δ₃/π ≠ 0` decides
-  (`TwoStateConicAllOrders.two_state_family_all_orders`). On the conic, in `u = 3b − 4d`, `Q`
-  is a quartic with one sign change (numerically at `u ≈ 1.203`, a research note: wave 13); the
-  set `Q = 0` on the conic needs `κ₅` and higher, not treated here.
+  (`TwoStateConicAllOrders.two_state_family_all_orders`). On the conic `Q` changes sign exactly
+  once, at the root `u₀ ≈ 1.20297` of the quintic `q` (`two_state_conic_kappa_four_region`;
+  `u₀` is given by its bracket `(6/5, 121/100)`, not in radicals); the point `u = u₀` of the
+  conic (`κ₄ = 0`) needs `κₖ`, `k ≥ 5`, not treated here.
 
 Source: the open items of `theorem/ParametricResonance/TwoStateReversible.lean` (Scope: "`κ₄` is not
 in closed form here") and of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "`κₖ`
@@ -40,11 +44,16 @@ Results.
 * `cexQ4` — the quartic numerator of `κ₄`.
 * `two_state_kappa_four_closed` — `κ₄ = π Q(b, d)/4644864000`.
 * `two_state_conic_kappa_four_sign` — the verdict on the conic by the sign of `Q`.
+* `cexConicQ` — `726 Q` on the conic, a quintic in `u = 3b − 4d`.
+* `two_state_conic_kappa_four_region` — the sign of `κ₄` on the conic: one root `u₀` of `q`.
 * `two_state_degenerate_stable` — the degenerate point is locally exponentially stable.
 
 Corrections.
-None: closes the research note of `TwoStateReversible` (`κ₄ ≈ −1.254` at the degenerate point,
-now exact and proved).
+* Closes the research note of `TwoStateReversible` (`κ₄ ≈ −1.254` at the degenerate point, now
+  exact and proved) and the numerical sign change at `u ≈ 1.203` (wave 13), now
+  `two_state_conic_kappa_four_region`.
+* On the conic `Q` is a quintic in `u = 3b − 4d`, not a quartic as an earlier scope note said:
+  the quartic part of `Q` in `(b, d)` is `−18144000 u⁴`, but on the conic `b` is quadratic in `u`.
 
 Family and connection conclusions.
 None: static evidence on periodically forced ODEs (forced orbit, Floquet multipliers, local
@@ -74,6 +83,13 @@ def cexQ4 (b d : ℝ) : ℝ :=
     15676416000 * b ^ 2 * d ^ 2 - 2090188800 * b ^ 2 * d + 2185639200 * b ^ 2 +
     13934592000 * b * d ^ 3 + 8360755200 * b * d ^ 2 - 2233716480 * b * d + 4934928960 * b -
     4644864000 * d ^ 4 - 6967296000 * d ^ 3 - 23385600 * d ^ 2 - 2802824064 * d + 780768577
+
+/-- `Q` on the conic in `u = 3b − 4d`, times `726`: the quintic
+`q(u) = 5443200000u⁵ + 12750048000u⁴ − 50860483200u³ + 213398578080u² + 902265497796u −
+1346088576661` (`two_state_conic_kappa_four_region`: `726 Q(b, d) = q(3b − 4d)` on the conic). -/
+def cexConicQ (u : ℝ) : ℝ :=
+  5443200000 * u ^ 5 + 12750048000 * u ^ 4 - 50860483200 * u ^ 3 + 213398578080 * u ^ 2 +
+    902265497796 * u - 1346088576661
 
 /-- One step of the Picard recursion, entrywise: a function with the derivative of the entry of
 `Zₙ₊₁` on `[0, T]` that vanishes at `0` is that entry on `[0, T]`. -/
@@ -557,5 +573,91 @@ stable for all sufficiently small `ε > 0`. -/
   obtain ⟨c, hc, hs, -⟩ := two_state_conic_kappa_four_sign
     (two_state_degenerate_all_orders).1
   exact ⟨c, hc, hs (by rw [cexQ4]; norm_num)⟩
+
+/-- `q < 0` on `u ≤ 6/5`: with `u = 6/5 − t`, `−q = t A(t) + 19900094417/5` and the quartic `A`
+has no real root. -/
+@[tmio T, powerlib_foundation] private theorem conicQ_neg {u : ℝ} (hu : u ≤ 6 / 5) :
+    cexConicQ u < 0 := by
+  obtain ⟨t, ht, rfl⟩ : ∃ t, 0 ≤ t ∧ u = 6 / 5 - t := ⟨6 / 5 - u, by linarith, by ring⟩
+  have hA : 0 < 5443200000 * t ^ 4 - 45409248000 * t ^ 3 + 88721827200 * t ^ 2 -
+      234519749280 * t + 1339268227140 := by
+    nlinarith [sq_nonneg (t ^ 2 - 4 * t - 5), sq_nonneg (t - 5)]
+  have := mul_nonneg ht hA.le
+  unfold cexConicQ
+  nlinarith
+
+/-- `q` is strictly increasing on `u ≥ 6/5`: in `u = 6/5 + s` every non-constant coefficient of
+`q` is positive. -/
+@[tmio T, powerlib_foundation] private theorem conicQ_mono {x y : ℝ} (hx : 6 / 5 ≤ x)
+    (hxy : x < y) : cexConicQ x < cexConicQ y := by
+  obtain ⟨s, hs, rfl⟩ : ∃ s, 0 ≤ s ∧ x = 6 / 5 + s := ⟨x - 6 / 5, by linarith, by ring⟩
+  obtain ⟨t, hst, rfl⟩ : ∃ t, s < t ∧ y = 6 / 5 + t := ⟨y - 6 / 5, by linarith, by ring⟩
+  have h2 := pow_lt_pow_left₀ hst hs (two_ne_zero)
+  have h3 := pow_lt_pow_left₀ hst hs (by norm_num : (3 : ℕ) ≠ 0)
+  have h4 := pow_lt_pow_left₀ hst hs (by norm_num : (4 : ℕ) ≠ 0)
+  have h5 := pow_lt_pow_left₀ hst hs (by norm_num : (5 : ℕ) ≠ 0)
+  have key : cexConicQ (6 / 5 + t) - cexConicQ (6 / 5 + s) = 5443200000 * (t ^ 5 - s ^ 5) +
+      45409248000 * (t ^ 4 - s ^ 4) + 88721827200 * (t ^ 3 - s ^ 3) +
+      234519749280 * (t ^ 2 - s ^ 2) + 1339268227140 * (t - s) := by
+    unfold cexConicQ; ring
+  linarith
+
+/-- **The sign of `κ₄` on the conic.** On the conic `cexDelta3 b d = 0`, with `u = 3b − 4d`,
+`726 Q(b, d) = q(u)` for the quintic `q = cexConicQ`, and `q` has exactly one real root
+`u₀ ∈ (6/5, 121/100)` (`q(6/5) = −19900094417/5`, `q(121/100) = 1179525567424/125`; `q < 0` on
+`u ≤ 6/5`, `q` strictly increasing on `u ≥ 6/5`): `Q < 0` (`κ₄ < 0`, stable by
+`two_state_conic_kappa_four_sign`) exactly for `u < u₀`, `Q = 0` exactly at `u = u₀`, and
+`Q > 0` (`κ₄ > 0`, unstable) exactly for `u > u₀` (`u₀ ≈ 1.20297`). -/
+@[tmio T, powerlib_foundation] theorem two_state_conic_kappa_four_region :
+    ∃ u₀ : ℝ, 6 / 5 < u₀ ∧ u₀ < 121 / 100 ∧ cexConicQ u₀ = 0 ∧
+      ∀ b d : ℝ, cexDelta3 b d = 0 →
+        726 * cexQ4 b d = cexConicQ (3 * b - 4 * d) ∧
+        (cexQ4 b d < 0 ↔ 3 * b - 4 * d < u₀) ∧ (cexQ4 b d = 0 ↔ 3 * b - 4 * d = u₀) ∧
+        (0 < cexQ4 b d ↔ u₀ < 3 * b - 4 * d) := by
+  have hlo : cexConicQ (6 / 5) < 0 := by unfold cexConicQ; norm_num
+  have hhi : 0 < cexConicQ (121 / 100) := by unfold cexConicQ; norm_num
+  have hc : Continuous cexConicQ := by unfold cexConicQ; fun_prop
+  obtain ⟨u₀, ⟨h1, h2⟩, h0⟩ := intermediate_value_Icc (by norm_num : (6 / 5 : ℝ) ≤ 121 / 100)
+    hc.continuousOn ⟨hlo.le, hhi.le⟩
+  have l1 : 6 / 5 < u₀ := lt_of_le_of_ne h1 fun h => by rw [← h] at h0; linarith
+  have l2 : u₀ < 121 / 100 := lt_of_le_of_ne h2 fun h => by rw [h] at h0; linarith
+  have sneg : ∀ u, cexConicQ u < 0 ↔ u < u₀ := fun u => by
+    refine ⟨fun h => ?_, fun h => ?_⟩
+    · by_contra hc'
+      rcases (not_lt.1 hc').eq_or_lt with e | e
+      · rw [← e, h0] at h; exact lt_irrefl _ h
+      · linarith [conicQ_mono l1.le e]
+    · rcases le_or_gt u (6 / 5) with hu | hu
+      · exact conicQ_neg hu
+      · linarith [conicQ_mono hu.le h]
+  have spos : ∀ u, 0 < cexConicQ u ↔ u₀ < u := fun u => by
+    refine ⟨fun h => ?_, fun h => by linarith [conicQ_mono l1.le h]⟩
+    by_contra hc'
+    rcases (not_lt.1 hc').eq_or_lt with e | e
+    · rw [e, h0] at h; exact lt_irrefl _ h
+    · linarith [(sneg u).2 e]
+  refine ⟨u₀, l1, l2, h0, fun b d hd => ?_⟩
+  have hP : 5563 - 1728 * b + 8640 * d + 6480 * b ^ 2 - 17280 * b * d + 11520 * d ^ 2 = 0 := by
+    have := Real.pi_ne_zero
+    simp only [cexDelta3, div_eq_zero_iff, mul_eq_zero] at hd
+    rcases hd with (h | h) | h
+    · exact absurd (pow_eq_zero_iff two_ne_zero |>.1 h) this
+    · exact h
+    · norm_num at h
+  have hq : 726 * cexQ4 b d = cexConicQ (3 * b - 4 * d) := by
+    unfold cexQ4 cexConicQ
+    linear_combination (-204120000 * b ^ 3 + 816480000 * b ^ 2 * d - 378464400 * b ^ 2 -
+      1088640000 * b * d ^ 2 + 1208822400 * b * d + 264275100 * b + 483840000 * d ^ 3 -
+      938937600 * d ^ 2 - 251085840 * d + 343866001) * hP
+  refine ⟨hq, ?_, ?_, ?_⟩
+  · rw [← sneg]; constructor <;> intro h <;> linarith
+  · constructor
+    · intro h
+      rcases lt_trichotomy (3 * b - 4 * d) u₀ with e | e | e
+      · linarith [(sneg _).2 e]
+      · exact e
+      · linarith [(spos _).2 e]
+    · intro h; rw [h, h0] at hq; linarith
+  · rw [← spos]; constructor <;> intro h <;> linarith
 
 end powerlib.ParametricResonance.TwoStateKappaFour
