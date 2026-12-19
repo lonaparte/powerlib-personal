@@ -37,7 +37,9 @@ target powerlib pkg : Unit := do
     let mut text := "import theorem.Architecture\n"
     for mod in modules do text := text ++ s!"import {mod.name}\n"
     let sources := modules.map fun m => s!"(`{m.name}, {repr m.leanFile.toString})"
-    text := text ++ "set_option maxHeartbeats 0\nopen Lean Elab Command in\nrun_cmd powerlib.Architecture.auditModules #[" ++
+    -- The module inventory is one array literal; with ~1600 entries it exceeds the
+    -- default recursion depth of the code generator, so raise that limit here.
+    text := text ++ "set_option maxHeartbeats 0\nset_option maxRecDepth 100000\nopen Lean Elab Command in\nrun_cmd powerlib.Architecture.auditModules #[" ++
       String.intercalate ", " sources.toList ++ "]\n"
     -- Audit the actual Lake module inventory, including newly added modules not
     -- yet imported by the public umbrella. Categories come from source attributes.
