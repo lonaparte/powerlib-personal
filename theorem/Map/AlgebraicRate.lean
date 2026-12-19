@@ -20,6 +20,10 @@ algebraically, `V_k^{−m} ≥ V_0^{−m} + m c k`; if it also decreases no fast
   too. With `a ‖y‖² ≤ V(y) ≤ b ‖y‖²` (`norm_rate_of_lyapunov_pow`):
   `aᵐ ‖Fᵏ y‖^{2m} (1 + m c aᵐ k ‖y‖^{2m}) ≤ bᵐ ‖y‖^{2m}` and
   `aᵐ ‖y‖^{2m} ≤ bᵐ ‖Fᵏ y‖^{2m} (1 + 2 m C bᵐ k ‖y‖^{2m})`: `‖Fᵏ y‖ ≍ k^{−1/(2m)}`.
+* **No threshold uniform in the start** (`tendsto_threshold_of_lower_rate`): at a fixed point
+  `p` of a map continuous at `p`, a lower rate `A ≤ k ‖Pᵏ(p + e) − p‖^m` (`m > 0`) that holds for
+  `k ≥ κ(e)` forces `κ(e) → ∞` as `e → 0`, since `N ‖Pᴺ(p + e) − p‖^m → 0`; so no `A`, `K₀`
+  serve all the starts of a punctured ball. Only the constant `A` can be uniform.
 
 Scope.
 * Maps of `ℝⁿ = EuclideanSpace ℝ (Fin n)` with the semantics of `theorem/Map/Defs.lean`;
@@ -27,6 +31,9 @@ Scope.
   `a ‖y‖² ≤ V(y) ≤ b ‖y‖²`: `Map.NeimarkSackerHigher.localAsymptoticStable_of_lyapunov_pow`). The
   constants are explicit; the exact limit `k V_kᵐ → 1/(m c)` needs `V(F y) − V(y) + c V(y)^{m+1}`
   to be `o(V^{m+1})` (`Map.NeimarkSackerRate.inv_pow_iterate`, `ns_rate`), not assumed here.
+* `tendsto_threshold_of_lower_rate`: a map of any real normed space `E ≠ 0`, continuous at its
+  fixed point (e.g. a Poincaré map on `Fin n → ℝ`); a continuous-time rate `A ≤ σ d(σ)^m` has the
+  same obstruction through its returns, not stated separately.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: the comparison of a slowly contracting map with the scalar map `t ↦ t − c t^{m+1}`
@@ -43,6 +50,7 @@ Results.
 * `pow_mul_one_add_le_of_step`, `le_pow_mul_one_add_of_step` — one step.
 * **`pow_iterate_upper`**, **`pow_iterate_lower`** — along a sequence.
 * **`rate_of_lyapunov_pow`**, **`norm_rate_of_lyapunov_pow`** — along the orbits of a map.
+* `tendsto_threshold_of_lower_rate` — the threshold of a lower rate is not uniform in the start.
 
 Corrections.
 None: an extension (two-sided algebraic rates from a Lyapunov function).
@@ -316,5 +324,48 @@ with `V(Fᵏ y)ᵐ (1 + m c k V(y)ᵐ) ≤ V(y)ᵐ`; if moreover `V(z) − C V(z
       _ ≤ V x ^ m * (1 + 2 * m * C * k * V y ^ m) := h3
       _ ≤ (b * ‖x‖ ^ 2) ^ m * (1 + 2 * m * C * k * (b * ‖y‖ ^ 2) ^ m) :=
           mul_le_mul e4 (by gcongr) (by positivity) ((pow_nonneg hV0x m).trans e4)
+
+/-! ## No threshold uniform in the start -/
+
+open Filter Topology in
+/-- **A lower rate has no threshold uniform in the start.** Let `P : E → E` fix `p` and be
+continuous at `p`, `m > 0`, `A > 0`.
+* For every `N`, `N ‖Pᴺ(p + e) − p‖^m < A` for all `e` near `0` (`Pᴺ` is continuous at the fixed
+  point `p`).
+* Hence, if every start `p + e`, `e ∈ S`, keeps the lower rate `A ≤ k ‖Pᵏ(p + e) − p‖^m` for all
+  `k ≥ κ(e)`, the threshold blows up: `κ(e) → ∞` as `e → 0` in `S` (`κ(e) ≤ N` is excluded at
+  `k = N`).
+* On a normed space `E ≠ 0`: for every `K₀` and `δ > 0` some `0 < ‖e‖ < δ` has
+  `K₀ ‖P^{K₀}(p + e) − p‖^m < A`, so no lower rate `A ≤ k ‖Pᵏ(p + e) − p‖^m` holds for all
+  `k ≥ K₀` with `A`, `K₀` uniform over a punctured ball.
+The constant `A` of a lower rate may be uniform (e.g. `1/(2B²)` in
+`StrongResonanceBoundary.resonance14_boundary_dichotomy`); its threshold may not. -/
+@[tmio T, powerlib_foundation] theorem tendsto_threshold_of_lower_rate {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E] {P : E → E} {p : E}
+    (hP : ContinuousAt P p) (hPp : P p = p) {m : ℕ} (hm : 0 < m) {A : ℝ} (hA : 0 < A) :
+    (∀ N : ℕ, ∀ᶠ e in 𝓝 (0 : E), (N : ℝ) * ‖P^[N] (p + e) - p‖ ^ m < A) ∧
+    (∀ (S : Set E) (κ : E → ℕ),
+      (∀ e ∈ S, ∀ k : ℕ, κ e ≤ k → A ≤ k * ‖P^[k] (p + e) - p‖ ^ m) →
+      Tendsto κ (𝓝[S] 0) atTop) ∧
+    (∀ K₀ : ℕ, ∀ δ > 0, ∃ e : E, 0 < ‖e‖ ∧ ‖e‖ < δ ∧
+      ¬ ∀ k : ℕ, K₀ ≤ k → A ≤ k * ‖P^[k] (p + e) - p‖ ^ m) := by
+  have h1 : ∀ N : ℕ, ∀ᶠ e in 𝓝 (0 : E), (N : ℝ) * ‖P^[N] (p + e) - p‖ ^ m < A := by
+    intro N
+    have hadd : ContinuousAt (fun e : E => p + e) 0 := continuousAt_const.add continuousAt_id
+    have hit : ContinuousAt (P^[N]) (p + 0) := by rw [add_zero]; exact hP.iterate hPp N
+    have hc : ContinuousAt (fun e : E => (N : ℝ) * ‖P^[N] (p + e) - p‖ ^ m) 0 :=
+      continuousAt_const.mul (((hit.comp hadd).sub continuousAt_const).norm.pow m)
+    have ht : Tendsto (fun e : E => (N : ℝ) * ‖P^[N] (p + e) - p‖ ^ m) (𝓝 0) (𝓝 0) := by
+      simpa [Function.iterate_fixed hPp, zero_pow hm.ne'] using hc.tendsto
+    exact ht.eventually (gt_mem_nhds hA)
+  refine ⟨h1, fun S κ hκ => ?_, fun K₀ δ hδ => ?_⟩
+  · refine tendsto_atTop.2 fun N => ?_
+    filter_upwards [(h1 N).filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with e he heS
+    by_contra h
+    exact absurd (hκ e heS N (le_of_lt (not_le.1 h))) (not_le.2 he)
+  · obtain ⟨e, ⟨he, heδ⟩, he0⟩ := (((h1 K₀).and (Metric.ball_mem_nhds 0 hδ)).filter_mono
+      nhdsWithin_le_nhds).and self_mem_nhdsWithin |>.exists (f := 𝓝[≠] (0 : E))
+    refine ⟨e, norm_pos_iff.2 he0, by simpa using heδ, fun h => ?_⟩
+    exact absurd (h K₀ le_rfl) (not_le.2 he)
 
 end powerlib.Map.AlgebraicRate
