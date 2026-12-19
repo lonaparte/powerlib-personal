@@ -58,7 +58,9 @@ planar step does. This file replaces that step by `theorem/Map/StrongResonance.l
   or at `q` (not the condition) (`flow_char_of_surface`); a start `p + e` off the surface that is
   shadowed by the point `p + V(ψ e) + y(ψ e)` of the surface (the asymptotic phase, read on
   `Fin n → ℝ` by `shadow_of_euclidMap`) has the rate of that point: exponential (`ψ e = 0`), or
-  the two-sided rate at `q'` or at `q` (`flow_char_of_shadow`).
+  the two-sided rate at `q'` or at `q` (`flow_char_of_shadow`); which case holds is read on the
+  returns of `p + e` itself (geometric decay iff `ψ e = 0`; the slow lower rate at `q` iff not
+  the condition at `ψ e`; `lower_of_shadow` moves a lower rate along a geometric shadowing).
 
 Scope.
 * As in `theorem/Periodic/NeimarkSackerReduction.lean` and
@@ -1566,6 +1568,44 @@ such that every solution `X` on `ℝ` from `p + V x + y x`, `‖x‖ < δ'`, pas
     (hloF x (hx.trans_le ((min_le_left _ _).trans (min_le_right _ _))))
   exact hgen q' _ b (by positivity) ((hl.and hb).mono fun k hk => ⟨hk.1, hk.2⟩)
 
+/-- One-sided transfer along a geometric shadowing: if `‖u_k − v_k‖ ≤ c ϑᵏ` (`0 ≤ ϑ < 1`) and
+`a ≤ k ‖v_k‖^m` for all large `k` (`a > 0`, `m > 0`), then `a/2^m ≤ k ‖u_k‖^m` for all large `k`
+(`k (ϑ^m)ᵏ → 0`, so the error is eventually at most `‖v_k‖/2`). -/
+@[tmio T, powerlib_foundation] private theorem lower_of_shadow {u v : ℕ → Fin n → ℝ} {c ϑ : ℝ}
+    (hϑ0 : 0 ≤ ϑ) (hϑ1 : ϑ < 1) (hsh : ∀ k, ‖u k - v k‖ ≤ c * ϑ ^ k) {m : ℕ} (hm : 0 < m)
+    {a : ℝ} (ha : 0 < a) (hab : ∀ᶠ k : ℕ in atTop, a ≤ k * ‖v k‖ ^ m) :
+    ∀ᶠ k : ℕ in atTop, a / 2 ^ m ≤ k * ‖u k‖ ^ m := by
+  have ht : Tendsto (fun k : ℕ => (2 * |c|) ^ m * ((k : ℝ) * (ϑ ^ m) ^ k)) atTop (𝓝 0) := by
+    simpa using (tendsto_self_mul_const_pow_of_lt_one (pow_nonneg hϑ0 m)
+      (pow_lt_one₀ hϑ0 hϑ1 hm.ne')).const_mul ((2 * |c|) ^ m)
+  filter_upwards [hab, ht.eventually (gt_mem_nhds ha)] with k hk hs
+  have hk0 : (0 : ℝ) < k := by
+    rcases (Nat.cast_nonneg (α := ℝ) k).eq_or_lt with h | h
+    · rw [← h, zero_mul] at hk
+      linarith
+    · exact h
+  have hsmall : 2 * (|c| * ϑ ^ k) < ‖v k‖ := by
+    have hpow : (ϑ ^ k) ^ m = (ϑ ^ m) ^ k := by rw [← pow_mul, ← pow_mul, mul_comm]
+    have h1 : (k : ℝ) * (2 * (|c| * ϑ ^ k)) ^ m < k * ‖v k‖ ^ m := by
+      calc (k : ℝ) * (2 * (|c| * ϑ ^ k)) ^ m = (2 * |c|) ^ m * (k * (ϑ ^ m) ^ k) := by
+            rw [mul_pow, mul_pow, hpow, mul_pow]; ring
+        _ < a := hs
+        _ ≤ k * ‖v k‖ ^ m := hk
+    have h2 := lt_of_mul_lt_mul_left h1 hk0.le
+    exact (pow_lt_pow_iff_left₀ (by positivity) (norm_nonneg _) hm.ne').1 h2
+  have hd : ‖u k - v k‖ ≤ |c| * ϑ ^ k :=
+    (hsh k).trans (mul_le_mul_of_nonneg_right (le_abs_self c) (pow_nonneg hϑ0 k))
+  have hlo : ‖v k‖ / 2 ≤ ‖u k‖ := by
+    have := norm_sub_norm_le (v k) (u k)
+    rw [norm_sub_rev] at this
+    linarith
+  have h1 : (‖v k‖ / 2) ^ m ≤ ‖u k‖ ^ m := pow_le_pow_left₀ (by positivity) hlo m
+  rw [div_pow] at h1
+  rw [div_le_iff₀ (by positivity)]
+  calc a ≤ k * ‖v k‖ ^ m := hk
+    _ = k * (‖v k‖ ^ m / 2 ^ m) * 2 ^ m := by field_simp
+    _ ≤ k * ‖u k‖ ^ m * 2 ^ m := by gcongr
+
 /-- A shadowed sequence keeps an eventual two-sided rate: if `‖u_k − v_k‖ ≤ c ϑᵏ` (`0 ≤ ϑ < 1`)
 and `a ≤ k ‖v_k‖^m ≤ b` for all large `k` (`a > 0`, `m > 0`), then
 `a / 2^m ≤ k ‖u_k‖^m ≤ 2^m b` for all large `k` (`k (ϑ^m)ᵏ → 0`, so the error is eventually at
@@ -1623,15 +1663,18 @@ at `q`, the lower rate at `q'` on the surface, and a condition `Q` that characte
 starts on the surface without the slow lower rate at `q` and gives them an eventual upper rate
 at `q'`), let every start `p + e`, `‖e‖ < δ`, be shadowed by the start `p + V(ψ e) + y(ψ e)` of
 the surface: `‖ψ e‖ ≤ C ‖e‖` and `‖Πᵏ(p + e) − Πᵏ(p + V(ψ e) + y(ψ e))‖ ≤ C ϑᵏ ‖e‖`
-(`0 ≤ ϑ < 1`). Then there is `δ' > 0` such that every solution `X` on `ℝ` from `p + e`,
-`‖e‖ < δ'`, passes the returns at `t_k = ∑_{j<k} τ(Πʲ(X 0))` and
+(`0 ≤ ϑ < 1`). Then there is `δ' > 0` such that for `‖e‖ < δ'` the case is read on the returns
+of `p + e` itself: `ψ e = 0` exactly when `‖Πᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖` for every `k`, and
+`Q (ψ e)` fails exactly when `a ≤ k ‖Πᵏ(p + e) − p‖^q` for large `k` for some `a > 0`; and every
+solution `X` on `ℝ` from `p + e` passes the returns at `t_k = ∑_{j<k} τ(Πʲ(X 0))` and
 * `ψ e = 0`: `‖X σ − x_*(σ − t_k)‖ ≤ C' e^{−l σ}` and `dist(X σ, x_*(ℝ)) ≤ C' e^{−l σ}` on
   `[t_k, t_{k+1}]` for every `k` (`l > 0`);
 * `Q (ψ e)`, `ψ e ≠ 0`: `A ≤ σ ‖X σ − x_*(σ − t_k)‖^{q'} ≤ B` and
   `σ · dist(X σ, x_*(ℝ))^{q'} ≤ B` on `[t_k, t_{k+1}]` for all large `k`;
 * not `Q (ψ e)`: the same with the exponent `q`
 (the eventual two-sided rate of the returns from the surface start `ψ e` carries over to `p + e`
-because the shadowing error decays geometrically; `flow_rate_of_poincareMap`). -/
+because the shadowing error decays geometrically, `flow_rate_of_poincareMap`; the lower rate
+carries over both ways by `lower_of_shadow`). -/
 @[tmio T, powerlib_foundation] theorem flow_char_of_shadow (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r) (hsT : s ≤ T / 2)
@@ -1654,8 +1697,11 @@ because the shadowing error decays geometrically; `flow_rate_of_poincareMap`). -
     (hsh : ∃ δ > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ‖ψ e‖ ≤ C * ‖e‖ ∧ ∀ k : ℕ,
       ‖(poincareMap hfK τ)^[k] (xs 0 + e) -
         (poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖) :
-    ∃ δ > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ X : ℝ → Fin n → ℝ,
-      (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + e →
+    ∃ δ > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ →
+      (ψ e = 0 ↔ ∀ k : ℕ, ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖) ∧
+      (¬ Q (ψ e) ↔ ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+        a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ q) ∧
+      ∀ X : ℝ → Fin n → ℝ, (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + e →
       (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
         X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
       (ψ e = 0 → ∃ C' l : ℝ, 0 < l ∧ ∀ k : ℕ,
@@ -1686,7 +1732,7 @@ because the shadowing error decays geometrically; `flow_rate_of_poincareMap`). -
   have hB1 : 0 < Bu + 1 := by linarith
   refine ⟨min (min δs δu) (min (r / (Bu + 1)) (min (min ε δl) δc / (|C| + 1))),
     lt_min (lt_min hδs hδu) (lt_min (div_pos hr hB1) (div_pos hm hC₁)),
-    fun e he X hX hX0 => ?_⟩
+    fun e he => ?_⟩
   have hes : ‖e‖ < δs := he.trans_le ((min_le_left _ _).trans (min_le_left _ _))
   have heu : ‖e‖ < δu := he.trans_le ((min_le_left _ _).trans (min_le_right _ _))
   have her : (Bu + 1) * ‖e‖ < r := by
@@ -1702,8 +1748,6 @@ because the shadowing error decays geometrically; `flow_rate_of_poincareMap`). -
           mul_le_mul_of_nonneg_right (by linarith [le_abs_self C]) (norm_nonneg e)
       _ < _ := by linarith
   have hzu := hball _ (hxm.trans_le ((min_le_left _ _).trans (min_le_left _ _)))
-  obtain ⟨hret, hgeo, -, hgen⟩ := flow_rate_of_poincareMap hfK hxs hT hr hsT hsec hq hAu
-    (hupF e heu) her hX hX0
   obtain ⟨hiff, hfast⟩ := hchF _ (hxm.trans_le (min_le_right _ _))
   have hsh' : ∀ k : ℕ, ‖((poincareMap hfK τ)^[k] (xs 0 + e) - xs 0) -
       ((poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0)‖ ≤ C * ‖e‖ * ϑ ^ k :=
@@ -1711,6 +1755,54 @@ because the shadowing error decays geometrically; `flow_rate_of_poincareMap`). -
     rw [sub_sub_sub_cancel_right]
     calc _ ≤ C * ϑ ^ k * ‖e‖ := hshk k
       _ = C * ‖e‖ * ϑ ^ k := by ring
+  have hsh'' : ∀ k : ℕ, ‖((poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0) -
+      ((poincareMap hfK τ)^[k] (xs 0 + e) - xs 0)‖ ≤ C * ‖e‖ * ϑ ^ k :=
+    fun k => by rw [norm_sub_rev]; exact hsh' k
+  -- the slow case is read on the returns from `p + e`
+  have hS : ¬ Q (ψ e) ↔ ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+      a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ q := by
+    constructor
+    · intro hQ
+      obtain ⟨a, ha, hlo'⟩ : ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+          a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0‖ ^ q :=
+        not_not.1 fun h => hQ (hiff.2 h)
+      exact ⟨a / 2 ^ q, by positivity, lower_of_shadow hϑ0 hϑ1 hsh' hq ha hlo'⟩
+    · rintro ⟨a, ha, hlo'⟩ hQ
+      exact hiff.1 hQ ⟨a / 2 ^ q, by positivity, lower_of_shadow hϑ0 hϑ1 hsh'' hq ha hlo'⟩
+  -- the strong stable fibre is read on the returns from `p + e`: geometric decay
+  have hE : ψ e = 0 ↔ ∀ k : ℕ,
+      ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖ := by
+    constructor
+    · intro h0 k
+      have h1 := hshk k
+      rwa [h0, map_zero, hy0, add_zero, add_zero, Function.iterate_fixed hPp] at h1
+    · intro hgeo
+      by_contra hx0
+      have hnot : ∀ m : ℕ, 0 < m → ∀ a > 0, ¬ ∀ᶠ k : ℕ in atTop,
+          a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ m := by
+        intro m hm a ha h
+        have h0 := lower_of_shadow (u := fun _ => (0 : Fin n → ℝ)) hϑ0 hϑ1 (fun k => by
+          rw [zero_sub, norm_neg]
+          calc _ ≤ C * ϑ ^ k * ‖e‖ := hgeo k
+            _ = C * ‖e‖ * ϑ ^ k := by ring) hm ha h
+        obtain ⟨k, hk⟩ := h0.exists
+        rw [norm_zero, zero_pow hm.ne', mul_zero] at hk
+        have : 0 < a / 2 ^ m := by positivity
+        linarith
+      by_cases hQ : Q (ψ e)
+      · have hne : V (ψ e) + y (ψ e) ≠ 0 := fun h => hx0 (by
+          have := congrArg W h
+          rwa [map_add, hWV, hWy, add_zero, map_zero] at this)
+        have hl := lower_of_bound (u := fun k =>
+          ‖(poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0‖ ^ q')
+          (pow_pos (norm_pos_iff.2 hne) q') hBl (fun k => by positivity)
+          (hloF _ (hxm.trans_le ((min_le_left _ _).trans (min_le_right _ _))))
+        exact hnot q' hq' _ (by positivity) (lower_of_shadow hϑ0 hϑ1 hsh' hq' (by positivity) hl)
+      · obtain ⟨a, ha, h⟩ := hS.1 hQ
+        exact hnot q hq a ha h
+  refine ⟨hE, hS, fun X hX hX0 => ?_⟩
+  obtain ⟨hret, hgeo, -, hgen⟩ := flow_rate_of_poincareMap hfK hxs hT hr hsT hsec hq hAu
+    (hupF e heu) her hX hX0
   rw [hX0]
   refine ⟨hret, fun h0 => ?_, fun hQ hx0 => ?_, fun hQ => ?_⟩
   -- the strong stable fibre: geometric convergence

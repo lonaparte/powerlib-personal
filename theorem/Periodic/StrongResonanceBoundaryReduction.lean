@@ -86,7 +86,9 @@ planar map up to `O(‖x‖⁶)`.
   every solution `X` on `ℝ` from `p + e` near `p` converges exponentially (`ψ e = 0`), or has
   `σ ‖X σ − x_*(σ − t_k)‖² ≍ 1` (`ψ e ≠ 0` and the returns from the shadowed point
   `p + V(ψ e) + y(ψ e)` are eventually in every closed sector), or has
-  `σ ‖X σ − x_*(σ − t_k)‖⁴ ≍ 1` (the others) (`StrongResonanceReduction.flow_char_of_shadow`);
+  `σ ‖X σ − x_*(σ − t_k)‖⁴ ≍ 1` (the others), the case being read on the returns of `p + e`
+  (geometric decay iff `ψ e = 0`; `a ≤ k ‖Πᵏ(p + e) − p‖⁴` eventually iff the sector condition
+  fails) (`StrongResonanceReduction.flow_char_of_shadow`);
   `Λ < 0` ⇒ orbitally unstable
   (`NeimarkSackerHigherReduction.euclid_candidate`,
   `AndronovWittCritical.orbit_stable_of_poincareMap`, `orbit_attracts_of_poincareMap`,
@@ -122,7 +124,9 @@ Scope.
   Starts off the invariant surface: the asymptotic phase `ψ` (`ReducedMapRate.dichotomy_of_reduced`:
   geometric iff `ψ e = 0`) is exposed, and the continuous-time rate of `p + e` is that of the
   shadowed point `p + V(ψ e) + y(ψ e)` of the surface (exponential, `k^{−1/2}` or `k^{−1/4}`); which
-  case holds is stated through the returns from `p + V(ψ e) + y(ψ e)`, not through `e` directly.
+  case holds is also read on the returns of `p + e` itself: `ψ e = 0` iff
+  `‖Πᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖` for every `k`, and the returns from `p + V(ψ e) + y(ψ e)` fail to
+  be eventually in every closed sector iff `a ≤ k ‖Πᵏ(p + e) − p‖⁴` for large `k`, some `a > 0`.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*, §35;
@@ -578,6 +582,9 @@ the surface, with a phase `ψ` (`‖ψ e‖ ≤ C ‖e‖`,
 `‖Πᵏ(p + e) − Πᵏ(p + V(ψ e) + y(ψ e))‖ ≤ C ϑᵏ ‖e‖`), every solution `X` from `p + e`, `‖e‖ < δ`,
 converges exponentially (`ψ e = 0`) or has the two-sided rate with exponent `2` (`ψ e ≠ 0` and
 the returns from `p + V(ψ e) + y(ψ e)` eventually in every closed sector) or `4` (the others),
+and these cases are read on the returns of `p + e`: `ψ e = 0` iff
+`‖Πᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖` for all `k`, and the sector condition fails iff
+`a ≤ k ‖Πᵏ(p + e) − p‖⁴` for large `k`, some `a > 0`,
 `StrongResonanceReduction.flow_char_of_shadow`),
 `Λ < 0` ⇒
 orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
@@ -727,6 +734,19 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
           ‖ψ e‖ ≤ C * ‖e‖ ∧
           (∀ k : ℕ, ‖(poincareMap hfK τ)^[k] (xs 0 + e) -
             (poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖) ∧
+          (ψ e = 0 ↔ ∀ k : ℕ,
+            ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖) ∧
+          (¬ (∀ lam > 0, ∀ᶠ j : ℕ in atTop,
+            quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                (ev (nfSeq μ Pf 4).1 (Map.cplx
+                  (W ((poincareMap hfK τ)^[j] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0)))) ≤
+              lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                (ev (nfSeq μ Pf 4).1 (Map.cplx
+                  (W ((poincareMap hfK τ)^[j] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0))))) ↔
+            ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+              a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4) ∧
           ∀ X : ℝ → Fin n → ℝ, (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + e →
           (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
             X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
@@ -1092,6 +1112,19 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
               ‖ψ e‖ ≤ C * ‖e‖ ∧
               (∀ k : ℕ, ‖(poincareMap hfK τ)^[k] (xs 0 + e) -
                 (poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖) ∧
+              (ψ e = 0 ↔ ∀ k : ℕ,
+                ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖) ∧
+              (¬ (∀ lam > 0, ∀ᶠ j : ℕ in atTop,
+                quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                    Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                    (ev (nfSeq μ Pf 4).1 (Map.cplx
+                      (W ((poincareMap hfK τ)^[j] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0)))) ≤
+                  lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                    Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                    (ev (nfSeq μ Pf 4).1 (Map.cplx
+                      (W ((poincareMap hfK τ)^[j] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0))))) ↔
+                ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+                  a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4) ∧
               ∀ X : ℝ → Fin n → ℝ, (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + e →
               (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
                 X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
@@ -1396,6 +1429,19 @@ rates of the solutions from the surface with the return times `t_k = ∑_{j<k} �
               ‖ψ e‖ ≤ C * ‖e‖ ∧
               (∀ k : ℕ, ‖(poincareMap hfK τ)^[k] (xs 0 + e) -
                 (poincareMap hfK τ)^[k] (xs 0 + (V (ψ e) + y (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖) ∧
+              (ψ e = 0 ↔ ∀ k : ℕ,
+                ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖) ∧
+              (¬ (∀ lam > 0, ∀ᶠ j : ℕ in atTop,
+                quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
+                    Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                    (ev (nfSeq μ Pf 4).1 (Map.cplx
+                      (W ((poincareMap hfK τ)^[j] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0)))) ≤
+                  lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
+                    Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
+                    (ev (nfSeq μ Pf 4).1 (Map.cplx
+                      (W ((poincareMap hfK τ)^[j] (xs 0 + (V (ψ e) + y (ψ e))) - xs 0))))) ↔
+                ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+                  a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4) ∧
               ∀ X : ℝ → Fin n → ℝ, (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + e →
               (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
                 X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
