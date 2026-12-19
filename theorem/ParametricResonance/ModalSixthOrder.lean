@@ -23,8 +23,10 @@ order, and decides the block core at sixth order.
 * The coefficients (`resA6`, `resB6`, `coeffs6_resolvent_form`): `a₆ = (C c₅(1) + A₊ c₅(−1) +
   A₋ c₅(3))_p` and `b₆ = (C c₅(−1) + A₊ c₅(−3) + A₋ c₅(1))_q`.
 * The sixth-order quantity (`resSixthK`, `sixthK_resolvent_form`, `core_sixth_resolvent_form`):
-  `harmK D 5 = resSixthK D.ν D.res D.C D.Ap D.Am`, and for the block core with the resolvents of
-  `A_s` and the modal matrices `ModalThirdOrder.coreC s d B`, `coreP A`, `coreP Ā`.
+  `harmK D 5 = resSixthK D.ν D.res 1 D.C D.Ap D.Am`, and for the block core with the resolvents of
+  `A_s` and the modal matrices `ModalThirdOrder.coreC s d B`, `coreP A`, `coreP Ā`. The argument
+  `Γ` (`= 1` here) is the conjugation in stable coordinates (`cjS`, `cjS_one`); it becomes `W V̄`
+  in an eigenbasis or Jordan basis `A_s = V (…) W` (`ModalSixthModes`).
 * The verdict (`resolvent_sixth_order`): for every stable block with `ρ(e^{TA_s}) < 1`, on the
   first-order boundary with `BlockCoreClosedForm.blockMixed = 0`, `ModalThirdOrder.resThirdK = 0`,
   `ModalFourthOrder.resFourthK = 0` and `ModalFifthOrder.resFifthK = 0`, `resSixthK > 0` gives
@@ -43,8 +45,8 @@ Scope.
   `ω > 0`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, and all sufficiently small `ε > 0`; physical systems with
   real modal coordinates `P Q = Q P = 1` on any finite state space `X`.
 * Not covered: `c₅`, `a₆`, `b₆` as expanded sums of path words (about 10⁴ monomials for each
-  `c₅(m)` and 2.6–2.9 · 10⁴ for `a₆`, `b₆`), the modal and Jordan sums at sixth order, and orders
-  beyond six.
+  `c₅(m)` and 2.6–2.9 · 10⁴ for `a₆`, `b₆`), and orders beyond six. The modal and Jordan forms
+  (diagonal or Jordan resolvents, `Γ = W V̄`) are in `ModalSixthModes`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the sixth order of block cores with larger stable
@@ -62,6 +64,7 @@ Differential Equations with Periodic Coefficients* (harmonic balance).
 
 Results.
 * `solveR` — the harmonic solve in terms of `ν` and the resolvents (definition).
+* `cjS`, `cjS_one` — the conjugation in stable coordinates `Γ`; `Γ = 1` gives `cj`.
 * `resC1m1`, `resC1p1`, `resC1p3`, `resC2m3`, `resC2m1`, `resC2p1`, `resC2p3`, `resC3m3`,
   `resC3m1`, `resC3p1`, `resC3p3` — the lower harmonics as functions of `(ν, R, C, A₊, A₋)`.
 * `resC5m3`, `resC5m1`, `resC5p1`, `resC5p3`, `c5_m3`, `c5_m1`, `c5_p1`, `c5_p3` — the
@@ -107,6 +110,19 @@ replaced by `(ν, R)`: `p = v_p/(j(m − 1)ν)`, `q = v_q/(j(m + 1)ν)`, `y = R(
 def solveR (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (m : ℤ) (v : Fin 2 ⊕ Y → ℂ) : Fin 2 ⊕ Y → ℂ :=
   Sum.elim ![v (Sum.inl 0) / (I * ((m : ℂ) - 1) * (ν : ℂ)),
     v (Sum.inl 1) / (I * ((m : ℂ) + 1) * (ν : ℂ))] (R m *ᵥ fun y => v (Sum.inr y))
+
+/-- **The conjugation of a harmonic coefficient in stable coordinates `Γ`**: the critical part of
+`ModalThirdOrder`'s `cj` (`p ↦ conj q`, `q ↦ conj p`) and the stable part `Γ conj y`. With
+`Γ = 1` it is `cj` (`cjS_one`); after the change of stable coordinates `y = V y'` (`W V = 1`) the
+conjugation `cj` reads `cjS (W V̄)` (`ModalSixthModes.res_stab6`). -/
+def cjS (Γ : Matrix Y Y ℂ) (v : Fin 2 ⊕ Y → ℂ) : Fin 2 ⊕ Y → ℂ :=
+  Sum.elim (fun a => star (v (Sum.inl a.rev))) (Γ *ᵥ fun y => star (v (Sum.inr y)))
+
+/-- `cjS 1` is the conjugation `cj` of the harmonic recursion. -/
+@[tmio T, powerlib_foundation] theorem cjS_one (v : Fin 2 ⊕ Y → ℂ) : cjS 1 v = cj v := by
+  funext i; rcases i with a | y
+  · rfl
+  · simp only [cjS, Sum.elim_inr, Matrix.one_mulVec]; rfl
 
 set_option maxRecDepth 20000 in
 set_option linter.unusedVariables false in
@@ -582,53 +598,59 @@ def resC3p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y
 side `lin c₄(-3) − ∑_{1 ≤ j ≤ 5} (a_j c_{5−j}(-3) + b_j conj c_{5−j}(3))` of the harmonic recursion,
 with the harmonics `c₄` of `ModalFifthHarmonicsNeg`, `ModalFifthHarmonicsPos`,
 `ModalSixthHarmonics`, the lower harmonics `resC1…`, `resC2…`, `resC3…` and the coefficients `a_j`,
-`b_j` in resolvent form. -/
-def resC5m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+`b_j` in resolvent form; the conjugations of `c₁ … c₄` are `cjS Γ` (`Γ = 1`: `cj`). -/
+def resC5m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (Γ : Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
     Fin 2 ⊕ Y → ℂ :=
   solveR ν R (-3) (C *ᵥ resC4m3 ν R C P M + P *ᵥ resC4m5 ν R C P M + M *ᵥ resC4m1 ν R C P M -
-      (C ip ip • resC4m3 ν R C P M + M iq ip • cj (resC4p3 ν R C P M) + (resA2 ν R C P M •
-      resC3m3 ν R C P M + resB2 ν R C P M • cj (resC3p3 ν R C P M)) + (resA3 ν R C P M •
-      resC2m3 ν R C P M + resB3 ν R C P M • cj (resC2p3 ν R C P M)) + (resA4 ν R C P M • 0 +
-      resB4 ν R C P M • cj (resC1p3 ν R C P M)) + (resA5 ν R C P M • c0 (-3) + resB5 ν R C P M •
+      (C ip ip • resC4m3 ν R C P M + M iq ip • cjS Γ (resC4p3 ν R C P M) + (resA2 ν R C P M •
+      resC3m3 ν R C P M + resB2 ν R C P M • cjS Γ (resC3p3 ν R C P M)) + (resA3 ν R C P M •
+      resC2m3 ν R C P M + resB3 ν R C P M • cjS Γ (resC2p3 ν R C P M)) + (resA4 ν R C P M • 0 +
+      resB4 ν R C P M • cjS Γ (resC1p3 ν R C P M)) + (resA5 ν R C P M • c0 (-3) + resB5 ν R C P M •
       cj (c0 3))))
 
 /-- **The fifth-order harmonic `c₅(-1)` in resolvent form**: `solveR ν R (-1)` of the right-hand
 side `lin c₄(-1) − ∑_{1 ≤ j ≤ 5} (a_j c_{5−j}(-1) + b_j conj c_{5−j}(1))` of the harmonic recursion,
 with the harmonics `c₄` of `ModalFifthHarmonicsNeg`, `ModalFifthHarmonicsPos`,
 `ModalSixthHarmonics`, the lower harmonics `resC1…`, `resC2…`, `resC3…` and the coefficients `a_j`,
-`b_j` in resolvent form. -/
-def resC5m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+`b_j` in resolvent form; the conjugations of `c₁ … c₄` are `cjS Γ` (`Γ = 1`: `cj`). -/
+def resC5m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (Γ : Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
     Fin 2 ⊕ Y → ℂ :=
   solveR ν R (-1) (C *ᵥ resC4m1 ν R C P M + P *ᵥ resC4m3 ν R C P M + M *ᵥ resC4p1 ν R C P M -
-      (C ip ip • resC4m1 ν R C P M + M iq ip • cj (resC4p1 ν R C P M) + (resA2 ν R C P M •
-      resC3m1 ν R C P M + resB2 ν R C P M • cj (resC3p1 ν R C P M)) + (resA3 ν R C P M •
-      resC2m1 ν R C P M + resB3 ν R C P M • cj (resC2p1 ν R C P M)) + (resA4 ν R C P M •
-      resC1m1 ν R C P M + resB4 ν R C P M • cj (resC1p1 ν R C P M)) + (resA5 ν R C P M •
+      (C ip ip • resC4m1 ν R C P M + M iq ip • cjS Γ (resC4p1 ν R C P M) + (resA2 ν R C P M •
+      resC3m1 ν R C P M + resB2 ν R C P M • cjS Γ (resC3p1 ν R C P M)) + (resA3 ν R C P M •
+      resC2m1 ν R C P M + resB3 ν R C P M • cjS Γ (resC2p1 ν R C P M)) + (resA4 ν R C P M •
+      resC1m1 ν R C P M + resB4 ν R C P M • cjS Γ (resC1p1 ν R C P M)) + (resA5 ν R C P M •
       c0 (-1) + resB5 ν R C P M • cj (c0 1))))
 
 /-- **The fifth-order harmonic `c₅(1)` in resolvent form**: `solveR ν R 1` of the right-hand side
 `lin c₄(1) − ∑_{1 ≤ j ≤ 5} (a_j c_{5−j}(1) + b_j conj c_{5−j}(-1))` of the harmonic recursion, with
 the harmonics `c₄` of `ModalFifthHarmonicsNeg`, `ModalFifthHarmonicsPos`, `ModalSixthHarmonics`, the
-lower harmonics `resC1…`, `resC2…`, `resC3…` and the coefficients `a_j`, `b_j` in resolvent form. -/
-def resC5p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+lower harmonics `resC1…`, `resC2…`, `resC3…` and the coefficients `a_j`, `b_j` in resolvent form;
+the conjugations of `c₁ … c₄` are `cjS Γ` (`Γ = 1`: `cj`). -/
+def resC5p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (Γ : Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
     Fin 2 ⊕ Y → ℂ :=
   solveR ν R 1 (C *ᵥ resC4p1 ν R C P M + P *ᵥ resC4m1 ν R C P M + M *ᵥ resC4p3 ν R C P M -
-      (C ip ip • resC4p1 ν R C P M + M iq ip • cj (resC4m1 ν R C P M) + (resA2 ν R C P M •
-      resC3p1 ν R C P M + resB2 ν R C P M • cj (resC3m1 ν R C P M)) + (resA3 ν R C P M •
-      resC2p1 ν R C P M + resB3 ν R C P M • cj (resC2m1 ν R C P M)) + (resA4 ν R C P M •
-      resC1p1 ν R C P M + resB4 ν R C P M • cj (resC1m1 ν R C P M)) + (resA5 ν R C P M • c0 1 +
+      (C ip ip • resC4p1 ν R C P M + M iq ip • cjS Γ (resC4m1 ν R C P M) + (resA2 ν R C P M •
+      resC3p1 ν R C P M + resB2 ν R C P M • cjS Γ (resC3m1 ν R C P M)) + (resA3 ν R C P M •
+      resC2p1 ν R C P M + resB3 ν R C P M • cjS Γ (resC2m1 ν R C P M)) + (resA4 ν R C P M •
+      resC1p1 ν R C P M + resB4 ν R C P M • cjS Γ (resC1m1 ν R C P M)) + (resA5 ν R C P M • c0 1 +
       resB5 ν R C P M • cj (c0 (-1)))))
 
 /-- **The fifth-order harmonic `c₅(3)` in resolvent form**: `solveR ν R 3` of the right-hand side
 `lin c₄(3) − ∑_{1 ≤ j ≤ 5} (a_j c_{5−j}(3) + b_j conj c_{5−j}(-3))` of the harmonic recursion, with
 the harmonics `c₄` of `ModalFifthHarmonicsNeg`, `ModalFifthHarmonicsPos`, `ModalSixthHarmonics`, the
-lower harmonics `resC1…`, `resC2…`, `resC3…` and the coefficients `a_j`, `b_j` in resolvent form. -/
-def resC5p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+lower harmonics `resC1…`, `resC2…`, `resC3…` and the coefficients `a_j`, `b_j` in resolvent form;
+the conjugations of `c₁ … c₄` are `cjS Γ` (`Γ = 1`: `cj`). -/
+def resC5p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (Γ : Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
     Fin 2 ⊕ Y → ℂ :=
   solveR ν R 3 (C *ᵥ resC4p3 ν R C P M + P *ᵥ resC4p1 ν R C P M + M *ᵥ resC4p5 ν R C P M -
-      (C ip ip • resC4p3 ν R C P M + M iq ip • cj (resC4m3 ν R C P M) + (resA2 ν R C P M •
-      resC3p3 ν R C P M + resB2 ν R C P M • cj (resC3m3 ν R C P M)) + (resA3 ν R C P M •
-      resC2p3 ν R C P M + resB3 ν R C P M • cj (resC2m3 ν R C P M)) + (resA4 ν R C P M •
+      (C ip ip • resC4p3 ν R C P M + M iq ip • cjS Γ (resC4m3 ν R C P M) + (resA2 ν R C P M •
+      resC3p3 ν R C P M + resB2 ν R C P M • cjS Γ (resC3m3 ν R C P M)) + (resA3 ν R C P M •
+      resC2p3 ν R C P M + resB3 ν R C P M • cjS Γ (resC2m3 ν R C P M)) + (resA4 ν R C P M •
       resC1p3 ν R C P M + resB4 ν R C P M • cj (0)) + (resA5 ν R C P M • c0 3 + resB5 ν R C P M •
       cj (c0 (-3)))))
 
@@ -641,7 +663,7 @@ data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `σ = swap
 @[tmio T, powerlib_foundation] theorem c5_m3
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    cS D 5 (-3) = resC5m3 D.ν D.res D.C D.Ap D.Am := by
+    cS D 5 (-3) = resC5m3 D.ν D.res 1 D.C D.Ap D.Am := by
   obtain ⟨e1, e2, e3, f1, f2, f3, f4, g1, g2, g3, g4, e4⟩ := cS_low D
   obtain ⟨h1, h1', h2, h2', h3, h3'⟩ := coeffs_resolvent_form D hC hP
   obtain ⟨h4, h4'⟩ := coeffs4_resolvent_form D hC hP
@@ -656,6 +678,8 @@ data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `σ = swap
     h5, h5', c4_m5 D hC hP, c4_m3 D hC hP, c4_m1 D hC hP, c4_p3 D hC hP, c3_m3 D hC hP,
         c3_p3 D hC hP, c2_m3 D hP, c2_p3 D, HData.c1_eq_zero D (m := (-3)) ⟨by decide, by decide,
         by decide⟩, c1_p3 D]
+  rw [resC5m3]
+  simp only [cjS_one]
   rfl
 
 set_option maxHeartbeats 8000000 in
@@ -665,7 +689,7 @@ data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `σ = swap
 @[tmio T, powerlib_foundation] theorem c5_m1
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    cS D 5 (-1) = resC5m1 D.ν D.res D.C D.Ap D.Am := by
+    cS D 5 (-1) = resC5m1 D.ν D.res 1 D.C D.Ap D.Am := by
   obtain ⟨e1, e2, e3, f1, f2, f3, f4, g1, g2, g3, g4, e4⟩ := cS_low D
   obtain ⟨h1, h1', h2, h2', h3, h3'⟩ := coeffs_resolvent_form D hC hP
   obtain ⟨h4, h4'⟩ := coeffs4_resolvent_form D hC hP
@@ -679,6 +703,8 @@ data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `σ = swap
   rw [cS_zero, e1, e2, e3, e4, f1, f2, f3, f4, g1, g2, g3, g4, h1, h1', h2, h2', h3, h3', h4, h4',
     h5, h5', c4_m3 D hC hP, c4_m1 D hC hP, c4_p1 D hC hP, c3_m1 D hC hP, c3_p1 D hC hP,
         c2_m1 D hC, c2_p1 D hP, c1_m1 D, c1_p1 D]
+  rw [resC5m1]
+  simp only [cjS_one]
   rfl
 
 set_option maxHeartbeats 8000000 in
@@ -688,7 +714,7 @@ data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `σ = swap
 @[tmio T, powerlib_foundation] theorem c5_p1
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    cS D 5 1 = resC5p1 D.ν D.res D.C D.Ap D.Am := by
+    cS D 5 1 = resC5p1 D.ν D.res 1 D.C D.Ap D.Am := by
   obtain ⟨e1, e2, e3, f1, f2, f3, f4, g1, g2, g3, g4, e4⟩ := cS_low D
   obtain ⟨h1, h1', h2, h2', h3, h3'⟩ := coeffs_resolvent_form D hC hP
   obtain ⟨h4, h4'⟩ := coeffs4_resolvent_form D hC hP
@@ -702,6 +728,8 @@ data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `σ = swap
   rw [cS_zero, e1, e2, e3, e4, f1, f2, f3, f4, g1, g2, g3, g4, h1, h1', h2, h2', h3, h3', h4, h4',
     h5, h5', c4_m1 D hC hP, c4_p1 D hC hP, c4_p3 D hC hP, c3_m1 D hC hP, c3_p1 D hC hP,
         c2_m1 D hC, c2_p1 D hP, c1_m1 D, c1_p1 D]
+  rw [resC5p1]
+  simp only [cjS_one]
   rfl
 
 set_option maxHeartbeats 8000000 in
@@ -711,7 +739,7 @@ data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `σ = swap
 @[tmio T, powerlib_foundation] theorem c5_p3
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    cS D 5 3 = resC5p3 D.ν D.res D.C D.Ap D.Am := by
+    cS D 5 3 = resC5p3 D.ν D.res 1 D.C D.Ap D.Am := by
   obtain ⟨e1, e2, e3, f1, f2, f3, f4, g1, g2, g3, g4, e4⟩ := cS_low D
   obtain ⟨h1, h1', h2, h2', h3, h3'⟩ := coeffs_resolvent_form D hC hP
   obtain ⟨h4, h4'⟩ := coeffs4_resolvent_form D hC hP
@@ -726,21 +754,25 @@ data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `σ = swap
     h5, h5', c4_m3 D hC hP, c4_p1 D hC hP, c4_p3 D hC hP, c4_p5 D hC hP, c3_m3 D hC hP,
         c3_p3 D hC hP, c2_m3 D hP, c2_p3 D, HData.c1_eq_zero D (m := (-3)) ⟨by decide, by decide,
         by decide⟩, c1_p3 D]
+  rw [resC5p3]
+  simp only [cjS_one]
   rfl
 
 /-! ## The sixth-order coefficients and quantity in resolvent form -/
 
 /-- **The sixth-order shift `a₆` in resolvent form**: the pair projection
 `(C c₅(1) + A₊ c₅(−1) + A₋ c₅(3))_p` of `lin c₅` at `1`, with the fifth-order harmonics
-`resC5p1`, `resC5m1`, `resC5p3`. -/
-def resA6 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℂ :=
-  (C *ᵥ resC5p1 ν R C P M + P *ᵥ resC5m1 ν R C P M + M *ᵥ resC5p3 ν R C P M) ip
+`resC5p1`, `resC5m1`, `resC5p3`; `Γ` is the conjugation in stable coordinates (`cjS`). -/
+def resA6 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (Γ : Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℂ :=
+  (C *ᵥ resC5p1 ν R Γ C P M + P *ᵥ resC5m1 ν R Γ C P M + M *ᵥ resC5p3 ν R Γ C P M) ip
 
 /-- **The sixth-order pump `b₆` in resolvent form**: the pair projection
 `(C c₅(−1) + A₊ c₅(−3) + A₋ c₅(1))_q` of `lin c₅` at `−1`, with the fifth-order harmonics
-`resC5m1`, `resC5m3`, `resC5p1`. -/
-def resB6 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℂ :=
-  (C *ᵥ resC5m1 ν R C P M + P *ᵥ resC5m3 ν R C P M + M *ᵥ resC5p1 ν R C P M) iq
+`resC5m1`, `resC5m3`, `resC5p1`; `Γ` is the conjugation in stable coordinates (`cjS`). -/
+def resB6 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (Γ : Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℂ :=
+  (C *ᵥ resC5m1 ν R Γ C P M + P *ᵥ resC5m3 ν R Γ C P M + M *ᵥ resC5p1 ν R Γ C P M) iq
 
 /-- **The sixth-order harmonic coefficients in resolvent form, for every stable block.** For
 harmonic data `D` on `Fin 2 ⊕ Y` (any finite `Y`, any real `A_s`) whose modal matrices come from
@@ -750,7 +782,7 @@ the matrix resolvents `R(m) = (jmν − A_s)⁻¹`. -/
 @[tmio T, powerlib_foundation] theorem coeffs6_resolvent_form
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    aS D 6 = resA6 D.ν D.res D.C D.Ap D.Am ∧ bS D 6 = resB6 D.ν D.res D.C D.Ap D.Am := by
+    aS D 6 = resA6 D.ν D.res 1 D.C D.Ap D.Am ∧ bS D 6 = resB6 D.ν D.res 1 D.C D.Ap D.Am := by
   refine ⟨?_, ?_⟩
   · rw [show aS D 6 = D.lin (cS D 5) 1 (Sum.inl 0) from rfl, HData.lin]
     simp only [Int.reduceSub, Int.reduceAdd]
@@ -762,19 +794,21 @@ the matrix resolvents `R(m) = (jmν − A_s)⁻¹`. -/
 /-- **The sixth-order quantity in resolvent form**:
 `2 Re(ā₁a₆ − b̄₁b₆) + 2 Re(ā₂a₅ − b̄₂b₅) + 2 Re(ā₃a₄ − b̄₃b₄)` with `a₁ = C_pp`, `b₁ = M_qp`,
 `a₂ … b₃` of `ModalThirdOrder`, `a₄`, `b₄` of `ModalFourthOrder`, `a₅`, `b₅` of `ModalFifthOrder`
-and `a₆`, `b₆` of `resA6`, `resB6`. -/
-def resSixthK (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℝ :=
-  2 * (star (C ip ip) * resA6 ν R C P M - star (M iq ip) * resB6 ν R C P M).re +
+and `a₆`, `b₆` of `resA6`, `resB6`; `Γ` is the conjugation in stable coordinates (`cjS`;
+`Γ = 1` in the resolvent form). -/
+def resSixthK (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (Γ : Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : ℝ :=
+  2 * (star (C ip ip) * resA6 ν R Γ C P M - star (M iq ip) * resB6 ν R Γ C P M).re +
     2 * (star (resA2 ν R C P M) * resA5 ν R C P M - star (resB2 ν R C P M) * resB5 ν R C P M).re +
     2 * (star (resA3 ν R C P M) * resA4 ν R C P M - star (resB3 ν R C P M) * resB4 ν R C P M).re
 
 /-- **The sixth-order quantity of the harmonic recursion in resolvent form**:
-`AllOrdersIdentification.harmK D 5 = resSixthK D.ν D.res D.C D.Ap D.Am` (hypotheses of
+`AllOrdersIdentification.harmK D 5 = resSixthK D.ν D.res 1 D.C D.Ap D.Am` (hypotheses of
 `coeffs6_resolvent_form`). -/
 @[tmio T, powerlib_foundation] theorem sixthK_resolvent_form
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    harmK D 5 = resSixthK D.ν D.res D.C D.Ap D.Am := by
+    harmK D 5 = resSixthK D.ν D.res 1 D.C D.Ap D.Am := by
   obtain ⟨-, -, -, e1, e2, e3, e4, f1, f2, f3, f4, -⟩ := cS_low D
   obtain ⟨g1, g2, g3, g4, g5, g6⟩ := coeffs_resolvent_form D hC hP
   obtain ⟨g7, g8⟩ := coeffs4_resolvent_form D hC hP
@@ -796,7 +830,7 @@ resolvents of `A_s` and the modal matrices `ModalThirdOrder.coreC s d B`, `coreP
 @[tmio T, powerlib_foundation] theorem core_sixth_resolvent_form (s d ω : ℝ) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
     harmK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) 5 =
-      resSixthK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A) (coreP (A.map star)) := by
+      resSixthK (ω / 2) (resolvents (ω / 2) As) 1 (coreC s d B) (coreP A) (coreP (A.map star)) := by
   rw [coreData_eq]
   exact sixthK_resolvent_form _ (coreC_star s d B) (coreP_star A)
 
@@ -841,7 +875,7 @@ boundary `(s − shiftRe B)² + (d − shiftIm B)² = |g/2|²`, `s > shiftRe B`,
 `ModalThirdOrder.resThirdK (ω/2) R (coreC s d B) (coreP A) (coreP Ā) = 0`,
 `ModalFourthOrder.resFourthK (ω/2) R (coreC s d B) (coreP A) (coreP Ā) = 0` and
 `ModalFifthOrder.resFifthK (ω/2) R (coreC s d B) (coreP A) (coreP Ā) = 0` (`R` the resolvents
-of `A_s`): the sign of `resSixthK (ω/2) R (coreC s d B) (coreP A) (coreP Ā)` decides — positive
+of `A_s`): the sign of `resSixthK (ω/2) R 1 (coreC s d B) (coreP A) (coreP Ā)` decides — positive
 puts every Floquet multiplier inside the unit circle, negative gives Floquet instability, for all
 small `ε > 0`. -/
 @[tmio T, powerlib_foundation] theorem resolvent_sixth_order {s d ω : ℝ} (hω : 0 < ω)
@@ -858,12 +892,12 @@ small `ε > 0`. -/
       (coreP (A.map star)) = 0)
     (hk5 : resFifthK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A)
       (coreP (A.map star)) = 0) :
-    (0 < resSixthK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A)
+    (0 < resSixthK (ω / 2) (resolvents (ω / 2) As) 1 (coreC s d B) (coreP A)
         (coreP (A.map star)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
         (Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-      (resSixthK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A)
+      (resSixthK (ω / 2) (resolvents (ω / 2) As) 1 (coreC s d B) (coreP A)
           (coreP (A.map star)) < 0 →
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
           Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) := by
@@ -875,7 +909,7 @@ small `ε > 0`. -/
 /-- **The critical exponent of a block core on its fifth-order boundary, in resolvent form.**
 Under the hypotheses of `resolvent_sixth_order`, the Taylor coefficients `κⱼ` of the critical
 exponent of the frame family `BlockAveraging.Fzc s d ω T A_s A B` (`T = 2π/ω`) vanish for
-`j < 5` and `κ₅ = T resSixthK (ω/2) R (coreC s d B) (coreP A) (coreP Ā)/(2(shiftRe B − s))`. -/
+`j < 5` and `κ₅ = T resSixthK (ω/2) R 1 (coreC s d B) (coreP A) (coreP Ā)/(2(shiftRe B − s))`. -/
 @[tmio T, powerlib_foundation] theorem resolvent_sixth_kappa {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
@@ -894,7 +928,7 @@ exponent of the frame family `BlockAveraging.Fzc s d ω T A_s A B` (`T = 2π/ω`
       (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) j = 0) ∧
     BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
         (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) 5 =
-      2 * Real.pi / ω * resSixthK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A)
+      2 * Real.pi / ω * resSixthK (ω / 2) (resolvents (ω / 2) As) 1 (coreC s d B) (coreP A)
         (coreP (A.map star)) / (2 * (shiftRe B - s)) := by
   obtain ⟨ha, hK⟩ := fifth_boundary hω As A B hρ hs hb hm hk hk4 hk5
   have h := AllOrdersIdentification.frameKappa_harmonic hω As A B hρ ha.ne (k := 5)
@@ -906,7 +940,7 @@ exponent of the frame family `BlockAveraging.Fzc s d ω T A_s A B` (`T = 2π/ω`
 /-- **The critical Floquet multiplier of a block core on its fifth-order boundary, in resolvent
 form.** Under the hypotheses of `resolvent_sixth_order` there is `K ≥ 0` such that for all small
 `ε > 0` the monodromy of `BlockAveraging.fullN s d ω A_s A B 0 ε` has a real eigenvalue
-`μ_c = −1 − (T resSixthK (ω/2) R (coreC s d B) (coreP A) (coreP Ā)/(2(shiftRe B − s))) ε⁶` up to
+`μ_c = −1 − (T resSixthK (ω/2) R 1 (coreC s d B) (coreP A) (coreP Ā)/(2(shiftRe B − s))) ε⁶` up to
 `K ε⁷` (`T = 2π/ω`, `R` the resolvents of `A_s`). -/
 @[tmio T, powerlib_foundation] theorem resolvent_sixth_multiplier {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
@@ -926,7 +960,7 @@ form.** Under the hypotheses of `resolvent_sixth_order` there is `K ≥ 0` such 
       (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) -
         Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).det =
           0 ∧
-      |μ - (-1 - 2 * Real.pi / ω * resSixthK (ω / 2) (resolvents (ω / 2) As) (coreC s d B)
+      |μ - (-1 - 2 * Real.pi / ω * resSixthK (ω / 2) (resolvents (ω / 2) As) 1 (coreC s d B)
           (coreP A) (coreP (A.map star)) / (2 * (shiftRe B - s)) * ε ^ 6)| ≤ K * ε ^ 7 := by
   obtain ⟨ha, hK⟩ := fifth_boundary hω As A B hρ hs hb hm hk hk4 hk5
   have h := AllOrdersIdentification.core_critical_multiplier_harmonic hω As A B hρ ha (k := 5)
@@ -970,19 +1004,19 @@ multiplier `μ_c = −1 − (T resSixthK/(2 shiftRe B)) ε⁶ + O(ε⁷)`. -/
       (coreP (A.map star)) = 0)
     (hk5 : resFifthK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
       (coreP (A.map star)) = 0) :
-    (0 < resSixthK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
+    (0 < resSixthK (ω / 2) (resolvents (ω / 2) As) 1 (coreC 0 0 B) (coreP A)
         (coreP (A.map star)) →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
         (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-    (resSixthK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
+    (resSixthK (ω / 2) (resolvents (ω / 2) As) 1 (coreC 0 0 B) (coreP A)
         (coreP (A.map star)) < 0 →
       ∀ᶠ ε in 𝓝[>] (0 : ℝ),
         Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) ∧
     ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
       (μ • (1 : Matrix X X ℝ) -
         Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).det = 0 ∧
-      |μ - (-1 - 2 * Real.pi / ω * resSixthK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B)
+      |μ - (-1 - 2 * Real.pi / ω * resSixthK (ω / 2) (resolvents (ω / 2) As) 1 (coreC 0 0 B)
           (coreP A) (coreP (A.map star)) / (2 * shiftRe B) * ε ^ 6)| ≤ K * ε ^ 7 := by
   have h0 : B + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = B := by
     ext (i | i) (j | j) <;> (try fin_cases i) <;> (try fin_cases j) <;> simp [slowFlowMatrix]

@@ -1106,6 +1106,7 @@ import theorem.ParametricResonance.SmoothHalfEnergyGrowth
 import theorem.ParametricResonance.BlockAveragingLeftInverse
 import theorem.ParametricResonance.JordanStableBlock
 import theorem.ParametricResonance.JordanFifthOrder
+import theorem.ParametricResonance.ModalSixthModes
 import theorem.ParametricResonance.ThreeStateOrbit
 import theorem.Periodic.PoincareMapJetRecursion
 import theorem.Periodic.PoincareMapJetFourth
