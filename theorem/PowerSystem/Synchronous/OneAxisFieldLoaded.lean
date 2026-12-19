@@ -3,6 +3,7 @@ import theorem.ParametricResonance.HopfThreeState
 import theorem.ParametricResonance.ThreeStateOrbit
 import theorem.ParametricResonance.PolynomialFieldJets
 import theorem.ParametricResonance.OrbitMixedClosedForm
+import theorem.ParametricResonance.SmoothForcedOrbitThird
 
 /-! # The nonlinear loaded one-axis machine at its Hopf damping, pumped through its field voltage
 
@@ -79,7 +80,12 @@ With the pump `g = u A₁ r̄` (`pump`), for all small `ε > 0` the forced orbit
     with `a`, `q > 0` (`machineQuad_sign`) places the sign of `Q` in the plane `(x, t)`; in the
     same data
     `M = (K₂/(2H))² (1/τ² + ν²) ((ω₀K₁δ/(2H) − 3 cot δ₀ (1/τ² − σ/τ − ν²))² +
-    4ν²(D₀/(2H))² cot²δ₀)`, a sum of two squares, which places the threshold itself.
+    4ν²(D₀/(2H))² cot²δ₀)`, a sum of two squares, which places the threshold itself;
+* on the threshold with `Q = 0` (`orbit_at_threshold_third`): `Δ = 0`; the third-order response
+  `y₃` (`ẏ₃ = ∂ₓF(q₀) y₃ + h₃`, `h₃ = ForcedOrbitThird.smH3` along `y₂`) exists and is unique, and
+  `Δ₃ = RemainderThird.physThird P Q (−σ) 2ν A₀' A₁ R2 A₃`,
+  `A₃ = D_x(∂ₓF)(q₀) y₃ + ForcedOrbitThird.smB3`, decides: `Δ₃ > 0` stable, `Δ₃ < 0` unstable
+  (`ForcedOrbitThird.smooth_orbit_boundary_third`).
 At no load (`δ₀ = 0`, `D₀ = 0`) the pair and the pump are those of `OneAxisFieldPumped`
 (`σ = 1/τ`, `|λ₁| = D̂/(4H)`).
 
@@ -104,7 +110,9 @@ Model boundary.
   `(x, t) = (ω₀K₁δ/(2H), cot δ₀)` by `machineQuad_sign`: `Q < 0` exactly where
   `(2a x + b t)² < (b² − 4ac) t² − 4aq` (between the branches of the hyperbola `Q = 0` when
   `b² > 4ac`), and `Q > 0` for every `x` where `(b² − 4ac) t² < 4aq` (e.g. `δ₀ = π/2`).
-  Not covered: `Q = 0` (third order), detuning, AVR, PSS, saturation.
+  On `Q = 0` the verdict is the sign of the third-order quantity `Δ₃`
+  (`orbit_at_threshold_third`), which is not reduced to closed form in the machine data.
+  Not covered: `Δ₃` in closed form, `Q = Δ₃ = 0`, detuning, AVR, PSS, saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the
@@ -113,6 +121,7 @@ swing pair through the forced response)"); `HopfThree.hopf_eigen`, `HopfThree.ho
 `ForcedOrbit.smooth_orbit_floquet_three_unstable`,
 `NegativeDamping.smooth_orbit_floquet_unstable_damping`, `ForcedOrbitSecond.smooth_orbit_L0`,
 `ForcedOrbitSecond.smooth_orbit_boundary`, `ForcedOrbitSecond.second_response_harmonic`,
+`ForcedOrbitThird.smooth_orbit_boundary_third`, `ForcedOrbitThird.third_response`,
 `OrbitMixedClosedForm.orbitMixed_harmonic`, `OrbitMixedClosedForm.blockMixed_one`,
 `HopfThree.hopf_res`, `PolynomialField.fderiv2_of_input_const`,
 `PolynomialField.toMatrix_fderiv2_jacX_of_line`; P. Kundur, *Power System Stability and Control*
@@ -143,7 +152,8 @@ Results.
   `thresholdSign_eq` — `S` in the machine data, `S ∝ D₀ Q`, and `M` as a sum of two squares;
   `machineQuad_sign` — the sign of `Q` in the plane `(ω₀K₁δ/(2H), cot δ₀)`.
 * `orbit_exp_stable`, `orbit_unstable`, `orbit_at_threshold` — the nonlinear forced orbit below,
-  above and on the threshold.
+  above and on the threshold; `orbit_at_threshold_third` — on the threshold with `Q = 0`: `Δ = 0`,
+  the third-order response `y₃` exists and is unique, and the sign of `Δ₃` decides.
 
 Corrections.
 None: an extension (the loaded machine left open by `OneAxisFieldPumped`).
@@ -2180,6 +2190,119 @@ orbit on the threshold is stable exactly when `Q < 0`. -/
   · rw [hN]
     exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg hk
       (mul_neg_of_pos_of_neg hV (mul_neg_of_pos_of_neg hF hn))) hden
+
+/-- **On `Q = 0` the threshold orbit is decided at third order.** At the Hopf point, for `D̂ > 0`
+on the threshold of `orbit_at_threshold`, with `Q = thresholdQuad = 0` (where
+`orbit_at_threshold` is silent): the second-order quantity vanishes,
+`Δ = orbitMixed P Q (−σ) 2ν A₀' A₁ R2 = 0` (`Δ = (π/ν) Φ`, `Φ ∝ D₀ Q`, `orbitMixed_eq`,
+`thresholdMixed_eq`, `thresholdSign_eq`); the third-order response `y₃`, the `π/ν`-periodic
+solution of `ẏ₃ = ∂ₓF(q₀) y₃ + h₃` with `h₃ = ForcedOrbitThird.smH3` along `y₂ = m.y2`, exists
+and is unique (`ForcedOrbitThird.third_response`); and the sign of
+`Δ₃ = RemainderThird.physThird P Q (−σ) 2ν A₀' A₁ R2 A₃`,
+`A₃ = D_x(∂ₓF)(q₀)[y₃] + ForcedOrbitThird.smB3`, decides: `Δ₃ > 0` gives for all small `ε > 0`
+a locally exponentially stable forced orbit, `Δ₃ < 0` an unstable one
+(`ForcedOrbitThird.smooth_orbit_boundary_third`; the field is `C⁵`, `contDiff_field`). `Δ₃` is
+not reduced to closed form in the machine data here. -/
+@[tmio M, powerlib_domain] theorem orbit_at_threshold_third (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) (hD : 0 < m.Dh)
+    (hthr' : (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
+        ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
+          (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
+          4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) =
+      36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2)
+    (hQ : m.thresholdQuad = 0) :
+    orbitMixed (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft) !![-m.sigma]
+        (2 * m.ν) m.shiftMatrix (smA1 m.field m.point m.Vh m.z) m.R2 = 0 ∧
+    (∃ y₃ : ℝ → Fin 3 → ℝ, (∀ t, y₃ (t + 2 * Real.pi / (2 * m.ν)) = y₃ t) ∧
+      ∀ t, HasDerivAt y₃ (matX m.field m.point *ᵥ y₃ t + ForcedOrbitThird.smH3 m.field m.point
+        m.Vh (2 * m.ν) m.shiftMatrix m.z m.y2 t) t) ∧
+    ∀ y₃ : ℝ → Fin 3 → ℝ, (∀ t, y₃ (t + 2 * Real.pi / (2 * m.ν)) = y₃ t) →
+      (∀ t, HasDerivAt y₃ (matX m.field m.point *ᵥ y₃ t + ForcedOrbitThird.smH3 m.field m.point
+        m.Vh (2 * m.ν) m.shiftMatrix m.z m.y2 t) t) →
+      (∀ y₃' : ℝ → Fin 3 → ℝ, (∀ t, y₃' (t + 2 * Real.pi / (2 * m.ν)) = y₃' t) →
+        (∀ t, HasDerivAt y₃' (matX m.field m.point *ᵥ y₃' t + ForcedOrbitThird.smH3 m.field
+          m.point m.Vh (2 * m.ν) m.shiftMatrix m.z m.y2 t) t) → y₃' = y₃) ∧
+      ∃ c, 0 ≤ c ∧
+        (0 < RemainderThird.physThird (modalP m.rightVec m.fieldRight)
+            (modalQ m.leftVec m.fieldLeft) !![-m.sigma] (2 * m.ν) m.shiftMatrix
+            (smA1 m.field m.point m.Vh m.z) m.R2
+            (fun t => smDx m.field m.point (y₃ t) +
+              ForcedOrbitThird.smB3 m.field m.point m.Vh (2 * m.ν) m.z m.y2 t) →
+          ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
+            (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+            (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
+              m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) ∧
+            ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → Fin 3 → ℝ),
+              IsIntegralCurveOn x (fun t v => m.field (m.point.1 + v,
+                m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ v))
+                (Ici s) →
+              ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
+                ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖) ∧
+        (RemainderThird.physThird (modalP m.rightVec m.fieldRight)
+            (modalQ m.leftVec m.fieldLeft) !![-m.sigma] (2 * m.ν) m.shiftMatrix
+            (smA1 m.field m.point m.Vh m.z) m.R2
+            (fun t => smDx m.field m.point (y₃ t) +
+              ForcedOrbitThird.smB3 m.field m.point m.Vh (2 * m.ν) m.z m.y2 t) < 0 →
+          ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
+            (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
+            (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
+              m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ y t)) t) ∧
+            ∀ s, ∃ η, 0 < η ∧ ∀ δ, 0 < δ → ∃ (x : ℝ → Fin 3 → ℝ) (t : ℝ), s ≤ t ∧
+              IsIntegralCurveOn x (fun t v => m.field (m.point.1 + v,
+                m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ v))
+                (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
+  obtain ⟨hPQ, hQP, hA0, hsr, hL, hR⟩ := m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
+  obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
+  have hz := m.forced_response hH hT ha hq hd hν hβ hγ
+  have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
+  have hτ : 0 < m.tau := by
+    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  have hthr : ‖m.pump / 2‖ ^ 2 =
+      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by
+    rw [← sub_eq_zero, m.threshold_gap hH hT ha hd hω hν hD0 hβ hγ hσ, hthr', sub_self,
+      mul_zero]
+  have hA1 := m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne' m.z
+  obtain ⟨Minv, hML, hMR⟩ := ForcedOrbit.exists_minv_of_modal hω2 hQP hPQ _ hA0 hsr
+  obtain ⟨hyp, hyd⟩ := m.second_order_response hH hT ha hq hd hν hβ hγ hσ
+  have hyc : Continuous m.y2 := continuous_iff_continuousAt.2 fun t => (hyd t).continuousAt
+  obtain ⟨g1, g2, g3⟩ := ForcedOrbitThird.third_response (F := m.field) (q0 := m.point)
+    (Vh := m.Vh) hω2 hML hMR m.shiftMatrix m.z hyc hyp
+  have hs : (physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
+      physRight (modalP m.rightVec m.fieldRight))).re < 0 := by
+    rw [hL, hR, hre]
+    have : 0 < (m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2) := by positivity
+    have : 0 < m.Dh / (4 * m.H) := by positivity
+    nlinarith
+  have hbd : ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
+      physRight (modalP m.rightVec m.fieldRight))‖ ^ 2 =
+      ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (smA1 m.field m.point m.Vh m.z *ᵥ
+        star (physRight (modalP m.rightVec m.fieldRight))) / 2‖ ^ 2 := by
+    rw [hL, hR, hnorm, hA1]
+    exact hthr.symm
+  have hR2 : (fun t => smDx m.field m.point (m.y2 t) +
+      smB2 m.field m.point m.Vh (2 * m.ν) m.z t) = m.R2 :=
+    funext (m.R2_eq ha.ne' hq.ne' hH.ne' hT.ne')
+  have hE : orbitMixed (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft)
+      !![-m.sigma] (2 * m.ν) m.shiftMatrix (smA1 m.field m.point m.Vh m.z) m.R2 =
+      2 * Real.pi / (2 * m.ν) * m.thresholdMixed := by
+    rw [hA1]; exact m.orbitMixed_eq hH hT ha hq hd hω hν hD0 hβ hγ hσ hthr
+  obtain ⟨hN, hNS⟩ := m.thresholdMixed_eq hH hT ha hd hω hν hD0 hβ hγ hσ
+  obtain ⟨-, hS, -⟩ := m.thresholdSign_eq hH hT ha hd hν hD0 hβ hγ
+  have hΔ : orbitMixed (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft)
+      !![-m.sigma] (2 * m.ν) m.shiftMatrix (smA1 m.field m.point m.Vh m.z) m.R2 = 0 := by
+    rw [hE, hN, hNS hthr, hS, hQ]
+    simp
+  refine ⟨hΔ, ⟨_, g1, g2⟩, fun y₃ h3p h3d =>
+    ⟨fun y' hp hd' => (g3 y' hp hd').trans (g3 y₃ h3p h3d).symm, ?_⟩⟩
+  have h := ForcedOrbitThird.smooth_orbit_boundary_third
+    ((m.contDiff_field ha.ne' hq.ne' (n := 5)).contDiffAt) m.field_point hω2 hQP hPQ _ hA0 hsr
+    hz m.shiftMatrix hyp hyd h3p h3d hs hbd (by rw [hR2]; exact hΔ)
+  rw [hR2] at h
+  exact h
 
 end Loaded
 
