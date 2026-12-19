@@ -34,12 +34,13 @@ Scope.
   theorem: complex-`ε` shooting of the forced orbit and Cauchy integrals in `ε`, wave 11) the
   critical multiplier at the degenerate point is `μ_c = −1 + 1.25405 ε⁵ + 0.35208 ε⁷ + ⋯`, i.e.
   `κ₃ = 0` and `κ₄ ≈ −1.254 < 0`: stable (exactly `κ₄ = −1346088576661π/3372171264000`,
-  `TwoStateKappaFour.two_state_degenerate_stable`; numerically `κ₄ > 0` elsewhere on the conic,
-  for `3b − 4d > 1.203`). The vanishing of `κ₃` is structural: the oscillator is
-  reversible (`F(Sz, w) = −S F(z, w)`, `S = diag(1, −1)`), so the system at `−ε` is the
-  time-reversed system at `ε` shifted by `T/2`, and `μ_c(ε) μ_c(−ε) = 1`; at order `ε⁴` this
-  reads `2κ₃ + κ₁² = 0`, at order `ε⁶` `2κ₅ + 2κ₁κ₃ − κ₂² = 0`. The order `ε⁴` (hence
-  `κ₃ = 0`) is proved in `theorem/ParametricResonance/TwoStateReversible.lean`.
+  `TwoStateKappaFour.two_state_degenerate_stable`; on the conic `κ₄ > 0` exactly for
+  `3b − 4d > u₀ ≈ 1.20297`, `TwoStateKappaFour.two_state_conic_kappa_four_region`). The
+  vanishing of `κ₃` is structural: the oscillator is reversible (`F(Sz, w) = −S F(z, w)`,
+  `S = diag(1, −1)`), so the system at `−ε` is the time-reversed system at `ε` shifted by `T/2`,
+  and `μ_c(ε) μ_c(−ε) = 1`; at order `ε⁴` this reads `2κ₃ + κ₁² = 0`, at order `ε⁶`
+  `2κ₅ + 2κ₁κ₃ − κ₂² = 0`. Both orders (hence `κ₃ = 0`, and `κ₅ = 0` on the conic) are proved in
+  `theorem/ParametricResonance/TwoStateReversible.lean`.
 * Conclusions for all sufficiently small `ε > 0`; the constants and radii are existential.
 
 Source: the open item of `theorem/ParametricResonance/TwoStateCounterexampleOrbit.lean` (Scope:

@@ -21,6 +21,8 @@ This file computes `κ₄` in closed form, for every `(b, d)`:
 * `two_state_conic_kappa_four_region` — on the conic, in `u = 3b − 4d`, `726 Q = q(u)` for the
   quintic `q = cexConicQ` with exactly one real root `u₀ ∈ (6/5, 121/100)`: `κ₄ < 0` (stable) for
   `u < u₀`, `κ₄ > 0` (unstable) for `u > u₀`;
+* `two_state_conic_kappa_four_zero` — at `u = u₀` (`Q = 0`) also `κ₅ = 0`: the first nonvanishing
+  `κₖ`, `k ≥ 6`, decides;
 * `two_state_degenerate_stable` — at the degenerate point `b = −5563/4752`, `d = −5563/6336` of
   `TwoStateCounterexample.two_state_degenerate`, `κ₄ = −1346088576661π/3372171264000 < 0`: stable.
 
@@ -30,8 +32,11 @@ Scope.
 * `κ₄` for every `(b, d)`; off the conic `κ₂ = −Δ₃/π ≠ 0` decides
   (`TwoStateConicAllOrders.two_state_family_all_orders`). On the conic `Q` changes sign exactly
   once, at the root `u₀ ≈ 1.20297` of the quintic `q` (`two_state_conic_kappa_four_region`;
-  `u₀` is given by its bracket `(6/5, 121/100)`, not in radicals); the point `u = u₀` of the
-  conic (`κ₄ = 0`) needs `κₖ`, `k ≥ 5`, not treated here.
+  `u₀` is given by its bracket `(6/5, 121/100)`, not in radicals). At the point `u = u₀` of the
+  conic `κ₄ = 0` and, by reversibility, `κ₅ = 0` (`two_state_conic_kappa_four_zero`), so `κ₆` or
+  higher decides; `κ₆` is not in closed form here (numerically, a research note of wave 14:
+  shooting of the forced orbit and a fit of `log(−μ_c) = κ₆ε⁷ + O(ε⁹)`, `κ₆ ≈ −1.55 < 0` at
+  `u = u₀`, i.e. stable).
 
 Source: the open items of `theorem/ParametricResonance/TwoStateReversible.lean` (Scope: "`κ₄` is not
 in closed form here") and of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "`κₖ`
@@ -46,12 +51,16 @@ Results.
 * `two_state_conic_kappa_four_sign` — the verdict on the conic by the sign of `Q`.
 * `cexConicQ` — `726 Q` on the conic, a quintic in `u = 3b − 4d`.
 * `two_state_conic_kappa_four_region` — the sign of `κ₄` on the conic: one root `u₀` of `q`.
+* `two_state_conic_kappa_four_zero` — at `Q = 0` on the conic `κ₀ = ⋯ = κ₅ = 0`; `κₖ`, `k ≥ 6`,
+  decides.
 * `two_state_degenerate_stable` — the degenerate point is locally exponentially stable.
 
 Corrections.
 * Closes the research note of `TwoStateReversible` (`κ₄ ≈ −1.254` at the degenerate point, now
   exact and proved) and the numerical sign change at `u ≈ 1.203` (wave 13), now
   `two_state_conic_kappa_four_region`.
+* On `Q = 0` of the conic `κ₅` does not decide: `κ₅ = κ₂²/2 = 0` there
+  (`TwoStateReversible.two_state_reversible`), so the next candidate is `κ₆`.
 * On the conic `Q` is a quintic in `u = 3b − 4d`, not a quartic as an earlier scope note said:
   the quartic part of `Q` in `(b, d)` is `−18144000 u⁴`, but on the conic `b` is quadratic in `u`.
 
@@ -543,7 +552,7 @@ stable orbits and `Q > 0` unstable ones, for all sufficiently small `ε > 0`. -/
             ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
   obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, -, k1, -, c, hc, hverd, -⟩ :=
     two_state_conic_all_orders h
-  have h3 := TwoStateReversible.two_state_reversible b d hRc hr hRb hRJ
+  have h3 := (TwoStateReversible.two_state_reversible b d hRc hr hRb hRJ).1
   have k3 : cexKappa R 3 = 0 := by rw [k1] at h3; linarith
   have k4 := two_state_kappa_four_closed b d hRc hr hRb hRJ
   obtain ⟨hs, hu⟩ := hverd 4 (by norm_num) fun j hj3 hj4 => by
@@ -659,5 +668,51 @@ has no real root. -/
       · linarith [(spos _).2 e]
     · intro h; rw [h, h0] at hq; linarith
   · rw [← spos]; constructor <;> intro h <;> linarith
+
+/-- **The root `u₀` of the conic: `κ₄ = κ₅ = 0`.** On the conic `cexDelta3 b d = 0` at a zero of
+`Q` (`3b − 4d = u₀`, `two_state_conic_kappa_four_region`) the critical exponent vanishes to order
+five: `κ₀ = ⋯ = κ₃ = 0` (`TwoStateReversible.two_state_conic_kappa_four`), `κ₄ = πQ/4644864000 = 0`
+(`two_state_kappa_four_closed`) and `κ₅ = 0` (`TwoStateReversible.two_state_reversible`:
+`2κ₅ + 2κ₁κ₃ − κ₂² = 0`); the first nonvanishing `κₖ`, `k ≥ 6`, decides the forced orbit for all
+small `ε > 0` (`κₖ < 0` locally exponentially stable, `κₖ > 0` unstable from every initial
+time). -/
+@[tmio T, powerlib_foundation] theorem two_state_conic_kappa_four_zero {b d : ℝ}
+    (h : cexDelta3 b d = 0) (hQ : cexQ4 b d = 0) :
+    ∃ R : ℕ → ℝ → Matrix X₂ X₂ ℝ,
+      cexKappa R 0 = 0 ∧ cexKappa R 1 = 0 ∧ cexKappa R 2 = 0 ∧ cexKappa R 3 = 0 ∧
+      cexKappa R 4 = 0 ∧ cexKappa R 5 = 0 ∧ ∃ c, 0 ≤ c ∧
+        ∀ k, 6 ≤ k → (∀ j, 6 ≤ j → j < k → cexKappa R j = 0) →
+          (cexKappa R k < 0 →
+            ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X₂ → ℝ, (∀ t, y (t + Real.pi) = y t) ∧
+              (∀ t, ‖y t‖ ≤ c * ε) ∧ (∀ t, HasDerivAt y (cexField b d (y t,
+                ε * (3 * Real.cos (2 * t))) + ε • (cexA0' *ᵥ y t)) t) ∧
+              ∃ δ K β : ℝ, 0 < δ ∧ 0 < β ∧ ∀ (s : ℝ) (x : ℝ → X₂ → ℝ),
+                IsIntegralCurveOn x (fun t v => cexField b d (v, ε * (3 * Real.cos (2 * t))) +
+                  ε • (cexA0' *ᵥ v)) (Ici s) →
+                ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
+                  ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖) ∧
+          (0 < cexKappa R k →
+            ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X₂ → ℝ, (∀ t, y (t + Real.pi) = y t) ∧
+              (∀ t, ‖y t‖ ≤ c * ε) ∧ (∀ t, HasDerivAt y (cexField b d (y t,
+                ε * (3 * Real.cos (2 * t))) + ε • (cexA0' *ᵥ y t)) t) ∧
+              ∀ s, ∃ η, 0 < η ∧ ∀ δ, 0 < δ → ∃ (x : ℝ → X₂ → ℝ) (t : ℝ), s ≤ t ∧
+                IsIntegralCurveOn x (fun t v => cexField b d (v, ε * (3 * Real.cos (2 * t))) +
+                  ε • (cexA0' *ᵥ v)) (Icc s t) ∧
+                ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
+  obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, k0, k1, k2, c, hc, hverd, -⟩ :=
+    two_state_conic_all_orders h
+  obtain ⟨h3, h5⟩ := TwoStateReversible.two_state_reversible b d hRc hr hRb hRJ
+  rw [k1] at h3 h5
+  rw [k2] at h5
+  have k3 : cexKappa R 3 = 0 := by linear_combination h3 / 2
+  have k5 : cexKappa R 5 = 0 := by linear_combination h5 / 2
+  have k4 : cexKappa R 4 = 0 := by
+    rw [two_state_kappa_four_closed b d hRc hr hRb hRJ, hQ, mul_zero, zero_div]
+  refine ⟨R, k0, k1, k2, k3, k4, k5, c, hc, fun k hk6 hk => hverd k (by omega) fun j hj3 hj => ?_⟩
+  rcases (show j = 3 ∨ j = 4 ∨ j = 5 ∨ 6 ≤ j by omega) with rfl | rfl | rfl | hj6
+  · exact k3
+  · exact k4
+  · exact k5
+  · exact hk j hj6 hj
 
 end powerlib.ParametricResonance.TwoStateKappaFour

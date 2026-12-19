@@ -18,26 +18,30 @@ import theorem.ParametricResonance.TwoStateConicAllOrders
 * The reversible branch (`reversible_branch`): the critical multiplier `μ(ε) = −1 − εκ(ε)` and
   `1/μ(−ε)` are both multipliers at `ε`; the other multiplier `−1 + πε + O(ε²)` (`tr F̄₁₁ = −1`)
   separates them, so `μ(ε) μ(−ε) = 1` near `0`, i.e. `log(−μ_c)` is odd in `ε`. At order `ε⁴`:
-  `2κ₃ + κ₁² = 0` (`two_state_reversible`).
-* `two_state_kappa_three`: hence `κ₃ = 0` for every `(b, d)`; on the conic `Δ₃ = 0`
-  (`κ₀ = κ₁ = κ₂ = κ₃ = 0`) the first nonvanishing coefficient has `k ≥ 4`
-  (`two_state_conic_kappa_four`).
+  `2κ₃ + κ₁² = 0`, at order `ε⁶`: `2κ₅ + 2κ₁κ₃ − κ₂² = 0` (`two_state_reversible`).
+* `two_state_kappa_three`: hence `κ₃ = 0` and `κ₅ = κ₂²/2 = (Δ₃/π)²/2` for every `(b, d)`; on the
+  conic `Δ₃ = 0` (`κ₀ = κ₁ = κ₂ = κ₃ = 0`, `κ₅ = 0`) the first nonvanishing coefficient has
+  `k = 4` or `k ≥ 6` (`two_state_conic_kappa_four`).
 
 Scope.
 * One explicit two-parameter family of normalized forced oscillators (two states, no stable
   block, zero detuning); generic mathematics, no engineering model. The identity holds for every
   coefficient series of the variational matrix along the forced orbits (they are unique,
   `SmoothAllOrders.jacobian_series_unique`).
-* Only the order `ε⁴` of `μ_c(ε) μ_c(−ε) = 1` is extracted (`2κ₃ + κ₁² = 0`); the higher orders
-  (`2κ₅ + 2κ₁κ₃ − κ₂² = 0`, …) follow from the same identity and are not stated. `κ₄` is not in
-  closed form here; it is in `theorem/ParametricResonance/TwoStateKappaFour.lean`
+* Only the orders `ε⁴` and `ε⁶` of `μ_c(ε) μ_c(−ε) = 1` are extracted (`2κ₃ + κ₁² = 0`,
+  `2κ₅ + 2κ₁κ₃ − κ₂² = 0`); the higher orders follow from the same identity and are not stated
+  (they fix every odd-indexed `κ` from the lower ones). `κ₄` is not in closed form here; it is
+  in `theorem/ParametricResonance/TwoStateKappaFour.lean`
   (`TwoStateKappaFour.two_state_kappa_four_closed`, `κ₄ = π cexQ4(b, d)/4644864000`): on the
   conic its sign decides (`TwoStateKappaFour.two_state_conic_kappa_four_sign`), and at the
   degenerate point of `TwoStateCounterexample.two_state_degenerate`
   `κ₄ = −1346088576661π/3372171264000 < 0`, stable
   (`TwoStateKappaFour.two_state_degenerate_stable`).
-  Numerically (a research note, wave 13) `κ₄` changes sign once on the conic, at
-  `u = 3b − 4d ≈ 1.203`: stable below, unstable above.
+  On the conic `κ₄` changes sign exactly once, at the root `u₀ ∈ (6/5, 121/100)` of a quintic in
+  `u = 3b − 4d`: stable below, unstable above
+  (`TwoStateKappaFour.two_state_conic_kappa_four_region`); at `u = u₀` also `κ₅ = 0`
+  (`two_state_conic_kappa_four`), and `κ₆` or higher decides
+  (`TwoStateKappaFour.two_state_conic_kappa_four_zero`; not computed).
 
 Source: the open item of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "the
 vanishing of `κ₃` is structural"); reversible systems (Arnold, *Geometrical
@@ -51,9 +55,9 @@ Methods in the Theory of ODEs*, §4; Lamb–Roberts, Physica D 112 (1998));
 Results.
 * `refl` — the reflection `S = diag(1, −1)`.
 * `matX_cexField` — the Jacobian of the field in coordinates.
-* `two_state_reversible` — `2κ₃ + κ₁² = 0` for every `(b, d)`.
-* `two_state_kappa_three` — `κ₃ = 0` for every `(b, d)`.
-* `two_state_conic_kappa_four` — on the conic `κ₀ = ⋯ = κ₃ = 0`.
+* `two_state_reversible` — `2κ₃ + κ₁² = 0` and `2κ₅ + 2κ₁κ₃ − κ₂² = 0` for every `(b, d)`.
+* `two_state_kappa_three` — `κ₃ = 0` and `κ₅ = (Δ₃/π)²/2` for every `(b, d)`.
+* `two_state_conic_kappa_four` — on the conic `κ₀ = ⋯ = κ₃ = 0` and `κ₅ = 0`.
 
 Corrections.
 None: an extension (`κ₃` of `TwoStateConicAllOrders`).
@@ -284,7 +288,7 @@ orbit at `−ε` (`cos 2(π/2 − t) = −cos 2t`). -/
   rw [hc, cexField_refl, Matrix.mulVec_smul, Matrix.mulVec_add, Matrix.mulVec_smul,
     refl_A0'_mulVec]
   have hw : ε * (3 * -Real.cos (2 * t)) = -ε * (3 * Real.cos (2 * t)) := by ring
-  simp only [id, hw, zero_sub, neg_one_smul, neg_add, neg_smul, one_smul]
+  simp only [id, hw, zero_sub, neg_add, neg_smul, one_smul]
 
 end Reflection
 
@@ -329,13 +333,14 @@ coefficients. -/
 analytic with `t(0) = −2`, `t'(0) > 0` (the trace of a monodromy `−I + O(ε)` whose second
 multiplier moves away from `−1`). If for all small `ε > 0` both `μ(ε) = −1 − εκ(ε)` and
 `1/μ(−ε)` are roots of `x² − t(ε) x + d(ε)` (written as `μ(−ε)² d − μ(−ε) t + 1 = 0`), then
-`μ(ε) μ(−ε) = 1` to every order; at order four `2κ₃ + κ₁² = 0`. -/
+`μ(ε) μ(−ε) = 1` to every order; at order four `2κ₃ + κ₁² = 0`, at order six
+`2κ₅ + 2κ₁κ₃ − κ₂² = 0`. -/
 @[tmio T, powerlib_foundation] private theorem reversible_branch {κ t d : ℝ → ℝ}
     (hκ : AnalyticAt ℝ κ 0) (hκ0 : κ 0 = 0) (ht : AnalyticAt ℝ t 0) (ht0 : t 0 = -2)
     (ht1 : 0 < tc t 1)
     (hroot : ∀ᶠ ε in 𝓝[>] (0 : ℝ), (-1 - ε * κ ε) ^ 2 - t ε * (-1 - ε * κ ε) + d ε = 0 ∧
       1 - t ε * (-1 - (-ε) * κ (-ε)) + d ε * (-1 - (-ε) * κ (-ε)) ^ 2 = 0) :
-    2 * tc κ 3 + tc κ 1 ^ 2 = 0 := by
+    2 * tc κ 3 + tc κ 1 ^ 2 = 0 ∧ 2 * tc κ 5 + 2 * tc κ 1 * tc κ 3 - tc κ 2 ^ 2 = 0 := by
   set μ : ℝ → ℝ := fun x => -1 - x * κ x with hμ
   set μn : ℝ → ℝ := fun x => μ (-x) with hμn
   have hμa : AnalyticAt ℝ μ 0 := analyticAt_const.sub (analyticAt_id.mul hκ)
@@ -368,16 +373,19 @@ multiplier moves away from `−1`). If for all small `ε > 0` both `μ(ε) = −
   have hzero : ∀ᶠ ε in 𝓝[>] (0 : ℝ), H₁ ε = 0 := by
     filter_upwards [hpos, hroot] with ε hp ⟨r1, r2⟩
     have hmul : H₁ ε * H₂ ε = 0 := by
-      simp only [hH₁, hH₂, hμn, hμ, neg_neg] at hp ⊢
+      simp only [hH₁, hH₂, hμn, hμ] at hp ⊢
       linear_combination (-1 - (-ε) * κ (-ε)) ^ 2 * r1 - r2
     rcases mul_eq_zero.1 hmul with h | h
     · exact h
     · exact absurd h hp.ne'
   have h4 := tc_eq_zero_of_eventually hH₁a hzero 4
+  have h6 := tc_eq_zero_of_eventually hH₁a hzero 6
   rw [hH₁, tc_sub (f := fun x => μ x * μn x) (g := fun _ => (1 : ℝ)) (hμa.mul hμna)
     analyticAt_const, tc_const, hprod 4] at h4
-  simp [Finset.sum_range_succ, tcμn, tcμ0, tcμs, hκ0'] at h4
-  linear_combination h4
+  rw [hH₁, tc_sub (f := fun x => μ x * μn x) (g := fun _ => (1 : ℝ)) (hμa.mul hμna)
+    analyticAt_const, tc_const, hprod 6] at h6
+  simp [Finset.sum_range_succ, tcμn, tcμ0, tcμs, hκ0'] at h4 h6
+  exact ⟨by linear_combination h4, by linear_combination h6⟩
 
 end Branch
 
@@ -389,7 +397,8 @@ set_option maxHeartbeats 8000000 in
 /-- **The critical multipliers of the two-state family at `ε` and `−ε` are inverse.** For every
 `(b, d)` and every coefficient series `R` of the variational matrix along the forced orbits
 (the series of `TwoStateConicAllOrders.two_state_family_all_orders`), the coefficients of the
-critical exponent satisfy `2κ₃ + κ₁² = 0` (`μ_c(ε) μ_c(−ε) = 1` at order `ε⁴`, `μ_c = −1 − εκ(ε)`):
+critical exponent satisfy `2κ₃ + κ₁² = 0` and `2κ₅ + 2κ₁κ₃ − κ₂² = 0` (`μ_c(ε) μ_c(−ε) = 1` at
+the orders `ε⁴` and `ε⁶`, `μ_c = −1 − εκ(ε)`):
 the oscillator is reversible, `F(Sz, w) = −S F(z, w)`, `S = diag(1, −1)`, so `S y(π/2 − t)` is the
 forced orbit at `−ε` and its monodromy is similar to the inverse of the monodromy at `ε`
 (`reversed_multiplier`); the second multiplier `−1 + πε + O(ε²)` (`tr F̄₁₁ < 0`) separates the
@@ -405,7 +414,8 @@ branches. -/
           physJ (fromBlocks (complexSymm 0 1) 0 0 0) cexA0' cexA1c (fun ε t => ∑' n, ε ^ n • R n t)
               2
             ε t) :
-    2 * cexKappa R 3 + cexKappa R 1 ^ 2 = 0 := by
+    2 * cexKappa R 3 + cexKappa R 1 ^ 2 = 0 ∧
+      2 * cexKappa R 5 + 2 * cexKappa R 1 * cexKappa R 3 - cexKappa R 2 ^ 2 = 0 := by
   -- the frame family of the series and its critical branch
   have hω : (0 : ℝ) < 2 := by norm_num
   have hT2 : (2 : ℝ) * Real.pi / 2 = Real.pi := by ring
@@ -486,7 +496,7 @@ branches. -/
     ext i j
     rcases i with i | i <;> rcases j with j | j
     · fin_cases i <;> fin_cases j <;> simp [fromBlocks, Matrix.mul_apply, Fintype.sum_sum_type,
-        Matrix.toBlocks₁₁, Fin.sum_univ_two, Matrix.one_apply] <;> rfl
+        Matrix.toBlocks₁₁, Matrix.one_apply] <;> rfl
     all_goals first | exact i.elim | exact j.elim
   -- the forced orbits and their reversals
   have hF : AnalyticAt ℝ (cexField b d) (0, 0) :=
@@ -610,14 +620,15 @@ branches. -/
       simp only [htf]; field_simp
     rw [e, h, mul_zero]
   have hmain := reversible_branch hκa hκ0 htfa htf0 htf1 hroot
-  rw [hκk, hκk] at hmain
+  simp only [hκk] at hmain
   exact hmain
 
 end Family
 
-/-- **`κ₃ = 0` for every member of the family.** For every `(b, d)` the coefficient series `R` of
-`TwoStateConicAllOrders.two_state_family_all_orders` has `κ₁ = 0`, `κ₂ = −Δ₃(b, d)/π` and
-`κ₃ = 0` (`two_state_reversible`: `2κ₃ + κ₁² = 0`). -/
+/-- **`κ₃ = 0` and `κ₅ = κ₂²/2` for every member of the family.** For every `(b, d)` the
+coefficient series `R` of `TwoStateConicAllOrders.two_state_family_all_orders` has `κ₁ = 0`,
+`κ₂ = −Δ₃(b, d)/π`, `κ₃ = 0` and `κ₅ = (Δ₃(b, d)/π)²/2` (`two_state_reversible`:
+`2κ₃ + κ₁² = 0`, `2κ₅ + 2κ₁κ₃ − κ₂² = 0`). -/
 @[tmio T, powerlib_foundation] theorem two_state_kappa_three (b d : ℝ) :
     ∃ R : ℕ → ℝ → Matrix X₂ X₂ ℝ, (∀ n, Continuous (R n)) ∧
       (∃ C r : ℝ, 0 ≤ r ∧ ∀ n t, ‖R n t‖ ≤ C * r ^ n) ∧
@@ -629,22 +640,25 @@ end Family
           physJ (fromBlocks (complexSymm 0 1) 0 0 0) cexA0' cexA1c (fun ε t => ∑' n, ε ^ n • R n t)
               2
             ε t) ∧
-      cexKappa R 1 = 0 ∧ cexKappa R 2 = -(cexDelta3 b d / Real.pi) ∧ cexKappa R 3 = 0 := by
+      cexKappa R 1 = 0 ∧ cexKappa R 2 = -(cexDelta3 b d / Real.pi) ∧ cexKappa R 3 = 0 ∧
+      cexKappa R 5 = (cexDelta3 b d / Real.pi) ^ 2 / 2 := by
   obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, -, k1, k2, -⟩ := two_state_family_all_orders b d
-  have h := two_state_reversible b d hRc hr hRb hRJ
-  rw [k1] at h
-  exact ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, k1, k2, by linarith⟩
+  obtain ⟨h, h'⟩ := two_state_reversible b d hRc hr hRb hRJ
+  rw [k1] at h h'
+  rw [k2] at h'
+  refine ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, k1, k2, by linarith, by linear_combination h' / 2⟩
 
 /-- **The conic at every order, from the fifth coefficient on.** On the conic `Δ₃(b, d) = 0`
-(`TwoStateConicAllOrders.two_state_conic_all_orders`) also `κ₃ = 0` (`two_state_reversible`):
-`κ₀ = κ₁ = κ₂ = κ₃ = 0`, and the first nonvanishing `κₖ`, `k ≥ 4`, decides the forced orbit for
+(`TwoStateConicAllOrders.two_state_conic_all_orders`) also `κ₃ = 0` and `κ₅ = 0`
+(`two_state_reversible`: `2κ₃ + κ₁² = 0`, `2κ₅ + 2κ₁κ₃ − κ₂² = 0`): `κ₀ = κ₁ = κ₂ = κ₃ = 0`,
+`κ₅ = 0`, and the first nonvanishing `κₖ`, `k ≥ 4`, decides the forced orbit for
 all small `ε > 0` (`κₖ < 0` locally exponentially stable, `κₖ > 0` unstable from every initial
 time; `κ₄` in closed form: `TwoStateKappaFour.two_state_conic_kappa_four_sign`). -/
 @[tmio T, powerlib_foundation] theorem two_state_conic_kappa_four {b d : ℝ}
     (h : cexDelta3 b d = 0) :
     ∃ R : ℕ → ℝ → Matrix X₂ X₂ ℝ,
       cexKappa R 0 = 0 ∧ cexKappa R 1 = 0 ∧ cexKappa R 2 = 0 ∧ cexKappa R 3 = 0 ∧
-      ∃ c, 0 ≤ c ∧
+      cexKappa R 5 = 0 ∧ ∃ c, 0 ≤ c ∧
         ∀ k, 4 ≤ k → (∀ j, 4 ≤ j → j < k → cexKappa R j = 0) →
           (cexKappa R k < 0 →
             ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → X₂ → ℝ, (∀ t, y (t + Real.pi) = y t) ∧
@@ -665,10 +679,12 @@ time; `κ₄` in closed form: `TwoStateKappaFour.two_state_conic_kappa_four_sign
                 ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
   obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, k0, k1, k2, c, hc, hverd, -⟩ :=
     two_state_conic_all_orders h
-  have h3 := two_state_reversible b d hRc hr hRb hRJ
-  rw [k1] at h3
+  obtain ⟨h3, h5⟩ := two_state_reversible b d hRc hr hRb hRJ
+  rw [k1] at h3 h5
   have k3 : cexKappa R 3 = 0 := by linarith
-  refine ⟨R, k0, k1, k2, k3, c, hc, fun k hk4 hk => hverd k (by omega) fun j h3' hj => ?_⟩
+  rw [k2] at h5
+  have k5 : cexKappa R 5 = 0 := by linear_combination h5 / 2
+  refine ⟨R, k0, k1, k2, k3, k5, c, hc, fun k hk4 hk => hverd k (by omega) fun j h3' hj => ?_⟩
   rcases eq_or_lt_of_le h3' with h' | h'
   · rw [← h']; exact k3
   · exact hk j h' hj
