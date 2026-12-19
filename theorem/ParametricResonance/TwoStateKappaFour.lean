@@ -36,7 +36,9 @@ Scope.
   conic `κ₄ = 0` and, by reversibility, `κ₅ = 0` (`two_state_conic_kappa_four_zero`), so `κ₆` or
   higher decides; `κ₆` is not in closed form here (numerically, a research note of wave 14:
   shooting of the forced orbit and a fit of `log(−μ_c) = κ₆ε⁷ + O(ε⁹)`, `κ₆ ≈ −1.55 < 0` at
-  `u = u₀`, i.e. stable).
+  `u = u₀`, i.e. stable). The forced responses `y₇`, `y₈` that `κ₆` needs are in
+  `theorem/ParametricResonance/TwoStateOrbitEighth.lean`; the further steps are listed in its
+  Scope.
 
 Source: the open items of `theorem/ParametricResonance/TwoStateReversible.lean` (Scope: "`κ₄` is not
 in closed form here") and of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "`κₖ`
