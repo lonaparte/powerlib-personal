@@ -1207,14 +1207,6 @@ injective is that of its upper block. -/
   · intro h v hv
     exact FlatBranch.semisimple_conj hLc h v hv
 
-/-- Cayley–Hamilton in dimension two. -/
-@[tmio T, powerlib_foundation] private theorem sq_fin_two (N : Matrix (Fin 2) (Fin 2) ℝ) :
-    N ^ 2 = N.trace • N - N.det • 1 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [sq, Matrix.mul_apply, Fin.sum_univ_two, Matrix.trace_fin_two, Matrix.det_fin_two] <;>
-    ring
-
 /-- An analytic function with a nonzero Taylor coefficient at `0` has no zero on a right
 neighbourhood of `0`. -/
 @[tmio T, powerlib_foundation] private theorem eventually_ne_of_tc {f : ℝ → ℝ}
@@ -1243,7 +1235,8 @@ for `C` exactly when `tr(C + I) ≠ 0` or `C = −I`. -/
       Matrix.one_apply]
     split_ifs <;> simp
   have hsq : N.map (algebraMap ℝ ℂ) ^ 2 = (N.trace : ℂ) • N.map (algebraMap ℝ ℂ) := by
-    rw [← Matrix.map_pow, sq_fin_two, hdet, zero_smul, sub_zero]
+    rw [← Matrix.map_pow, Criteria.sq_eq_trace_smul_sub_det_smul_fin_two, hdet, zero_smul,
+      sub_zero]
     ext i j; simp
   rw [hmap, hsq]
   constructor
