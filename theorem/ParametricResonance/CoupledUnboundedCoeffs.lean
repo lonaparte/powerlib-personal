@@ -38,8 +38,9 @@ Scope.
   the convergence of every `a_j(Gₘ)`, `b_j(Gₘ)` there is
   `CoupledUnboundedLimits.coupled_unbounded_tendsto`.
 * No explicit limit here: the limits exist (`ℂ` is complete). Along bounded pointwise
-  approximations they are identified as the limits of the Fourier truncations of the limit
-  remainders in `CoupledUnboundedLimits.coupled_unbounded_tendsto`.
+  approximations they are identified with the recursion over all harmonics (tsums) for the
+  Fourier coefficients of the limit remainders in
+  `CoupledUnboundedLimits.coupled_unbounded_tendsto` (`CoupledUnboundedLimits.IData.trunc_tendsto`).
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (convergence of `Im a_j`, `b_j` for `j ≥ 4` with
@@ -64,7 +65,8 @@ Results.
 
 Corrections.
 None: it narrows the open item of `CoupledSecondCoeffs` (unbounded harmonic order) to Parseval's
-identity for the approximants, which `CoupledUnboundedLimits` supplies.
+identity for the approximants, which `CoupledUnboundedLimits` supplies together with the explicit
+limits.
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).

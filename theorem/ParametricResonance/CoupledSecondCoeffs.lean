@@ -46,8 +46,9 @@ Scope.
   and the convergence of every `a_j(Gₘ)`, `b_j(Gₘ)` when the modal kernels are bounded and Cauchy
   in `ℓ²` are in `CoupledUnboundedCoeffs` (`CoupledUnboundedCoeffs.coeffs_tendsto_of_l2`). That
   `ℓ²` hypothesis follows from bounded pointwise convergence of the approximants (Parseval's
-  identity), so every `a_j(Gₘ)`, `b_j(Gₘ)` converges with unbounded `Lₘ`, to the limit as
-  `L → ∞` of `a_j`, `b_j` of `physCoupledN … L R̂` with `R̂_{n,h} = fourierHat ω Rₙ h`
+  identity), so every `a_j(Gₘ)`, `b_j(Gₘ)` converges with unbounded `Lₘ`, to `a_j`, `b_j` of the
+  recursion over all harmonics with `R̂_{n,h} = fourierHat ω Rₙ h`, which is also the limit as
+  `L → ∞` of `a_j`, `b_j` of `physCoupledN … L R̂`
   (`CoupledUnboundedLimits.coupled_unbounded_tendsto`).
 
 Source: the wave-14 question of this library (convergence of the individual coefficients
@@ -63,6 +64,7 @@ Results.
 * `bG_two_physCoupledN` — `b₂` through the harmonic `R̂_{0,−1}` of the first remainder grade.
 * `coupled_two_tendsto` — `a₂(Gₘ)`, `b₂(Gₘ)` converge, with explicit limits.
 * `cG_congr` — the graded coefficients through the action of the grades.
+* `continuous_solve` — the harmonic solve is continuous.
 * `continuous_cG` — the graded coefficients are continuous in the grades.
 * `coeffs_three_physCoupledN` — `a_j`, `b_j` (`j ≤ 3`) through the harmonics `|h| ≤ 2` only.
 * `integral_coeff` — the Fourier coefficients of a trigonometric polynomial.
@@ -380,7 +382,7 @@ harmonics `c_i` (`i ≤ n + 1`) and coefficients `a_j`, `b_j` (`j ≤ n + 1`) ag
     exact ⟨rfl, rfl⟩
 
 /-- The harmonic solve `HData.solve m` is continuous. -/
-@[tmio T, powerlib_foundation] private theorem continuous_solve (D : HData Y) (m : ℤ) :
+@[tmio T, powerlib_foundation] theorem continuous_solve (D : HData Y) (m : ℤ) :
     Continuous (D.solve m) := by
   unfold HData.solve
   refine continuous_pi fun i => ?_
