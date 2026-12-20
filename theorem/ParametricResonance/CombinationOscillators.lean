@@ -3,7 +3,6 @@ import theorem.ParametricResonance.Meissner
 
 /-! # Combination resonance of two pumped oscillators: the Floquet verdict at first order
 
-## Title
 The averaging step of `DifferenceCombination` for the two oscillators themselves: for
 `q̈ᵢ + ωᵢ² qᵢ + εκ cos(Ωt) qⱼ = 0` (`i ≠ j`) the compressed first-order monodromy at the double
 multiplier `e = e^{iω₁T}` (`T = 2π/Ω`) is `eT` times the slow-flow matrix — `diffSlow` at
@@ -11,7 +10,7 @@ multiplier `e = e^{iω₁T}` (`T = 2π/Ω`) is `eT` times the slow-flow matrix �
 of the full system to first order in `ε`: no first-order growth at the difference combination,
 first-order growth at the sum combination.
 
-## Scope
+Scope.
 * The system: the state `((q₁, q̇₁), (q₂, q̇₂))` on `Fin 2 ⊕ Fin 2`, `ẋ = (A₀ + εA₁(t)) x` with
   `A₀ = pairA ω₁ ω₂ = diag(oscMatrix 0 ω₁², oscMatrix 0 ω₂²)` (undamped) and
   `A₁(t) = pairA₁ κ Ω t = −κ cos(Ωt)` times the cross pattern `q₂ → q̇₁`, `q₁ → q̇₂`; no `ε²`
@@ -25,9 +24,8 @@ first-order growth at the sum combination.
   stability; on the sum side `|μ| ≥ 1 + εT√((κ/4)²/(ω₁ω₂))/2`, which does.
 * Generic linear-systems mathematics; no model family, no measured record (Rules §2a).
 
-## Source
-Wave-14 brief H3b, item 1 (wave-14 report H3, item 3: "the concrete two-oscillator instance is
-missing"); V. A. Yakubovich and V. M. Starzhinskii, *Linear Differential Equations with Periodic
+Source: Wave-14 brief H3b, item 1 (wave-14 report H3, item 3: "the concrete two-oscillator instance
+is missing"); V. A. Yakubovich and V. M. Starzhinskii, *Linear Differential Equations with Periodic
 Coefficients* (1975), Ch. III–IV (combination resonance, Krein's theorem, the first-order
 monodromy); A. H. Nayfeh and D. T. Mook, *Nonlinear Oscillations* (1979), §5.4; IEEE PES TR-110
 "Forced Oscillations in Power Systems" (2023) §3.5; ENTSO-E/WindEurope Technical Group on Forced
@@ -36,7 +34,7 @@ Oscillations Report (2026) (frequency coupling `f ± f_pump`); `Meissner.exp_osc
 `SemisimpleVerdict.semisimple_first_order_unstable`, `DifferenceCombination.diffSlow_conserves`,
 `DifferenceCombination.sum_resonance`.
 
-## Results
+Results
 * `pairA`, `pairA₁`, `crossPattern`, `pairV`, `pairW`, `modePhase` — the system and its modes.
 * `expS_pairA` — `e^{tA₀} = diag(R(ω₁, ω₁t), R(ω₂, ω₂t))` (closed form).
 * `pair_double_multiplier` — `λ₁ − λ₂ = Ω`, `2λ₁/Ω ∉ ℤ`: `e = e^{iλ₁T}` is a semisimple
@@ -49,12 +47,12 @@ Oscillations Report (2026) (frequency coupling `f ± f_pump`); `Meissner.exp_osc
 * `sum_first_order_unstable` — `ω₁, ω₂ > 0`, `κ ≠ 0`, `Ω = ω₁ + ω₂`: a multiplier with
   `|μ| ≥ 1 + εT√((κ/4)²/(ω₁ω₂))/2 > 1` for all small `ε`.
 
-## Corrections
+Corrections.
 Closes the "Not done" item of `SemisimpleVerdict` and the open averaging step of
 `DifferenceCombination` at `σ = 0`: the slow flows `diffSlow`, `sumSlow` are derived from the
 oscillators (they are `(eT)⁻¹ W S₁ V`), not assumed.
 
-## Family and connection conclusions
+Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
 -/
 

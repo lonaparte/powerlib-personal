@@ -3,11 +3,10 @@ import theorem.ParametricResonance.FrequencyLocking
 
 /-! # The principal Meissner tongue is an interval of pump frequencies, and it is locked
 
-## Title
 Frequency locking of the square-wave (Meissner) oscillator for every pump frequency in an open
 interval around the tongue centre.
 
-## Scope
+Scope.
 The Meissner equation `ẍ + 2c ẋ + ω₀²(1 + squareWave ε T t) x = 0` of
 `theorem/ParametricResonance/Meissner.lean` (state `(x, ẋ)`, right-differentiable continuous
 solutions on `[0, ∞)`, constant damping `c ≥ 0`, both half periods oscillatory:
@@ -21,14 +20,13 @@ assumes a continuous coefficient and does not apply to the square wave. Exact si
 mathematics, no model family. The swing-model reading is `Classification.squareWave_boundary`
 (`K_s(t) = K_s(1 + squareWave ε T t)`, `c = ξ ω_n`, `ω₀ = ω_n`).
 
-## Source
-The Meissner equation (Meissner 1918; Richards, *Analysis of Periodically Time-Varying Systems*,
-1983); Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic Coefficients*,
-Ch. II (tongues and their real multipliers); IEEE PES TR-110 "Forced Oscillations in Power
-Systems" (2023) §3.4–§3.5 and the ENTSO-E/WindEurope Technical Group on Forced Oscillations
+Source: The Meissner equation (Meissner 1918; Richards, *Analysis of Periodically Time-Varying
+Systems*, 1983); Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic
+Coefficients*, Ch. II (tongues and their real multipliers); IEEE PES TR-110 "Forced Oscillations in
+Power Systems" (2023) §3.4–§3.5 and the ENTSO-E/WindEurope Technical Group on Forced Oscillations
 Report (2026) (oscillations that follow the operating-point periodicity).
 
-## Results
+Results
 * `tongue_locked` — for every pump period with `τ(T) < −2 cosh(cT)` there is a multiplier
   `r < −1` with a real eigenvector `w`; a solution through `w` exists, and every solution through
   `w`, with the envelope `|r|^{t/T}` removed, has over every window `[s, s + 2T]` no content at
@@ -39,7 +37,7 @@ Report (2026) (oscillations that follow the operating-point periodicity).
   `√(ν₁ν₂)(ν₁ + ν₂) sinh(πc/(ν₁ + ν₂)) < ε ω₀² |sin θ₁|` (`Meissner.centre_threshold_iff`) the
   oscillator is locked for every pump frequency in an open interval around `Ω₀ = ν₁ + ν₂`.
 
-## Corrections
+Corrections.
 * `FrequencyLocking.principal_tongue_locked` is stated pump period by pump period and needs a
   continuous coefficient; for the square-wave family the tongue is shown here to contain an open
   interval of pump frequencies around every point of it (in particular around the centre

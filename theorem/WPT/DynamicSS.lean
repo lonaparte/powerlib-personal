@@ -1,5 +1,20 @@
 import theorem.WPT.DynamicTrack
 
+/-! # Quasi-static dynamic inductive power transfer: the series–series track
+
+The efficiency bound of a series–series track with lossy windings at every position.
+
+Source: proof split of `theorem/WPT/Dynamic.lean` (see its header for the model boundary and the
+literature); `ssLink_efficiency_le`.
+
+Results
+* `ssTrack_efficiency_le` — with `|M x| ≤ M̄` for every `x`, every operating point with nonzero
+  primary current at every position has efficiency at most `η_max` at `(ωM̄)²`.
+
+Scope.
+* One part of `theorem/WPT/Dynamic.lean`; the model boundary is stated there.
+-/
+
 noncomputable section
 
 namespace powerlib.WPT.Dynamic

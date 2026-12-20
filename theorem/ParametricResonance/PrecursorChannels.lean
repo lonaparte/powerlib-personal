@@ -3,10 +3,9 @@ import theorem.Periodic.FrequencyConversion
 
 /-! # Harmonic channels of the half-frequency precursor
 
-## Title
 Harmonic channels of the half-frequency precursor (`H_k(Ω/2)` by Floquet harmonics).
 
-## Scope
+Scope.
 For a continuous `T`-periodic linear system `ẋ = A(t) x + e^{iωt} b(t)` and any global solution
 with `T`-periodic profile `p(t) = e^{−iωt} x(t)`, the harmonic channel `k` of the profile is
 split exactly into a modal part `(z − μ)⁻¹ 𝓜_k V W g` (the resonant `1/(z − μ)` channel of the
@@ -14,17 +13,16 @@ precursor, `z = e^{iωT}`), a free remainder `𝓜_k (x(0) − V W x(0))` and th
 of the forced part. The Floquet harmonics `𝓜_k(ω)` are the Fourier coefficients of
 `t ↦ e^{−iωt} Φ(t, 0)`; they are independent of the forcing.
 
-## Source
-IEEE PES TR-110 (2023), forced oscillations and resonance with periodic operating points;
+Source: IEEE PES TR-110 (2023), forced oscillations and resonance with periodic operating points;
 ENTSO-E/WindEurope TG FO Report (2026), forced oscillations and half-frequency precursors.
 
-## Results
+Results
 * `floquetHarmonic`: the Floquet harmonics `𝓜_k(ω)`.
 * `fourierCoeffOn_free`: `c_k(e^{−iωt} Φ(t, 0) x₀) = 𝓜_k x₀`.
 * `emp_channel_decomposition`: the exact channel decomposition
   `c_k(p) = (z − μ)⁻¹ 𝓜_k V W g + 𝓜_k (x(0) − V W x(0)) + c_k(q)` for every EMP response.
 
-## Corrections
+Corrections.
 * The relation `H_k u = (z − μ)⁻¹ 𝓜_k P g + O(1)` is stated here as an exact identity with the
   remainder written out; the explicit `O(1)` constant is
   `PrecursorChannelBounds.emp_channel_bounds`.

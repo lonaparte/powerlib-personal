@@ -2,10 +2,9 @@ import theorem.Periodic.FrequencyConversion
 
 /-! # Frequency conversion by a weak pump, uniformly in the pump depth
 
-## Title
 `H_k^ε(ω) = ε H_k^{(1)}(ω) + O(ε²)` uniformly for `|ε| ≤ ε₀`.
 
-## Scope
+Scope.
 `ẋ = (A₀ + ε A₁(t)) x + e^{iωt} v` on `ℂ^X` (finite `X`, sup norm, operator `L∞` norm), `A₀`
 constant real, `A₁` continuous real `T`-periodic, `T > 0`, `k ≠ 0`. The probe frequency is
 non-resonant for the unpumped system: `iω` and `i(ω + kΩ)` are not eigenvalues of `A₀`
@@ -16,20 +15,19 @@ bound `K_R` of the pumped system; here both are produced uniformly on an interva
 `Periodic.tendsto_monodromy`, and continuity of the matrix inverse at an invertible matrix,
 Mathlib `NormedRing.inverse_continuousAt`). Generic linear-systems mathematics; no model family.
 
-## Source
-N. M. Wereley, *Analysis and control of linear periodically time varying systems*, PhD thesis,
-MIT (1991); E. Möllerstedt, *Dynamic analysis of harmonics in electrical systems*, PhD thesis,
-Lund (2000); IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.5; ENTSO-E/
+Source: N. M. Wereley, *Analysis and control of linear periodically time varying systems*, PhD
+thesis, MIT (1991); E. Möllerstedt, *Dynamic analysis of harmonics in electrical systems*, PhD
+thesis, Lund (2000); IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.5; ENTSO-E/
 WindEurope Technical Group on Forced Oscillations Report (2026) (frequency coupling `f ± f_pump`).
 
-## Results
+Results
 * `eventually_resolvent_bound` — for small `|ε|` the pumped `e^{iωT} I − M_ε` is invertible with
   `‖(e^{iωT} I − M_ε)⁻¹‖ ≤ ‖(e^{iωT} I − e^{TA₀})⁻¹‖ + 1`.
 * `conversion_first_order_uniform` — `∃ ε₀ > 0, ∃ C`, for every `|ε| ≤ ε₀` and every EMP
   response `x = e^{iωt} p`:
   `‖c_k(p) − ε (i(ω + kΩ) I − A₀)⁻¹ c_k(A₁ p₀)‖ ≤ C ε²`, `p₀ = (iωI − A₀)⁻¹ v`.
 
-## Corrections
+Corrections.
 * The `O(ε²)` of the first-order conversion gain holds uniformly on an `ε`-interval only under
   the additional non-resonance `det(e^{iωT} I − e^{TA₀}) ≠ 0`; the single-`ε` bound of
   `conversion_first_order` assumes the pumped resolvent bound instead.

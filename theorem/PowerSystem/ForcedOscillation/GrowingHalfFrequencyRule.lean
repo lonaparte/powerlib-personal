@@ -2,11 +2,10 @@ import theorem.PowerSystem.ForcedOscillation.SampledHalfFrequencyRule
 
 /-! # Rule P½ for growing records of TR-110's swing model
 
-## Title
 A growing half-integer record is parametric: the Floquet rule, its exceptional multiplier, and a
 misaligned-window record test with envelope normalization.
 
-## Model boundary
+Model boundary.
 * TR-110's linearized swing equation (3-8)–(3-10), as in `Classification`:
   `M Δδ̈ + D Δδ̇ + K_s(t) Δδ = ΔP_m(t)`, `M = 2H/ω₀`, `D = (K_d + K_D)/ω₀`, `Params.Pos`,
   `ΔP_m` continuous and `T`-periodic, global `C²` solutions; the mechanisms
@@ -19,15 +18,14 @@ misaligned-window record test with envelope normalization.
   `s ≥ 0`, any window `w` of any length (`Signal.Window.wdft`); the pump period `T` is known; no
   noise. Measured records are not formalized (Rules §2a).
 
-## Source
-IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.1, §3.3–§3.5 (natural versus
-forced oscillations, swing model, scaled DFT of a record), extended by the parametric class and
-rule P½ (`Classification.classify_halfFrequency`, `Classification.halfFrequency_eq_zero_of_const`)
-and by the misaligned-window leakage bound of `ParametricResonance.RobustHalfFrequency`
-(`exists_ne_of_lt_norm_wdft`); ENTSO-E/WindEurope Technical Group on Forced Oscillations Report
-(2026) (growing oscillations in records).
+Source: IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.1, §3.3–§3.5 (natural
+versus forced oscillations, swing model, scaled DFT of a record), extended by the parametric class
+and rule P½ (`Classification.classify_halfFrequency`,
+`Classification.halfFrequency_eq_zero_of_const`) and by the misaligned-window leakage bound of
+`ParametricResonance.RobustHalfFrequency` (`exists_ne_of_lt_norm_wdft`); ENTSO-E/WindEurope
+Technical Group on Forced Oscillations Report (2026) (growing oscillations in records).
 
-## Results
+Results
 * `floquet_halfFrequency_rule` — a nonzero Floquet record with `μ < 0` and
   `D + 2M ln|μ|/T ≠ 0` is parametric with a time-varying synchronizing coefficient.
 * `growing_halfFrequency_rule` — with positive damping `D > 0`, every growing or sustained
@@ -44,7 +42,7 @@ and by the misaligned-window leakage bound of `ParametricResonance.RobustHalfFre
   the normalized record above the leakage threshold `N V(w) ρ_rms` make the mechanism
   parametric with a time-varying synchronizing coefficient.
 
-## Corrections
+Corrections.
 * D1 left open whether a misaligned-window rule for growing records can conclude "parametric"
   rather than "not periodic": it can, after envelope normalization, but only with an exceptional
   set. A natural mode with negative damping and damped frequency `(k + ½)Ω` is a growing

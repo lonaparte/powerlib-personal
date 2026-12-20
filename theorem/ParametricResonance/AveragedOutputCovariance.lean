@@ -2,7 +2,6 @@ import theorem.ParametricResonance.AveragedHalfSpectrum
 
 /-! # The averaged autocovariance of an arbitrary output near a Floquet multiplier
 
-## Title
 The half-frequency spectrum of a general output `c · x` (the residual of
 `AveragedSpectrum.half_frequency_avg_spectrum`, which treats the Floquet mode coordinate only):
 the period-averaged lag autocovariance of the state splits, on every lag cell, into a part that is
@@ -13,7 +12,7 @@ spectral density of `c · x` at the pump half frequency is a first-cell term plu
 `κ Q/(1 + μ)²` (`κ → 1` as `μ → −1`, `Q` the output–mode coupling) up to `O(1/(1 + μ))` once the
 cross covariance of the mode with the output is bounded, so the mode dominates as `μ → −1`.
 
-## Scope
+Scope.
 * Deterministic matrix analysis on `Fin n` (Frobenius norm), the setting of `AveragedSpectrum`:
   an abstract fundamental matrix `Φ` of `ẋ = A(t) x` (`A` continuous) with
   `‖Φ(t, s)‖ ≤ K e^{−β(t − s)}`, `T`-periodic, constant noise intensity `K_c`; a multiplier `μ`
@@ -37,18 +36,16 @@ cross covariance of the mode with the output is bounded, so the mode dominates a
   mode).
 * Generic mathematics; no model family, no measured record.
 
-## Source
-Wave-14 brief H3b, item 2 (wave-14 report H3, item 2, "Not covered: an arbitrary fixed output");
-wave-14 brief H3c, items 1–2 (report H3b, item 2: "the spectral step", "a bound uniform as
-`μ → −1`");
-W. A. Gardner, *Cyclostationarity in Communications and Signal Processing*, IEEE Press (1994);
-S. Bittanti, P. Colaneri, *Periodic Systems: Filtering and Control*, Springer (2009); IEEE PES
-TR-110 "Forced Oscillations in Power Systems" (2023) §3.6 (ambient records); ENTSO-E/WindEurope
+Source: Wave-14 brief H3b, item 2 (wave-14 report H3, item 2, "Not covered: an arbitrary fixed
+output"); wave-14 brief H3c, items 1–2 (report H3b, item 2: "the spectral step", "a bound uniform as
+`μ → −1`"); W. A. Gardner, *Cyclostationarity in Communications and Signal Processing*, IEEE Press
+(1994); S. Bittanti, P. Colaneri, *Periodic Systems: Filtering and Control*, Springer (2009); IEEE
+PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.6 (ambient records); ENTSO-E/WindEurope
 Technical Group on Forced Oscillations Report (2026); `PeriodicCov.norm_pullbackCov_le`,
 `LinearAlgebra.fund_cocycle`, `AveragedSpectrum.integral_Ioi_geometric_approx`,
 `AveragedSpectrum.spectralDensity_abs`, `AveragedSpectrum.mode_stein`.
 
-## Results
+Results
 * `avgStateCov`, `modeStateProfile` — the averaged state autocovariance and the mode profile.
 * `avgStateCov_split` — `‖R̄((k + 1)T + σ) − μᵏ R̄ₘ(σ)‖ ≤ K⁵ ‖K_c‖/(2β) · K' ρᵏ`.
 * `half_frequency_output_spectrum` — `cᵀR̄(|·|)c` is integrable and
@@ -62,13 +59,13 @@ Technical Group on Forced Oscillations Report (2026); `PeriodicCov.norm_pullback
   `|S̄(π/T) − κ Q/(1 + μ)²| ≤ (2/(1 + μ)) T |c| K |v| B + 2T cᵀc K³‖K_c‖/(2β)(1 + K²K'/(1 − ρ))`,
   `κ = −2/(μ(1 − μ))`: the mode term grows like `1/(1 + μ)²`, the rest like `1/(1 + μ)`.
 
-## Corrections
+Corrections.
 * Wave-14 brief H3c, item 1, wrote the mode term as `(2/(1 + μ)) ∫₀ᵀ cᵀR̄ₘ(σ)c cos(πσ/T) dσ`.
   On the cell `[(k + 1)T, (k + 2)T)` the weight `cos(πτ/T)` has the sign `(−1)ᵏ⁺¹`, so the cells
   sum to `−1/(1 + μ)` times the profile integral, and the lag cell `[0, T)` (not covered by the
   split) enters as its own term `2 ∫₀ᵀ cᵀR̄(σ)c cos(πσ/T) dσ`.
 
-## Family and connection conclusions
+Family and connection conclusions.
 None: static evidence on linear periodic systems (second moments).
 -/
 

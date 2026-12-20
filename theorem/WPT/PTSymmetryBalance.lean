@@ -1,5 +1,23 @@
 import theorem.WPT.PTSymmetryModel
 
+/-! # Parity–time symmetric power transfer: balanced gain and loss in a free oscillation
+
+Equal current amplitudes and the power balance of a free oscillation of two coils with equal
+reactances under balanced gain and loss.
+
+Source: proof split of `theorem/WPT/PTSymmetry.lean` (see its header for the model boundary and
+the literature).
+
+Results
+* `normSq_eq` — balanced gain and loss, equal reactances, `ωM ≠ 0`: `|I₁|² = |I₂|²`.
+* `gainPower_eq` — the gain power `(R₂ + R_L)|I₁|²` is the power dissipated in the secondary.
+* `transferRatio_eq` — the load receives `R_L/(R₂ + R_L)` of the gain power, for every coupling
+  and frequency.
+
+Scope.
+* One part of `theorem/WPT/PTSymmetry.lean`; the model boundary is stated there.
+-/
+
 noncomputable section
 
 namespace powerlib.WPT.PT

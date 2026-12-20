@@ -1,5 +1,29 @@
 import theorem.Criteria.BilharzBase
 
+/-! # The Bilharz determinants: the monic complex quintic
+
+The Bilharz criterion for monic complex quintics, by the complex Routh step
+(`Criteria.hurwitz_iff_routhStepC`) down to the monic quartic of
+`theorem/Criteria/BilharzQuartic.lean`: every root of `s⁵ + a₄ s⁴ + ⋯ + a₀` has negative real part
+iff `Δ₂ = Re a₄`, `Δ₄`, …, `Δ₁₀` (`quinticBilharz2` … `quinticBilharz10`) are positive. This
+module is the public entry of the Bilharz criteria (cubic, quartic, quintic) and imports them all.
+
+Source: H. Bilharz, *Z. Angew. Math. Mech.* 24 (1944) 77–82; E. Frank, *Bull. Amer. Math. Soc.*
+52 (1946) 144–157; M. Marden, *Geometry of Polynomials* (1966), §40; the determinant polynomials
+and the method are in the header of `theorem/Criteria/BilharzPolynomial.lean`.
+
+Results
+* `complexQuintic_roots_re_neg_iff` — every root of the monic complex quintic has negative real
+  part iff `Δ₂ = Re a₄`, `Δ₄`, `Δ₆`, `Δ₈`, `Δ₁₀` are positive.
+* Re-exported: `complexCubicHom_roots_re_neg_iff`, `complexQuartic_roots_re_neg_iff`,
+  `complexQuarticHom_roots_re_neg_iff`.
+
+Scope.
+* Static algebra of complex polynomials of degree 3 and 4 (nonzero complex leading coefficient)
+  and 5 (monic); no model family. Model families read the criteria through their characteristic
+  polynomials (`theorem/GridTiedConverter/GFM/FullModel/BoundaryLayerRouth.lean`).
+-/
+
 noncomputable section
 namespace powerlib.Criteria
 open Polynomial

@@ -1,6 +1,25 @@
 import theorem.WPT.DynamicTrack
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
+/-! # Quasi-static dynamic inductive power transfer: the double-sided LCC track
+
+The output power profile of a tuned double-sided LCC track with a lossless secondary winding and
+its energy over a pass at constant speed.
+
+Source: proof split of `theorem/WPT/Dynamic.lean` (see its header for the model boundary and the
+literature); `LCC.outputCurrent_eq`.
+
+Results
+* `lccTrack_outputPower` — the output power at position `x` is `R_L (ωM(x))² |V|²/(X₁X₂)²`.
+* `lccPower` — this power profile.
+* `lccPower_eq` — `lccPower = R_L (ω|V|/(X₁X₂))² M(x)²`.
+* `lccPower_passEnergy` — the time integral of `lccPower` over a pass along `[a, b]` at speed
+  `v > 0` is `R_L (ω|V|/(X₁X₂))² (1/v) ∫_a^b M(x)² dx`.
+
+Scope.
+* One part of `theorem/WPT/Dynamic.lean`; the model boundary is stated there.
+-/
+
 noncomputable section
 
 namespace powerlib.WPT.Dynamic

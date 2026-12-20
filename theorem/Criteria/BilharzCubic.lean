@@ -1,5 +1,24 @@
 import theorem.Criteria.BilharzPolynomial
 
+/-! # The Bilharz determinants: the complex cubic with a complex leading coefficient
+
+The Bilharz criterion for `c s³ + a₂ s² + a₁ s + a₀`, `c ≠ 0`: every root has negative real part iff
+the three Bilharz determinants `Δ₂, Δ₄, Δ₆` (`BilharzPoly.cubic2`, `cubic4`, `cubic6`) are
+positive. The monic case reduces to `Criteria.complexCubic_roots_re_neg_iff`; dividing by `c`
+multiplies `Δ_{2k}` by `|c|^{−2k}`.
+
+Source: proof split of the Bilharz criteria; the determinant polynomials, the literature (Bilharz
+1944; Frank 1946; Marden, §40) and the method are in the header of
+`theorem/Criteria/BilharzPolynomial.lean`.
+
+Results
+* `complexCubicHom_roots_re_neg_iff` — for `c ≠ 0`, every root of `c s³ + a₂ s² + a₁ s + a₀` has
+  negative real part iff `Δ₂, Δ₄, Δ₆ > 0`.
+
+Scope.
+* Static algebra of complex cubics; no model family.
+-/
+
 noncomputable section
 namespace powerlib.Criteria
 open Polynomial

@@ -2,11 +2,10 @@ import theorem.ParametricResonance.PrecursorChannels
 
 /-! # Explicit bounds on the harmonic channels of the half-frequency precursor
 
-## Title
 The channels `H_k(ω)` of a probe near a flip multiplier: `(z − μ)⁻¹ 𝓜_k P g + O(1)` with an
 explicit `O(1)` constant.
 
-## Scope
+Scope.
 For a continuous `T`-periodic linear system `ẋ = A(t) x + e^{iωt} b(t)` (finite state space, sup
 norm, operator `L∞` norm), a semisimple Floquet multiplier `μ` of the complexified monodromy
 matrix with eigenbases `M V = μ V`, `W M = μ W`, `W V = I`, eigenprojection `P = V W` and reduced
@@ -16,15 +15,14 @@ and an input bound `‖b‖ ≤ C`. The channel `k` of the EMP profile `p(t) = e
 `c_k(p)`; for `b = B ū` it is `H_k(ω) ū` (`HarmonicTransfer.fourierCoeffOn_empProfile`).
 Deterministic, generic linear-systems mathematics; no model family.
 
-## Source
-IEEE PES TR-110 (2023), forced oscillations and resonance with periodic operating points (§3.5,
-harmonic-by-harmonic forced response); ENTSO-E/WindEurope TG on Forced Oscillations Report (2026),
-half-frequency precursors of converter-driven oscillations; N. M. Wereley, *Analysis and control
-of linear periodically time varying systems*, PhD thesis, MIT (1991) (harmonic transfer
+Source: IEEE PES TR-110 (2023), forced oscillations and resonance with periodic operating points
+(§3.5, harmonic-by-harmonic forced response); ENTSO-E/WindEurope TG on Forced Oscillations Report
+(2026), half-frequency precursors of converter-driven oscillations; N. M. Wereley, *Analysis and
+control of linear periodically time varying systems*, PhD thesis, MIT (1991) (harmonic transfer
 function); the exact channel decomposition `PrecursorChannels.emp_channel_decomposition` and the
 resolvent bound `Precursor.resolvent_sub_modal`.
 
-## Results
+Results
 * `norm_floquetHarmonic_mulVec_le` — `‖𝓜_k y‖ ≤ K ‖y‖`.
 * `norm_forcedPart_le` — the forced part of the profile is at most `K C T` on `[0, T]`.
 * `norm_cperiodForcing_le` — `‖g‖ ≤ K C T`.
@@ -33,7 +31,7 @@ resolvent bound `Precursor.resolvent_sub_modal`.
   `R = K C T (2 K ‖G‖ (1 + ‖P‖) + 1)`, a constant independent of `z`: the channel `k` grows like
   `1/|z − μ|` exactly when `𝓜_k P g ≠ 0`, and stays bounded by `R + K ‖P g‖/|z − μ|` always.
 
-## Corrections
+Corrections.
 * `PrecursorChannels` stated the `O(1)` remainder only as an exact identity; here both remainder
   terms are bounded explicitly. The precursor of an individual channel needs `𝓜_k P g ≠ 0`, not
   only `W g ≠ 0`: a mode that is excited but has no content in harmonic `k` leaves channel `k`

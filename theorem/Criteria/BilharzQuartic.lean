@@ -1,5 +1,25 @@
 import theorem.Criteria.BilharzCubic
 
+/-! # The Bilharz determinants: the complex quartic
+
+The Bilharz criterion for complex quartics: the monic quartic by the complex Routh step
+(`Criteria.hurwitz_iff_routhStepC`) down to the cubic of `theorem/Criteria/BilharzCubic.lean`,
+then any nonzero complex leading coefficient by scaling.
+
+Source: proof split of the Bilharz criteria; the determinant polynomials, the literature (Bilharz
+1944; Frank 1946; Marden, §40) and the method are in the header of
+`theorem/Criteria/BilharzPolynomial.lean`.
+
+Results
+* `complexQuartic_roots_re_neg_iff` — every root of `s⁴ + a₃ s³ + a₂ s² + a₁ s + a₀` has negative
+  real part iff `Δ₂ = Re a₃`, `Δ₄`, `Δ₆`, `Δ₈` are positive.
+* `complexQuarticHom_roots_re_neg_iff` — the same for `c s⁴ + ⋯ + a₀`, `c ≠ 0`, with the
+  determinants `Δ₂, Δ₄, Δ₆, Δ₈` of the non-monic quartic.
+
+Scope.
+* Static algebra of complex quartics; no model family.
+-/
+
 noncomputable section
 namespace powerlib.Criteria
 open Polynomial

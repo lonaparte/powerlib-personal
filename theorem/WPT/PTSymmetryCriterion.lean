@@ -1,5 +1,22 @@
 import theorem.WPT.PTSymmetryModel
 
+/-! # Parity–time symmetric power transfer: the determinant and its quadratic
+
+The determinant of the loaded coil pair under balanced gain and loss, and the positive roots of
+the quadratic that decides the unbroken phase.
+
+Source: proof split of `theorem/WPT/PTSymmetry.lean` (see its header for the model boundary and
+the literature).
+
+Results
+* `det_loadedMatrix` — balanced gain and loss, equal reactances: `det = (ωM)² − (R₂ + R_L)² − X²`.
+* `exists_pos_root_iff` — the quadratic `(1 − c) w² − (2 − x) w + 1`, `0 < c < 1`, has a positive
+  root iff `x < 2` and `x − x²/4 ≤ c`.
+
+Scope.
+* One part of `theorem/WPT/PTSymmetry.lean`; the model boundary is stated there.
+-/
+
 noncomputable section
 
 namespace powerlib.WPT.PT

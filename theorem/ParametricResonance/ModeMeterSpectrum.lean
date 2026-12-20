@@ -2,10 +2,9 @@ import theorem.ParametricResonance.ModeMeter
 
 /-! # The half-frequency spectrum of a noise-driven periodic system near a flip multiplier
 
-## Title
 Ambient precursor: the sampled spectral density at `Ω/2` grows like `1/(1 + μ_c)²`.
 
-## Scope
+Scope.
 A noise-driven periodic linear system `dx = A(t) x dt + B dW`, sampled once per pump period, is
 the linear chain `x_{k+1} = M x_k + ξ_k` with the monodromy matrix `M` and uncorrelated
 innovations of second moment `Q` (`Strobo.stroboscopic_step`, `Strobo.stroboCov`); the chain
@@ -20,23 +19,22 @@ is the two-sided sum `Σ_{j∈ℤ} r(|j|) cos(θ j)` of its lag covariances
 `1/(2π)`). Sampling at the pump period maps the continuous frequency `Ω/2 + Ωℤ` to `θ = π`.
 Second moments only; generic mathematics, no model family, no measured record.
 
-## Source
-Exact discretization of linear SDEs (Åström, *Introduction to Stochastic Control Theory*, ch. 3;
-Brockwell and Davis, *Time Series: Theory and Methods*, §4.4 (spectral density of an AR(1)
+Source: Exact discretization of linear SDEs (Åström, *Introduction to Stochastic Control Theory*,
+ch. 3; Brockwell and Davis, *Time Series: Theory and Methods*, §4.4 (spectral density of an AR(1)
 process) and §11.3); the ambient (noise-driven) records of IEEE PES TR-110 "Forced Oscillations in
 Power Systems" (2023) §2.1 and §3.6 and of the ENTSO-E/WindEurope Technical Group on Forced
 Oscillations Report (2026); the mode coordinate moments of `ParametricResonance.ModeMeter`
 (`mode_statCov_lag`, `integral_dot_mul_dot`) and the deterministic precursor
 `ParametricResonance.Precursor`.
 
-## Results
+Results
 * `hasSum_ar1_spectrum` — `Σ_{j∈ℤ} μ^{|j|} cos(θ j) = (1 − μ²)/(1 − 2μ cos θ + μ²)`, `|μ| < 1`.
 * `mode_spectrum` — the spectral density of the mode coordinate `y = w · x` at `θ` is
   `(wᵀ Q w)/(1 − 2μ cos θ + μ²) = (wᵀ Q w)/|e^{iθ} − μ|²`.
 * `half_frequency_spectrum` — at `θ = π` (the pump half frequency) it is `(wᵀ Q w)/(1 + μ)²`:
   the ambient half-frequency content grows like `1/|1 + μ_c|²` as `μ_c → −1`.
 
-## Corrections
+Corrections.
 * The noise version of the precursor holds for the sampled (stroboscopic) record, where it is
   exact; the continuous-time, period-averaged spectral density of the cyclostationary response is
   not formalized here. For the Floquet mode coordinate it is

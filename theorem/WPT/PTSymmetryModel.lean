@@ -1,6 +1,24 @@
 import theorem.WPT.Bifurcation
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
+/-! # Parity–time symmetric power transfer: free oscillations
+
+The free oscillations of the loaded coil pair and their determinant criterion.
+
+Source: proof split of `theorem/WPT/PTSymmetry.lean` (see its header for the model boundary and
+the literature); Mathlib `Matrix.exists_mulVec_eq_zero_iff`.
+
+Results
+* `Oscillates` — the link `⟨w, R_L, ω⟩` of `theorem/WPT/Link.lean` solves its equations with zero
+  source voltage.
+* `loadedMatrix` — `Z(jω) + diag(0, R_L)`.
+* `oscillates_iff_mulVec` — a free oscillation is a solution of `loadedMatrix · I = 0`.
+* `exists_oscillation_iff_det` — a free oscillation exists iff `det loadedMatrix = 0`.
+
+Scope.
+* One part of `theorem/WPT/PTSymmetry.lean`; the model boundary is stated there.
+-/
+
 noncomputable section
 
 namespace powerlib.WPT.PT
