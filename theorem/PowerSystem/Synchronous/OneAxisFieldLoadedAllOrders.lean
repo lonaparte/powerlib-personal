@@ -1,5 +1,6 @@
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoaded
 import theorem.ParametricResonance.SmoothForcedOrbitAllOrders
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedThird
 
 /-! # The loaded one-axis machine on its threshold at every order: `Q = Δ₃ = 0`
 
@@ -15,40 +16,46 @@ This file treats `Q = 0` at every order through `SmoothAllOrders.smooth_orbit_al
   `T = π/ν`) has `κ₀ = 0`, `κ₁ = −Δ/(2s) = 0` on `Q = 0`, and
   `κ₂ = −Δ₃/(2sT)` for the third-order response `y₃` of `orbit_at_threshold_third`, with
   `s = −Re λ₁ = (D̂/(4H))(σ/τ + ν²)/(σ² + ν²)` (`SmoothAllOrders.analytic_kappa_low`,
-  `Loaded.shift_norm_sq`);
+  `Loaded.shift_norm_sq`), in harmonic closed form `κ₂ = −T harmG G 2/(2s)` for the graded
+  harmonic recursion `G = Loaded.harmData` of the explicit `A₂`, `A₃`
+  (`Loaded.delta3_harmonic`);
 * the first nonvanishing `κₖ` decides the nonlinear forced orbit for all small `ε > 0`
   (`κₖ < 0` locally exponentially stable, `κₖ > 0` unstable), and if every `κₖ` vanishes, `−1`
   is an exact Floquet multiplier of the orbit (`orbit_threshold_all_orders`);
-* in the doubly degenerate case `Q = Δ₃ = 0`: `κ₀ = κ₁ = κ₂ = 0`, and the first nonvanishing
-  `κₖ`, `k ≥ 3`, decides (`orbit_doubly_degenerate`).
+* in the doubly degenerate case `Q = Δ₃ = 0`, stated on the raw data as `harmG G 2 = 0`:
+  `κ₀ = κ₁ = κ₂ = 0`, and the first nonvanishing `κₖ`, `k ≥ 3`, decides
+  (`orbit_doubly_degenerate`).
 
 Scope.
 * The loaded one-axis machine of `OneAxisFieldLoaded` (same Model boundary: the Hopf point,
   `σ > 0`, `D₀ ≠ 0`, `H, ω₀, T'_{d0}, ν > 0`, `X'_d + X_e`, `X_q + X_e`, `X_d + X_e > 0`,
   `D̂ > 0`, the threshold in closed form), and `Q = thresholdQuad = 0`.
 * The coefficients `Rₙ`, and with them every `κₖ`, are determined by the field
-  (`SmoothAllOrders.jacobian_series_unique`); `κₖ` for `k ≥ 3` is not reduced to closed form, and
-  neither is `Δ₃` (`y₃` by harmonic balance, the third-order part `B₃` of the Jacobian); the
-  third-order jets of the field entering `h₃` are in closed form in
-  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (`Loaded.fderiv3_point`,
-  `Loaded.smH3_point`).
+  (`SmoothAllOrders.jacobian_series_unique`); `κₖ` for `k ≥ 3` is not reduced to closed form;
+  `Δ₃`, `y₃` and `B₃` are in harmonic closed form in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (`Loaded.delta3_harmonic`,
+  `Loaded.third_order_response`, `Loaded.smB3_point`); `harmG G 2` is not expanded into one
+  rational expression in the machine data.
 * Conclusions for all sufficiently small `ε > 0`; constants and radii are existential.
 
 Source: the open items of `theorem/PowerSystem/Synchronous/OneAxisFieldLoaded.lean` (Model
 boundary: "Not covered: `Δ₃` in closed form, `Q = Δ₃ = 0`");
 `SmoothAllOrders.smooth_orbit_all_orders`, `SmoothAllOrders.analytic_kappa_low`,
-`Loaded.orbit_at_threshold_third`, `Loaded.eigen_data`,
+`Loaded.orbit_at_threshold_third`, `Loaded.delta3_harmonic`, `Loaded.eigen_data`,
 `BlockAveraging.modal_three`, `Loaded.pump_norm_sq`, `Loaded.thresholdSign_eq`.
 
 Results.
 * `Loaded.kappa` — the coefficients of the critical exponent of the machine on the threshold.
 * `Loaded.orbit_threshold_all_orders` — `Q = 0` at every order: `κ₀ = κ₁ = 0`,
-  `κ₂ = −Δ₃/(2sT)`, the first nonvanishing `κₖ` decides, the flat case.
-* `Loaded.orbit_doubly_degenerate` — `Q = Δ₃ = 0`: `κ₀ = κ₁ = κ₂ = 0`, decided by the first
-  nonvanishing `κₖ`, `k ≥ 3`.
+  `κ₂ = −Δ₃/(2sT) = −T harmG G 2/(2s)`, the first nonvanishing `κₖ` decides, the flat case.
+* `Loaded.orbit_doubly_degenerate` — `Q = 0`, `harmG G 2 = 0` (`Δ₃ = 0`): `κ₀ = κ₁ = κ₂ = 0`,
+  decided by the first nonvanishing `κₖ`, `k ≥ 3`.
 
 Corrections.
 None: an extension (the case `Q = Δ₃ = 0` left open by `OneAxisFieldLoaded`).
+`orbit_doubly_degenerate` formerly took `Δ₃ = 0` for some `π/ν`-periodic third-order response
+`y₃`; it now takes `harmG G 2 = 0` on the explicit harmonic data, which that hypothesis implies
+(every such `y₃` gives the same `κ₂ = −Δ₃/(2sT)`, and `y3` is one), so the theorem is stronger.
 
 Family and connection conclusions.
 None: static evidence on the nonlinear driven machine (forced orbit, Floquet multipliers, local
@@ -126,6 +133,8 @@ multiplier of the orbit (real eigenvector, no multiplier of modulus `> 1`)
               ForcedOrbitThird.smB3 m.field m.point m.Vh (2 * m.ν) m.z m.y2 t) /
           (2 * (m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))) *
             (2 * Real.pi / (2 * m.ν))))) ∧
+      m.kappa R 2 = -(2 * Real.pi / (2 * m.ν) * CoupledThirdOrder.harmG m.harmData 2 /
+          (2 * (m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))))) ∧
       ∃ c, 0 ≤ c ∧
         (∀ k, (∀ j < k, m.kappa R j = 0) →
           (m.kappa R k < 0 →
@@ -227,8 +236,30 @@ multiplier of the orbit (real eigenvector, no multiplier of modulus `> 1`)
     rw [hL, hR, hre]; ring
   have k0 : m.kappa R 0 = 0 := by
     rw [kappa, seriesKappa, CriticalBranch.kappaCoeff]
-  refine ⟨R, hRc, ⟨C, r, hr0, hRb'⟩, hRJ, k0, ?_, fun y₃ h3p h3d => ?_, c, hc, hverd, hflat⟩
-  · obtain ⟨k1, -⟩ := SmoothAllOrders.analytic_kappa_low hF m.field_point hω2 hPQ hQP _ hA0 hsr
+  have hk2 : ∀ y₃ : ℝ → Fin 3 → ℝ, (∀ t, y₃ (t + 2 * Real.pi / (2 * m.ν)) = y₃ t) →
+      (∀ t, HasDerivAt y₃ (matX m.field m.point *ᵥ y₃ t + ForcedOrbitThird.smH3 m.field
+        m.point m.Vh (2 * m.ν) m.shiftMatrix m.z m.y2 t) t) →
+      m.kappa R 2 = -(RemainderThird.physThird (modalP m.rightVec m.fieldRight)
+          (modalQ m.leftVec m.fieldLeft) !![-m.sigma] (2 * m.ν) m.shiftMatrix
+          (smA1 m.field m.point m.Vh m.z) m.R2
+          (fun t => smDx m.field m.point (y₃ t) +
+            ForcedOrbitThird.smB3 m.field m.point m.Vh (2 * m.ν) m.z m.y2 t) /
+        (2 * (m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))) *
+          (2 * Real.pi / (2 * m.ν)))) := fun y₃ h3p h3d => by
+    obtain ⟨-, k2⟩ := SmoothAllOrders.analytic_kappa_low hF m.field_point hω2 hPQ hQP _ hA0 hsr
+      hz m.shiftMatrix hyp hyd h3p h3d hs hRc hr0 hRb' hRJ
+    rw [hR2] at k2
+    rw [kappa, k2 hΔ, hden]
+  -- `κ₂` in harmonic closed form (`third_order_response`, `delta3_harmonic`)
+  have hk2h : m.kappa R 2 = -(2 * Real.pi / (2 * m.ν) * CoupledThirdOrder.harmG m.harmData 2 /
+      (2 * (m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))))) := by
+    obtain ⟨h3p, h3d⟩ := m.third_order_response hH hT ha hq hd hν hβ hγ hσ
+    rw [hk2 m.y3 h3p h3d,
+      (m.delta3_harmonic hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr' hQ).2.2]
+    have hT0 : 2 * Real.pi / (2 * m.ν) ≠ 0 := by positivity
+    rw [sq, mul_assoc, mul_comm (2 * (m.Dh / (4 * m.H) * _)), mul_div_mul_left _ _ hT0]
+  refine ⟨R, hRc, ⟨C, r, hr0, hRb'⟩, hRJ, k0, ?_, hk2, hk2h, c, hc, hverd, hflat⟩
+  obtain ⟨k1, -⟩ := SmoothAllOrders.analytic_kappa_low hF m.field_point hω2 hPQ hQP _ hA0 hsr
       hz m.shiftMatrix hyp hyd (ForcedOrbitThird.third_response (F := m.field) (q0 := m.point)
         (Vh := m.Vh) hω2 (ForcedOrbit.exists_minv_of_modal hω2 hPQ hQP _ hA0 hsr).choose_spec.1
         (ForcedOrbit.exists_minv_of_modal hω2 hPQ hQP _ hA0 hsr).choose_spec.2 m.shiftMatrix
@@ -238,16 +269,13 @@ multiplier of the orbit (real eigenvector, no multiplier of modulus `> 1`)
         (ForcedOrbit.exists_minv_of_modal hω2 hPQ hQP _ hA0 hsr).choose_spec.2 m.shiftMatrix
         m.z (continuous_iff_continuousAt.2 fun t => (hyd t).continuousAt) hyp).2.1
       hs hRc hr0 hRb' hRJ
-    rw [kappa, k1, hR2, hΔ, zero_div, neg_zero]
-  · obtain ⟨-, k2⟩ := SmoothAllOrders.analytic_kappa_low hF m.field_point hω2 hPQ hQP _ hA0 hsr
-      hz m.shiftMatrix hyp hyd h3p h3d hs hRc hr0 hRb' hRJ
-    rw [hR2] at k2
-    rw [kappa, k2 hΔ, hden]
+  rw [kappa, k1, hR2, hΔ, zero_div, neg_zero]
 
 /-- **The doubly degenerate case `Q = Δ₃ = 0`.** At the Hopf point, for `D̂ > 0` on the threshold
-in closed form with `Q = thresholdQuad = 0`, and `Δ₃ = 0` for the third-order response `y₃`
-(`orbit_at_threshold_third`, whose verdicts are then silent): the second- and third-order
-coefficients of the critical exponent vanish, `κ₀ = κ₁ = κ₂ = 0`
+in closed form with `Q = thresholdQuad = 0`, and `Δ₃ = 0` stated on the raw machine data as
+`harmG G 2 = 0` for the graded harmonic recursion `G = harmData` (`Δ₃ = (π/ν)² harmG G 2`,
+`delta3_harmonic`; `orbit_at_threshold_third`, whose verdicts are then silent): the second- and
+third-order coefficients of the critical exponent vanish, `κ₀ = κ₁ = κ₂ = 0`
 (`orbit_threshold_all_orders`), and the first nonvanishing `κₖ`, `k ≥ 3`, decides the nonlinear
 forced orbit for all small `ε > 0`: `κₖ < 0` it is locally exponentially stable, `κₖ > 0` it is
 unstable from every initial time; if every `κₖ` vanishes, `−1` is an exact Floquet multiplier
@@ -263,15 +291,7 @@ of the orbit with no multiplier of modulus `> 1`. -/
           (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
           4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) =
       36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2)
-    (hQ : m.thresholdQuad = 0) {y₃ : ℝ → Fin 3 → ℝ}
-    (h3p : ∀ t, y₃ (t + 2 * Real.pi / (2 * m.ν)) = y₃ t)
-    (h3d : ∀ t, HasDerivAt y₃ (matX m.field m.point *ᵥ y₃ t + ForcedOrbitThird.smH3 m.field
-      m.point m.Vh (2 * m.ν) m.shiftMatrix m.z m.y2 t) t)
-    (hΔ₃ : RemainderThird.physThird (modalP m.rightVec m.fieldRight)
-      (modalQ m.leftVec m.fieldLeft) !![-m.sigma] (2 * m.ν) m.shiftMatrix
-      (smA1 m.field m.point m.Vh m.z) m.R2
-      (fun t => smDx m.field m.point (y₃ t) +
-        ForcedOrbitThird.smB3 m.field m.point m.Vh (2 * m.ν) m.z m.y2 t) = 0) :
+    (hQ : m.thresholdQuad = 0) (hΔ₃ : CoupledThirdOrder.harmG m.harmData 2 = 0) :
     ∃ R : ℕ → ℝ → Matrix (Fin 3) (Fin 3) ℝ, (∀ n, Continuous (R n)) ∧
       (∃ C r : ℝ, 0 ≤ r ∧ ∀ n t, ‖R n t‖ ≤ C * r ^ n) ∧
       (∀ c : ℝ, ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ,
@@ -316,9 +336,9 @@ of the orbit with no multiplier of modulus `> 1`. -/
             ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => smJ m.field m.point m.Vh (2 * m.ν)
               m.shiftMatrix ε t (y t)) (2 * Real.pi / (2 * m.ν)) 0).map (algebraMap ℝ ℂ)),
               ‖μ‖ ≤ 1) := by
-  obtain ⟨R, hRc, hRb, hRJ, k0, k1, hk2, c, hc, hverd, hflat⟩ :=
+  obtain ⟨R, hRc, hRb, hRJ, k0, k1, -, hk2, c, hc, hverd, hflat⟩ :=
     m.orbit_threshold_all_orders hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr' hQ
-  have k2 : m.kappa R 2 = 0 := by rw [hk2 y₃ h3p h3d, hΔ₃, zero_div, neg_zero]
+  have k2 : m.kappa R 2 = 0 := by rw [hk2, hΔ₃, mul_zero, zero_div, neg_zero]
   refine ⟨R, hRc, hRb, hRJ, k0, k1, k2, c, hc, fun k hk3 hk => hverd k fun j hj => ?_, hflat⟩
   rcases lt_or_ge j 3 with h3 | h3
   · interval_cases j

@@ -33,6 +33,13 @@ Source: the open item of `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThir
 Results.
 * `first_coeffs` — `a₁ = λ₁`, `b₁ = ḡ/2`, `harmG G 0 = |λ₁|² − |g/2|²`.
 * `orbit_mixed_harmonic` — `Δ = T harmG G 1`; on `Δ = 0`, `Δ₃ = T² harmG G 2`.
+* `trig_hom` — the double- and triple-angle formulas in homogeneous form.
+* `pumpRe_add`, `pumpRe_smul` — `NormalForm.pumpRe c ω t = Re{c e^{jωt}}` is real-linear in `c`.
+* `pumpRe_mul`, `pumpRe_mul_two`, `pumpRe_mul_mul` — the products `ω × ω`, `ω × 2ω` and
+  `ω × ω × ω` of pumps as sums of pumps at `0`, `ω`, `2ω`, `3ω` (harmonic balance).
+* `trigCoeffs`, `trig_three` — a real trigonometric matrix polynomial of degree `3`,
+  `c + Re{A e^{jωt}} + Re{B e^{2jωt}} + Re{C e^{3jωt}}`, as the harmonic sum
+  `∑_{|h| ≤ 3} e^{jhωt} trigCoeffs c A B C h` that `CoupledAllOrders.physCoupledN` takes.
 
 Corrections.
 None: an extension (`CoupledThirdOrder.coupled_third_order` with its hypothesis `harmG G 1 = 0`
@@ -186,5 +193,117 @@ remainder series `R₂, R₃, 0, …` (`CoupledThirdOrder.ser2`). -/
   field_simp at e
   field_simp
   linarith
+
+/-! ## Trigonometric products and trigonometric remainders -/
+
+/-- The homogeneous double- and triple-angle forms: `cos 2θ = c² − s²`, `sin 2θ = 2sc`,
+`cos 3θ = c³ − 3cs²`, `sin 3θ = 3c²s − s³` (`θ = ωt`, `c = cos θ`, `s = sin θ`). -/
+@[tmio T, powerlib_foundation] theorem trig_hom (ω t : ℝ) :
+    Real.cos (2 * ω * t) = Real.cos (ω * t) ^ 2 - Real.sin (ω * t) ^ 2 ∧
+    Real.sin (2 * ω * t) = 2 * Real.sin (ω * t) * Real.cos (ω * t) ∧
+    Real.cos (3 * ω * t) = Real.cos (ω * t) ^ 3 - 3 * Real.cos (ω * t) * Real.sin (ω * t) ^ 2 ∧
+    Real.sin (3 * ω * t) =
+      3 * Real.cos (ω * t) ^ 2 * Real.sin (ω * t) - Real.sin (ω * t) ^ 3 := by
+  have hsc := Real.sin_sq_add_cos_sq (ω * t)
+  have e2 : 2 * ω * t = 2 * (ω * t) := by ring
+  have e3 : 3 * ω * t = 3 * (ω * t) := by ring
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [e2]; linear_combination Real.cos_two_mul (ω * t) + hsc
+  · rw [e2, Real.sin_two_mul]
+  · rw [e3]; linear_combination Real.cos_three_mul (ω * t) + 3 * Real.cos (ω * t) * hsc
+  · rw [e3]; linear_combination Real.sin_three_mul (ω * t) - 3 * Real.sin (ω * t) * hsc
+
+/-- `Re{(a + b) e^{jωt}} = Re{a e^{jωt}} + Re{b e^{jωt}}`. -/
+@[tmio T, powerlib_foundation] theorem pumpRe_add (a b : ℂ) (ω t : ℝ) :
+    NormalForm.pumpRe (a + b) ω t = NormalForm.pumpRe a ω t + NormalForm.pumpRe b ω t := by
+  simp only [NormalForm.pumpRe, Complex.add_re, Complex.add_im]; ring
+
+/-- `Re{(r a) e^{jωt}} = r Re{a e^{jωt}}` for real `r`. -/
+@[tmio T, powerlib_foundation] theorem pumpRe_smul (r : ℝ) (a : ℂ) (ω t : ℝ) :
+    NormalForm.pumpRe (r • a) ω t = r * NormalForm.pumpRe a ω t := by
+  simp only [NormalForm.pumpRe, Complex.smul_re, Complex.smul_im, smul_eq_mul]; ring
+
+/-- **The product of two harmonics of `ωt`**: `Re{a e^{jωt}} Re{b e^{jωt}} =
+½ Re(a b̄) + Re{(ab/2) e^{2jωt}}`. -/
+@[tmio T, powerlib_foundation] theorem pumpRe_mul (a b : ℂ) (ω t : ℝ) :
+    NormalForm.pumpRe a ω t * NormalForm.pumpRe b ω t =
+      (a * star b).re / 2 + NormalForm.pumpRe (a * b / 2) (2 * ω) t := by
+  obtain ⟨h2, h2', -, -⟩ := trig_hom ω t
+  have hsc := Real.sin_sq_add_cos_sq (ω * t)
+  simp only [NormalForm.pumpRe, h2, h2', Complex.mul_re, Complex.mul_im, Complex.div_re,
+    Complex.div_im, Complex.star_def, Complex.conj_re, Complex.conj_im]
+  norm_num
+  linear_combination ((a.im * b.im + a.re * b.re) / 2) * hsc
+
+/-- **The product of a harmonic of `ωt` and one of `2ωt`**: `Re{a e^{jωt}} Re{b e^{2jωt}} =
+Re{(āb/2) e^{jωt}} + Re{(ab/2) e^{3jωt}}`. -/
+@[tmio T, powerlib_foundation] theorem pumpRe_mul_two (a b : ℂ) (ω t : ℝ) :
+    NormalForm.pumpRe a ω t * NormalForm.pumpRe b (2 * ω) t =
+      NormalForm.pumpRe (star a * b / 2) ω t + NormalForm.pumpRe (a * b / 2) (3 * ω) t := by
+  obtain ⟨h2, h2', h3, h3'⟩ := trig_hom ω t
+  have hsc := Real.sin_sq_add_cos_sq (ω * t)
+  simp only [NormalForm.pumpRe, h2, h2', h3, h3', Complex.mul_re, Complex.mul_im, Complex.div_re,
+    Complex.div_im, Complex.star_def, Complex.conj_re, Complex.conj_im]
+  norm_num
+  linear_combination ((a.im * b.im * Real.cos (ω * t) + a.im * b.re * Real.sin (ω * t) -
+    a.re * b.im * Real.sin (ω * t) + a.re * b.re * Real.cos (ω * t)) / 2) * hsc
+
+/-- **The product of three harmonics of `ωt`**: `Re{a e^{jωt}} Re{b e^{jωt}} Re{c e^{jωt}} =
+Re{((ab c̄ + a b̄ c + ā b c)/4) e^{jωt}} + Re{(abc/4) e^{3jωt}}`. -/
+@[tmio T, powerlib_foundation] theorem pumpRe_mul_mul (a b c : ℂ) (ω t : ℝ) :
+    NormalForm.pumpRe a ω t * NormalForm.pumpRe b ω t * NormalForm.pumpRe c ω t =
+      NormalForm.pumpRe ((a * b * star c + a * star b * c + star a * b * c) / 4) ω t +
+        NormalForm.pumpRe (a * b * c / 4) (3 * ω) t := by
+  obtain ⟨-, -, h3, h3'⟩ := trig_hom ω t
+  have hsc := Real.sin_sq_add_cos_sq (ω * t)
+  simp only [NormalForm.pumpRe, h3, h3', Complex.mul_re, Complex.mul_im, Complex.div_re,
+    Complex.div_im, Complex.star_def, Complex.conj_re, Complex.conj_im, Complex.add_re,
+    Complex.add_im]
+  norm_num
+  set C := Real.cos (ω * t)
+  set S := Real.sin (ω * t)
+  linear_combination (-(-a.im * b.im * C * c.re + 3 * a.im * b.im * c.im * S -
+    a.im * b.re * C * c.im + a.im * b.re * c.re * S - a.re * b.im * C * c.im +
+    a.re * b.im * c.re * S - 3 * a.re * b.re * C * c.re + a.re * b.re * c.im * S) / 4) * hsc
+
+/-- The harmonic coefficients `R̂_h` (`|h| ≤ 3`) of `c + Re{A e^{jωt}} + Re{B e^{2jωt}} +
+Re{C e^{3jωt}}`: `R̂₀ = c`, `R̂_{±1} = A/2, Ā/2`, `R̂_{±2} = B/2, B̄/2`, `R̂_{±3} = C/2, C̄/2`. -/
+def trigCoeffs (c : Matrix X X ℝ) (A B C : Matrix X X ℂ) (h : ℤ) : Matrix X X ℂ :=
+  if h = 0 then c.map (algebraMap ℝ ℂ) else
+  if h = 1 then (1 / 2 : ℂ) • A else if h = -1 then (1 / 2 : ℂ) • A.map star else
+  if h = 2 then (1 / 2 : ℂ) • B else if h = -2 then (1 / 2 : ℂ) • B.map star else
+  if h = 3 then (1 / 2 : ℂ) • C else if h = -3 then (1 / 2 : ℂ) • C.map star else 0
+
+omit [Fintype X] [DecidableEq X] in
+/-- **A real trigonometric polynomial of degree `3` in `ωt` in the harmonic form of
+`CoupledAllOrders.coupled_kappa`**: `c + Re{A e^{jωt}} + Re{B e^{2jωt}} + Re{C e^{3jωt}} =
+∑_{|h| ≤ 3} e^{jhωt} R̂_h` with `R̂ = trigCoeffs c A B C`. -/
+@[tmio T, powerlib_foundation] theorem trig_three (c : Matrix X X ℝ) (A B C : Matrix X X ℂ)
+    (ω t : ℝ) :
+    (c + TwoToOne.modReal A ω t + TwoToOne.modReal B (2 * ω) t +
+        TwoToOne.modReal C (3 * ω) t).map (algebraMap ℝ ℂ) =
+      ∑ h ∈ hR 3, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • trigCoeffs c A B C h := by
+  have hS : hR 3 = {-3, -2, -1, 0, 1, 2, 3} := by decide
+  have he : ∀ h : ℤ, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) =
+      ((Real.cos (h * (ω * t)) : ℝ) : ℂ) + ((Real.sin (h * (ω * t)) : ℝ) : ℂ) * I := fun h => by
+    rw [Complex.ofReal_cos, Complex.ofReal_sin, ← Complex.exp_mul_I]
+    congr 1; push_cast; ring
+  have e2 : 2 * ω * t = 2 * (ω * t) := by ring
+  have e3 : 3 * ω * t = 3 * (ω * t) := by ring
+  rw [hS]
+  ext i j
+  simp (config := {decide := true}) only [Finset.sum_insert, Finset.mem_insert,
+    Finset.mem_singleton, Finset.sum_singleton, Matrix.add_apply, Matrix.smul_apply,
+    Matrix.map_apply, he, TwoToOne.modReal, NormalForm.pumpRe, e2, e3, trigCoeffs,
+    Int.cast_neg, Int.cast_ofNat, Int.cast_zero, Int.cast_one, neg_mul, zero_mul, one_mul,
+    Real.cos_zero, Real.sin_zero, Real.cos_neg, Real.sin_neg, ite_true, ite_false]
+  apply Complex.ext <;>
+    simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.star_def,
+      Complex.conj_re, Complex.conj_im, Complex.div_re, Complex.div_im, Complex.one_re,
+      Complex.one_im, Complex.re_ofNat, Complex.im_ofNat, Complex.coe_algebraMap,
+      neg_mul, smul_eq_mul,
+      Complex.normSq_ofNat] <;>
+    ring_nf
 
 end powerlib.ParametricResonance.CoupledOrbitMixed

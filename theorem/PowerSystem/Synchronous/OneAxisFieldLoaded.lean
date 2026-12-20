@@ -113,11 +113,14 @@ Model boundary.
   `(2a x + b t)² < (b² − 4ac) t² − 4aq` (between the branches of the hyperbola `Q = 0` when
   `b² > 4ac`), and `Q > 0` for every `x` where `(b² − 4ac) t² < 4aq` (e.g. `δ₀ = π/2`).
   On `Q = 0` the verdict is the sign of the third-order quantity `Δ₃`
-  (`orbit_at_threshold_third`), which is not reduced to closed form in the machine data;
+  (`orbit_at_threshold_third`); `Δ₃ = (π/ν)² harmG G 2` in harmonic closed form, with the
+  explicit third-order response, is in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (`Loaded.delta3_harmonic`);
   `Q = 0` at every order and the doubly degenerate case `Q = Δ₃ = 0` (decided by the first
   nonvanishing coefficient `κₖ`, `k ≥ 3`, of the critical exponent) are in
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedAllOrders.lean`.
-  Not covered: `Δ₃` and `κₖ` (`k ≥ 3`) in closed form, detuning, AVR, PSS, saturation.
+  Not covered: `Δ₃` expanded into one rational expression in the machine data, `κₖ` (`k ≥ 3`)
+  in closed form, detuning, AVR, PSS, saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the
@@ -148,7 +151,8 @@ Results.
 * `matX_field`, `matX_point`, `fderivW_field`, `smDx_field`, `smDx_point`,
   `smM1_field`, `smM1_point`, `smA1_point` — the derivatives at every point and at the loaded
   operating point; `eigen_data`, `forced_response` — the modal data and the forced response;
-  `shift_eq`, `shift_norm_sq` — `λ₁`, its real part and its modulus.
+  `shift_eq`, `shift_norm_sq` — `λ₁`, its real part and its modulus; `hopfChar_ne` — the
+  resolvents `(jxI − ∂ₓF(q₀))⁻¹`, `x² ≠ ν²`, exist.
 * `fderiv2_point`, `smH2_point`, `smH0_point`, `smH2c_point`, `smB2_point`,
   `second_order_response`, `R2_eq`, `R2_harmonic`, `shift_dot` — the second-order data in closed
   form; `orbitMixed_eq` — the decisive quantity `Δ = (π/ν) Φ` on the threshold;
@@ -637,7 +641,7 @@ Jacobian). -/
     field_simp <;> ring
 
 /-- `p(jx) = (ν² − x²)(jx + σ) ≠ 0` for `x² ≠ ν²`. -/
-@[tmio M, powerlib_domain] private theorem hopfChar_ne (hH : 0 < m.H) (hT : 0 < m.Td0)
+@[tmio M, powerlib_domain] theorem hopfChar_ne (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe)
     (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
     (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
