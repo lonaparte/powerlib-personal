@@ -41,7 +41,8 @@ Scope.
   `u = 3b − 4d`: stable below, unstable above
   (`TwoStateKappaFour.two_state_conic_kappa_four_region`); at `u = u₀` also `κ₅ = 0`
   (`two_state_conic_kappa_four`), and `κ₆` or higher decides
-  (`TwoStateKappaFour.two_state_conic_kappa_four_zero`; not computed).
+  (`TwoStateKappaFour.two_state_conic_kappa_four_zero`); there `κ₆ < 0`, stable
+  (`TwoStateKappaSix.two_state_conic_u0_stable`).
 
 Source: the open item of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "the
 vanishing of `κ₃` is structural"); reversible systems (Arnold, *Geometrical

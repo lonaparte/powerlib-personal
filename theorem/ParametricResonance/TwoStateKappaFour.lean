@@ -36,9 +36,9 @@ Scope.
   conic `κ₄ = 0` and, by reversibility, `κ₅ = 0` (`two_state_conic_kappa_four_zero`), so `κ₆` or
   higher decides; `κ₆` is not in closed form here (numerically, a research note of wave 14:
   shooting of the forced orbit and a fit of `log(−μ_c) = κ₆ε⁷ + O(ε⁹)`, `κ₆ ≈ −1.55 < 0` at
-  `u = u₀`, i.e. stable). The forced responses `y₇`, `y₈` that `κ₆` needs are in
-  `theorem/ParametricResonance/TwoStateOrbitEighth.lean`; the further steps are listed in its
-  Scope.
+  `u = u₀`, i.e. stable). `κ₆` in closed form and the proved verdict at `u = u₀` (stable) are in
+  `theorem/ParametricResonance/TwoStateKappaSix.lean`
+  (`TwoStateKappaSix.two_state_kappa_six_closed`, `TwoStateKappaSix.two_state_conic_u0_stable`).
 
 Source: the open items of `theorem/ParametricResonance/TwoStateReversible.lean` (Scope: "`κ₄` is not
 in closed form here") and of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "`κₖ`
@@ -56,6 +56,10 @@ Results.
 * `two_state_conic_kappa_four_zero` — at `Q = 0` on the conic `κ₀ = ⋯ = κ₅ = 0`; `κₖ`, `k ≥ 6`,
   decides.
 * `two_state_degenerate_stable` — the degenerate point is locally exponentially stable.
+* `picard_entry`, `eff_empty`, `kappa_low`, `cex_frame_low`, `picard_all` — the steps of the
+  computation (one Picard step entrywise, `Fₘ = Zₘ₊₁(T)` without a stable block, the first four
+  steps of `CriticalBranch.kappaCoeff`, `F₀, …, F₄` and `Z₁, …, Z₅` on `[0, π]`), public for
+  `theorem/ParametricResonance/TwoStateKappaSix.lean`.
 
 Corrections.
 * Closes the research note of `TwoStateReversible` (`κ₄ ≈ −1.254` at the degenerate point, now
@@ -104,7 +108,7 @@ def cexConicQ (u : ℝ) : ℝ :=
 
 /-- One step of the Picard recursion, entrywise: a function with the derivative of the entry of
 `Zₙ₊₁` on `[0, T]` that vanishes at `0` is that entry on `[0, T]`. -/
-@[tmio T, powerlib_foundation] private theorem picard_entry {X : Type*} [Fintype X]
+@[tmio T, powerlib_foundation] theorem picard_entry {X : Type*} [Fintype X]
     [DecidableEq X] {F : ℕ → ℝ → Matrix X X ℝ} (hF : ∀ n, Continuous (F n)) (n : ℕ) {T : ℝ}
     (i j : X) {g g' : ℝ → ℝ} (hg : ∀ s, HasDerivAt g (g' s) s) (h0 : g 0 = 0)
     (hg' : ∀ s ∈ Icc 0 T, seriesDeriv F (n + 1) s i j = g' s) :
@@ -126,7 +130,7 @@ def cexConicQ (u : ℝ) : ℝ :=
 
 /-- Without a stable block the effective coefficients of a frame monodromy are the Picard
 coefficients: `Fₘ = Zₘ₊₁(T)`. -/
-@[tmio T, powerlib_foundation] private theorem eff_empty
+@[tmio T, powerlib_foundation] theorem eff_empty
     (F : ℕ → ℝ → Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) (T : ℝ) (E : Matrix Empty Empty ℝ)
     (m : ℕ) : effCoeff (seriesFrameCoeff F T E) m = (seriesCoeff F (m + 1) T).toBlocks₁₁ := by
   have h0 : ∀ (A : Matrix (Fin 2) Empty ℝ) (B : Matrix Empty (Fin 2) ℝ), A * B = 0 := fun A B => by
@@ -377,7 +381,7 @@ set_option maxHeartbeats 4000000 in
       ℕ) + (18025904 / 1157625 : ℝ) * b + (213158464 / 10418625 : ℝ) * d + (134408768 / 156279375 :
       ℝ)) * (Real.cos s ^ (2 : ℕ))) * Real.sin_sq_add_cos_sq s
 /-- The first four steps of the recursion `CriticalBranch.kappaCoeff`. -/
-@[tmio T, powerlib_foundation] private theorem kappa_low (τ δ : ℕ → ℝ) :
+@[tmio T, powerlib_foundation] theorem kappa_low (τ δ : ℕ → ℝ) :
     kappaCoeff τ δ 1 = δ 1 / τ 0 ∧
     kappaCoeff τ δ 2 = (δ 2 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 1 -
       τ 1 * kappaCoeff τ δ 1)) / τ 0 ∧
@@ -388,10 +392,27 @@ set_option maxHeartbeats 4000000 in
       (kappaCoeff τ δ 3 * kappaCoeff τ δ 1 - τ 1 * kappaCoeff τ δ 3))) / τ 0 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [kappaCoeff] <;> simp [Fin.sum_univ_succ, add_assoc] <;> ring
 
+/-- The frame coefficients of the family on `[0, π]`: `Fₖ = cexFrk`, `k ≤ 4`, on the critical
+block, once `R₀, …, R₃` are known (`cexS`). -/
+@[tmio T, powerlib_foundation] theorem cex_frame_low (b d : ℝ) {R : ℕ → ℝ → Matrix X₂ X₂ ℝ}
+    (hR : ∀ n ≤ 3, R n = cexS b d n) {s : ℝ} (hs : s ∈ Icc 0 Real.pi) (i j : Fin 2) :
+    physSeries (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c R 0 s (Sum.inl i)
+        (Sum.inl j) = cexFr0 s i j ∧
+    physSeries (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c R 1 s (Sum.inl i)
+        (Sum.inl j) = cexFr1 b d s i j ∧
+    physSeries (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c R 2 s (Sum.inl i)
+        (Sum.inl j) = cexFr2 b d s i j ∧
+    physSeries (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c R 3 s (Sum.inl i)
+        (Sum.inl j) = cexFr3 b d s i j ∧
+    physSeries (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c R 4 s (Sum.inl i)
+        (Sum.inl j) = cexFr4 b d s i j :=
+  ⟨fr0_eq R hs i j, fr1_eq b d (hR 0 (by norm_num)) hs i j, fr2_eq b d (hR 1 (by norm_num)) hs i j,
+    fr3_eq b d (hR 2 (by norm_num)) hs i j, fr4_eq b d (hR 3 (by norm_num)) hs i j⟩
+
 set_option maxHeartbeats 8000000 in
 /-- The Picard coefficients of the family on `[0, π]`: `Zₙ = cexWn`, `n ≤ 5`, on the critical
 block, once `R₀, …, R₃` are known (`cexS`). -/
-@[tmio T, powerlib_foundation] private theorem picard_all (b d : ℝ)
+@[tmio T, powerlib_foundation] theorem picard_all (b d : ℝ)
     {R : ℕ → ℝ → Matrix X₂ X₂ ℝ} (hRc : ∀ n, Continuous (R n)) {C r : ℝ} (hr : 0 ≤ r)
     (hRb : ∀ n t, ‖R n t‖ ≤ C * r ^ n) (hR : ∀ n ≤ 3, R n = cexS b d n) {t : ℝ}
     (ht : t ∈ Icc 0 Real.pi) (i j : Fin 2) :

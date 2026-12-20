@@ -23,11 +23,12 @@ Scope.
 * With `y₁, …, y₆` of `TwoStateCounterexample` and `TwoStateOrbitSixth` the truncation
   `∑ₖ₌₁⁸ εᵏ yₖ` solves the forced system up to `O(ε⁹)`; the coefficients `R₅`, `R₆` of the
   variational matrix that this gives (`JacobianApprox.jacobian_coeff_approx` with `m = 6`) are in
-  `theorem/ParametricResonance/TwoStateJacobianEighth.lean`. Not derived here (the remaining steps
-  to `κ₆` in closed form): the frame coefficients of orders five and six, the Picard terms `W₆`,
-  `W₇` (as `TwoStatePicardFifth` for `W₁, …, W₅`), the `kappaCoeff` recursion to `κ₆` and a sign
-  certificate at the algebraic point `u₀`; the sign of `κ₆` at `u₀` is known only numerically
-  (`≈ −1.55`, the research note of `TwoStateKappaFour`).
+  `theorem/ParametricResonance/TwoStateJacobianEighth.lean`. The remaining steps to `κ₆` are in
+  `theorem/ParametricResonance/TwoStatePicardSixth.lean`,
+  `theorem/ParametricResonance/TwoStatePicardSeventh.lean` (the frame coefficients of orders five
+  and six, the Picard terms `W₆`, `W₇`) and `theorem/ParametricResonance/TwoStateKappaSix.lean`
+  (the `kappaCoeff` recursion to `κ₆` in closed form and its sign at the algebraic point `u₀`:
+  `κ₆ < 0`, `TwoStateKappaSix.two_state_conic_u0_stable`).
 
 Source: the open item of `theorem/ParametricResonance/TwoStateKappaFour.lean` (`κ₆` at `u₀`);
 `TwoStateOrbitSixth.cex_responses_high`; harmonic balance of forced oscillations (Nayfeh–Mook,

@@ -1050,6 +1050,7 @@ import theorem.ParametricResonance.TwoStateOrbitEighth
 import theorem.ParametricResonance.TwoStateJacobianEighth
 import theorem.ParametricResonance.TwoStatePicardSixth
 import theorem.ParametricResonance.TwoStatePicardSeventh
+import theorem.ParametricResonance.TwoStateKappaSix
 import theorem.ParametricResonance.ThreeStateFifthOrder
 import theorem.ParametricResonance.ThreeStateFifthHarmonics
 import theorem.ParametricResonance.ThreeStateFifthShift

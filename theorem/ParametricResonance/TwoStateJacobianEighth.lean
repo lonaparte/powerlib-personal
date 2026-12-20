@@ -26,9 +26,9 @@ forced responses `y₇`, `y₈` of `TwoStateOrbitEighth`:
 Scope.
 * One explicit two-parameter family of normalized forced oscillators (two states, no stable
   block, zero detuning); generic mathematics, no engineering model.
-* `R₀, …, R₆` only. Not derived here (the remaining steps to `κ₆` at `u₀`, Scope of
-  `TwoStateOrbitEighth`): the frame coefficients of orders five and six, the Picard terms `W₆`,
-  `W₇`, the `kappaCoeff` recursion to `κ₆` and a sign certificate at `u₀`.
+* `R₀, …, R₆` only. The remaining steps to `κ₆` at `u₀` (frame coefficients of orders five and
+  six, Picard terms `W₆`, `W₇`, the `kappaCoeff` recursion and the sign at `u₀`) are in
+  `TwoStatePicardSixth`, `TwoStatePicardSeventh` and `TwoStateKappaSix`.
 
 Source: the open item of `theorem/ParametricResonance/TwoStateOrbitEighth.lean` (Scope: `R₅`,
 `R₆` by `JacobianApprox.jacobian_coeff_approx` with `m = 6`); `TwoStateJacobianSixth` (the case
