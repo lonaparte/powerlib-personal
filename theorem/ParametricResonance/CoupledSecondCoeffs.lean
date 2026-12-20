@@ -44,9 +44,11 @@ Scope.
   (`CoupledKappaTruncation.truncation_witness`). For unbounded `Lₘ` the `ℓ²` estimates (the decay
   `1/|m|` of the harmonic solve, uniform bounds and `ℓ²`-Lipschitz bounds of every `a_j`, `b_j`)
   and the convergence of every `a_j(Gₘ)`, `b_j(Gₘ)` when the modal kernels are bounded and Cauchy
-  in `ℓ²` are in `CoupledUnboundedCoeffs` (`CoupledUnboundedCoeffs.coeffs_tendsto_of_l2`). Not
-  covered: deriving that `ℓ²` hypothesis from bounded pointwise convergence of the approximants
-  (Parseval's identity for trigonometric polynomials), and explicit limits for `j ≥ 4`.
+  in `ℓ²` are in `CoupledUnboundedCoeffs` (`CoupledUnboundedCoeffs.coeffs_tendsto_of_l2`). That
+  `ℓ²` hypothesis follows from bounded pointwise convergence of the approximants (Parseval's
+  identity), so every `a_j(Gₘ)`, `b_j(Gₘ)` converges with unbounded `Lₘ`, to the limit as
+  `L → ∞` of `a_j`, `b_j` of `physCoupledN … L R̂` with `R̂_{n,h} = fourierHat ω Rₙ h`
+  (`CoupledUnboundedLimits.coupled_unbounded_tendsto`).
 
 Source: the wave-14 question of this library (convergence of the individual coefficients
 `aG`, `bG` along the approximation, left open by the report on
@@ -63,7 +65,10 @@ Results.
 * `cG_congr` — the graded coefficients through the action of the grades.
 * `continuous_cG` — the graded coefficients are continuous in the grades.
 * `coeffs_three_physCoupledN` — `a_j`, `b_j` (`j ≤ 3`) through the harmonics `|h| ≤ 2` only.
+* `integral_coeff` — the Fourier coefficients of a trigonometric polynomial.
 * `fourierHat` — the Fourier coefficients of a real matrix function (definition).
+* `fourierHat_tendsto` — the harmonics of convergent approximants tend to the Fourier
+  coefficients of the limit.
 * `coupled_three_tendsto` — `a_j(Gₘ)`, `b_j(Gₘ)` (`j ≤ 3`) converge, with explicit limits.
 * `coupled_bounded_tendsto` — bounded harmonic order: every `a_j(Gₘ)`, `b_j(Gₘ)` converges.
 -/
@@ -209,7 +214,7 @@ of the entries. -/
 
 /-- **Fourier coefficients of a trigonometric polynomial**:
 `∫₀ᵀ e^{−jkωt} ∑_{|h| ≤ L} e^{jhωt} aₕ dt = T a_k` for `|k| ≤ L` and `0` otherwise, `T = 2π/ω`. -/
-@[tmio T, powerlib_foundation] private theorem integral_coeff {ω : ℝ} (hω : 0 < ω) {L : ℕ}
+@[tmio T, powerlib_foundation] theorem integral_coeff {ω : ℝ} (hω : 0 < ω) {L : ℕ}
     (a : ℤ → ℂ) (k : ℤ) :
     ∫ t in (0 : ℝ)..2 * Real.pi / ω, Complex.exp (-(I * (k : ℂ) * (ω : ℂ) * (t : ℂ))) *
       ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * a h =
@@ -547,7 +552,7 @@ def fourierHat (ω : ℝ) (R : ℝ → Matrix X X ℝ) (h : ℤ) : Matrix X X �
 coefficients**: if `Rᵐ(t) = ∑_{|h| ≤ Lₘ} e^{jhωt} R̂ᵐ_h` is bounded on `[0, T]` and converges
 pointwise there to `R(t)`, then for every `k` the harmonic `R̂ᵐ_k` (`0` if `|k| > Lₘ`) tends to
 `fourierHat ω R k`. -/
-@[tmio T, powerlib_foundation] private theorem fourierHat_tendsto {ω : ℝ} (hω : 0 < ω)
+@[tmio T, powerlib_foundation] theorem fourierHat_tendsto {ω : ℝ} (hω : 0 < ω)
     (R : ℝ → Matrix X X ℝ) {Lm : ℕ → ℕ} {Rm : ℕ → ℝ → Matrix X X ℝ}
     {Rhm : ℕ → ℤ → Matrix X X ℂ}
     (hRhm : ∀ m t, (Rm m t).map (algebraMap ℝ ℂ) =

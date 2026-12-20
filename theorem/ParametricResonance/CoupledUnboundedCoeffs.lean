@@ -33,13 +33,13 @@ Scope.
   used), the sup norm on vectors and the `ℓ∞` operator norm on matrices.
 * The hypothesis of `coeffs_tendsto_of_l2` is on the kernels. For the trigonometric
   approximations `Rᵐ` of `CoupledSecondCoeffs.coupled_bounded_tendsto` (bounded on `[0, T]`,
-  pointwise convergent) it follows from Parseval's identity for trigonometric polynomials,
-  `(1/T) ∫₀ᵀ |∑_h c_h e^{jhωt}|² dt = ∑_h |c_h|²`, applied to `Rᵐ` and `Rᵐ − R^{m'}`, together
-  with dominated convergence in `L²`; that step is not formalized here, so the convergence of
-  `Im a_j(Gₘ)`, `b_j(Gₘ)` (`j ≥ 4`) along bounded pointwise approximations with unbounded `Lₘ`
-  is proved only under the `ℓ²` hypothesis on the modal remainder harmonics.
-* No explicit limit: the limits exist (`ℂ` is complete); they are not identified with a
-  recursion over all harmonics.
+  pointwise convergent) it follows from Parseval's identity for trigonometric polynomials and
+  dominated convergence in `L²`, with no bound on `Lₘ`: `CoupledUnboundedLimits.kernels_l2`, and
+  the convergence of every `a_j(Gₘ)`, `b_j(Gₘ)` there is
+  `CoupledUnboundedLimits.coupled_unbounded_tendsto`.
+* No explicit limit here: the limits exist (`ℂ` is complete). Along bounded pointwise
+  approximations they are identified as the limits of the Fourier truncations of the limit
+  remainders in `CoupledUnboundedLimits.coupled_unbounded_tendsto`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (convergence of `Im a_j`, `b_j` for `j ≥ 4` with
@@ -64,7 +64,7 @@ Results.
 
 Corrections.
 None: it narrows the open item of `CoupledSecondCoeffs` (unbounded harmonic order) to Parseval's
-identity for the approximants.
+identity for the approximants, which `CoupledUnboundedLimits` supplies.
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
