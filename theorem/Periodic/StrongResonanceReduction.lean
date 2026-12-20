@@ -86,8 +86,10 @@ Scope.
   (`flow_rate_of_poincareMap`), so every continuous-time theorem here whose hypotheses give lower
   and upper constants uniform on a ball (`flow_rate_of_surface`, `flow_dichotomy_of_poincareMap`,
   `flow_dichotomy_of_surface`, `flow_char_of_surface`, `flow_char_of_shadow`) has `A`, `B`
-  uniform in the start; the threshold in `k` cannot be uniform
-  (`Map.AlgebraicRate.tendsto_threshold_of_lower_rate`).
+  uniform in the start; the threshold in `k` cannot be uniform: it tends to infinity as the
+  start tends to the orbit, in discrete and in continuous time
+  (`Map.AlgebraicRate.tendsto_threshold_of_lower_rate`,
+  `ReturnRate.tendsto_threshold_between_returns`).
   At `1:4`
   the cases `ℓ₁ < 0`, `|d| = |c₁| > 0` and `ℓ₁ = 0`, `|d| ≤ |c₁|` are not decided by the cubic
   jet (`Map.resonance14_equal_undecided`, `Map.ns_lyapunov_zero_undecided`); the fifth-order
@@ -1238,7 +1240,8 @@ uniform) and the same `ϑ` (the two norms are equivalent; `FlipOrbit.iterate_euc
   the upper rate at `q` only keeps the returns near the orbit).
 The constants `A'`, `B''` depend on the start only through `a`, `b` (and `A`, `B`), so lower and
 upper constants uniform over a set of starts give uniform continuous-time constants; the
-threshold in `k` is never uniform (`Map.AlgebraicRate.tendsto_threshold_of_lower_rate`). -/
+threshold in `k` is never uniform (`Map.AlgebraicRate.tendsto_threshold_of_lower_rate`; in
+continuous time `ReturnRate.tendsto_threshold_between_returns`). -/
 @[tmio T, powerlib_foundation] theorem flow_rate_of_poincareMap (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r) (hsT : s ≤ T / 2)
@@ -1559,7 +1562,7 @@ gives `k ‖Πᵏ(p + V x + y x) − p‖^{q'} ≤ b` and not `Q x` gives
 the condition that characterizes the starts without the slow lower rate). Then there are
 `δ' > 0`, `A > 0` and `B` such that every solution `X` on `ℝ` from `p + V x + y x`, `‖x‖ < δ'`,
 passes the returns at `t_k = ∑_{j<k} τ(Πʲ(X 0))`, and on `[t_k, t_{k+1}]` for all large `k`
-(the threshold depends on `x`, `Map.AlgebraicRate.tendsto_threshold_of_lower_rate`): if `Q x` and
+(the threshold depends on `x`, `ReturnRate.tendsto_threshold_between_returns`): if `Q x` and
 `x ≠ 0`, `A ≤ σ ‖X σ − x_*(σ − t_k)‖^{q'} ≤ B` and `σ · dist(X σ, x_*(ℝ))^{q'} ≤ B`; if not
 `Q x`, `A ≤ σ ‖X σ − x_*(σ − t_k)‖^q ≤ B` and `σ · dist(X σ, x_*(ℝ))^q ≤ B` (the lower constant
 `1/(2B²)` of `lower_of_bound` and the upper `B/A` are uniform, and `flow_rate_of_poincareMap`
@@ -1740,7 +1743,7 @@ solution `X` on `ℝ` from `p + e` passes the returns at `t_k = ∑_{j<k} τ(Π�
 (the eventual two-sided rate of the returns from the surface start `ψ e` carries over to `p + e`
 because the shadowing error decays geometrically, `flow_rate_of_poincareMap`; the lower rate
 carries over both ways by `lower_of_shadow`). Only the threshold in `k` depends on `e`; it cannot
-be uniform (`Map.AlgebraicRate.tendsto_threshold_of_lower_rate`). -/
+be uniform (`ReturnRate.tendsto_threshold_between_returns`). -/
 @[tmio T, powerlib_foundation] theorem flow_char_of_shadow (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r) (hsT : s ≤ T / 2)

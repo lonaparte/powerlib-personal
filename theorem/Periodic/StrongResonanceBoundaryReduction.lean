@@ -131,7 +131,8 @@ Scope.
   `A`, `B` are uniform on a ball (`StrongResonanceBoundary.resonance14_boundary_dichotomy`,
   second part; `StrongResonanceReduction.flow_char_of_surface`). Only the threshold in `k`
   depends on the start, and it cannot be uniform
-  (`Map.AlgebraicRate.tendsto_threshold_of_lower_rate`).
+  (`Map.AlgebraicRate.tendsto_threshold_of_lower_rate`,
+  `ReturnRate.tendsto_threshold_between_returns`).
   Starts off the invariant surface: the asymptotic phase `ψ` (`ReducedMapRate.dichotomy_of_reduced`:
   geometric iff `ψ e = 0`) is exposed, and the continuous-time rate of `p + e` is that of the
   shadowed point `p + V(ψ e) + y(ψ e)` of the surface (exponential, `k^{−1/2}` or `k^{−1/4}`); which

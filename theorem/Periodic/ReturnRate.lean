@@ -1,4 +1,5 @@
 import theorem.Flow.Defs
+import theorem.Map.AlgebraicRate
 import Mathlib.Analysis.ODE.Gronwall
 
 /-! # From the returns to continuous time: algebraic rates between returns
@@ -22,6 +23,11 @@ to continuous time.
 * **Geometric returns** (`geom_between_returns`): if `‖x(t_k) − x_*(0)‖ ≤ C ϑᵏ` (`ϑ < 1`) and
   the flight times are at most `T`, then `d(s)` and `dist(x(s), x_*(ℝ))` are `O(e^{−λ s})`,
   `λ > 0`, between the returns.
+* **No uniform threshold** (`tendsto_threshold_between_returns`): if the returns of the starts
+  `p + e` of a map `P` continuous at its fixed point `p` come at times `t_k(e)` with bounded
+  flight times, a lower rate `A ≤ s ‖x_e(s) − x_*(s − t_k(e))‖^m` on `[t_k(e), t_{k+1}(e)]` for
+  `k ≥ κ(e)` forces `κ(e) → ∞` and `t_{κ(e)}(e) → ∞` as `e → 0`, and no `K₀` serves every start
+  of a punctured ball (`Map.AlgebraicRate.tendsto_threshold_of_lower_rate` at the returns).
 
 Scope.
 * A globally Lipschitz autonomous field on a normed space and solutions on all of `ℝ` (as the
@@ -53,6 +59,8 @@ Results.
 * `norm_sub_le_exp_of_hasDerivAt` — the two-sided Grönwall bound.
 * **`rate_between_returns`** — the algebraic rate of the returns in continuous time.
 * **`geom_between_returns`** — geometric convergence of the returns in continuous time.
+* **`tendsto_threshold_between_returns`** — the threshold of a continuous-time lower rate tends
+  to infinity as the start tends to the orbit.
 
 Corrections.
 None: closes the open item named above.
@@ -258,5 +266,65 @@ and the distance to the orbit decay exponentially in `s`:
   refine ⟨hmain, le_trans ?_ hmain⟩
   rw [← dist_eq_norm]
   exact Metric.infDist_le_dist_of_mem (mem_range_self _)
+
+/-- **The continuous-time threshold of a lower rate is not uniform in the start.** Let `P` fix
+`p` and be continuous at `p` (e.g. a Poincaré map), and for every start `p + e`, `‖e‖ < ρ`, let
+`X e` be a curve (the solution from `p + e`) whose returns `X e (t e k) = Pᵏ(p + e)` come at times
+`t e 0 = 0`, `τ ≤ t e (k + 1) − t e k ≤ T` (`τ > 0`), and let `x_*` be a curve with
+`x_*(0) = p`; `m > 0`, `A > 0`. If every start `e ∈ S` keeps the continuous-time lower rate
+`A ≤ σ ‖X e σ − x_*(σ − t e k)‖^m` on `[t e k, t e (k + 1)]` for every `k ≥ κ(e)` (the form of
+`rate_between_returns`), then the threshold blows up as `e → 0` in `S`: `κ(e) → ∞`, and so does
+the threshold time `t e (κ e) ≥ τ κ(e)`. On a space `E ≠ 0`, for every `K₀` and `δ > 0` some
+`0 < ‖e‖ < δ` violates that lower rate from `K₀` on. At the return `σ = t e k ≤ T k` the rate
+reads `A/T ≤ k ‖Pᵏ(p + e) − p‖^m`, and `Map.AlgebraicRate.tendsto_threshold_of_lower_rate`
+applies; the constant `A` may be uniform (`rate_between_returns`), its threshold may not. -/
+@[tmio T, powerlib_foundation] theorem tendsto_threshold_between_returns [Nontrivial E]
+    {P : E → E} {p : E} (hP : ContinuousAt P p) (hPp : P p = p) {xs : ℝ → E} (hxs0 : xs 0 = p)
+    {X : E → ℝ → E} {t : E → ℕ → ℝ} {ρ τ T : ℝ} (hρ : 0 < ρ) (hτ : 0 < τ)
+    (ht0 : ∀ e : E, ‖e‖ < ρ → t e 0 = 0)
+    (hfl : ∀ e : E, ‖e‖ < ρ → ∀ k : ℕ, τ ≤ t e (k + 1) - t e k ∧ t e (k + 1) - t e k ≤ T)
+    (hret : ∀ e : E, ‖e‖ < ρ → ∀ k : ℕ, P^[k] (p + e) = X e (t e k)) {m : ℕ} (hm : 0 < m)
+    {A : ℝ} (hA : 0 < A) :
+    (∀ (S : Set E) (κ : E → ℕ), (∀ e ∈ S, ∀ k : ℕ, κ e ≤ k →
+        ∀ σ ∈ Icc (t e k) (t e (k + 1)), A ≤ σ * ‖X e σ - xs (σ - t e k)‖ ^ m) →
+      Tendsto κ (𝓝[S] 0) atTop ∧ Tendsto (fun e => t e (κ e)) (𝓝[S] 0) atTop) ∧
+    ∀ K₀ : ℕ, ∀ δ > 0, ∃ e : E, 0 < ‖e‖ ∧ ‖e‖ < δ ∧
+      ¬ ∀ k : ℕ, K₀ ≤ k → ∀ σ ∈ Icc (t e k) (t e (k + 1)),
+        A ≤ σ * ‖X e σ - xs (σ - t e k)‖ ^ m := by
+  have hT : 0 < T := by
+    obtain ⟨h1, h2⟩ := hfl 0 (by simpa using hρ) 0
+    linarith
+  -- the return times grow linearly
+  have hlin : ∀ e : E, ‖e‖ < ρ → ∀ k : ℕ, τ * k ≤ t e k ∧ t e k ≤ T * k := by
+    intro e he k
+    induction k with
+    | zero => simp [ht0 e he]
+    | succ k ih => push_cast; constructor <;> linarith [(hfl e he k).1, (hfl e he k).2]
+  -- a continuous-time lower rate from `K` on gives the lower rate `A/T` of the returns
+  have hmap : ∀ e : E, ‖e‖ < ρ → ∀ K : ℕ, (∀ k : ℕ, K ≤ k → ∀ σ ∈ Icc (t e k) (t e (k + 1)),
+      A ≤ σ * ‖X e σ - xs (σ - t e k)‖ ^ m) →
+      ∀ k : ℕ, K ≤ k → A / T ≤ k * ‖P^[k] (p + e) - p‖ ^ m := by
+    intro e he K h k hk
+    have h1 := h k hk (t e k) ⟨le_rfl, by linarith [(hfl e he k).1]⟩
+    rw [sub_self, hxs0, ← hret e he k] at h1
+    rw [div_le_iff₀ hT]
+    nlinarith [(hlin e he k).2, pow_nonneg (norm_nonneg (P^[k] (p + e) - p)) m]
+  obtain ⟨-, h2, h3⟩ := Map.AlgebraicRate.tendsto_threshold_of_lower_rate hP hPp hm
+    (div_pos hA hT)
+  have hball : Metric.ball (0 : E) ρ ∈ 𝓝 (0 : E) := Metric.ball_mem_nhds 0 hρ
+  refine ⟨fun S κ hκ => ?_, fun K₀ δ hδ => ?_⟩
+  · have hS : 𝓝[S ∩ Metric.ball 0 ρ] (0 : E) = 𝓝[S] 0 :=
+      nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds hball)
+    have hκ' : Tendsto κ (𝓝[S] 0) atTop := by
+      rw [← hS]
+      refine h2 _ κ fun e he k hk => hmap e ?_ (κ e) (hκ e he.1) k hk
+      simpa using he.2
+    refine ⟨hκ', tendsto_atTop_mono' _ ?_
+      ((tendsto_natCast_atTop_atTop.comp hκ').const_mul_atTop hτ)⟩
+    filter_upwards [mem_nhdsWithin_of_mem_nhds hball] with e he
+    exact (hlin e (by simpa using he) (κ e)).1
+  · obtain ⟨e, he0, he, hno⟩ := h3 K₀ (min δ ρ) (lt_min hδ hρ)
+    exact ⟨e, he0, he.trans_le (min_le_left _ _), fun h =>
+      hno (hmap e (he.trans_le (min_le_right _ _)) K₀ h)⟩
 
 end powerlib.Periodic.ReturnRate
