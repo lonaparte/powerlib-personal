@@ -93,9 +93,10 @@ Scope.
   in the sector, i.e. derivative (Lipschitz) control of the remainder, while the hypotheses
   control `F` only to `O(‖x‖⁶)` in value. Under Lipschitz bounds of the remainders
   (`U ∘ F − nf14 ∘ U` with constant `O(‖x‖⁵)`, `U − cplx` with constant `O(‖x‖)`), `𝓕` meets each
-  segment in exactly one point `r ζ (1 + iφ(r))`, `φ` continuous
+  segment in exactly one point `r ζ (1 + iφ(r))`, `φ` continuous, `r ↦ r φ(r)` `3`-Lipschitz,
+  `|φ(r)| ≤ C r` (tangent to the half-ray at rate `O(r)`)
   (`StrongResonanceFastCurve.resonance14_fast_curve`, `theorem/Map/StrongResonanceFastCurve.lean`);
-  its Lipschitz regularity is not proved. No invariant circles.
+  a uniform Lipschitz bound on `φ` itself is not proved. No invariant circles.
 * Not covered: a criterion on the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray
   is then a double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of
