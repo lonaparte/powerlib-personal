@@ -1,5 +1,24 @@
 import theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthWitnessDelta8
 
+/-! # The boundary layer decided symbolically: the witness family, part `Delta10Chunk0`
+
+Part `Delta10Chunk0` of the proof split of
+`theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`; the model
+boundary, the literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+
+Results
+* `blDelta10Coeffs` — definition
+* `blDelta10Chunk0` — definition
+* `blDelta10Chunk0_eq` — identity `Criteria.BilharzPoly.quintic10_0 … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`; the model boundary
+  is stated in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.FullModel
 open Complex Polynomial

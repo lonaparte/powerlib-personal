@@ -1,5 +1,31 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleCertificateSigmaKInterpolation1To8
 
+/-! # Proof part `HopfLineLPFAngleCertificateSigmaKInterpolation9To19`
+
+Part `CertificateSigmaKInterpolation9To19` of the proof split of
+`theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `agKS9_interpolation` — identity `agKS9 … = …`
+* `agKS10_interpolation` — identity `agKS10 … = …`
+* `agKS11_interpolation` — identity `agKS11 … = …`
+* `agKS12_interpolation` — identity `agKS12 … = …`
+* `agKS13_interpolation` — identity `agKS13 … = …`
+* `agKS14_interpolation` — identity `agKS14 … = …`
+* `agKS15_interpolation` — identity `agKS15 … = …`
+* `agKS16_interpolation` — identity `agKS16 … = …`
+* `agKS17_interpolation` — identity `agKS17 … = …`
+* `agKS18_interpolation` — identity `agKS18 … = …`
+* `agKS19_interpolation` — identity `agKS19 … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

@@ -1,5 +1,45 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineAlgebra
 
+/-! # The VSM with a power filter on a dynamic line, part `FastLineScale`
+
+Part `FastLineScale` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+
+Results
+* `Model.atScale` — The model `m` with damping `D` on a line of time scale `ε = 1/ω₀`: nominal
+  frequency `1/ε` and inductance `ε X`, `X = ω₀ L` the reactance of `m` (so the reactance, the
+  quasi-static power curve and `K`, `Q`, `κ` stay those of `m`; `σ = (R/X)/ε`,
+  `ρ = (1 + (R/X)²)/ε²`).
+* `Model.DlineAt` — The line damping at scale `ε`, `D_line = 2 E² R X L/|Z|⁴` with `L = ε X`
+  (`VSM.Model.atScale_Dline`).
+* `atScale_X` — The reactance of the scaled model is that of `m`: `X = ω₀ L` with `ω₀ = 1/ε`,
+  `L = ε X`.
+* `atScale_absSq` — The squared line impedance `|Z|² = R² + X²` of the scaled model is that of `m`.
+* `atScale_σ` — `(m.atScale ε D).g.σ = m.g.R / m.g.X / ε`
+* `atScale_ρ` — `(m.atScale ε D).g.ρ = (1 + (m.g.R / m.g.X) ^ 2) / ε ^ 2`
+* `atScale_κ` — `(m.atScale ε D).g.κ = m.g.κ`
+* `atScale_A` — `(m.atScale ε D).g.A = m.g.A`
+* `atScale_α` — `(m.atScale ε D).g.α = m.g.α`
+* `atScale_c0` — `(m.atScale ε D).g.c0 = m.g.c0`
+* `atScale_K` — The synchronizing coefficient `K` of the scaled model is that of `m`.
+* `atScale_Q` — `(m.atScale ε D).Q = m.Q`
+* `atScale_qssPower` — `(m.atScale ε D).g.qssPower (m.atScale ε D).δ = m.g.qssPower m.δ`
+* `Model.atScale_Dline` — The line damping of the scaled model is `D_line(ε) = ε · 2 E² R X²/|Z|⁴`.
+* `hurwitzDet_scaled_eq` — The third Hurwitz determinant of the four-state quartic on a line of time
+  scale `ε` (`σ = r/ε`, `ρ = (1 + r²)/ε²`, `Q = κ − K`) at the damping `D = ε D̂ (1 + t)`,
+  `D̂ = 2 r κ/(1 + r²)`, as a polynomial in `t` and `ε²`.
+* `Model.DcritCoeff` — The second-order coefficient of the critical damping on fast lines,
+  `c₂ = 2 (K/M)(1 − r²)/(1 + r²)²`, `r = R/X` (`VSM.Model.isBigO_Dcrit_sub`).
+* `small_shift` — The shift `c ε² + C ε⁴` keeps `κ t + K` and `1 + t` positive on small scales.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

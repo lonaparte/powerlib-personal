@@ -2,6 +2,40 @@ import theorem.Attributes
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Tactic.LinearCombination
 
+/-! # The Bautin form of the VSM with a power filter at every angle, part `Base`
+
+Part `Base` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `AngleKey.cubRe` — definition
+* `AngleKey.cubIm` — `2σ ĉ(jO)`, imaginary part.
+* `AngleKey.cub2Re` — `2σ ĉ(2jO)`, real part.
+* `AngleKey.cub2Im` — `2σ ĉ(2jO)`, imaginary part.
+* `AngleKey.constRed` — `a₀` reduced: `(2σc)(2σcw) a₀ = 2 w σ O² c² A`.
+* `AngleKey.trilinRe` — The reduced `⟨p̃, C(q, q, q̄)⟩` without its factors `2wσc² Λ L`, real part.
+* `AngleKey.trilinIm` — Its imaginary part.
+* `AngleKey.bilinRed` — The reduced `⟨p̃, B(q, r̄)⟩` without its factors `2σc³ Λ L²` (real).
+* `AngleKey.shiftRe` — The reduced `⟨p̃, B(q̄, s̄)⟩` without its factors `2σc³ Λ L`, real part.
+* `AngleKey.shiftIm` — Its imaginary part.
+* `AngleKey.cubRe_cast` — The cast of `cubRe` from `ℝ` to `ℂ`.
+* `AngleKey.cubIm_cast` — The cast of `cubIm` from `ℝ` to `ℂ`.
+* `AngleKey.cub2Re_cast` — The cast of `cub2Re` from `ℝ` to `ℂ`.
+* `AngleKey.cub2Im_cast` — The cast of `cub2Im` from `ℝ` to `ℂ`.
+* `AngleKey.constRed_cast` — The cast of `constRed` from `ℝ` to `ℂ`.
+* `AngleKey.trilinRe_cast` — The cast of `trilinRe` from `ℝ` to `ℂ`.
+* `AngleKey.trilinIm_cast` — The cast of `trilinIm` from `ℝ` to `ℂ`.
+* `AngleKey.bilinRed_cast` — The cast of `bilinRed` from `ℝ` to `ℂ`.
+* `AngleKey.shiftRe_cast` — The cast of `shiftRe` from `ℝ` to `ℂ`.
+* `AngleKey.shiftIm_cast` — The cast of `shiftIm` from `ℝ` to `ℂ`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

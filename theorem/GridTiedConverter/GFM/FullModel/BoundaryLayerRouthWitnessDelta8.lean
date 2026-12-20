@@ -1,5 +1,21 @@
 import theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthWitnessDeltaLow
 
+/-! # The boundary layer decided symbolically: the witness family, part `Delta8`
+
+Part `Delta8` of the proof split of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`; the model
+boundary, the literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+
+Results
+* `blFamily_fastDelta3` — `Δ₈` of the witness family.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`; the model boundary
+  is stated in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.FullModel
 open Complex Polynomial

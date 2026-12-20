@@ -1,5 +1,40 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceKey
 
+/-! # The VSM with a power filter on the zero-current slice, part `Algebra`
+
+Part `Algebra` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `Internal.slY1r_cast` … `Internal.slY3r_cast` (3 theorems; e.g. `Internal.slY1r_cast`:
+  `slY1r (d : ℂ) (σ : ℂ) (w : ℂ) (ω : ℂ) = ((slY1r d σ w ω : ℝ) : ℂ)`)
+* `Internal.slY1i_cast` … `Internal.slY3i_cast` (3 theorems; e.g. `Internal.slY1i_cast`:
+  `slY1i (d : ℂ) (σ : ℂ) (w : ℂ) (ω : ℂ) = ((slY1i d σ w ω : ℝ) : ℂ)`)
+* `Internal.slicePairRe_cast` — identity `slicePairRe … = …`
+* `Internal.slicePairIm_cast` — identity `slicePairIm … = …`
+* `Internal.sliceShiftRe_cast` — identity `sliceShiftRe … = …`
+* `Internal.sliceShiftIm_cast` — identity `sliceShiftIm … = …`
+* `Internal.sl_star_Q` — identity `star … = …`
+* `Internal.sl_star_Pt` — identity `star … = …`
+* `Internal.sl_alg` — The projection-formula combination in the reduced quantities.
+* `Internal.sl_re` — The real part of the reduced quotient.
+* `Internal.sl_chi_ne` — The cubic cofactor does not vanish at `2iω`: `χ ≠ 0`.
+* `Internal.sl_Qc_pos` — `Q_c > 0` at a slice Hopf point: `(ω² + c²) Q_c = c g w`.
+* `Internal.sl_pairRe_pos` — `Re Ĉ > 0` at a slice Hopf point.
+* `Internal.sl_isCriticalPair` — **The critical pair of the slice pattern**.
+* `Internal.sl_firstLyapunov` — **The first Lyapunov coefficient of the slice pattern in closed
+  form**.
+* `Internal.sl_pairing_ne` — The pairing `⟨p̃, q⟩` of the slice does not vanish at a slice Hopf
+  point.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

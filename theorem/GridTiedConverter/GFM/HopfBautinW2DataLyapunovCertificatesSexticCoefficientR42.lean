@@ -1,5 +1,26 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW2DataLyapunovCertificatesSexticCoefficientR60
 
+/-! # The Hopf boundary line `w = 2`, part `LyapunovCertificatesSexticCoefficientR42`
+
+Part `LyapunovCertificatesSexticCoefficientR42` of the proof split of
+`theorem.GridTiedConverter.GFM.HopfBautinW2Data`. The data are exact rational functions of `s`
+(integer numerators over products of powers of `bases`); the certificate modules prove the
+identities between them from `Dynamics.PolyCertificate.PExpr` certificate expressions whose value
+the kernel evaluates (`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+
+Results
+* `cjet_r42` — The certificate expression of `jet_r42`.
+* `jet_r42` — `(jet s).r42 1 = LY_r42 s`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW2

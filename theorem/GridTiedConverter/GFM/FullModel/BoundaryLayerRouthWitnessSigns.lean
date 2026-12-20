@@ -1,5 +1,27 @@
 import theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthWitnessDelta10
 
+/-! # The boundary layer decided symbolically: the witness family, part `Signs`
+
+Part `Signs` of the proof split of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`; the model
+boundary, the literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+
+Results
+* `blR8_neg` — `R₈ < 0` on `(0, 1/5]` (Bernstein coefficients on `[0, 1/5]`, all negative).
+* `blR6_neg_left` — `R₆ < 0` on `[1/5, 99/40]` (Bernstein coefficients, all negative).
+* `blR6_neg_right` — `R₆ < 0` on `[99/40, 19/4]` (Bernstein coefficients, all negative).
+* `blThresholdPoly_neg` — `R < 0` on `[19/4, 107/20]` (Bernstein coefficients, all negative).
+* `blR4_pos` — `R₄` is positive on `[29/5, ∞)` (all Taylor coefficients at `29/5` positive).
+* `blR6_pos` — `R₆` is positive on `[29/5, ∞)` (all Taylor coefficients at `29/5` positive).
+* `blR8_pos` — `R₈` is positive on `[29/5, ∞)` (all Taylor coefficients at `29/5` positive).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`; the model boundary
+  is stated in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.FullModel
 open Complex Polynomial

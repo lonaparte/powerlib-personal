@@ -1,5 +1,22 @@
 import theorem.GridTiedConverter.GFM.HopfLyapunovCurrentAlgebraHigher
 
+/-! # Sub- and supercritical Hopf points of the VSM on a line, part `AlgebraCoefficient`
+
+Part `AlgebraCoefficient` of the proof split of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel`.
+
+Results
+* `zk_isCriticalPair` — theorem
+* `zk_firstLyapunov` — identity `firstLyapunov … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSM

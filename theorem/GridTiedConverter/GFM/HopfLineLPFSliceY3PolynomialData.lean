@@ -3,7 +3,32 @@ import theorem.Attributes
 
 /-! # Pure polynomial data for the VSM power-filter slice certificate
 
-The vector and polynomial definitions required by the isolated exact certificate check. -/
+The vector and polynomial definitions required by the isolated exact certificate check.
+
+Part `Y3PolynomialData` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `Internal.slBil` — The second-derivative pattern of the slice.
+* `sliceVecQ` — **The critical right eigenvector of the slice pattern** at the frequency `O`
+  (`j² = −1`, `d = D/M`, `σ = R/L`, `w = ω₀`): `q = (L_q, jO L_q, −(d + jO) jO L_q, w, σ + jO)`,
+  `L_q = (σ + jO)² + w²`, with the powers of `j` reduced.
+* `sliceVecP` — **The unnormalised critical left eigenvector of the slice pattern** (`μ = −jO`,
+  `c = ω_c`):
+  `p̃ = (−w(μ + d)(μ + c), −w(μ + c), w, −(μ + σ) μ (μ + d)(μ + c), −w μ (μ + d)(μ + c))`.
+* `Internal.slS` — `w χ` times the solution of `(2iω − J) s = B(q, q)`.
+* `Internal.slY3r` — The real part of `w Q_c² ⟨p̃, B(q̄, w χ s)⟩`, reduced modulo the Hopf
+  relations.
+* `Internal.slY3i` — The imaginary part of `w Q_c² ⟨p̃, B(q̄, w χ s)⟩`, reduced modulo the Hopf
+  relations.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
 
 noncomputable section
 namespace powerlib.GFM.Line

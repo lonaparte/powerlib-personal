@@ -1,5 +1,59 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold
 
+/-! # The line `w = 2` of the zero-current Hopf boundary, part `Chart`
+
+Part `Chart` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`. Sections: the
+line: the coefficient of `f₁`, the kernel of `π`, `A` on the kernel; the critical chart:
+`π x = (Σ PV0ₖ xₖ, Σ PV1ₖ xₖ)`; the quintic jet of the chart field. The data are exact rational
+functions of `s` (integer numerators over products of powers of `bases`); the certificate modules
+prove the identities between them from `Dynamics.PolyCertificate.PExpr` certificate expressions
+whose value the kernel evaluates (`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and
+`ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+
+Results
+* `nKA` — Numerator coefficients (constant term first) of `KA`.
+* `eKA` — Denominator exponents of `KA` over `bases`.
+* `KA` — The coefficient `−E/M` of `f₁ = −(E/M)((cos x₀ − 1) x₂ + sin x₀ x₃)`.
+* `nW10` … `nW21` (4 definitions; e.g. `nW10`: Numerator coefficients (constant term first) of
+  `W10`.)
+* `eW10` … `eW21` (4 definitions; e.g. `eW10`: Denominator exponents of `W10` over `bases`.)
+* `W10` … `W21` (4 definitions; e.g. `W10`: The `x₀` entry of `w₁ = (W10, W11, 1, 0)`.)
+* `nA10` — Numerator coefficients (constant term first) of `A10`.
+* `nA11` — Numerator coefficients (constant term first) of `A11`.
+* `eA10` — Denominator exponents of `A10` over `bases`.
+* `eA11` — Denominator exponents of `A11` over `bases`.
+* `A10` — The `w₁`-coefficient of the `x₃` row of `A` on `ker π`.
+* `A11` — The `w₂`-coefficient of the `x₃` row of `A` on `ker π`.
+* `nPV0_0` … `nPV1_3` (8 definitions; e.g. `nPV0_0`: Numerator coefficients (constant term first) of
+  `PV0_0`.)
+* `ePV0_0` … `ePV1_3` (8 definitions; e.g. `ePV0_0`: Denominator exponents of `PV0_0` over `bases`.)
+* `PV0_0` … `PV1_3` (8 definitions; e.g. `PV0_0`: `Re pₖ + Im pₖ` for `p = bautinSurfP s 2`,
+  `k = 0`.)
+* `nDETV` — Numerator coefficients (constant term first) of `DETV`.
+* `eDETV` — Denominator exponents of `DETV` over `bases`.
+* `DETV` — The determinant `PV0₀ PV1₁ − PV0₁ PV1₀`.
+* `nJA_20` … `nJA_05` (18 definitions; e.g. `nJA_20`: Numerator coefficients (constant term first)
+  of `JA_20`.)
+* `eJA_20` … `eJA_05` (18 definitions; e.g. `eJA_20`: Denominator exponents of `JA_20` over
+  `bases`.)
+* `JA_20` … `JA_05` (18 definitions; e.g. `JA_20`: Coefficient of `y₀^2 y₁^0` in the first chart
+  coordinate of the field.)
+* `nJB_20` … `nJB_05` (18 definitions; e.g. `nJB_20`: Numerator coefficients (constant term first)
+  of `JB_20`.)
+* `eJB_20` … `eJB_05` (18 definitions; e.g. `eJB_20`: Denominator exponents of `JB_20` over
+  `bases`.)
+* `JB_20` … `JB_05` (18 definitions; e.g. `JB_20`: Coefficient of `y₀^2 y₁^0` in the second chart
+  coordinate of the field.)
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW2

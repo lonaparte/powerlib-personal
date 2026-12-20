@@ -1,5 +1,29 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore
 
+/-! # The VSM with a power filter on the zero-current slice, part `Y1`
+
+Part `Y1` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `slicePairRe` — The real part of `Q_c ⟨p̃, q⟩`, reduced modulo the Hopf relations
+  (`Q_c = d (σ² + w² − ω²) − 2σω²`, `p̃` the unnormalised left eigenvector of the slice).
+* `slicePairIm` — The imaginary part of `Q_c ⟨p̃, q⟩`, reduced modulo the Hopf relations
+  (`Q_c = d (σ² + w² − ω²) − 2σω²`, `p̃` the unnormalised left eigenvector of the slice).
+* `sliceShiftRe` — The real part of `Q_c χ`, reduced modulo the Hopf relations
+  (`χ(s) = s(s + d)(s + c)((s + σ)² + w²) + c g w` at `s = 2iω`).
+* `sliceShiftIm` — The imaginary part of `Q_c χ`, reduced modulo the Hopf relations
+  (`χ(s) = s(s + d)(s + c)((s + σ)² + w²) + c g w` at `s = 2iω`).
+* `Internal.sl_Y1` — identity `w … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

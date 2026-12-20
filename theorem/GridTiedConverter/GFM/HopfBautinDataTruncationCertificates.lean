@@ -1,5 +1,27 @@
 import theorem.GridTiedConverter.GFM.HopfBautinDataChartCertificates
 
+/-! # The Bautin path of the four-state VSM, part `TruncationCertificates`
+
+Part `TruncationCertificates` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinData`.
+The data are exact rational functions of `s` (integer numerators over products of powers of
+`bases`); the certificate modules prove the identities between them from
+`Dynamics.PolyCertificate.PExpr` certificate expressions whose value the kernel evaluates
+(`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinData`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinDataDefinitions`.
+
+Results
+* `cT1_02_val` … `cT3_50_val` (51 definitions; e.g. `cT1_02_val`: The certificate expression of
+  `T1_02_val`.)
+* `T1_02_val` … `T3_50_val` (51 theorems; e.g. `T1_02_val`: `T1_02 s = TV1_02 s`)
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinData`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.HopfBautinDataDefinitions`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace Bautin

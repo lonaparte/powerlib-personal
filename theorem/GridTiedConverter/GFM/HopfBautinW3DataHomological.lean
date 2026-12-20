@@ -1,5 +1,30 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW3DataTruncations
 
+/-! # The line `w = 3` of the zero-current Hopf boundary, part `Homological`
+
+Part `Homological` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`. Sections:
+the homological equations of orders two to four. The data are exact rational functions of `s`
+(integer numerators over products of powers of `bases`); the certificate modules prove the
+identities between them from `Dynamics.PolyCertificate.PExpr` certificate expressions whose value
+the kernel evaluates (`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW3DataManifold`.
+
+Results
+* `Hom2_02` … `Hom3_40` (24 definitions; e.g. `Hom2_02`: Coefficient of `y₀^0 y₁^2` in the
+  polynomial part of the invariance defect, component `2`.)
+* `highD2` — The monomials of degree five and six of the polynomial part of the defect, component
+  `2`.
+* `highD3` — The monomials of degree five and six of the polynomial part of the defect, component
+  `3`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW3DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW3

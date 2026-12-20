@@ -1,5 +1,56 @@
 import theorem.GridTiedConverter.GFM.HopfLinePSCBautinFirstLyapunov
 
+/-! # Hopf and fold points of power synchronization on a dynamic line: the rotated frame
+
+Part `BautinRotation` of the proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`. Sections:
+the rotated frame; the critical pair and the first Lyapunov coefficient at every angle; connection
+conclusions at every operating angle.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+
+Results
+* `rotC` — **The current components rotated by `θ`**:
+  `(v₀, cos θ v₁ − sin θ v₂, sin θ v₁ + cos θ v₂)`, the grid-frame reading of a vector of the frame
+  rotated by `θ`.
+* `critVecQ` — **The critical right eigenvector of the rotated frame** at the frequency `ω`
+  (`b = E/L`, `σ = R/L`, `w = ω₀`): `q = ((σ + iω)² + w², bw, b(σ + iω))`.
+* `critVecL` — The unnormalised left eigenvector `p̃ = (bw, (σ − iω)(−iω − κ), w(−iω − κ))`.
+* `critPairing` — The pairing `⟨p̃, q⟩ = 2bwω(i(2σ − κ) − ω)`.
+* `Model.critQ` — **The critical right eigenvector at every operating angle**: `critVecQ` of the
+  frame rotated with the angle `δ*`, read in the grid frame (`rotC`).
+* `Model.critP` — **The critical left eigenvector at every operating angle** (`⟨p, q⟩ = 1`;
+  `κ = K_p Q`).
+* `Model.angleShift` — **The angle term** `t = K_p (ω₀ P_ref − σ Q)` (`σ = R/L`;
+  `t = K_p E V sin δ*/L` at a balanced point, `Line.PSC.Model.angleShift_eq`).
+* `Model.angleShift_eq` — **The angle term is `K_p E V sin δ*/L`** at a balanced physical model.
+* `Model.isCriticalPair_crit` — **The critical pair at every operating angle**: at a frequency
+  `ω > 0` with `ω² = a₁`, (`Model.critQ`, `Model.critP`) is a critical pair of every balanced
+  physical model on the Hopf boundary (the rotated frame,
+  `NormalForm.LyapunovCoefficient.isCriticalPair_conj`).
+* `Model.firstLyapunov_crit` — **The first Lyapunov coefficient at every operating angle in closed
+  form**: for every balanced physical model on the Hopf boundary with `a₁, a₀ > 0` and its frequency
+  `ω` (`ω² = a₁`), at (`Model.critQ`, `Model.critP`),
+  `ℓ₁ = −4σ³(κ² + ω²) 𝔅_P(κ, σ, ω₀, t)/(ω³ ω₀² a₂ (a₂² + ω²)(a₂² + 4ω²))`, `σ = R/L`, `κ = K_p Q`,
+  `a₂ = 2σ − κ`, `t = Model.angleShift`.
+* `Model.sign_firstLyapunov_crit` — **The symbolic boundary between sub- and supercritical Hopf
+  points at every operating angle**: for every critical pair of a balanced physical model on the
+  Hopf boundary with `a₁, a₀ > 0`, `sign ℓ₁ = −sign 𝔅_P(K_p Q, R/L, ω₀, t)` (`bautinForm`,
+  `t = Model.angleShift = K_p E V sin δ*/L`).
+* `mem_den_locallyAsymptoticallyStable_of_bautinForm_pos` — **Supercritical points at every
+  operating angle**: every balanced physical model on the Hopf boundary with `a₁, a₀ > 0` and
+  `𝔅_P(K_p Q, R/L, ω₀, t) > 0` is locally asymptotically stable
+  (`mem_den_locallyAsymptoticallyStable_of_firstLyapunov_neg`).
+* `mem_den_unstable_of_bautinForm_neg` — **Subcritical points at every operating angle**: every
+  balanced physical model on the Hopf boundary with `a₁, a₀ > 0` and `𝔅_P(K_p Q, R/L, ω₀, t) < 0` is
+  unstable (`mem_den_unstable_of_firstLyapunov_pos`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace PSC

@@ -1,5 +1,36 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW2DataLyapunovCertificatesQuintic
 
+/-! # The Hopf boundary line `w = 2`, part `LyapunovCertificatesQuinticCombinations`
+
+Part `LyapunovCertificatesQuinticCombinations` of the proof split of
+`theorem.GridTiedConverter.GFM.HopfBautinW2Data`. The data are exact rational functions of `s`
+(integer numerators over products of powers of `bases`); the certificate modules prove the
+identities between them from `Dynamics.PolyCertificate.PExpr` certificate expressions whose value
+the kernel evaluates (`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+
+Results
+* `cjet_e50` — The certificate expression of `jet_e50`.
+* `jet_e50` — `(jet s).e50 1 = LY_e50 s`
+* `cjet_e41` — The certificate expression of `jet_e41`.
+* `jet_e41` — `(jet s).e41 1 = LY_e41 s`
+* `cjet_e32` — The certificate expression of `jet_e32`.
+* `jet_e32` — `(jet s).e32 1 = LY_e32 s`
+* `cjet_e23` — The certificate expression of `jet_e23`.
+* `jet_e23` — `(jet s).e23 1 = LY_e23 s`
+* `cjet_e14` — The certificate expression of `jet_e14`.
+* `jet_e14` — `(jet s).e14 1 = LY_e14 s`
+* `cjet_e05` — The certificate expression of `jet_e05`.
+* `jet_e05` — `(jet s).e05 1 = LY_e05 s`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW2

@@ -1,5 +1,22 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleCertificateSigmaKInterpolation9To19
 
+/-! # Proof part `HopfLineLPFAngleCertificateSigmaKInterpolation`
+
+Part `CertificateSigmaKInterpolation` of the proof split of
+`theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `angleBautin_interpolation` — identity `angleBautin … = …`
+* `agKPolynomial_interpolation` — identity `agKPolynomial … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

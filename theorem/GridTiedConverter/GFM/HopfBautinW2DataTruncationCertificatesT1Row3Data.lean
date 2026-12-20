@@ -1,5 +1,26 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW2DataTruncations
 
+/-! # The line `w = 2` of the zero-current Hopf boundary, part `TruncationCertificatesT1Row3Data`
+
+Part `TruncationCertificatesT1Row3Data` of the proof split of
+`theorem.GridTiedConverter.GFM.HopfBautinW2Data`. The data are exact rational functions of `s`
+(integer numerators over products of powers of `bases`); the certificate modules prove the
+identities between them from `Dynamics.PolyCertificate.PExpr` certificate expressions whose value
+the kernel evaluates (`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+
+Results
+* `cT1_32_inner` — The factored certificate body of `T1_32_val`.
+* `cT1_32_val` — The certificate expression of `T1_32_val`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW2

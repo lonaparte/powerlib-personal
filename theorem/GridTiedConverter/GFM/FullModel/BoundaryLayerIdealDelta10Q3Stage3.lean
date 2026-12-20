@@ -1,5 +1,39 @@
 import theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerIdealDelta10Q3Stage3B
 
+/-! # The last boundary-layer determinant of the ideal design, part `Q3Stage3`
+
+Part `Q3Stage3` of the proof split of
+`theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerIdealDelta10`. The identity
+`Δ₁₀ = k_i q · IdealLevel.delta10R` of the ideal design (`IdealLevel.quinticBilharz10_eq`) is
+checked by the kernel with the reflective polynomial-identity check `poly_rfl` of
+`theorem/Dynamics/PolyIdentity.lean`, split into files: the parts of `delta10R` (`Data*`), the
+Horner form `quintic10H` of the Bilharz determinant and its coefficients `quintic10Q1` …
+`quintic10Q7` in powers of `q` (`Form`, `QuinticQ*`), the staged identities that evaluate these
+coefficients at the coefficients of the fast block (`Q2Stage*`, `Q3Stage*`, `Q4Stage*`, `*Target`,
+`Coefficient*`) and their assembly (`Identity`, `Params`).
+
+Source: proof split of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerIdealDelta10`; see its
+header for the model boundary and the literature.
+
+Results
+* `quintic10Q3Stage3X0` — definition
+* `quintic10Q3_stage3_merge_x0` — identity `quintic10Q3Stage3D0X0 … = …`
+* `quintic10Q3Stage3X1` — definition
+* `quintic10Q3_stage3_merge_x1` — identity `quintic10Q3Stage3D0X1 … = …`
+* `quintic10Q3Stage3X2` — definition
+* `quintic10Q3_stage3_merge_x2` — identity `quintic10Q3Stage3D0X2 … = …`
+* `quintic10Q3Stage3X3` — definition
+* `quintic10Q3_stage3_merge_x3` — identity `quintic10Q3Stage3D0X3 … = …`
+* `quintic10Q3Stage3X4` — definition
+* `quintic10Q3_stage3_merge_x4` — identity `quintic10Q3Stage3D2X4 … = …`
+* `quintic10Q3Stage3` — definition
+* `quintic10Q3_stage3` — identity `quintic10Q3Stage2 … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerIdealDelta10`; the model
+  boundary is stated in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerIdealDelta10`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.FullModel.IdealLevel.Internal
 

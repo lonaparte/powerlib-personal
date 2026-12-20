@@ -1,5 +1,21 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleCertificateSigmaKDeltaNegOne
 
+/-! # The Bautin form of the VSM with a power filter at every angle, part `CertificateSigmaKNegOne`
+
+Part `CertificateSigmaKNegOne` of the proof split of
+`theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `agK_sigma_neg_one` — `6 * σ * O * angleBautin c d (-1) σ w O = agKPolynomial c d (-1) σ w O`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

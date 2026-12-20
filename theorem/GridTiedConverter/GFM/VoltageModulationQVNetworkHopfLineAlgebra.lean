@@ -1,5 +1,23 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopfData
 
+/-! # Dynamic Q–V loop behind a dynamic line: eigen-data, part `LineAlgebra`
+
+Part `LineAlgebra` of the proof split of
+`theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; see its
+header for the model boundary and the literature.
+
+Results
+* `nrotation_pair` — theorem
+* `nlinePairClosed` — definition
+* `nline_pair_closed` — identity `c.n … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; the model
+  boundary is stated in `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+-/
+
 noncomputable section
 namespace powerlib.GFM
 namespace VoltageModulation

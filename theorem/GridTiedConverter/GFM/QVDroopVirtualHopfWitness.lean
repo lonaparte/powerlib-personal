@@ -1,5 +1,36 @@
 import theorem.GridTiedConverter.GFM.QVDroopVirtualHopfModel
 
+/-! # Q–V droop with a virtual impedance on the Hopf surface, part `Witness`
+
+Part `Witness` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`. Sections:
+witnesses: a supercritical and a subcritical Hopf point with a virtual impedance.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`; see its header for the
+model boundary and the literature.
+
+Results
+* `hopfSuper` — A supercritical Hopf point at no load with a virtual impedance:
+  `R_g = X_g = R_v = 1`, `X_v = 1/2`, `V = n_q = E₀ = 1`, `Q_ref = P_ref = 0`, `ω_q = 1/10`,
+  `D = 320/793`, `M = 23000/793`, at `δ* = 0`, `Q_f* = 0` (`E* = 1`, `ω = 1/10`).
+* `hopfSub` — A subcritical Hopf point at no load with a virtual impedance: `R_g = X_g = R_v = 1`,
+  `X_v = 2`, `V = n_q = E₀ = 1`, `Q_ref = P_ref = 0`, `ω_q = 1/10`, `D = 8/85`, `M = 412/17`, at
+  `δ* = 0`, `Q_f* = 0` (`E* = 1`, `ω = 1/10`).
+* `hopfSuper_hopfNumAt` — The supercritical witness has `hopfNum < 0`.
+* `hopfSub_hopfNumAt` — The subcritical witness has `hopfNum > 0`.
+* `hopfSuper_mem_den_locallyAsymptoticallyStable` — **The supercritical witness is locally
+  asymptotically stable**, not exponentially.
+* `hopfSub_mem_den_unstable` — **The subcritical witness is unstable.**
+* `not_exact_locallyAsymptoticallyStable` — **The local asymptotic translation of
+  `QVDroopVirtual.family` is not exact**: the supercritical witness is locally asymptotically stable
+  without a Hurwitz Jacobian (`G = 0`).
+* `not_exact_lyapunovStable` — **The Lyapunov translation of `QVDroopVirtual.family` is not exact**
+  (the supercritical witness).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroopVirtual
 open Complex Matrix Polynomial

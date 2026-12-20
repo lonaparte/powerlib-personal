@@ -1,5 +1,40 @@
 import theorem.GridTiedConverter.GFM.QVDroopHopfComplete
 
+/-! # Q–V droop on the Hopf surface: witnesses: a supercritical and a subcritical Hopf point
+
+Part `Witnesses` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`. Sections:
+witnesses: a supercritical and a subcritical Hopf point.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+
+Results
+* `hopfSuper` — A supercritical Hopf point at no load: `R = X = V = n_q = E₀ = 1`,
+  `Q_ref = P_ref = 0`, `ω_q = 1/10`, `D = 10/13`, `M = 800/13`, at `δ* = 0`, `Q_f* = 0` (`E* = 1`,
+  `ω = 1/10`).
+* `hopfSub` — A subcritical Hopf point at no load: `R = 2`, `X = V = n_q = E₀ = 1`,
+  `Q_ref = P_ref = 0`, `ω_q = 1/10`, `D = 40/661`, `M = 548/661`, at `δ* = 0`, `Q_f* = 0` (`E* = 1`,
+  `ω = 1/2`).
+* `hopfSuper_hopfNumAt` — The supercritical witness has `hopfNum < 0`.
+* `hopfSub_hopfNumAt` — The subcritical witness has `hopfNum > 0`.
+* `hopfSuper_mem_den_locallyAsymptoticallyStable` — **The supercritical witness is locally
+  asymptotically stable**, not exponentially.
+* `hopfSub_mem_den_unstable` — **The subcritical witness is unstable.**
+* `not_exact_locallyAsymptoticallyStable` — **The local asymptotic translation of `QVDroop.family`
+  is not exact**: the supercritical witness is locally asymptotically stable without a Hurwitz
+  Jacobian (`G = 0`).
+* `mem_den_lyapunovStable_iff_complete` — **Lyapunov stability, complete off the degenerate set**:
+  under the hypotheses of `mem_den_locallyAsymptoticallyStable_iff_complete`, the same two
+  alternatives.
+* `not_exact_lyapunovStable` — **The Lyapunov translation of `QVDroop.family` is not exact** (the
+  supercritical witness).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroop
 open Complex Matrix Polynomial

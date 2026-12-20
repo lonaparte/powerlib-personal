@@ -1,5 +1,52 @@
 import theorem.GridTiedConverter.GFM.HopfLyapunovCurrentAlgebraCoefficient
 
+/-! # Sub- and supercritical Hopf points of the VSM on a line: the rotated frame
+
+Part `Rotated` of the proof split of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`. Sections:
+the rotated frame; the critical pair and the first Lyapunov coefficient at every angle.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel`.
+
+Results
+* `rotC` — **The current components rotated by `θ`**:
+  `(v₀, v₁, cos θ v₂ − sin θ v₃, sin θ v₂ + cos θ v₃)`, the grid-frame reading of a vector of the
+  frame rotated by `θ`.
+* `rotC_zero` — `rotC 0 v = v`
+* `angleZeroQ` — **The critical right eigenvector** at the frequency `ω` (`a = E/M`, `d = D/M`,
+  `κ = Q/M`, `σ = R/L`, `w = ω₀`): `q = (aw, iωaw, w(κ + ω² − iωd), (σ + iω)(κ + ω² − iωd))`, on the
+  slice `δ* = 0` and, at every angle, in the frame rotated with `δ*` (`Line.VSM.Model.critQ`).
+* `angleZeroLeft` — The unnormalised left eigenvector `p̃ = ((d − iω)P, P, a(σ − iω), aw)`,
+  `P = −((σ − iω)² + w²)`.
+* `angleZeroPairing` — The pairing `⟨p̃, q⟩ = 2aωw(ω(2σ + d) − i(σ² + w² − 2ω² + 2σd − κ))`.
+* `angleZeroP` — **The critical left eigenvector**, `p = p̃ / conj⟨p̃, q⟩`, so that `⟨p, q⟩ = 1`.
+* `Model.critQ` — **The critical right eigenvector at every operating angle**: the vector
+  `angleZeroQ` of the frame rotated with the angle `δ*`, read in the grid frame (`rotC`); `κ = Q/M`.
+* `Model.critP` — **The critical left eigenvector at every operating angle** (`⟨p, q⟩ = 1`).
+* `Model.angleShift` — **The angle term** `t = (ω₀ P_ref − σ Q)/M` (`σ = R/L`;
+  `t = E V sin δ*/(L M)` at a balanced point, `Line.VSM.Model.angleShift_eq`).
+* `Model.angleShift_eq` — **The angle term is `E V sin δ*/(L M)`** at a balanced physical model.
+* `model_coeff3_pos` — A physical model has a positive cubic coefficient `a₃ > 0`.
+* `Model.isCriticalPair_crit` — **The critical pair at every operating angle**: at a frequency
+  `ω > 0` with `ω² = a₁/a₃`, (`Model.critQ`, `Model.critP`) is a critical pair of every balanced
+  physical model on the Hopf boundary (the rotated frame,
+  `NormalForm.LyapunovCoefficient.isCriticalPair_conj`).
+* `Model.firstLyapunov_crit` — **The first Lyapunov coefficient at every operating angle in closed
+  form**: for every balanced physical model on the Hopf boundary with `a₀ > 0` and its frequency `ω`
+  (`ω² = a₁/a₃`), `ℓ₁ = −a² d σ (4ω²a₀𝔅_Q + t(2(d + σ)ω² − t)𝔊)/((2σ + d)⁴ ω a₀ |r(iω)|² |r(2iω)|²)`
+  at (`Model.critQ`, `Model.critP`), `𝔅_Q = bautinFormQ`, `𝔊 = bautinCorr` at
+  `(d, σ, ω₀, κ) = (D/M, R/L, ω₀, Q/M)`, `t = Model.angleShift`.
+* `Model.sign_firstLyapunov_crit` — **The symbolic boundary between sub- and supercritical Hopf
+  points at every operating angle**: for every critical pair of a balanced physical model on the
+  Hopf boundary with `a₁, a₀ > 0`, `sign ℓ₁ = −sign 𝔅_δ(D/M, R/L, ω₀, Q/M, t)` (`bautinFormAngle`,
+  `t = Model.angleShift = E V sin δ*/(L M)`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSM

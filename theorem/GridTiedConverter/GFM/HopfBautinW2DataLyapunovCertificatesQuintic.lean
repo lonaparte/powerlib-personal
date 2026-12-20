@@ -1,5 +1,36 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW2DataLyapunovCertificatesCubic
 
+/-! # The line `w = 2` of the zero-current Hopf boundary, part `LyapunovCertificatesQuintic`
+
+Part `LyapunovCertificatesQuintic` of the proof split of
+`theorem.GridTiedConverter.GFM.HopfBautinW2Data`. The data are exact rational functions of `s`
+(integer numerators over products of powers of `bases`); the certificate modules prove the
+identities between them from `Dynamics.PolyCertificate.PExpr` certificate expressions whose value
+the kernel evaluates (`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+
+Results
+* `cjet_r50` — The certificate expression of `jet_r50`.
+* `jet_r50` — `(jet s).r50 1 = LY_r50 s`
+* `cjet_r41` — The certificate expression of `jet_r41`.
+* `jet_r41` — `(jet s).r41 1 = LY_r41 s`
+* `cjet_r32` — The certificate expression of `jet_r32`.
+* `jet_r32` — `(jet s).r32 1 = LY_r32 s`
+* `cjet_r23` — The certificate expression of `jet_r23`.
+* `jet_r23` — `(jet s).r23 1 = LY_r23 s`
+* `cjet_r14` — The certificate expression of `jet_r14`.
+* `jet_r14` — `(jet s).r14 1 = LY_r14 s`
+* `cjet_r05` — The certificate expression of `jet_r05`.
+* `jet_r05` — `(jet s).r05 1 = LY_r05 s`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW2

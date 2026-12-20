@@ -3,6 +3,37 @@ import theorem.GridTiedConverter.GFM.QVDroopHopf
 import theorem.NormalForm.CoefficientLemmas
 import theorem.Dynamics.HopfDichotomy
 
+/-! # Q–V droop with a virtual impedance on the Hopf surface, part `Data`
+
+Part `Data` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`; see its header for the
+model boundary and the literature.
+
+Results
+* `hopfR0` — First component of `r = A⁻¹ B(q, q̄)`.
+* `hopfR2` — Third component of `r = A⁻¹ B(q, q̄)`.
+* `hopfS0re` … `hopfS2re` (3 definitions; e.g. `hopfS0re`: Real part of component 0 of
+  `s = (2iω − A)⁻¹ B(q, q)`.)
+* `hopfS0im` … `hopfS2im` (3 definitions; e.g. `hopfS0im`: Imaginary part of component 0 of `s`.)
+* `hopfZ1re` … `hopfZ3re` (3 definitions; e.g. `hopfZ1re`: Real part of `⟨ȳ, C(q, q, q̄)⟩`.)
+* `hopfZ1im` … `hopfZ3im` (3 definitions; e.g. `hopfZ1im`: Imaginary part of `⟨ȳ, C(q, q, q̄)⟩`.)
+* `hopfZ2reN` — Numerator of the real part of `⟨ȳ, B(q, r)⟩` (over `c² ω² L`).
+* `hopfZ3reN` — Numerator of the real part of `⟨ȳ, B(q̄, s)⟩` (over `3 c² ω² Q₄`).
+* `hopfZ2imN` — Numerator of the imaginary part of `⟨ȳ, B(q, r)⟩` (over `c² ω L`).
+* `hopfZ3imN` — Numerator of the imaginary part of `⟨ȳ, B(q̄, s)⟩` (over `3 c² ω Q₄`).
+* `hopfNum1` … `hopfNum3` (3 definitions; e.g. `hopfNum1`: Part 1 of `hopfNum`.)
+* `hopfNum` — **The numerator of `ℓ₁` on the Hopf surface** (231 monomials in
+  `M, D, ω_q, ω, k, c, μ, ρ, τ`, in 3 parts): `ℓ₁ = hopfNum/QVDroop.hopfDen` at the critical pair
+  `QVDroop.hopfQ`, `QVDroop.hopfP`.
+* `hopfR` — The resolvent vector `r = A⁻¹ B(q, q̄)` (real).
+* `hopfS` — The resolvent vector `s = (2iω − A)⁻¹ B(q, q)`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroopVirtual
 open Complex Matrix Polynomial

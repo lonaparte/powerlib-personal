@@ -1,5 +1,24 @@
 import theorem.GridTiedConverter.GFM.QVDroopVirtualHopfData
 
+/-! # Q–V droop with a virtual impedance on the Hopf surface, part `Algebra`
+
+Part `Algebra` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`; see its header for the
+model boundary and the literature.
+
+Results
+* `hopfNum_eq` — The numerator identity:
+  `6 ω² (ω² + ω_q² k²) hopfNum = Re(Z) Re(n₀) + ω Im(Z) Im(n₀)` with the cleared pairing numerators.
+* `hopf_final` — theorem
+* `hopfNum_neg_hopfA` — **Consistency with the model without virtual impedance**: at its curvatures
+  `ρ = −c`, `τ = a = M ω² − D ω_q k` the numerator is `QVDroop.hopfNum`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroopVirtual
 open Complex Matrix Polynomial

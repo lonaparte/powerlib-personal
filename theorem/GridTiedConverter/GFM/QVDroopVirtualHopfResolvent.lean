@@ -1,5 +1,25 @@
 import theorem.GridTiedConverter.GFM.QVDroopVirtualHopfData
 
+/-! # Q–V droop with a virtual impedance on the Hopf surface, part `Resolvent`
+
+Part `Resolvent` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`; see its header for the
+model boundary and the literature.
+
+Results
+* `hopf_r` — identity `Linear.complexify … = …`
+* `hopf_s` — identity `shift2 … = …`
+* `hopf_Z1` — identity `QVDroop.hopfY … = …`
+* `hopf_Z2` — identity `QVDroop.hopfY … = …`
+* `hopf_Z3_lin` — `⟨ȳ, B(q̄, v)⟩` is linear in `v₀`, `v₂`.
+* `hopf_Z3` — identity `QVDroop.hopfY … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroopVirtual
 open Complex Matrix Polynomial

@@ -1,5 +1,42 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW3DataLyapunovCertificates
 
+/-! # The line `w = 3` of the zero-current Hopf boundary, part `RootCertificates`
+
+Part `RootCertificates` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`.
+Sections: the path polynomial, the numerator of `l₂(J)` and the roots. The data are exact rational
+functions of `s` (integer numerators over products of powers of `bases`); the certificate modules
+prove the identities between them from `Dynamics.PolyCertificate.PExpr` certificate expressions
+whose value the kernel evaluates (`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and
+`ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW3DataManifold`.
+
+Results
+* `A10_W10` — `A` on `ker π`: `A10 = W10 − 3`.
+* `A11_W20` — `A` on `ker π`: `A11 = W20 − s`.
+* `zeval_nNN` — `nNN` is the path polynomial `bautinSurfNum s 3`.
+* `cL1num` — The certificate expression of `L1V_eq`.
+* `L1V_eq` — **`l₁(J)` is a multiple of the path polynomial**: `L1V = Q₁(s) N(s)/d(s)`.
+* `root_upper` — **Localisation of the upper root of the path polynomial**: every zero with `s < 3`
+  lies in `(2782/1309, 3681/1732)`.
+* `exists_root_upper` — **The path has a Bautin point in `(2782/1309, 3681/1732)`** (intermediate
+  value theorem).
+* `L2V_upper` — **`l₂(J)` near the upper Bautin point**: on `(2782/1309, 3681/1732)` the numerator
+  of `l₂(J)` is negative, its denominator positive.
+* `root_lower` — **Localisation of the lower root of the path polynomial**: every zero with `s > 3`
+  lies in `(22087/3374, 11397/1741)`.
+* `exists_root_lower` — **The path has a Bautin point in `(22087/3374, 11397/1741)`** (intermediate
+  value theorem).
+* `L2V_lower` — **`l₂(J)` near the lower Bautin point**: on `(22087/3374, 11397/1741)` the numerator
+  of `l₂(J)` is positive, its denominator positive.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW3DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW3

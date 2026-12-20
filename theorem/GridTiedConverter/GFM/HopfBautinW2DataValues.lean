@@ -1,5 +1,31 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW2DataLyapunov
 
+/-! # The line `w = 2` of the zero-current Hopf boundary: the values of the truncation coefficients
+
+Part `Values` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`. Sections: the
+values of the truncation coefficients. The data are exact rational functions of `s` (integer
+numerators over products of powers of `bases`); the certificate modules prove the identities between
+them from `Dynamics.PolyCertificate.PExpr` certificate expressions whose value the kernel evaluates
+(`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+
+Results
+* `nTV1_02` … `nTV3_50` (51 definitions; e.g. `nTV1_02`: Numerator coefficients (constant term
+  first) of `TV1_02`.)
+* `eTV1_02` … `eTV3_50` (51 definitions; e.g. `eTV1_02`: Denominator exponents of `TV1_02` over
+  `bases`.)
+* `TV1_02` … `TV3_50` (51 definitions; e.g. `TV1_02`: The value of `T1_02`.)
+* `nNN` — The coefficients of the path polynomial `bautinSurfNum s 2`.
+* `nL1Q` — The quotient of the numerator of `L1V` by the path polynomial.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW2

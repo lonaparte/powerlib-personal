@@ -1,5 +1,52 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceMembership
 
+/-! # The VSM with a power filter on the zero-current slice, part `Rows`
+
+Part `Rows` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `sliceTransversality` — **The transversality form of the slice**, `𝔗(d, σ, w, ω)`: the reduced
+  numerator of `Re(conj p₁ q₁)` at a slice Hopf point (`d Re Ĉ − ω Im Ĉ = 2 ω² w 𝔗`).
+* `Internal.sl_row` — The `ω` components of the slice pattern:
+  `Q_c (−c w − w ω i) q₁ = w ω² τ' d − w ω³ τ' i`, `τ' = (σ² + w² − ω²)² + 4σ²ω²`, modulo the first
+  Hopf relation.
+* `Model.re_sliceP_one_mul_sliceQ_one` — **The `ω` row of the slice critical pair**: at a Hopf point
+  `ω` of a physical slice model, the `ω` components of (`Model.sliceQ`, `Model.sliceP`) satisfy
+  `Re(conj p₁ q₁) = 2 w² ω⁴ ((σ² + w² − ω²)² + 4σ²ω²) 𝔗 / (Re² Ĉ + Im² Ĉ)`, `d = D/M`, `σ = R/L`,
+  `w = ω₀`, `𝔗 = Line.VSMLPF.sliceTransversality d σ w ω`, `Ĉ = slicePairRe + i slicePairIm`.
+* `Model.sign_re_sliceP_one_mul_sliceQ_one` — **The sign of the `ω` row**: at a Hopf point `ω` of a
+  physical slice model, `sign Re(conj p₁ q₁) = sign 𝔗(D/M, R/L, ω₀, ω)`
+  (`Line.VSMLPF.sliceTransversality`; the prefactor of
+  `Line.VSMLPF.Model.re_sliceP_one_mul_sliceQ_one` is positive).
+* `sliceInertia` — **The inertia form of the slice**, `𝔍(d, σ, w, ω)`: the reduced numerator of
+  `Re(conj p₁ q₀)` at a slice Hopf point (`ω Re Ĉ + d Im Ĉ = ω w 𝔍`); the transversality coefficient
+  along the inverse inertia reads it.
+* `sliceTransversality_sq_add_sliceInertia_sq` — **The two forms never vanish together**:
+  `ω² w² (4ω² 𝔗² + 𝔍²) = (d² + ω²)(Re² Ĉ + Im² Ĉ)` (`d Re Ĉ − ω Im Ĉ = 2ω²w 𝔗`,
+  `ω Re Ĉ + d Im Ĉ = ωw 𝔍`), for all values.
+* `Internal.sl_row0` — The `δ` component of the slice pattern:
+  `Q_c (−c w − w ω i) q₀ = −w ω² τ' − w ω τ' d i`, `τ' = (σ² + w² − ω²)² + 4σ²ω²`, modulo the first
+  Hopf relation.
+* `Model.re_sliceP_one_mul_sliceQ_zero` — **The `δ` row of the slice critical pair**: at a Hopf
+  point `ω` of a physical slice model,
+  `Re(conj p₁ q₀) = −w² ω² ((σ² + w² − ω²)² + 4σ²ω²) 𝔍 / (Re² Ĉ + Im² Ĉ)`
+  (`𝔍 = Line.VSMLPF.sliceInertia (D/M) (R/L) ω₀ ω`).
+* `Model.sign_re_sliceP_one_mul_sliceQ_zero` — **The sign of the `δ` row**: at a Hopf point `ω` of a
+  physical slice model, `sign Re(conj p₁ q₀) = −sign 𝔍(D/M, R/L, ω₀, ω)`
+  (`Line.VSMLPF.sliceInertia`).
+* `Model.sliceInertia_ne_zero_of_sliceTransversality_eq_zero` — **The forms are never both zero at a
+  slice Hopf point**: `𝔗 = 0` forces `𝔍 ≠ 0`
+  (`Line.VSMLPF.sliceTransversality_sq_add_sliceInertia_sq`, `Re Ĉ > 0`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

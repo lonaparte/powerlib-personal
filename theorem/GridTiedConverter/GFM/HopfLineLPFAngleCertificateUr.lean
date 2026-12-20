@@ -1,5 +1,33 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleNumProof
 
+/-! # The Bautin form of the VSM with a power filter at every angle, part `CertificateUr`
+
+Part `CertificateUr` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `agUrS0` — The coefficient of `σ^0` in `AngleKey.numRe`.
+* `agUrS1` — The coefficient of `σ^1` in `AngleKey.numRe`.
+* `agUrS2` — The coefficient of `σ^2` in `AngleKey.numRe`.
+* `agUrS3` — The coefficient of `σ^3` in `AngleKey.numRe`.
+* `agUrS4` — The coefficient of `σ^4` in `AngleKey.numRe`.
+* `agUrS5` — The coefficient of `σ^5` in `AngleKey.numRe`.
+* `agUrS6` — The coefficient of `σ^6` in `AngleKey.numRe`.
+* `agUrS7` — The coefficient of `σ^7` in `AngleKey.numRe`.
+* `agUrS8` — The coefficient of `σ^8` in `AngleKey.numRe`.
+* `agUrS9` — The coefficient of `σ^9` in `AngleKey.numRe`.
+* `agUrS10` — The coefficient of `σ^10` in `AngleKey.numRe`.
+* `agUrS11` — The coefficient of `σ^11` in `AngleKey.numRe`.
+* `agUrS12` — The coefficient of `σ^12` in `AngleKey.numRe`.
+* `agUrS13` — The coefficient of `σ^13` in `AngleKey.numRe`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

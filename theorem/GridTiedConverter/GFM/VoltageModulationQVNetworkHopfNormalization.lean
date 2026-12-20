@@ -1,5 +1,22 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopfPolynomialIdentity
 
+/-! # Dynamic Q–V loop behind a dynamic line: eigen-data, part `Normalization`
+
+Part `Normalization` of the proof split of
+`theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; see its
+header for the model boundary and the literature.
+
+Results
+* `nlv_nright` — identity `c.nlv … = …`
+* `nleft_nright` — `c.nleft R X ωb x s ⬝ᵥ c.nright R X ωb x s = 1`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; the model
+  boundary is stated in `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+-/
+
 noncomputable section
 namespace powerlib.GFM
 namespace VoltageModulation

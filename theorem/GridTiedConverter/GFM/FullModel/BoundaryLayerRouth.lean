@@ -1,5 +1,27 @@
 import theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthWitnessMonotonicity
 
+/-! # The 13-state grid-forming converter: the exact stability threshold of the witness family
+
+The boundary layer of the witness family `blWitness.currentScaled μ` decided for every `μ > 0`, from
+the five Bilharz determinants signed by exact certificates in the modules
+`BoundaryLayerRouthWitness*`. This module is the public entry point of the symbolic decision of the
+boundary layer and imports the complete proof chain.
+
+Source: proof split of the symbolic decision of the boundary layer; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+
+Results
+* `blWitness_currentScaled_threshold` — there is `μ_c` with `100/581 < μ_c < 5/29` and
+  `blThresholdPoly (1/μ_c) = 0` (degree 11, `μ_c ≈ 0.172306`) such that for every `μ > 0` the
+  boundary layer of `blWitness.currentScaled μ` is spectrally stable at every angle iff `μ < μ_c`.
+* `blWitness_currentScaled_spectrallyStable` — its instance `μ = 1/10 < μ_c`, at every angle `δ`.
+
+Scope.
+* The ten-state fast block of the 13-state model at the witness parameters; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.FullModel
 open Complex Polynomial

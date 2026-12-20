@@ -1,5 +1,46 @@
 import theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel
 
+/-! # Sub- and supercritical Hopf points of the VSM on a line, part `AlgebraBase`
+
+Part `AlgebraBase` of the proof split of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel`.
+
+Results
+* `zkJ` — The Jacobian pattern of the rotated frame (`K = Q/M`).
+* `zkBil` — The second-derivative pattern (`N = E i'_d/M = P_ref/M`).
+* `zkTri` — The third-derivative pattern (`E i'_q/M = −K`).
+* `zkQC` — The right eigenvector.
+* `zkLC` — The unnormalised left eigenvector.
+* `zkCC` — The pairing `⟨p̃, q⟩`.
+* `zkDC` — `det(2iω − J)`.
+* `zkRC` — `det J` times the solution of `J r = B(q, q̄)`.
+* `zkSC` — `zkDC` times the solution of `(2iω − J) s = B(q, q)`.
+* `zk_r` — identity `zkJ … = …`
+* `zk_S` — theorem
+* `zkRC_apply_zero` — theorem
+* `zkRC_apply_three` — theorem
+* `zkSC_apply_zero` — theorem
+* `zkSC_apply_three` — theorem
+* `zk_Y2p1` … `zk_Y3p2` (4 theorems; e.g. `zk_Y2p1`: theorem)
+* `zk_Y2` … `zk_Y1` (3 theorems; e.g. `zk_Y2`: identity `pairing … = …`)
+* `zk_right` — `zkJ A B D K S W *ᵥ zkQC A D K S W O j = (O * j) • zkQC A D K S W O j`
+* `zk_left` — `(zkJ A B D K S W)ᵀ *ᵥ zkLC A D S W O j = (-(O * j)) • zkLC A D S W O j`
+* `zk_norm` — `star (zkLC A D S W O j) ⬝ᵥ zkQC A D K S W O j = zkCC A D K S W O j`
+* `zk_det2` — theorem
+* `zk_star` — `star (zkQC A D K S W O j) = zkQC A D K S W (-O) j`
+* `zk_det` — `(zkJ A B D K S W).det = A * B * W - K * (S ^ 2 + W ^ 2)`
+* `zkZ` — The combination `Z` of the projection formula.
+* `zk_re` — The real part of the combination of the projection formula.
+* `zkZ_split` — `Z` is linear in the pairings: the split by the degree in `ν`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSM

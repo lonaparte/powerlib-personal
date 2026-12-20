@@ -1,4 +1,21 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAnglePatternCore
+
+/-! # The rotated pattern of the VSM with a power filter, part `Trilin`
+
+Part `Trilin` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAnglePattern`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAnglePattern`; the model boundary,
+the literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFAnglePatternCore`.
+
+Results
+* `AnglePattern.trilin_pairing` — `⟨p̃, C(q, q, q̄)⟩` reduced modulo the Hopf relations.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAnglePattern`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAnglePatternCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

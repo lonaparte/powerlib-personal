@@ -1,5 +1,39 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW3DataHomologicalCertificates
 
+/-! # The line `w = 3` of the zero-current Hopf boundary, part `LyapunovCertificates`
+
+Part `LyapunovCertificates` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`.
+The data are exact rational functions of `s` (integer numerators over products of powers of
+`bases`); the certificate modules prove the identities between them from
+`Dynamics.PolyCertificate.PExpr` certificate expressions whose value the kernel evaluates
+(`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW3DataManifold`.
+
+Results
+* `cjet_c30` … `cjet_c03` (4 definitions; e.g. `cjet_c30`: The certificate expression of `jet_c30`.)
+* `jet_c30` … `jet_c03` (4 theorems; e.g. `jet_c30`: `(jet s).c30 1 = LY_c30 s`)
+* `cjet_d40` … `cjet_d13` (4 definitions; e.g. `cjet_d40`: The certificate expression of `jet_d40`.)
+* `jet_d40` … `jet_d13` (4 theorems; e.g. `jet_d40`: `(jet s).d40 1 = LY_d40 s`)
+* `cjet_r50` … `cjet_r06` (10 definitions; e.g. `cjet_r50`: The certificate expression of
+  `jet_r50`.)
+* `jet_r50` … `jet_r06` (10 theorems; e.g. `jet_r50`: `(jet s).r50 1 = LY_r50 s`)
+* `cjet_e50` … `cjet_e05` (6 definitions; e.g. `cjet_e50`: The certificate expression of `jet_e50`.)
+* `jet_e50` … `jet_e05` (6 theorems; e.g. `jet_e50`: `(jet s).e50 1 = LY_e50 s`)
+* `cjet_k6` — The certificate expression of `jet_k6`.
+* `jet_k6` — `(jet s).k6 1 = LY_k6 s`
+* `cjet_l1` — The certificate expression of `jet_l1`.
+* `cjet_l2` — The certificate expression of `jet_l2`.
+* `jet_l1` — `(jet s).l1 1 = L1V s`
+* `jet_l2` — `(jet s).l2 1 = L2V s`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW3DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW3

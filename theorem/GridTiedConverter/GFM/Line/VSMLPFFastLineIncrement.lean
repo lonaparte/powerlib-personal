@@ -1,5 +1,22 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFilter
 
+/-! # The VSM with a power filter on a dynamic line, part `FastLineIncrement`
+
+Part `FastLineIncrement` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+
+Results
+* `sandwich_increment` — The increment identity of
+  `P(t) = α t + e (b₀ + b₁ t + b₂ t²) + e² (g₀ + g₁ t + g₂ t² + g₃ t³)`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

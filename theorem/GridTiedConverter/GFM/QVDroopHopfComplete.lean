@@ -1,5 +1,26 @@
 import theorem.GridTiedConverter.GFM.QVDroopHopfSurface
 
+/-! # Q–V droop on the Hopf surface: the complete local asymptotic and Lyapunov denotations
+
+Part `Complete` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`. Sections: the
+complete local asymptotic and Lyapunov denotations.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+
+Results
+* `mem_den_locallyAsymptoticallyStable_iff_complete` — **Local asymptotic stability, complete off
+  the degenerate set.** For `M, D, ω_q > 0` and `E* ≠ 0`, off the cusp set
+  (`C = 0 → K ≠ 0 ∧ 𝔉 ≠ 0`), the double-zero set (`C = 0 → G ≠ 0`) and the Bautin set
+  (`IsHopf → hopfNum ≠ 0`): the model is locally asymptotically stable iff the point is an
+  equilibrium with `A, C, G > 0`, or a Hopf point with `hopfNum < 0`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroop
 open Complex Matrix Polynomial

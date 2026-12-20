@@ -1,5 +1,91 @@
 import theorem.GridTiedConverter.GFM.HopfLinePSCUnitLine
 
+/-! # Hopf and fold points of power synchronization on a dynamic line: the fold: a saddle-node point
+
+Part `Fold` of the proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`. Sections: the fold: a
+saddle-node point.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+
+Results
+* `Model.foldQ` — The tangent `(1, i_s'(δ*))` of the quasi-steady set at the operating point,
+  `i_s'(δ) = j E e^{jδ}/(R + jX)`: the right null vector at a fold.
+* `Model.foldP` — The left null vector at a fold, normalised against `Line.PSC.Model.foldQ` by
+  `1 − K_p D_line` (`D_line = 2E²RXL/|Z|⁴`, `Line.Network.Dline`):
+  `p = (1, K_p E L (X sin δ* − R cos δ*)/|Z|², −K_p E L (X cos δ* + R sin δ*)/|Z|²)` divided by
+  `1 − K_p D_line`.
+* `Model.foldPu` — The left null vector at a fold before normalisation:
+  `p_u = (1, K_p E L (X sin δ* − R cos δ*)/|Z|², −K_p E L (X cos δ* + R sin δ*)/|Z|²)`;
+  `Line.PSC.Model.foldP = p_u/(1 − K_p D_line)`.
+* `Model.coeff_fold` — **The reactive power and the coefficient `a₁` at a fold**: for `L ≠ 0`,
+  `|Z|² > 0` and `K = 0`, `Q = E² X/|Z|²` (`Line.Network.κ`) and `a₁ = ρ (1 − K_p D_line)`
+  (`ρ = σ² + ω₀²`).
+* `Model.jac_mulVec_foldQ` — **The tangent is a right null vector at a fold**: for `L ≠ 0`,
+  `|Z|² > 0` and `K = 0`, `J q = 0` for `q = Line.PSC.Model.foldQ` (at every angle).
+* `Model.vecMul_foldPu_jac` — **The unnormalised left null vector at a fold**: for `L ≠ 0`,
+  `|Z|² > 0` and `K = 0`, `p_uᵀ J = 0` for `p_u = Line.PSC.Model.foldPu` (at every angle).
+* `Model.isNullPair_fold` — **The null pair of a fold**: at a physical model with `K = 0` and
+  `K_p D_line ≠ 1`, the tangent `q = (1, i_s'(δ*))` (`Line.PSC.Model.foldQ`) and
+  `p = Line.PSC.Model.foldP` are a normalised null pair of the Jacobian at the operating point
+  (`J q = 0`, `pᵀ J = 0`, `⟨p, q⟩ = 1`).
+* `Model.inner_foldPu_bilin` — **The quadratic form of the fold**: for `L ≠ 0` and `|Z|² > 0`,
+  `⟨p_u, B(q, q)⟩ = K_p (P(δ*) − c₀)` for the tangent `q = Line.PSC.Model.foldQ` and
+  `p_u = Line.PSC.Model.foldPu`, `c₀ = E² R/|Z|²` (at every angle).
+* `Model.foldCoeff_fold` — **The fold coefficient**: for `L ≠ 0`, `|Z|² > 0` and `K_p D_line ≠ 1`,
+  Kuznetsov's quadratic coefficient `a = ½ ⟨p, B(q, q)⟩` of the tangent `q = Line.PSC.Model.foldQ`
+  and `p = Line.PSC.Model.foldP` is `a = K_p (P(δ*) − c₀)/(2 (1 − K_p D_line))`, `c₀ = E² R/|Z|²`
+  (at every angle; at a fold `K = 0` it is the coefficient of the saddle-node).
+* `Model.charpoly_fold` — **The characteristic polynomial at a fold**: for `L ≠ 0`, `|Z|² > 0` and
+  `K = 0` (`a₀ = 0`), `det(sI − J) = s (s² + a₂ s + a₁)`.
+* `Model.foldCoeff_fold_ne_zero` — **The fold coefficient vanishes nowhere on the fold** off the
+  Bogdanov–Takens gain: at a physical model with `K = 0` and `K_p D_line ≠ 1`,
+  `a = K_p (P(δ*) − c₀)/(2 (1 − K_p D_line)) ≠ 0` (`P(δ*) − c₀ = ± A`, `A = E V/|Z|`).
+* `fold_ρ_pos` — `0 < m.g.ρ`
+* `mem_den_unstable_of_fold` — **The fold is a saddle-node**
+  (`Dynamics.CenterManifold.unstable_of_foldCoeff_ne_zero_of_charpoly`): a balanced physical model
+  at a fold `K = 0` whose other two eigenvalues are stable (`a₁, a₂ > 0`) is unstable.
+* `mem_den_unstable_of_fold_of_ne` — **The fold decided off its degenerate set**: a balanced
+  physical model at a fold `K = 0` with `a₁ ≠ 0` (off the Bogdanov–Takens gain `K_p D_line = 1`) and
+  `a₂ ≠ 0` (off the zero–Hopf points `K_p κ = 2σ`) is unstable: a strict Routh violation
+  (`Line.PSC.mem_den_unstable`), or the saddle-node law (`Line.PSC.mem_den_unstable_of_fold`).
+* `Model.btChain` — The second Jordan vector at the Bogdanov–Takens gain, `q₁ = (0, w)`,
+  `w = −j L E e^{jδ*}/(R + jX)²`:
+  `w = L E ((R² − X²) sin δ* − 2RX cos δ*, −((R² − X²) cos δ* + 2RX sin δ*))/|Z|⁴`.
+* `Model.btLeft` — The left null vector at the Bogdanov–Takens gain, normalised against
+  `Line.PSC.Model.btChain`: `p₁ = (ρ/a₂) p_u` (`p_u = Line.PSC.Model.foldPu`).
+* `Model.jac_mulVec_btChain` — **The Jordan chain at the Bogdanov–Takens gain**: for `L ≠ 0`,
+  `|Z|² > 0` and `K_p D_line = 1`, `J q₁ = q₀` for `q₁ = Line.PSC.Model.btChain`,
+  `q₀ = Line.PSC.Model.foldQ` (at every angle; the first row is `K_p D_line = 1`).
+* `Model.foldPu_dot_btChain_eq` — `⟨p_u, q₁⟩ = K_p E² L² X (3R² − X²)/|Z|⁶` at every angle.
+* `Model.foldPu_dot_btChain` — **The normalisation at the Bogdanov–Takens point**: at a fold `K = 0`
+  with `K_p D_line = 1` (`L ≠ 0`, `|Z|² > 0`), `ρ ⟨p_u, q₁⟩ = a₂ = (3R² − X²)/(2RL)`: the chain
+  normalises exactly when the third eigenvalue `−a₂` is not zero.
+* `Model.eq_smul_foldQ_of_mulVec_eq_zero` — **The kernel is one-dimensional**: for `L ≠ 0` and
+  `|Z|² > 0` every null vector of the Jacobian is a multiple of the tangent `Line.PSC.Model.foldQ`
+  (the line rows alone; at every angle).
+* `Model.exists_isBTChain_of_bt` — **The Bogdanov–Takens chain**: at a physical fold `K = 0` with
+  the gain `K_p D_line = 1` and `a₂ ≠ 0`, `q₀ = Line.PSC.Model.foldQ`, `q₁ = Line.PSC.Model.btChain`
+  and `p₁ = Line.PSC.Model.btLeft` complete to a normalised chain (`IsBTChain.exists_of_left`).
+* `Model.coeffA_bt` — **The Bogdanov–Takens coefficient `a`**: for `L ≠ 0` and `|Z|² > 0`,
+  `a = ½ ⟨p₁, B(q₀, q₀)⟩ = K_p ρ (P(δ*) − c₀)/(2 a₂)` for `q₀ = Line.PSC.Model.foldQ`,
+  `p₁ = Line.PSC.Model.btLeft`.
+* `mem_den_unstable_of_bt` — **The Bogdanov–Takens point is unstable** (the cusp,
+  `NormalForm.BogdanovTakens.IsBTChain.unstable_of_coeffA_ne_zero`): a balanced physical model at a
+  fold `K = 0` with the gain `K_p D_line = 1` and `a₂ > 0` (`det(sI − J) = s² (s + a₂)`) is
+  unstable.
+* `mem_den_unstable_of_fold_of_coeff2_ne` — **The fold decided off the zero–Hopf points**: a
+  balanced physical model at a fold `K = 0` with `a₂ ≠ 0` is unstable: off the Bogdanov–Takens gain
+  (`a₁ ≠ 0`) `Line.PSC.mem_den_unstable_of_fold_of_ne`; at it (`a₁ = 0`, `K_p D_line = 1`) a strict
+  Routh violation (`a₂ < 0`, `Line.PSC.mem_den_unstable`) or the cusp (`a₂ > 0`,
+  `Line.PSC.mem_den_unstable_of_bt`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace PSC

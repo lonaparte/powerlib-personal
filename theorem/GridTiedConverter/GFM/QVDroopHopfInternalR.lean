@@ -1,5 +1,22 @@
 import theorem.GridTiedConverter.GFM.QVDroopHopfAlgebra
 
+/-! # Q–V droop on the Hopf surface, part `InternalR`
+
+Part `InternalR` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+
+Results
+* `hopf_r` — identity `Linear.complexify … = …`
+* `hopf_s` — identity `shift2 … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroop
 open Complex Matrix Polynomial

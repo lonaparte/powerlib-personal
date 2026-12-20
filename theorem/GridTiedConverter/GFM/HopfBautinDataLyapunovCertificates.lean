@@ -1,5 +1,52 @@
 import theorem.GridTiedConverter.GFM.HopfBautinDataHomologicalCertificates
 
+/-! # The Bautin path of the four-state VSM, part `LyapunovCertificates`
+
+Part `LyapunovCertificates` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinData`.
+The data are exact rational functions of `s` (integer numerators over products of powers of
+`bases`); the certificate modules prove the identities between them from
+`Dynamics.PolyCertificate.PExpr` certificate expressions whose value the kernel evaluates
+(`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinData`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinDataDefinitions`.
+
+Results
+* `cjet_c30` … `cjet_c03` (4 definitions; e.g. `cjet_c30`: The certificate expression of `jet_c30`.)
+* `jet_c30` … `jet_c03` (4 theorems; e.g. `jet_c30`: `(jet s).c30 1 = LY_c30 s`)
+* `cjet_d40` … `cjet_d13` (4 definitions; e.g. `cjet_d40`: The certificate expression of `jet_d40`.)
+* `jet_d40` … `jet_d13` (4 theorems; e.g. `jet_d40`: `(jet s).d40 1 = LY_d40 s`)
+* `cjet_r50` … `cjet_r06` (10 definitions; e.g. `cjet_r50`: The certificate expression of
+  `jet_r50`.)
+* `jet_r50` … `jet_r06` (10 theorems; e.g. `jet_r50`: `(jet s).r50 1 = LY_r50 s`)
+* `cjet_e50` … `cjet_e05` (6 definitions; e.g. `cjet_e50`: The certificate expression of `jet_e50`.)
+* `jet_e50` … `jet_e05` (6 theorems; e.g. `jet_e50`: `(jet s).e50 1 = LY_e50 s`)
+* `cjet_k6` — The certificate expression of `jet_k6`.
+* `jet_k6` — `(jet s).k6 1 = LY_k6 s`
+* `cjet_l1` — The certificate expression of `jet_l1`.
+* `cjet_l2` — The certificate expression of `jet_l2`.
+* `jet_l1` — `(jet s).l1 1 = L1V s`
+* `jet_l2` — `(jet s).l2 1 = L2V s`
+* `cL2num` — The certificate expression of `nL2V_eq`.
+* `zeval_nNN` — `nNN` is `bautinNum`.
+* `nL2V_eq` — **The numerator of `l₂(J)` modulo `bautinNum`**: `n(s) = Q(s) N(s) + ρ(s)` (exact
+  division, `deg ρ ≤ 9`).
+* `zeval_nNR` — The remainder `ρ(s) = −512 s P(s²)`.
+* `nNR_pos` — **The remainder is positive on `(2, 21/10)`**: `P(t) < 0` for `4 < t < 441/100`
+  (`t = s²`; `t³(at − b) ≤ (441/100)³ (441a/100 − b)` and `ct² + dt + e > 16c + 4d + e`).
+* `L1V_eq` — `l₁(J)` is the first Lyapunov coefficient of the path:
+  `L1V = s³(s² + 4)² N(s)/(D₁ D₂)`.
+* `L2V_pos` — **`l₂(J) > 0` at a zero of `bautinNum` in `(2, 21/10)`**: there
+  `l₂(J) = ρ(s)/(12 E D₁³ D₂³)` with `ρ > 0`.
+* `jet_l1_eq` — **The first coefficient of the jet along the path**:
+  `l₁(J) = s³(s² + 4)² N(s)/(D₁ D₂)`, the first Lyapunov coefficient of `bautinPath_firstLyapunov`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinData`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.HopfBautinDataDefinitions`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace Bautin

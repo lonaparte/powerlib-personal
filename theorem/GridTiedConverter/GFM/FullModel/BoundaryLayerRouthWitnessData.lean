@@ -1,5 +1,32 @@
 import theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore
 
+/-! # The boundary layer decided symbolically: the witness family, part `Data`
+
+Part `Data` of the proof split of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`; the model
+boundary, the literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+
+Results
+* `blWitness_fastDelta` — **The decision at the witness**: `Δ₂ = 21/10 > 0` and
+  `Δ₄ = −2257/1000 < 0`, so the boundary layer of `blWitness` is not spectrally stable — in
+  agreement with its eigenvalue `1 + 3j` (`blWitness_not_spectrallyStable`).
+* `blThresholdPoly` — The polynomial `R(t)` of the threshold of the witness family
+  `blWitness.currentScaled (1/t)`: its last Bilharz determinant is `128/31640625 · t⁵ R(t)`
+  (`blFamily_fastDelta4`).
+* `blR4` — The factor of `Δ₄` of the witness family (`blFamily_fastDelta1`).
+* `blR6` — The factor of `Δ₆` of the witness family (`blFamily_fastDelta2`).
+* `blR8` — The factor of `Δ₈` of the witness family (`blFamily_fastDelta3`).
+* `blFamily_fastCoeff` — The coefficients of the witness family `blWitness.currentScaled t⁻¹`
+  (`t > 0`): `k_p = t`, `k_i = 2t²`, `ρ = t/10`, `r = w = 1`, `c = 10`, `P = 28/15`, `q = 24`, the
+  ideal design.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`; the model boundary
+  is stated in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.FullModel
 open Complex Polynomial

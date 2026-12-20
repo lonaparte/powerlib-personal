@@ -1,5 +1,37 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQVNetwork
 
+/-! # Dynamic Q–V loop behind a dynamic line: eigen-data, part `Data`
+
+Part `Data` of the proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; see its
+header for the model boundary and the literature.
+
+Results
+* `npδ_eq_neg_mul_nqE` — `npδ x = -x 3 * nqE x`
+* `nqδ_eq_mul_npE` — `nqδ x = x 3 * npE x`
+* `nρ` — definition
+* `nΔ` — definition
+* `nT` — definition
+* `nΛ` — definition
+* `nN` — definition
+* `ncharP` — definition
+* `ncharPd` — definition
+* `nr3` — definition
+* `nw` — definition
+* `ny` — definition
+* `nright` — definition
+* `nu3` — definition
+* `nψ` — definition
+* `nφ` — definition
+* `nlv` — definition
+* `nleft` — definition
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; the model
+  boundary is stated in `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+-/
+
 noncomputable section
 namespace powerlib.GFM
 namespace VoltageModulation

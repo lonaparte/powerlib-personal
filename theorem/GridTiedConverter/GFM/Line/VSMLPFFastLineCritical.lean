@@ -1,5 +1,41 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineBoundary
 
+/-! # The VSM with a power filter on a dynamic line, part `FastLineCritical`
+
+Part `FastLineCritical` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+
+Results
+* `Model.exists_routh_sandwich` — **Routh boundary at `D_line(1 + O(ε²))`, static form.** For
+  `E ≠ 0`, `R, X, M > 0` and `K > 0` there are `C > 0` and `ε₀ > 0` such that on every line of time
+  scale `ε ∈ (0, ε₀)` a positive damping `D ≥ D_line(ε)(1 + C ε²)` meets the quartic Routh
+  conditions and a positive damping `D ≤ D_line(ε)(1 − C ε²)` strictly violates them (the
+  first-order form of `VSM.Model.exists_routh_sandwich_two`).
+* `Model.Dcrit` — The critical damping at scale `ε`: the infimum of the positive dampings whose
+  model meets the quartic Routh conditions (by `VSM.mem_den_locallyExponentiallyStable_iff` the
+  boundary of local exponential stability of a balanced physical model).
+* `Model.isBigO_Dcrit_sub` — **`D_crit = D_line (1 + c₂ ε² + O(ε⁴))` as `ε = 1/ω₀ → 0⁺`** (`R, X`
+  fixed, `L = ε X`): for `E ≠ 0`, `R, X, M > 0` and `K > 0`,
+  `D_crit(ε)/D_line(ε) − 1 − c₂ ε² = O(ε⁴)` with the second-order coefficient
+  `c₂ = 2 (K/M)(1 − r²)/(1 + r²)²`, `r = R/X` (`VSM.Model.DcritCoeff`;
+  `VSM.Model.exists_routh_sandwich_two`).
+* `Model.isBigO_Dcrit` — **`D_crit = D_line (1 + O(ε²))` as `ε = 1/ω₀ → 0⁺`** (`R, X` fixed,
+  `L = ε X`): for `E ≠ 0`, `R, X, M > 0` and `K > 0`, `D_crit(ε)/D_line(ε) − 1 = O(ε²)` (the
+  first-order form of `VSM.Model.isBigO_Dcrit_sub`).
+* `Model.atScale_mem_den_sandwich` — **The full model's boundary is `D_line (1 + O(ε²))`.** For a
+  balanced physical model with `R > 0` and `K > 0` there are `C > 0` and `ε₀ > 0` such that on every
+  line of time scale `ε ∈ (0, ε₀)` (same reactance, power curve and set-point) the model with
+  damping `D ≥ D_line(ε)(1 + C ε²)` is locally exponentially stable and the model with positive
+  damping `D ≤ D_line(ε)(1 − C ε²)` is unstable.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

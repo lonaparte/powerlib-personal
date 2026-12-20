@@ -1,6 +1,58 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceAlgebra
 import theorem.GridTiedConverter.GFM.HopfLineLPFModelDerivatives
 
+/-! # The VSM with a power filter on the zero-current slice: the zero-current slice of the model
+
+Part `ModelData` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`. Sections:
+the zero-current slice of the model.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `Model.OnSlice` — **The zero-current slice**: operating angle `δ* = 0` and grid voltage `V = E`,
+  so that the operating current `i_s(0) = (E − V)/(R + jX)` vanishes (and balance forces
+  `P_ref = 0`).
+* `Internal.slDiag` — The diagonal scaling `(1, 1, a, b, b)`.
+* `Internal.slDiag_inv` — `Matrix.toEuclideanCLM (n`
+* `Internal.slScale` — The scaling `(δ, ω, P_f, i_d, i_q) ↦ (δ, ω, a P_f, b i_d, b i_q)` as a linear
+  isomorphism.
+* `sliceScale` — **The slice scaling of a vector**: `(v₀, v₁, a v₂, b v₃, b v₄)`.
+* `Internal.slScale_cmat` —
+  `cmat (slScale a b ha hb : State 5 →L[ℝ] State 5) *ᵥ v = sliceScale a b v`
+* `Internal.slScale_symm_cmat` — identity `cmat … = …`
+* `Internal.slScale_symm_transpose` — identity `cmat … = …`
+* `Internal.slScale_mul_symm` — theorem
+* `Internal.sl_is_zero` — `m.g.is m.δ = 0`
+* `Internal.sl_data` — **The slice in the scaled coordinates**: for a physical model on the slice,
+  in the coordinates `(δ, ω, P_f/M, (L/E) i_d, (L/E) i_q)` the Jacobian, the second and the third
+  derivative at the operating point are the slice patterns with `d = D/M`, `c = ω_c`,
+  `g = E²/(M L)`, `σ = R/L`, `w = ω₀`.
+* `Internal.slScale_transpose` —
+  `(cmat (slScale a b ha hb : State 5 →L[ℝ] State 5))ᵀ *ᵥ v = sliceScale a b v`
+* `Internal.sliceScale_sliceScale` —
+  `sliceScale a b (sliceScale a' b' v) = sliceScale (a * a') (b * b') v`
+* `Internal.sliceScale_one` — `sliceScale 1 1 v = v`
+* `Internal.sl_coeffs` — The quintic coefficients on the slice, in the slice atoms `d = D/M`,
+  `c = ω_c`, `g = E²/(M L)`, `σ = R/L`, `w = ω₀` (`Q = 0`).
+* `Internal.sl_hopf` — The Hopf relations of a slice model in the slice atoms.
+* `Internal.sl_equilibrium` — At a balanced physical model the operating point is an equilibrium:
+  the translated field vanishes at `0`.
+* `Internal.sl_isUnit` — The determinants of the Jacobian and of `2iω − J` are units in the scaled
+  coordinates.
+* `Model.sliceQ` — **The critical right eigenvector of a slice model** at the frequency `ω`: the
+  slice vector `Line.VSMLPF.sliceVecQ` (`d = D/M`, `σ = R/L`, `w = ω₀`) read in the model
+  coordinates (`P_f = M y₂`, `i = (E/L) y`).
+* `Model.sliceP` — **The critical left eigenvector of a slice model** at the frequency `ω`
+  (`⟨p, q⟩ = 1`; `c = ω_c`).
+* `Internal.sl_pos` — theorem
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

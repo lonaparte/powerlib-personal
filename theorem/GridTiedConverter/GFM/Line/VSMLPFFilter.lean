@@ -1,5 +1,29 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFCore
 
+/-! # The VSM with a power filter on a dynamic line, part `Filter`
+
+Part `Filter` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`. Sections: the power
+filter as a second time scale (reduced three-state model).
+
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+
+Results
+* `filter_charPoly_values` — **Filter limits**: for `p(s) = M det(sI − J)` of the three-state VSM +
+  power filter at angle `δ`, `K = K₀ cos δ`: `p(−ω_c) = ω_c K`, `p(−D/M) = ω_c K` and
+  `p(−(ω_c + D/M)) = ω_c (K − D ω_c − D²/M)`.
+* `filter_real_root` — **Real root of the reduced model on the stable side**: for `M, D, ω_c > 0`,
+  `K > 0` and `K < D ω_c + D²/M`, the characteristic polynomial of the three-state VSM + power
+  filter has a real root `λ ∈ (−(ω_c + D/M), −max(ω_c, D/M))`, and the complementary quadratic
+  `s² + b s + c` has `0 < b < min(ω_c, D/M)` (the real-part sum `−b` of the slow pair lies in
+  `(−min(ω_c, D/M), 0)`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)
