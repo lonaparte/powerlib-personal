@@ -26,7 +26,8 @@ power series `A + ε(A₀' + Re{A₁ e^{2jt}}) + ε² ∑ₙ εⁿ Rₙ(t)` and 
 Scope.
 * One explicit two-parameter family of normalized forced oscillators (two states, no stable
   block, zero detuning); generic mathematics, no engineering model.
-* `R₀, …, R₄` only; the higher coefficients need the responses beyond `y₆`. The Picard
+* `R₀, …, R₄` only; `R₅`, `R₆` (from `y₇`, `y₈`) are in
+  `theorem/ParametricResonance/TwoStateJacobianEighth.lean`. The Picard
   coefficients of the critical exponent from these closed forms are in
   `theorem/ParametricResonance/TwoStatePicardFifth.lean`.
 
@@ -40,6 +41,8 @@ instance of `JacobianApprox.jacobian_coeff_approx` for this family and the close
 Results.
 * `cexYk`, `cexYa`, `cexS` — the responses, the truncated orbit, the coefficients.
 * `two_state_jacobian_coeffs` — `Rₙ = Sₙ` for `n ≤ 4`.
+* `bound_two` — a continuous function of `(ε, t)`, `π`-periodic in `t`, is bounded on
+  `ε ∈ [0, 1]`; `cexY1_zero` — `(y₁)₀ = −cos 2t`.
 
 Corrections.
 None: an extension (`R₂`, `R₃`, `R₄` of `TwoStateConicAllOrders.two_state_family_all_orders`).
@@ -295,7 +298,7 @@ private def cexN (b d ε t : ℝ) : Matrix X₂ X₂ ℝ :=
   continuous_iff_continuousAt.2 fun t => (cexYk_deriv b d k t).continuousAt
 
 /-- A continuous function of `(ε, t)`, `π`-periodic in `t`, is bounded for `ε ∈ [0, 1]`. -/
-@[tmio T, powerlib_foundation] private theorem bound_two {V : Type*} [SeminormedAddCommGroup V]
+@[tmio T, powerlib_foundation] theorem bound_two {V : Type*} [SeminormedAddCommGroup V]
     {f : ℝ → ℝ → V} (hf : Continuous fun p : ℝ × ℝ => f p.1 p.2)
     (hp : ∀ ε t, f ε (t + Real.pi) = f ε t) : ∃ K, ∀ ε ∈ Icc (0 : ℝ) 1, ∀ t, ‖f ε t‖ ≤ K := by
   obtain ⟨K, hK⟩ := (isCompact_Icc.prod (isCompact_Icc (a := (0 : ℝ)) (b := Real.pi))
@@ -305,7 +308,8 @@ private def cexN (b d ε t : ℝ) : Matrix X₂ X₂ ℝ :=
   rw [hts]
   exact hK (ε, s) ⟨hε, Ico_subset_Icc_self hs⟩
 
-@[tmio T, powerlib_foundation] private theorem cexY1_zero (t : ℝ) :
+/-- The first component of the first-order response: `(y₁)₀ = −cos 2t`. -/
+@[tmio T, powerlib_foundation] theorem cexY1_zero (t : ℝ) :
     cexY1 t 0 = -Real.cos (2 * t) := by
   simp [cexY1, Real.cos_two_mul]; ring
 

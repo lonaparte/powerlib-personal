@@ -21,11 +21,11 @@ Scope.
   engineering model. The responses are the unique `π`-periodic solutions of their equations
   (`A` has no eigenvalue in `2jℤ`, `ForcedOrbit.periodic_eq_green`).
 * With `y₁, …, y₆` of `TwoStateCounterexample` and `TwoStateOrbitSixth` the truncation
-  `∑ₖ₌₁⁸ εᵏ yₖ` solves the forced system up to `O(ε⁹)`. Not derived here (the remaining steps to
-  `κ₆` in closed form): the coefficients `R₅`, `R₆` of the variational matrix
-  (`JacobianApprox.jacobian_coeff_approx` with `m = 6`, as `TwoStateJacobianSixth` does for
-  `m = 4`), the frame coefficients of orders five and six, the Picard terms `W₆`, `W₇` (as
-  `TwoStatePicardFifth` for `W₁, …, W₅`), the `kappaCoeff` recursion to `κ₆` and a sign
+  `∑ₖ₌₁⁸ εᵏ yₖ` solves the forced system up to `O(ε⁹)`; the coefficients `R₅`, `R₆` of the
+  variational matrix that this gives (`JacobianApprox.jacobian_coeff_approx` with `m = 6`) are in
+  `theorem/ParametricResonance/TwoStateJacobianEighth.lean`. Not derived here (the remaining steps
+  to `κ₆` in closed form): the frame coefficients of orders five and six, the Picard terms `W₆`,
+  `W₇` (as `TwoStatePicardFifth` for `W₁, …, W₅`), the `kappaCoeff` recursion to `κ₆` and a sign
   certificate at the algebraic point `u₀`; the sign of `κ₆` at `u₀` is known only numerically
   (`≈ −1.55`, the research note of `TwoStateKappaFour`).
 
