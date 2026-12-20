@@ -39,9 +39,12 @@ Scope.
   `C¹` with these remainders of order six and two at the level of the derivative (e.g. smooth `F`
   and the polynomial `U` of `theorem/Map/StrongResonanceNormalForm.lean`): `lipschitz_of_fderiv`
   derives both from `‖D(U ∘ F − nf14 ∘ U)(z)‖ ≤ K ‖z‖⁵` and `‖D(U − cplx)(z)‖ ≤ K ‖z‖` near `0`
-  (mean value inequality). These derivative bounds are hypotheses; they are not derived from a
-  jet of `F` here. The curve is continuous; its Lipschitz or `C¹` regularity and
-  its tangency rate are not proved. No invariant circles.
+  (mean value inequality), and `lipschitz_of_jet` derives these derivative bounds from jets:
+  `U − cplx` of class `C²` with zero derivative at `0`, and `U ∘ F − nf14 ∘ U` of class `C⁶` with
+  vanishing derivatives of orders `1, …, 5` at `0` (`norm_fderiv_le_of_iteratedFDeriv_eq_zero`).
+  That a `C⁶` remainder which is `O(‖x‖⁶)` has a vanishing `5`-jet (uniqueness of the Taylor
+  polynomial) is not formalized here: the jet is the hypothesis. The curve is continuous; its
+  Lipschitz or `C¹` regularity and its tangency rate are not proved. No invariant circles.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: the open item of `theorem/Map/StrongResonanceBoundary.lean` (Scope: "Not proved for
@@ -59,6 +62,10 @@ Results.
   point `φ r`, `φ` continuous.
 * `lipschitz_of_fderiv` — its two Lipschitz hypotheses from derivative bounds of the remainders
   (`mvt_ball`, private).
+* `norm_fderiv_le_of_iteratedFDeriv_eq_zero` — `‖Dg(z)‖ ≤ K ‖z‖^N` for a `C^{N+1}` map whose
+  derivatives of orders `1, …, N` vanish at `0`.
+* `lipschitz_of_jet` — the two Lipschitz hypotheses from the jets of `U − cplx` and of the
+  remainder.
 
 Corrections.
 None: an extension of `theorem/Map/StrongResonanceBoundary.lean` under extra hypotheses.
@@ -1912,6 +1919,77 @@ once `K₁ max(‖x‖, ‖x'‖) ≤ 1/2`, since `cplx` is an isometry). -/
   calc _ ≤ |K₂| * max ‖x‖ ‖x'‖ ^ 5 * ‖x' - x‖ := mvt_ball h₂ hx2 hx2'
     _ ≤ |K₂| * max ‖x‖ ‖x'‖ ^ 5 * (2 * ‖U x' - U x‖) := by gcongr
     _ = 2 * |K₂| * max ‖x‖ ‖x'‖ ^ 5 * ‖U x' - U x‖ := by ring
+
+/-- **A derivative bound from a vanishing jet.** If `g : E → G` (`E` finite-dimensional) is of
+class `C^{N+1}` and its derivatives of orders `1, …, N` vanish at `0`, then
+`‖Dg(z)‖ ≤ K ‖z‖^N` for `‖z‖ ≤ 1`, with `K` a bound of `‖D^{N+1} g‖` on the closed unit ball
+(the mean value inequality applied to `D^j g`, `j = N, …, 1`: `‖D^j g(z)‖ ≤ K ‖z‖^{N+1−j}`). -/
+@[tmio T, powerlib_foundation] theorem norm_fderiv_le_of_iteratedFDeriv_eq_zero {E G : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {g : E → G} {N : ℕ} (hg : ContDiff ℝ (N + 1) g)
+    (h0 : ∀ j : ℕ, 1 ≤ j → j ≤ N → iteratedFDeriv ℝ j g 0 = 0) :
+    ∃ K : ℝ, ∀ z : E, ‖z‖ ≤ 1 → ‖fderiv ℝ g z‖ ≤ K * ‖z‖ ^ N := by
+  obtain ⟨K, hK⟩ := (isCompact_closedBall (0 : E) 1).exists_bound_of_continuousOn
+    ((hg.continuous_iteratedFDeriv (m := N + 1) (by norm_cast)).continuousOn)
+  have hstep : ∀ i : ℕ, i ≤ N → ∀ z : E, ‖z‖ ≤ 1 →
+      ‖iteratedFDeriv ℝ (N + 1 - i) g z‖ ≤ K * ‖z‖ ^ i := by
+    intro i
+    induction i with
+    | zero =>
+      intro _ z hz
+      simpa using hK z (mem_closedBall_zero_iff.2 hz)
+    | succ i ih =>
+      intro hi z hz
+      have hj : N + 1 - i = N - i + 1 := by omega
+      have hdiff : Differentiable ℝ (iteratedFDeriv ℝ (N - i) g) :=
+        hg.differentiable_iteratedFDeriv (by norm_cast; omega)
+      have hz0 : iteratedFDeriv ℝ (N - i) g 0 = 0 := h0 _ (by omega) (by omega)
+      have hmv := (convex_closedBall (0 : E) ‖z‖).norm_image_sub_le_of_norm_fderiv_le
+        (f := iteratedFDeriv ℝ (N - i) g) (C := K * ‖z‖ ^ i)
+        (fun w _ => hdiff.differentiableAt) (fun w hw => ?_)
+        (Metric.mem_closedBall_self (norm_nonneg z) : (0 : E) ∈ Metric.closedBall 0 ‖z‖)
+        (mem_closedBall_zero_iff.2 le_rfl : z ∈ Metric.closedBall (0 : E) ‖z‖)
+      · rw [hz0, sub_zero, sub_zero] at hmv
+        rw [show N + 1 - (i + 1) = N - i by omega, pow_succ, ← mul_assoc]
+        exact hmv
+      · have hw' : ‖w‖ ≤ ‖z‖ := mem_closedBall_zero_iff.1 hw
+        rw [norm_fderiv_iteratedFDeriv, ← hj]
+        refine (ih (by omega) w (hw'.trans hz)).trans ?_
+        have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0 (by simp))
+        gcongr
+  refine ⟨K, fun z hz => ?_⟩
+  have h := hstep N le_rfl z hz
+  rwa [show N + 1 - N = 0 + 1 by omega, ← norm_iteratedFDeriv_fderiv,
+    norm_iteratedFDeriv_zero] at h
+
+/-- **The Lipschitz hypotheses of `resonance14_fast_curve` from jets.** If `U − cplx` is of class
+`C²` with zero derivative at `0`, and the remainder `R = U ∘ F − nf14 ∘ U` is of class `C⁶` with
+vanishing derivatives of orders `1, …, 5` at `0` (its `5`-jet at `0` is constant), then both
+Lipschitz hypotheses of `resonance14_fast_curve` hold near `0`
+(`norm_fderiv_le_of_iteratedFDeriv_eq_zero` gives `‖D(U − cplx)(z)‖ ≤ K ‖z‖` and
+`‖DR(z)‖ ≤ K ‖z‖⁵` for `‖z‖ ≤ 1`, and `lipschitz_of_fderiv` concludes). -/
+@[tmio T, powerlib_foundation] theorem lipschitz_of_jet {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
+    {μ c d c₂ e₁ e₀ : ℂ} (hU : ContDiff ℝ 2 (fun x => U x - Map.cplx x))
+    (hU0 : fderiv ℝ (fun x => U x - Map.cplx x) 0 = 0)
+    (hR : ContDiff ℝ 6 (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)))
+    (hR0 : ∀ j : ℕ, 1 ≤ j → j ≤ 5 →
+      iteratedFDeriv ℝ j (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) 0 = 0) :
+    (∃ K ρ : ℝ, 0 < ρ ∧ ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
+      ‖(U (F x') - nf14 μ c d c₂ e₁ e₀ (U x')) - (U (F x) - nf14 μ c d c₂ e₁ e₀ (U x))‖ ≤
+        K * max ‖x‖ ‖x'‖ ^ 5 * ‖U x' - U x‖) ∧
+    (∃ K ρ : ℝ, 0 < ρ ∧ ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
+      ‖(U x' - Map.cplx x') - (U x - Map.cplx x)‖ ≤ K * max ‖x‖ ‖x'‖ * ‖x' - x‖) := by
+  obtain ⟨K₁, h₁⟩ := norm_fderiv_le_of_iteratedFDeriv_eq_zero (N := 1) (hU.of_le (by norm_num))
+    fun j hj1 hj => by
+      obtain rfl : j = 1 := le_antisymm hj hj1
+      ext m
+      simp [iteratedFDeriv_one_apply, hU0]
+  obtain ⟨K₂, h₂⟩ := norm_fderiv_le_of_iteratedFDeriv_eq_zero (N := 5) (hR.of_le (by norm_num)) hR0
+  exact lipschitz_of_fderiv
+    ⟨K₁, 1, one_pos, fun z hz => ⟨(hU.differentiable (by norm_num)).differentiableAt,
+      by simpa using h₁ z hz.le⟩⟩
+    ⟨K₂, 1, one_pos, fun z hz => ⟨(hR.differentiable (by norm_num)).differentiableAt,
+      h₂ z hz.le⟩⟩
 
 end Curve
 
