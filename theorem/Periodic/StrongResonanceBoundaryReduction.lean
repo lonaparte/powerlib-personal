@@ -79,8 +79,8 @@ planar map up to `O(‖x‖⁶)`.
   on `Fin n → ℝ` (`StrongResonanceReduction.surface_char_of_euclidMap`: the returns are eventually
   in every closed sector around the fast ray ⟺ no `a > 0` with `a ≤ k ‖Πᵏ(p + V x + y x) − p‖⁴`
   for large `k`, and then `k ‖Πᵏ(p + V x + y x) − p‖² ≤ b` for every `k`, `a`, `b` uniform), and
-  in continuous time every start `x ≠ 0` on the surface has `σ ‖X σ − x_*(σ − t_k)‖² ≍ 1` (returns eventually
-  in every closed sector) or `σ ‖X σ − x_*(σ − t_k)‖⁴ ≍ 1` (the others)
+  in continuous time every start `x ≠ 0` on the surface has `σ ‖X σ − x_*(σ − t_k)‖² ≍ 1`
+  (returns eventually in every closed sector) or `σ ‖X σ − x_*(σ − t_k)‖⁴ ≍ 1` (the others)
   (`StrongResonanceReduction.flow_char_of_surface`); off the surface, the asymptotic phase `ψ`
   and its shadowing are read on `Fin n → ℝ` (`StrongResonanceReduction.shadow_of_euclidMap`), and
   every solution `X` on `ℝ` from `p + e` near `p` converges exponentially (`ψ e = 0`), or has
@@ -106,22 +106,26 @@ Scope.
   from a field of class `C⁶` in `orbit_of_resonance14_boundary_field`
   (`AndronovWittDegenerateField.exists_jet_poincareMap`). `Λ = 0` and the band `ℓ₁ = 0` are not
   decided (as in the plane: `theorem/Map/StrongResonanceDegenerate.lean`). At the orbit: the
-  lower rates of the returns hold on the invariant surface of `Π` uniformly (off it only per
-  start: an orbit on the strong stable fibre converges geometrically, the others keep
-  `≳ k^{−1/2}` with a constant depending on the start; uniform `k^{−1/4}` is false even on the
-  surface: `StrongResonanceBoundary.r14Example_fast_ray`). In continuous time: the two-sided rate
-  `k^{−1/4}` for the starts on the surface off a sector around the fast ray, and the two-sided
-  rate `k^{−1/2}` for the starts on the surface whose returns stay in a closed sector around the
-  fast ray. A start on the surface whose returns leave the closed sector at some return falls
-  under the dichotomy of `StrongResonanceBoundary.resonance14_boundary_dichotomy` from that
-  return on; this is stated for the map on `ℝⁿ` (`resonance14_boundary_of_candidate`,
+  lower rates of the returns hold on the invariant surface of `Π` uniformly (off it only
+  eventually: an orbit on the strong stable fibre converges geometrically, the others keep
+  `a ≤ k ‖Πᵏ(p + e) − p‖²` from an index that depends on the start, with `a` uniform; uniform
+  `k^{−1/4}` is false even on the surface: `StrongResonanceBoundary.r14Example_fast_ray`). In
+  continuous time: the two-sided rate `k^{−1/4}` for the starts on the surface off a sector around
+  the fast ray, and the two-sided rate `k^{−1/2}` for the starts on the surface whose returns stay
+  in a closed sector around the fast ray. A start on the surface whose returns leave the closed
+  sector at some return falls under the dichotomy of
+  `StrongResonanceBoundary.resonance14_boundary_dichotomy` from that return on; this is stated for
+  the map on `ℝⁿ` (`resonance14_boundary_of_candidate`,
   `exists_resonance14_boundary`, with the exact-rate characterization), for the returns on
   `Fin n → ℝ` (the orbit theorems: the dichotomy for every `λ` and the exact-rate
   characterization) and in continuous time (the orbit theorems: for every `λ`, returns that stay
   in the closed sector or the two-sided rate `k^{−1/4}`; for every start `x ≠ 0` on the surface,
   the two-sided rate `k^{−1/2}` or `k^{−1/4}`, decided by whether the returns are eventually in
-  every closed sector). The constants of the rates from the dichotomy for one `λ` depend on the
-  start; those of the exact-rate characterization do not: the lower constant of
+  every closed sector). No constant depends on the start: the lower constant of the dichotomy
+  for one `λ` and its continuous-time `A`, `B`
+  (`StrongResonanceBoundary.resonance14_boundary_dichotomy`, first part;
+  `StrongResonanceReduction.flow_dichotomy_of_surface`), and those of the exact-rate
+  characterization: the lower constant of
   `a ≤ k ‖Πᵏ(p + V x + y x) − p‖⁴` (returns not eventually in every closed sector), the bound
   `k ‖Πᵏ(p + V x + y x) − p‖² ≤ b` for every `k` (the others) and the continuous-time constants
   `A`, `B` are uniform on a ball (`StrongResonanceBoundary.resonance14_boundary_dichotomy`,
@@ -195,12 +199,12 @@ of `StrongResonanceNormalForm.resonance14_boundary_of_jet`),
 (`quartic (μ² c̄₁/d) (U (W(Pʲ(p + V x + y x) − p))) ≤ λ · quartic (−c₁/d) (U (…))` for every `j`)
 `‖Pᵏ(p + V x + y x) − p‖² (1 + A k ‖V x + y x‖²) ≤ B ‖V x + y x‖²` (`O(k^{−1/2})`), and
 every `‖e‖ < δ` converges geometrically, `‖Pᵏ(p + e) − p‖ ≤ C ϑᵏ ‖e‖`, or has
-`a ≤ k ‖Pᵏ(p + e) − p‖²` for large `k` (`ReducedMapRate.dichotomy_of_reduced`), with the
-asymptotic phase `ψ` exposed (`‖ψ e‖ ≤ C ‖e‖`, `‖Pᵏ(p + e) − Pᵏ(p + V(ψ e) + y(ψ e))‖ ≤ C ϑᵏ ‖e‖`,
-geometric iff `ψ e = 0`); on the surface,
+`a ≤ k ‖Pᵏ(p + e) − p‖²` for large `k` (`a` uniform, `ReducedMapRate.dichotomy_of_reduced`),
+with the asymptotic phase `ψ` exposed (`‖ψ e‖ ≤ C ‖e‖`,
+`‖Pᵏ(p + e) − Pᵏ(p + V(ψ e) + y(ψ e))‖ ≤ C ϑᵏ ‖e‖`, geometric iff `ψ e = 0`); on the surface,
 for every `λ > 0`, every small `x` either has returns that stay in the closed sector or has
-`a ≤ k ‖Pᵏ(p + V x + y x) − p‖⁴` for large `k`
-(`StrongResonanceBoundary.resonance14_boundary_dichotomy` read along the surface by
+`a ≤ k ‖Pᵏ(p + V x + y x) − p‖⁴` for large `k` (`a` uniform;
+`StrongResonanceBoundary.resonance14_boundary_dichotomy` read along the surface by
 `ReducedMapRate.surface_orbit_of_reduced`), and exactly the `x` whose
 returns are eventually in every closed sector have no such `a`; those have
 `k ‖Pᵏ(p + V x + y x) − p‖² ≤ b` for every `k` (so `≍ k^{−1/2}` with the lower rate above), the
@@ -233,9 +237,9 @@ others `a ≤ k ‖Pᵏ(p + V x + y x) − p‖⁴` for large `k`, with `a > 0` 
         Map.LocalAsymptoticStable P p ∧
           (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
             ‖P^[k] (p + e) - p‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤ B * ‖e‖ ^ 4) ∧
-          (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : ℝⁿ, ‖e‖ < δ →
+          (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∃ a > 0, ∀ e : ℝⁿ, ‖e‖ < δ →
             (∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∨
-              ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ 2) ∧
+              ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ 2) ∧
           ∃ y : ℝ² → ℝⁿ, (fun x => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
             (∀ x, W (y x) = 0) ∧
             (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ →
@@ -262,14 +266,14 @@ others `a ≤ k ‖Pᵏ(p + V x + y x) − p‖⁴` for large `k`, with `a > 0` 
                   (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) → ∀ k : ℕ,
                 ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + A * k * ‖V x + y x‖ ^ 2) ≤
                   B * ‖V x + y x‖ ^ 2) ∧
-            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ a > 0, ∀ x : ℝ², ‖x‖ < δ →
               (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
                 lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) ∨
-              ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) ∧
+              ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) ∧
             (∃ ψ : ℝⁿ → ℝ², ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∃ δ > 0, ∀ e : ℝⁿ, ‖e‖ < δ →
               ‖ψ e‖ ≤ C * ‖e‖ ∧
               (∀ k : ℕ, ‖P^[k] (p + e) - P^[k] (p + (V (ψ e) + y (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖) ∧
@@ -332,10 +336,10 @@ others `a ≤ k ‖Pᵏ(p + V x + y x) − p‖⁴` for large `k`, with `a > 0` 
   obtain ⟨δd, hδd, ad, had, hdi'⟩ := ReducedMapRate.dichotomy_of_reduced hWV hWy hy0 hρ' hcj
     hϑ0 hϑ1 hψ hsh hP'.1 (by norm_num : 0 < 2) ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩
   have hdi : ∀ e : ℝⁿ, ‖e‖ < δd → (∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∨
-      ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ 2 :=
-    fun e he => (hdi' e he).1.imp id fun h => ⟨ad, had, h⟩
+      ∀ᶠ k : ℕ in atTop, ad ≤ k * ‖P^[k] (p + e) - p‖ ^ 2 :=
+    fun e he => (hdi' e he).1
   refine ⟨hP', (hrate hP'.1 4 (by norm_num)).1 ⟨δ, hδ, A, hA, B, hB, fun x hx k => (hrB x hx k).1⟩,
-    ⟨δd, hδd, C, ϑ, hϑ0, hϑ1, hdi⟩, y, hy, hWy, ⟨ρ', hρ', fun x hx => ?_⟩,
+    ⟨δd, hδd, C, ϑ, hϑ0, hϑ1, ad, had, hdi⟩, y, hy, hWy, ⟨ρ', hρ', fun x hx => ?_⟩,
     (hrate hP'.1 2 (by norm_num)).2 ⟨δ, hδ, B, hB, fun x hx k => (hrB x hx k).2⟩,
     fun lam hlam => (ReducedMapRate.rate_of_reduced hWV hWy hyL hy0 hρ' hcj hϑ0 hϑ1 hψ hsh hP'.1
       (by norm_num : 0 < 4)).2.1 _ (hsec lam hlam),
@@ -352,7 +356,7 @@ others `a ≤ k ‖Pᵏ(p + V x + y x) − p‖⁴` for large `k`, with `a > 0` 
     exact hcj x hx
   -- the planar dichotomy read on the surface
   · obtain ⟨δp, hδp, a, ha, hd⟩ := hdich lam hlam
-    refine ⟨min δp δo, lt_min hδp hδo, fun x hx => ?_⟩
+    refine ⟨min δp δo, lt_min hδp hδo, a / Mw ^ 4, div_pos ha (pow_pos hMw0 4), fun x hx => ?_⟩
     have ho := horb x (hx.trans_le (min_le_right _ _))
     rcases hd x (hx.trans_le (min_le_left _ _)) with hs | hlo
     · left
@@ -360,7 +364,7 @@ others `a ≤ k ‖Pᵏ(p + V x + y x) − p‖⁴` for large `k`, with `a > 0` 
       rw [(ho j).1]
       exact hs j
     · right
-      refine ⟨a / Mw ^ 4, div_pos ha (pow_pos hMw0 4), hlo.mono fun k hk => ?_⟩
+      refine hlo.mono fun k hk => ?_
       rw [div_le_iff₀ (pow_pos hMw0 4)]
       have h1 : ‖r^[k] x‖ ^ 4 ≤ Mw ^ 4 * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4 := by
         rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (ho k).2.1 4
@@ -488,9 +492,9 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
             Map.LocalAsymptoticStable P p ∧
               (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
                 ‖P^[k] (p + e) - p‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤ B * ‖e‖ ^ 4) ∧
-              (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : ℝⁿ, ‖e‖ < δ →
+              (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∃ a > 0, ∀ e : ℝⁿ, ‖e‖ < δ →
                 (∀ k : ℕ, ‖P^[k] (p + e) - p‖ ≤ C * ϑ ^ k * ‖e‖) ∨
-                  ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ 2) ∧
+                  ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + e) - p‖ ^ 2) ∧
               ∃ y : ℝ² → ℝⁿ, (fun x => y x - pairJetGraph H 5 x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
                 (∀ x, W (y x) = 0) ∧
                 (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ →
@@ -517,14 +521,14 @@ a complex expansion `Pf = μ z + O(|z|²)` to order five
                       (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) → ∀ k : ℕ,
                     ‖P^[k] (p + (V x + y x)) - p‖ ^ 2 * (1 + A * k * ‖V x + y x‖ ^ 2) ≤
                       B * ‖V x + y x‖ ^ 2) ∧
-                (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+                (∀ lam > 0, ∃ δ > 0, ∃ a > 0, ∀ x : ℝ², ‖x‖ < δ →
                   (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
                       Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                       (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p)))) ≤
                     lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
                       Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                       (ev (nfSeq μ Pf 4).1 (Map.cplx (W (P^[j] (p + (V x + y x)) - p))))) ∨
-                  ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) ∧
+                  ∀ᶠ k : ℕ in atTop, a ≤ k * ‖P^[k] (p + (V x + y x)) - p‖ ^ 4) ∧
                 (∃ ψ : ℝⁿ → ℝ², ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∃ δ > 0, ∀ e : ℝⁿ, ‖e‖ < δ →
                   ‖ψ e‖ ≤ C * ‖e‖ ∧
                   (∀ k : ℕ, ‖P^[k] (p + e) - P^[k] (p + (V (ψ e) + y (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖) ∧
@@ -604,15 +608,16 @@ for every `j`, `‖Πᵏ(p + V x + y x) − p‖² (1 + A k ‖V x + y x‖²) �
 (`StrongResonanceReduction.upper_rate_of_euclidMap`) and, for `x ≠ 0`,
 `A ≤ σ ‖X σ − x_*(σ − t_k)‖² ≤ B`, `σ · dist(X σ, x_*(ℝ))² ≤ B` on `[t_k, t_{k+1}]` for large
 `k`; for every `λ > 0` every small `x` has returns that stay in that sector or
-`a ≤ k ‖Πᵏ(p + V x + y x) − p‖⁴` for large `k`,
+`a ≤ k ‖Πᵏ(p + V x + y x) − p‖⁴` for large `k` (`a` uniform),
 `StrongResonanceReduction.surface_dichotomy_of_euclidMap`, and in continuous time returns that
 stay in that sector or `A ≤ σ ‖X σ − x_*(σ − t_k)‖⁴ ≤ B`, `σ · dist(X σ, x_*(ℝ))⁴ ≤ B` on
-`[t_k, t_{k+1}]` for large `k`, `StrongResonanceReduction.flow_dichotomy_of_surface`; for every
-small `x` the returns are eventually in every closed sector exactly when there is no `a > 0` with
-`a ≤ k ‖Πᵏ(p + V x + y x) − p‖⁴` for large `k`, and then `k ‖Πᵏ(p + V x + y x) − p‖² ≤ b` for
-every `k`, while the others keep `a ≤ k ‖Πᵏ(p + V x + y x) − p‖⁴` for large `k` (`a`, `b`
-uniform), `StrongResonanceReduction.surface_char_of_euclidMap`, and every solution `X` from
-`p + V x + y x` has the two-sided rate with exponent `2` (those returns, `x ≠ 0`) or `4` (the
+`[t_k, t_{k+1}]` for large `k` (`A`, `B` uniform),
+`StrongResonanceReduction.flow_dichotomy_of_surface`; for every small `x` the returns are eventually
+in every closed sector exactly when there is no `a > 0` with `a ≤ k ‖Πᵏ(p + V x + y x) − p‖⁴` for
+large `k`, and then `k ‖Πᵏ(p + V x + y x) − p‖² ≤ b` for every `k`, while the others keep
+`a ≤ k ‖Πᵏ(p + V x + y x) − p‖⁴` for large `k` (`a`, `b` uniform),
+`StrongResonanceReduction.surface_char_of_euclidMap`, and every solution `X` from `p + V x + y x`
+has the two-sided rate with exponent `2` (those returns, `x ≠ 0`) or `4` (the
 others) on `[t_k, t_{k+1}]` for large `k`, with `A`, `B` uniform in `x`,
 `StrongResonanceReduction.flow_char_of_surface`; off
 the surface, with a phase `ψ` (`‖ψ e‖ ≤ C ‖e‖`,
@@ -664,9 +669,9 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
       (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
         ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
           B * ‖e‖ ^ 4) ∧
-      (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : Fin n → ℝ, ‖e‖ < δ →
+      (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∃ a > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ →
         (∀ k : ℕ, ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖) ∨
-          ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2) ∧
+          ∀ᶠ k : ℕ in atTop, a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2) ∧
       ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
         (∀ x, W (y x) = 0) ∧
         (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
@@ -684,7 +689,7 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
               (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
             ‖V x + y x‖ ^ 4 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 4 *
               (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
-        (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+        (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B : ℝ, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
           lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
               Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
               (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
@@ -694,7 +699,7 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
           (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
           (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
             X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
-          ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+          ∀ᶠ k : ℕ in atTop,
             ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
                 (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
               A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
@@ -714,7 +719,7 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
           ∀ k : ℕ,
           ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
             (1 + A * k * ‖V x + y x‖ ^ 2) ≤ B * ‖V x + y x‖ ^ 2) ∧
-        (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+        (∀ lam > 0, ∃ δ > 0, ∃ a > 0, ∀ x : ℝ², ‖x‖ < δ →
           (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
               Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
               (ev (nfSeq μ Pf 4).1
@@ -723,9 +728,9 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
               Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
               (ev (nfSeq μ Pf 4).1
                 (Map.cplx (W ((poincareMap hfK τ)^[j] (xs 0 + (V x + y x)) - xs 0))))) ∨
-          ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+          ∀ᶠ k : ℕ in atTop,
             a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 4) ∧
-        (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+        (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B : ℝ, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
           (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
               Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
               (ev (nfSeq μ Pf 4).1
@@ -738,7 +743,7 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
           (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
           (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
             X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
-          ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+          ∀ᶠ k : ℕ in atTop,
             ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
                 (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
               A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
@@ -746,7 +751,7 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
               σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
                 τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ 2 ≤ B ∧
               σ * Metric.infDist (X σ) (range xs) ^ 2 ≤ B) ∧
-        (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+        (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B : ℝ, ∀ x : ℝ², ‖x‖ < δ →
           ∀ X : ℝ → Fin n → ℝ,
           (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
           (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
@@ -759,7 +764,7 @@ orbitally unstable (`Λ = r14BoundaryCoeff c₁ d c₂ e₁ e₀`;
               Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
               (ev (nfSeq μ Pf 4).1
                 (Map.cplx (W ((poincareMap hfK τ)^[j] (xs 0 + (V x + y x)) - xs 0))))) ∨
-          ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+          ∀ᶠ k : ℕ in atTop,
             ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
                 (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
               A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
@@ -1062,9 +1067,9 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
           (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
             ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
               B * ‖e‖ ^ 4) ∧
-          (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : Fin n → ℝ, ‖e‖ < δ →
+          (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∃ a > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ →
             (∀ k : ℕ, ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖) ∨
-              ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2) ∧
+              ∀ᶠ k : ℕ in atTop, a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2) ∧
           ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - pairJetGraph H 5 x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
             (∀ x, W (y x) = 0) ∧
             (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
@@ -1082,7 +1087,7 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
                   (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
                 ‖V x + y x‖ ^ 4 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 4 *
                   (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
-            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B : ℝ, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
               lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
@@ -1092,7 +1097,7 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
               (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
               (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
                 X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
-              ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+              ∀ᶠ k : ℕ in atTop,
                 ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
                     (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
                   A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
@@ -1112,7 +1117,7 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
               ∀ k : ℕ,
               ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
                 (1 + A * k * ‖V x + y x‖ ^ 2) ≤ B * ‖V x + y x‖ ^ 2) ∧
-            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ a > 0, ∀ x : ℝ², ‖x‖ < δ →
               (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1
@@ -1121,9 +1126,9 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1
                     (Map.cplx (W ((poincareMap hfK τ)^[j] (xs 0 + (V x + y x)) - xs 0))))) ∨
-              ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+              ∀ᶠ k : ℕ in atTop,
                 a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 4) ∧
-            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B : ℝ, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
               (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1
@@ -1136,7 +1141,7 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
               (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
               (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
                 X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
-              ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+              ∀ᶠ k : ℕ in atTop,
                 ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
                     (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
                   A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
@@ -1144,7 +1149,7 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
                   σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
                     τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ 2 ≤ B ∧
                   σ * Metric.infDist (X σ) (range xs) ^ 2 ≤ B) ∧
-            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B : ℝ, ∀ x : ℝ², ‖x‖ < δ →
               ∀ X : ℝ → Fin n → ℝ,
               (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
               (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
@@ -1157,7 +1162,7 @@ defect `O(‖x‖⁵)` for the Taylor polynomial `T = jetPoly Mm Π 5`
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1
                     (Map.cplx (W ((poincareMap hfK τ)^[j] (xs 0 + (V x + y x)) - xs 0))))) ∨
-              ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+              ∀ᶠ k : ℕ in atTop,
                 ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
                     (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
                   A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
@@ -1391,9 +1396,9 @@ rates of the solutions from the surface with the return times `t_k = ∑_{j<k} �
           (∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ → ∀ k : ℕ,
             ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 4 * (1 + A * k * ‖e‖ ^ 4) ≤
               B * ‖e‖ ^ 4) ∧
-          (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∀ e : Fin n → ℝ, ‖e‖ < δ →
+          (∃ δ > 0, ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ ∃ a > 0, ∀ e : Fin n → ℝ, ‖e‖ < δ →
             (∀ k : ℕ, ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ≤ C * ϑ ^ k * ‖e‖) ∨
-              ∃ a > 0, ∀ᶠ k : ℕ in atTop, a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2) ∧
+              ∀ᶠ k : ℕ in atTop, a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + e) - xs 0‖ ^ 2) ∧
           ∃ y : ℝ² → (Fin n → ℝ), (fun x => y x - pairJetGraph H 5 x) =O[𝓝 0] (fun x => ‖x‖ ^ 5) ∧
             (∀ x, W (y x) = 0) ∧
             (∃ ρ > 0, ∀ x, ‖V x + y x‖ < ρ → poincareMap hfK τ (xs 0 + (V x + y x)) =
@@ -1411,7 +1416,7 @@ rates of the solutions from the surface with the return times `t_k = ∑_{j<k} �
                   (ev (nfSeq μ Pf 4).1 (Map.cplx x)) → ∀ k : ℕ,
                 ‖V x + y x‖ ^ 4 ≤ B * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 4 *
                   (1 + B * k * ‖V x + y x‖ ^ 4)) ∧
-            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B : ℝ, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
               lam * quartic (-Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) /
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1 (Map.cplx x)) ≤
@@ -1421,7 +1426,7 @@ rates of the solutions from the surface with the return times `t_k = ∑_{j<k} �
               (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
               (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
                 X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
-              ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+              ∀ᶠ k : ℕ in atTop,
                 ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
                     (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
                   A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
@@ -1441,7 +1446,7 @@ rates of the solutions from the surface with the return times `t_k = ∑_{j<k} �
               ∀ k : ℕ,
               ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 2 *
                 (1 + A * k * ‖V x + y x‖ ^ 2) ≤ B * ‖V x + y x‖ ^ 2) ∧
-            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ a > 0, ∀ x : ℝ², ‖x‖ < δ →
               (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1
@@ -1450,9 +1455,9 @@ rates of the solutions from the surface with the return times `t_k = ∑_{j<k} �
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1
                     (Map.cplx (W ((poincareMap hfK τ)^[j] (xs 0 + (V x + y x)) - xs 0))))) ∨
-              ∃ a > 0, ∀ᶠ k : ℕ in atTop,
+              ∀ᶠ k : ℕ in atTop,
                 a ≤ k * ‖(poincareMap hfK τ)^[k] (xs 0 + (V x + y x)) - xs 0‖ ^ 4) ∧
-            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B : ℝ, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
               (∀ j : ℕ, quartic (μ ^ 2 * conj (Map.nsCoeff μ (fun j k => Pf.coeff (mono j k))) /
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1
@@ -1465,7 +1470,7 @@ rates of the solutions from the surface with the return times `t_k = ∑_{j<k} �
               (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
               (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
                 X (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))) ∧
-              ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+              ∀ᶠ k : ℕ in atTop,
                 ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
                     (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
                   A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
@@ -1473,7 +1478,7 @@ rates of the solutions from the surface with the return times `t_k = ∑_{j<k} �
                   σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
                     τ ((poincareMap hfK τ)^[j] (X 0)))‖ ^ 2 ≤ B ∧
                   σ * Metric.infDist (X σ) (range xs) ^ 2 ≤ B) ∧
-            (∀ lam > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ →
+            (∀ lam > 0, ∃ δ > 0, ∃ A > 0, ∃ B : ℝ, ∀ x : ℝ², ‖x‖ < δ →
               ∀ X : ℝ → Fin n → ℝ,
               (∀ t, HasDerivAt X (f (X t)) t) → X 0 = xs 0 + (V x + y x) →
               (∀ k : ℕ, (poincareMap hfK τ)^[k] (X 0) =
@@ -1486,7 +1491,7 @@ rates of the solutions from the surface with the return times `t_k = ∑_{j<k} �
                   Map.r14Coeff μ (fun j k => Pf.coeff (mono j k)))
                   (ev (nfSeq μ Pf 4).1
                     (Map.cplx (W ((poincareMap hfK τ)^[j] (xs 0 + (V x + y x)) - xs 0))))) ∨
-              ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+              ∀ᶠ k : ℕ in atTop,
                 ∀ σ ∈ Icc (∑ j ∈ Finset.range k, τ ((poincareMap hfK τ)^[j] (X 0)))
                     (∑ j ∈ Finset.range (k + 1), τ ((poincareMap hfK τ)^[j] (X 0))),
                   A ≤ σ * ‖X σ - xs (σ - ∑ j ∈ Finset.range k,
