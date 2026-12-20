@@ -25,14 +25,18 @@ half-ray.
   `1 + |Re A| Re z`; since `Re z ≍ ‖w‖²` and `∑ ‖wₙ‖² = ∞` (the lower rate `‖Fᵏ y‖² ≳ 1/k` of
   `resonance14_boundary_dichotomy`), the ratio would grow without bound, against the sector
   bound `|Im D| ≤ 4 s Re z`: two such orbits coincide (`pair_unique`).
-* **The transversal** (`transversal_geom`, `transversal_unique`): two points of `𝓕` on one
-  segment `r ζ (1 + iτ)` start in that cone (`|τ|, |τ'| ≤ s`, and `D ≈ 2 i r² (τ' − τ)`), so they
-  coincide.
+* **The transversal** (`transversal_geom`, `transversal_pair`, `transversal_unique`): two points
+  of `𝓕` on one segment `r ζ (1 + iτ)` start in that cone (`|τ|, |τ'| ≤ s`, and
+  `D ≈ 2 i r² (τ' − τ)`), so they coincide; two points `r ζ (1 + iτ)`, `r' ζ (1 + iτ')` of `𝓕` at
+  nearby radii `r ≤ r' ≤ 9r/8` start in that cone unless `|r' τ' − r τ| ≤ 3 (r' − r)`
+  (`D ≈ (r' − r)(r' + r) + 2 i r' (r' τ' − r τ)`), so that bound holds.
 * **The curve** (**`resonance14_fast_curve`**): for every fast half-ray there is `φ`, continuous on
   `(0, r₁)`, with `r ζ (1 + iτ) ∈ 𝓕 ⟺ τ = φ r` for `|τ| ≤ 1`, `0 < r < r₁` (existence: the fourth
   part of `resonance14_boundary_dichotomy`; continuity: the graph is closed and `[−1, 1]` is
-  compact), and `φ r → 0` as `r → 0⁺`: the curve is tangent to the half-ray (`fast_tau_small`:
-  `𝓕` near `0` lies in the sector of every width, which on the segment forces `|τ| ≤ sg`).
+  compact), `r ↦ r φ r` is `3`-Lipschitz on `(0, r₁)` (the two-radius bound, chained over
+  radii, `chain_ratio`), and `φ r → 0` as `r → 0⁺`: the curve is tangent to the half-ray
+  (`fast_tau_small`: `𝓕` near `0` lies in the sector of every width, which on the segment forces
+  `|τ| ≤ sg`).
 
 Scope.
 * Planar maps `F : ℝ² → ℝ²` and coordinates `U = cplx + O(‖x‖²)` as in
@@ -48,9 +52,11 @@ Scope.
   bounds `hUx`, `hD` of the theorem; their jets vanish (`iteratedFDeriv_eq_zero_of_isLittleO`:
   uniqueness of the Taylor polynomial, via the symmetry of iterated derivatives of `Cⁿ` maps,
   `iteratedFDeriv_comp_perm_of_contDiff`, and polarization, `eq_zero_of_symm_of_diag`) and
-  `norm_fderiv_le_of_iteratedFDeriv_eq_zero` bounds the derivatives. The curve is continuous and
-  tangent to the fast half-ray (`φ r → 0`); its Lipschitz or `C¹` regularity and a rate of the
-  tangency (`φ r = O(r)` is expected) are not proved. No invariant circles.
+  `norm_fderiv_le_of_iteratedFDeriv_eq_zero` bounds the derivatives. The curve is continuous,
+  `r ↦ r φ r` is `3`-Lipschitz (so `φ` is locally Lipschitz on `(0, r₁)`, with constant
+  `O(1/r)` near `0`), and the curve is tangent to the fast half-ray (`φ r → 0`); a uniform
+  Lipschitz or `C¹` bound on `φ` itself and a rate of the tangency (`φ r = O(r)` is expected) are
+  not proved. No invariant circles.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: the open item of `theorem/Map/StrongResonanceBoundary.lean` (Scope: "Not proved for
@@ -63,9 +69,10 @@ Results.
 * `cub_lip`, `quint_lip`, `rest_lip`, `step_z`, `one_step`, `pair_unique` — two orbits in the
   sector (private).
 * `im_sq_le_of_quartic`, `nf14_frame`, `quartic_conj_pow`, `tau_small`, `cone_init`,
-  `transversal_geom`, `transversal_unique`, `fast_tau_small` — the transversal (private).
+  `transversal_geom`, `transversal_pair`, `transversal_unique`, `fast_tau_small`, `chain_ratio`
+  — the transversal (private).
 * **`resonance14_fast_curve`** — `𝓕` meets each segment across a fast half-ray in exactly one
-  point `φ r`, `φ` continuous and `φ r → 0` as `r → 0⁺`.
+  point `φ r`, `φ` continuous, `r ↦ r φ r` `3`-Lipschitz, and `φ r → 0` as `r → 0⁺`.
 * `lipschitz_of_fderiv` — its two Lipschitz hypotheses from derivative bounds of the remainders
   (`mvt_ball`, private).
 * `norm_fderiv_le_of_iteratedFDeriv_eq_zero` — `‖Dg(z)‖ ≤ K ‖z‖^N` for a `C^{N+1}` map whose
@@ -1400,12 +1407,233 @@ transversal, both in the sector `|Im ξw²| ≤ sg |Re ξw²|`: then `w'` is clo
     linarith
 
 set_option maxHeartbeats 4000000 in
-/-- **At most one point of `𝓕` on each segment across a fast half-ray.** Under the hypotheses of
+/-- **Two radii on one transversal.** Points `w, w'` within `4 C₀ r'²` of `r ζ (1 + i τ)` and
+`r' ζ (1 + i τ')` (`r ≤ r' ≤ 9r/8`, `|τ|, |τ'| ≤ sg ≤ 1/16`, `ξ ζ² = 1`), with errors
+`2 C₄ r'`-Lipschitz along the transversal: then `w'` is close to `w`; if
+`|r' τ' − r τ| > 3 (r' − r)`, the difference `ξw'² − ξw²` is in the cone `|Re| ≤ M |Im|` (its
+leading part is `(r' − r)(r' + r) + O(sg r' |a|) + i 2 r' a`, `a = r' τ' − r τ`); and `w' = w`
+forces `|r' τ' − r τ| ≤ 3 (r' − r)`. -/
+@[tmio T, powerlib_foundation] private theorem transversal_pair {r r' τ τ' C₀ C₄ sg M : ℝ}
+    {ζ ξ w w' : ℂ}
+    (hr : 0 < r) (hrr : r ≤ r') (hr9 : 8 * r' ≤ 9 * r) (hτ : |τ| ≤ sg) (hτ' : |τ'| ≤ sg)
+    (hC₀ : 0 ≤ C₀) (hC₄ : 0 ≤ C₄) (hsg : sg ≤ 1 / 16) (hM : 1 ≤ M) (hζ : ‖ζ‖ = 1)
+    (hξ : ‖ξ‖ = 1) (hξζ : ξ * ζ ^ 2 = 1) (hsm : (128 * C₀ + 128 * C₄) * r' ≤ 1)
+    (he : ‖w - (r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)‖ ≤ 4 * C₀ * r' ^ 2)
+    (he' : ‖w' - (r' : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I)‖ ≤ 4 * C₀ * r' ^ 2)
+    (hde : ‖(w' - (r' : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I)) -
+        (w - (r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I))‖ ≤
+      2 * C₄ * r' * ‖(r' : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I) -
+        (r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)‖) :
+    ‖w' - w‖ ≤ ‖w‖ / 2 ∧
+      (3 * (r' - r) < |r' * τ' - r * τ| →
+        |(ξ * w' ^ 2 - ξ * w ^ 2).re| ≤ M * |(ξ * w' ^ 2 - ξ * w ^ 2).im|) ∧
+      (w' = w → |r' * τ' - r * τ| ≤ 3 * (r' - r)) := by
+  have hr' : 0 < r' := hr.trans_le hrr
+  have hsg0 : 0 ≤ sg := (abs_nonneg τ).trans hτ
+  set a := r' * τ' - r * τ with ha
+  set b := r' - r with hb
+  have hb0 : 0 ≤ b := by rw [hb]; linarith
+  have hb9 : 9 * b ≤ r' := by rw [hb]; linarith
+  have haτ : |a| ≤ 2 * sg * r' := by
+    have h1 : |a| ≤ |r' * τ'| + |r * τ| := by rw [ha]; exact abs_sub _ _
+    rw [abs_mul, abs_mul, abs_of_pos hr', abs_of_pos hr] at h1
+    have h2 : r' * |τ'| ≤ r' * sg := mul_le_mul_of_nonneg_left hτ' hr'.le
+    have h3 : r * |τ| ≤ r' * sg :=
+      (mul_le_mul_of_nonneg_left hτ hr.le).trans (mul_le_mul_of_nonneg_right hrr hsg0)
+    linarith
+  -- the transversal points
+  set cc := (r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I) with hcc
+  set cc' := (r' : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I) with hcc'
+  have hΔ : cc' - cc = ζ * ((b : ℂ) + (a : ℂ) * Complex.I) := by
+    rw [hcc, hcc', ha, hb]; push_cast; ring
+  have hΔn : ‖cc' - cc‖ = ‖(b : ℂ) + (a : ℂ) * Complex.I‖ := by
+    rw [hΔ, norm_mul, hζ, one_mul]
+  have hΔa : |a| ≤ ‖cc' - cc‖ := by
+    rw [hΔn]
+    have := Complex.abs_im_le_norm ((b : ℂ) + (a : ℂ) * Complex.I)
+    simpa using this
+  have hΔab : ‖cc' - cc‖ ≤ |a| + b := by
+    rw [hΔn]
+    have := norm_add_le (b : ℂ) ((a : ℂ) * Complex.I)
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real,
+      Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hb0] at this
+    linarith
+  have hnt : ∀ t : ℝ, |t| ≤ sg → 1 ≤ ‖1 + (t : ℂ) * Complex.I‖ ∧
+      ‖1 + (t : ℂ) * Complex.I‖ ≤ 2 := by
+    intro t ht
+    refine ⟨?_, ?_⟩
+    · have := Complex.abs_re_le_norm (1 + (t : ℂ) * Complex.I)
+      simpa using this
+    · have := norm_add_le (1 : ℂ) ((t : ℂ) * Complex.I)
+      rw [norm_one, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
+        at this
+      linarith
+  have hncc : ∀ (ρ t : ℝ), 0 < ρ → ‖(ρ : ℂ) * ζ * (1 + (t : ℂ) * Complex.I)‖ =
+      ρ * ‖1 + (t : ℂ) * Complex.I‖ := fun ρ t hρ => by
+    rw [norm_mul, norm_mul, hζ, Complex.norm_real, Real.norm_of_nonneg hρ.le, mul_one]
+  obtain ⟨n1, n2⟩ := hnt τ hτ
+  obtain ⟨n1', n2'⟩ := hnt τ' hτ'
+  have hcc1 : r ≤ ‖cc‖ := by
+    rw [hcc, hncc r τ hr]; have := mul_le_mul_of_nonneg_left n1 hr.le; linarith
+  have hcc2 : ‖cc‖ ≤ 2 * r' := by
+    rw [hcc, hncc r τ hr]; have := mul_le_mul_of_nonneg_left n2 hr.le; nlinarith
+  have hcc2' : ‖cc'‖ ≤ 2 * r' := by
+    rw [hcc', hncc r' τ' hr']; have := mul_le_mul_of_nonneg_left n2' hr'.le; linarith
+  have hsq : ∀ (ρ t : ℝ), ξ * ((ρ : ℂ) * ζ * (1 + (t : ℂ) * Complex.I)) ^ 2 =
+      ((ρ ^ 2 * (1 - t ^ 2) : ℝ) : ℂ) + ((2 * ρ ^ 2 * t : ℝ) : ℂ) * Complex.I := fun ρ t => by
+    push_cast
+    linear_combination ((ρ : ℂ) ^ 2 * (1 + (t : ℂ) * Complex.I) ^ 2) * hξζ +
+      ((ρ : ℂ) ^ 2 * (t : ℂ) ^ 2) * Complex.I_sq
+  -- the errors
+  obtain ⟨e, rfl⟩ : ∃ e, w = cc + e := ⟨w - cc, by ring⟩
+  obtain ⟨e', rfl⟩ : ∃ e', w' = cc' + e' := ⟨w' - cc', by ring⟩
+  rw [add_sub_cancel_left] at he he'
+  rw [add_sub_cancel_left, add_sub_cancel_left] at hde
+  have hsmall0 : 4 * C₀ * r' ^ 2 ≤ r' / 32 := by
+    have : 4 * C₀ * r' ^ 2 = (128 * C₀ * r') * (r' / 32) := by ring
+    rw [this]
+    exact mul_le_of_le_one_left (by positivity) (by nlinarith)
+  have hC4r : 2 * C₄ * r' ≤ 1 / 64 := by nlinarith
+  have hde' : ‖e' - e‖ ≤ 1 / 64 * ‖cc' - cc‖ :=
+    hde.trans (mul_le_mul_of_nonneg_right hC4r (norm_nonneg _))
+  refine ⟨?_, fun hab => ?_, fun hw => ?_⟩
+  · -- closeness
+    have e1 : cc' + e' - (cc + e) = (cc' - cc) + (e' - e) := by ring
+    rw [e1]
+    have h1 := norm_add_le (cc' - cc) (e' - e)
+    have h2 : r - 4 * C₀ * r' ^ 2 ≤ ‖cc + e‖ := by
+      have := norm_sub_norm_le cc (-e)
+      rw [sub_neg_eq_add, norm_neg] at this
+      linarith
+    have h3 : |a| + b ≤ r' / 8 + r' / 9 := by
+      have : 2 * sg * r' ≤ r' / 8 := by nlinarith
+      linarith
+    have h4 : ‖cc' - cc‖ ≤ r' / 8 + r' / 9 := hΔab.trans h3
+    have h5 : 8 * r' ≤ 9 * r := hr9
+    have : 0 ≤ ‖cc' - cc‖ := norm_nonneg _
+    nlinarith
+  · -- the cone
+    have hb3 : 3 * b < |a| := hab
+    have hra : 0 ≤ r' * |a| := mul_nonneg hr'.le (abs_nonneg a)
+    set G := (ξ * (cc' + e') ^ 2 - ξ * (cc + e) ^ 2) - (ξ * cc' ^ 2 - ξ * cc ^ 2) with hG
+    have hGe : G = ξ * ((cc' - cc) * (e' + e) + (e' - e) * (cc' + cc + e' + e)) := by
+      rw [hG]; ring
+    have hGb : ‖G‖ ≤ (8 * C₀ + 10 * C₄) * r' ^ 2 * ‖cc' - cc‖ := by
+      rw [hGe, norm_mul, hξ, one_mul]
+      have h1 := norm_add_le ((cc' - cc) * (e' + e)) ((e' - e) * (cc' + cc + e' + e))
+      rw [norm_mul, norm_mul] at h1
+      have h2 : ‖e' + e‖ ≤ 8 * C₀ * r' ^ 2 := (norm_add_le _ _).trans (by linarith)
+      have h3 : ‖cc' + cc + e' + e‖ ≤ 5 * r' := by
+        have := norm_add_le (cc' + cc + e') e
+        have := norm_add_le (cc' + cc) e'
+        have := norm_add_le cc' cc
+        linarith
+      have h4 : ‖cc' - cc‖ * ‖e' + e‖ ≤ ‖cc' - cc‖ * (8 * C₀ * r' ^ 2) :=
+        mul_le_mul_of_nonneg_left h2 (norm_nonneg _)
+      have h5 : ‖e' - e‖ * ‖cc' + cc + e' + e‖ ≤ 2 * C₄ * r' * ‖cc' - cc‖ * (5 * r') :=
+        mul_le_mul hde h3 (norm_nonneg _) (by positivity)
+      nlinarith [norm_nonneg (cc' - cc)]
+    have hD : ξ * (cc' + e') ^ 2 - ξ * (cc + e) ^ 2 =
+        ((r' ^ 2 * (1 - τ' ^ 2) - r ^ 2 * (1 - τ ^ 2) : ℝ) : ℂ) +
+          ((2 * r' ^ 2 * τ' - 2 * r ^ 2 * τ : ℝ) : ℂ) * Complex.I + G := by
+      rw [hG, hcc, hcc', hsq, hsq]; push_cast; ring
+    have hDre : (ξ * (cc' + e') ^ 2 - ξ * (cc + e) ^ 2).re =
+        (r' ^ 2 * (1 - τ' ^ 2) - r ^ 2 * (1 - τ ^ 2)) + G.re := by
+      rw [hD]
+      simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
+        Complex.I_im, Complex.ofReal_im]
+      ring
+    have hDim : (ξ * (cc' + e') ^ 2 - ξ * (cc + e) ^ 2).im =
+        (2 * r' ^ 2 * τ' - 2 * r ^ 2 * τ) + G.im := by
+      rw [hD]
+      simp only [Complex.add_im, Complex.ofReal_re, Complex.mul_im, Complex.I_re,
+        Complex.I_im, Complex.ofReal_im]
+      ring
+    rw [hDre, hDim]
+    -- real estimates
+    have hre0 : r' ^ 2 * (1 - τ' ^ 2) - r ^ 2 * (1 - τ ^ 2) =
+        b * (r' + r) - a * (r' * τ' + r * τ) := by
+      rw [ha, hb]; ring
+    have him0 : 2 * r' ^ 2 * τ' - 2 * r ^ 2 * τ = 2 * (r' * a + b * (r * τ)) := by
+      rw [ha, hb]; ring
+    have hGa : ‖G‖ ≤ 1 / 8 * r' * |a| := by
+      have h1 : ‖cc' - cc‖ ≤ 4 / 3 * |a| := by linarith
+      have h2 : (8 * C₀ + 10 * C₄) * r' ≤ 3 / 32 := by nlinarith
+      calc ‖G‖ ≤ (8 * C₀ + 10 * C₄) * r' ^ 2 * ‖cc' - cc‖ := hGb
+        _ ≤ (8 * C₀ + 10 * C₄) * r' ^ 2 * (4 / 3 * |a|) :=
+            mul_le_mul_of_nonneg_left h1 (by positivity)
+        _ = ((8 * C₀ + 10 * C₄) * r') * (4 / 3 * r' * |a|) := by ring
+        _ ≤ 3 / 32 * (4 / 3 * r' * |a|) :=
+            mul_le_mul_of_nonneg_right h2 (by positivity)
+        _ = 1 / 8 * r' * |a| := by ring
+    have hGre := (Complex.abs_re_le_norm G).trans hGa
+    have hGim := (Complex.abs_im_le_norm G).trans hGa
+    have hsum : |r' * τ' + r * τ| ≤ 2 * sg * r' := by
+      have h1 := abs_add_le (r' * τ') (r * τ)
+      rw [abs_mul, abs_mul, abs_of_pos hr', abs_of_pos hr] at h1
+      have h2 : r' * |τ'| ≤ r' * sg := mul_le_mul_of_nonneg_left hτ' hr'.le
+      have h3 : r * |τ| ≤ r' * sg :=
+        (mul_le_mul_of_nonneg_left hτ hr.le).trans (mul_le_mul_of_nonneg_right hrr hsg0)
+      linarith
+    have hrτ : |r * τ| ≤ sg * r' := by
+      rw [abs_mul, abs_of_pos hr]
+      nlinarith [abs_nonneg τ]
+    have hRe : |b * (r' + r) - a * (r' * τ' + r * τ) + G.re| ≤ 11 / 12 * r' * |a| := by
+      have h1 := abs_add_le (b * (r' + r) - a * (r' * τ' + r * τ)) G.re
+      have h2 := abs_sub (b * (r' + r)) (a * (r' * τ' + r * τ))
+      rw [abs_mul, abs_mul, abs_of_nonneg hb0, abs_of_pos (by linarith : 0 < r' + r)] at h2
+      have h3 : b * (r' + r) ≤ 2 / 3 * r' * |a| := by
+        have h6 : b * (r' + r) ≤ b * (2 * r') := mul_le_mul_of_nonneg_left (by linarith) hb0
+        have h7 : b * (2 * r') ≤ (|a| / 3) * (2 * r') :=
+          mul_le_mul_of_nonneg_right (by linarith) (by linarith)
+        linarith
+      have h4 : |a| * |r' * τ' + r * τ| ≤ |a| * (2 * sg * r') :=
+        mul_le_mul_of_nonneg_left hsum (abs_nonneg a)
+      have h5 : |a| * (2 * sg * r') ≤ 1 / 8 * r' * |a| := by nlinarith [abs_nonneg a]
+      linarith
+    have hIm : 7 / 4 * r' * |a| ≤ |2 * (r' * a + b * (r * τ)) + G.im| := by
+      have h1 := abs_add_le (2 * (r' * a + b * (r * τ)) + G.im) (-G.im)
+      rw [abs_neg, add_neg_cancel_right] at h1
+      have h2 := abs_add_le (2 * (r' * a)) (-(2 * (b * (r * τ))))
+      rw [abs_neg, show 2 * (r' * a) + -(2 * (b * (r * τ))) = 2 * (r' * a) - 2 * (b * (r * τ))
+        by ring] at h2
+      have h3 : |2 * (r' * a + b * (r * τ))| ≥ 2 * (r' * |a|) - 2 * (b * |r * τ|) := by
+        have := abs_sub_abs_le_abs_sub (2 * (r' * a)) (-(2 * (b * (r * τ))))
+        rw [sub_neg_eq_add, abs_neg, abs_mul, abs_mul, abs_mul, abs_mul, abs_two,
+          abs_of_pos hr', abs_of_nonneg hb0] at this
+        rw [show 2 * (r' * a + b * (r * τ)) = 2 * (r' * a) + 2 * (b * (r * τ)) by ring]
+        linarith
+      have h4 : b * |r * τ| ≤ 1 / 32 * r' * |a| := by
+        have : b * |r * τ| ≤ b * (sg * r') := mul_le_mul_of_nonneg_left hrτ hb0
+        have : b * (sg * r') ≤ (|a| / 3) * (r' / 16) := by
+          apply mul_le_mul (by linarith) (by nlinarith) (by positivity) (by positivity)
+        linarith
+      linarith
+    rw [hre0, him0]
+    calc _ ≤ 11 / 12 * r' * |a| := hRe
+      _ ≤ 7 / 4 * r' * |a| := by linarith
+      _ ≤ _ := hIm
+      _ ≤ _ := le_mul_of_one_le_left (abs_nonneg _) hM
+  · -- injectivity
+    have h1 : cc' - cc = -(e' - e) := by linear_combination hw
+    have h2 : ‖cc' - cc‖ ≤ 1 / 64 * ‖cc' - cc‖ := by
+      calc ‖cc' - cc‖ = ‖e' - e‖ := by rw [h1, norm_neg]
+        _ ≤ _ := hde'
+    have h3 : ‖cc' - cc‖ = 0 := le_antisymm (by nlinarith [norm_nonneg (cc' - cc)])
+      (norm_nonneg _)
+    have : |a| ≤ 0 := hΔa.trans h3.le
+    linarith
+
+set_option maxHeartbeats 4000000 in
+/-- **`𝓕` across nearby radii of a fast half-ray.** Under the hypotheses of
 `StrongResonanceBoundary.resonance14_boundary_dichotomy` with `Λ > 0`, and two Lipschitz bounds of
 order one beyond the value bounds — the remainder `F − nf14` in the coordinate `U` is Lipschitz
 of order `‖x‖⁵` (`‖R x' − R x‖ ≤ K max(‖x‖, ‖x'‖)⁵ ‖U x' − U x‖`) and `U − cplx` is Lipschitz of
-order `‖x‖` — there is `r₁ > 0` such that for every fast half-ray `ℝ₊ ζ` (`η ζ⁴ = 1`) and every
-`0 < r < r₁` at most one `τ ∈ [−1, 1]` has `ofCplx (r ζ (1 + i τ)) ∈ 𝓕`. -/
+order `‖x‖` — there is `r₁ > 0` such that for every fast half-ray `ℝ₊ ζ` (`η ζ⁴ = 1`), all
+radii `0 < r ≤ r' ≤ 9r/8`, `r' < r₁`, and `τ, τ' ∈ [−1, 1]` with `ofCplx (r ζ (1 + i τ))` and
+`ofCplx (r' ζ (1 + i τ'))` in `𝓕`: `|r' τ' − r τ| ≤ 3 (r' − r)` (otherwise the two starts are in
+the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces the bound). For
+`r = r'`: at most one `τ` per segment. -/
 @[tmio T, powerlib_foundation] private theorem transversal_unique {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
     {μ c d c₂ e₁ e₀ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
     (hUx : (fun x => U x - Map.cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2)
@@ -1417,16 +1645,17 @@ order `‖x‖` — there is `r₁ > 0` such that for every fast half-ray `ℝ�
         K * max ‖x‖ ‖x'‖ ^ 5 * ‖U x' - U x‖)
     (hUL : ∃ K ρ : ℝ, 0 < ρ ∧ ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
       ‖(U x' - Map.cplx x') - (U x - Map.cplx x)‖ ≤ K * max ‖x‖ ‖x'‖ * ‖x' - x‖) :
-    ∃ r₁ > 0, ∀ ζ : ℂ, μ ^ 2 * conj c / d * ζ ^ 4 = 1 → ∀ r : ℝ, 0 < r → r < r₁ →
+    ∃ r₁ > 0, ∀ ζ : ℂ, μ ^ 2 * conj c / d * ζ ^ 4 = 1 → ∀ r r' : ℝ, 0 < r → r ≤ r' →
+      8 * r' ≤ 9 * r → r' < r₁ →
       ∀ τ ∈ Set.Icc (-1 : ℝ) 1, ∀ τ' ∈ Set.Icc (-1 : ℝ) 1,
       (∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d)
           (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I))))) ≤
         lam * quartic (-c / d) (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)))))) →
       (∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d)
-          (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I))))) ≤
+          (U (F^[j] (Map.ofCplx ((r' : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I))))) ≤
         lam * quartic (-c / d)
-          (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I)))))) →
-      τ = τ' := by
+          (U (F^[j] (Map.ofCplx ((r' : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I)))))) →
+      |r' * τ' - r * τ| ≤ 3 * (r' - r) := by
   -- the rotating frame (as in `resonance14_boundary`)
   have hμc : μ * conj μ = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
@@ -1530,7 +1759,16 @@ order `‖x‖` — there is `r₁ > 0` such that for every fast half-ray `ℝ�
   have hru0 : 0 < ru := by
     refine div_pos (lt_min (lt_min (lt_min hδL hδ₂) (lt_min hδ₃ hr₀0)) (lt_min (lt_min hρ₄
       (by positivity)) (lt_min (by positivity) (by positivity)))) (by norm_num)
-  refine ⟨ru, hru0, fun ζ hζ r hr hrr τ hτ τ' hτ' hFτ hFτ' => ?_⟩
+  set ru' := min ru (1 / (128 * C₀ + 128 * C₄ + 1)) with hru'
+  refine ⟨ru', lt_min hru0 (by positivity),
+    fun ζ hζ rs r hrs hsr h98 hru'r τ hτ τ' hτ' hFτ hFτ' => ?_⟩
+  have hr : 0 < r := hrs.trans_le hsr
+  have hrr : r < ru := hru'r.trans_le (min_le_left _ _)
+  have hsm : (128 * C₀ + 128 * C₄) * r ≤ 1 := by
+    have h := hru'r.le.trans (min_le_right _ _)
+    rw [le_div_iff₀ (by positivity)] at h
+    have e : r * (128 * C₀ + 128 * C₄ + 1) = (128 * C₀ + 128 * C₄) * r + r := by ring
+    linarith
   have hm2 : 0 < min (min (min δL δ₂) (min δ₃ r₀)) (min (min ρ₄ (sg / (48 * C₀ + 1)))
       (min (1 / (2 * Cc + 1)) (1 / (4 * C₄ + 1)))) := by
     have := hru0; rw [hru] at this; linarith
@@ -1670,40 +1908,42 @@ order `‖x‖` — there is `r₁ > 0` such that for every fast half-ray `ℝ�
         s₀ * |(ξ * (conj μ ^ n * U (F^[n] z)) ^ 2).re| := fun z hz hF n =>
     (hsec z (hz.trans_lt hr3) hF n).trans
       (mul_le_mul_of_nonneg_right (min_le_left _ _) (abs_nonneg _))
-  have heb : ∀ z : ℝ², ‖z‖ ≤ 2 * r → ‖U z - Map.cplx z‖ ≤ 4 * C₀ * r ^ 2 := fun z hz => by
-    have h1 := (hloc z (hz.trans_lt hr0')).2.1
-    have h2 : ‖z‖ ^ 2 ≤ (2 * r) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hz 2
+  have heb : ∀ ρ : ℝ, 0 ≤ ρ → ρ ≤ r → ∀ z : ℝ², ‖z‖ ≤ 2 * ρ →
+      ‖U z - Map.cplx z‖ ≤ 4 * C₀ * ρ ^ 2 := fun ρ hρ hρr z hz => by
+    have h1 := (hloc z ((hz.trans (by linarith)).trans_lt hr0')).2.1
+    have h2 : ‖z‖ ^ 2 ≤ (2 * ρ) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hz 2
     calc _ ≤ C₀ * ‖z‖ ^ 2 := h1
-      _ ≤ C₀ * (2 * r) ^ 2 := mul_le_mul_of_nonneg_left h2 (by positivity)
-      _ = 4 * C₀ * r ^ 2 := by ring
+      _ ≤ C₀ * (2 * ρ) ^ 2 := mul_le_mul_of_nonneg_left h2 (by positivity)
+      _ = 4 * C₀ * ρ ^ 2 := by ring
   -- the two transversal starts
   have hτa : |τ| ≤ 1 := abs_le.2 ⟨hτ.1, hτ.2⟩
   have hτa' : |τ'| ≤ 1 := abs_le.2 ⟨hτ'.1, hτ'.2⟩
-  have hstart : ∀ t : ℝ, |t| ≤ 1 → ∀ y : ℝ²,
-      y = Map.ofCplx ((r : ℂ) * ζ * (1 + (t : ℂ) * Complex.I)) →
-      ‖y‖ ≤ 2 * r ∧ y ≠ 0 ∧ Map.cplx y = (r : ℂ) * ζ * (1 + (t : ℂ) * Complex.I) := by
-    intro t ht y hy
+  have hstart : ∀ ρ : ℝ, 0 < ρ → ∀ t : ℝ, |t| ≤ 1 → ∀ y : ℝ²,
+      y = Map.ofCplx ((ρ : ℂ) * ζ * (1 + (t : ℂ) * Complex.I)) →
+      ‖y‖ ≤ 2 * ρ ∧ y ≠ 0 ∧ Map.cplx y = (ρ : ℂ) * ζ * (1 + (t : ℂ) * Complex.I) := by
+    intro ρ hρ t ht y hy
     have h1 : (1 : ℂ) + (t : ℂ) * Complex.I ≠ 0 := fun h => by
       have := congrArg Complex.re h; simp at this
-    have hcc0 : (r : ℂ) * ζ * (1 + (t : ℂ) * Complex.I) ≠ 0 :=
-      mul_ne_zero (mul_ne_zero (by exact_mod_cast hr.ne') hζ0) h1
+    have hcc0 : (ρ : ℂ) * ζ * (1 + (t : ℂ) * Complex.I) ≠ 0 :=
+      mul_ne_zero (mul_ne_zero (by exact_mod_cast hρ.ne') hζ0) h1
     refine ⟨?_, norm_pos_iff.1 (by rw [hy, Map.norm_ofCplx]; exact norm_pos_iff.2 hcc0),
       by rw [hy, Map.cplx_ofCplx]⟩
     rw [hy, Map.norm_ofCplx, norm_mul, norm_mul, hζn, Complex.norm_real,
-      Real.norm_of_nonneg hr.le, mul_one]
+      Real.norm_of_nonneg hρ.le, mul_one]
     have := norm_add_le (1 : ℂ) ((t : ℂ) * Complex.I)
     rw [norm_one, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
       at this
     have h2 : ‖(1 : ℂ) + (t : ℂ) * Complex.I‖ ≤ 2 := by linarith
-    have := mul_le_mul_of_nonneg_left h2 hr.le
+    have := mul_le_mul_of_nonneg_left h2 hρ.le
     linarith
-  obtain ⟨y, hy⟩ : ∃ y, y = Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)) := ⟨_, rfl⟩
+  obtain ⟨y, hy⟩ : ∃ y, y = Map.ofCplx ((rs : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)) := ⟨_, rfl⟩
   obtain ⟨y', hy'⟩ : ∃ y, y = Map.ofCplx ((r : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I)) :=
     ⟨_, rfl⟩
   rw [← hy] at hFτ
   rw [← hy'] at hFτ'
-  obtain ⟨hyn, hy0, hyc⟩ := hstart τ hτa y hy
-  obtain ⟨hyn', -, hyc'⟩ := hstart τ' hτa' y' hy'
+  obtain ⟨hyns, hy0, hyc⟩ := hstart rs hrs τ hτa y hy
+  have hyn : ‖y‖ ≤ 2 * r := hyns.trans (by linarith)
+  obtain ⟨hyn', -, hyc'⟩ := hstart r hr τ' hτa' y' hy'
   have hde : ‖(U y' - Map.cplx y') - (U y - Map.cplx y)‖ ≤
       2 * C₄ * r * ‖Map.cplx y' - Map.cplx y‖ := by
     have h := hUL' y y' (hyn.trans_lt hr4) (hyn'.trans_lt hr4)
@@ -1718,26 +1958,39 @@ order `‖x‖` — there is `r₁ > 0` such that for every fast half-ray `ℝ�
         apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
         exact mul_le_mul (le_abs_self _) hm (by positivity) (abs_nonneg _)
       _ = _ := by ring
-  have he := heb y hyn
-  have he' := heb y' hyn'
-  rw [hyc] at he
+  have he := heb r hr.le le_rfl y hyn
+  have he' := heb r hr.le le_rfl y' hyn'
+  have hes := heb rs hrs.le hsr y hyns
+  rw [hyc] at he hes
   rw [hyc'] at he'
   rw [hyc, hyc'] at hde
   have hs0 := hsec y (hyn.trans_lt hr3) hFτ 0
   have hs0' := hsec y' (hyn'.trans_lt hr3) hFτ' 0
   rw [hU0] at hs0 hs0'
-  obtain ⟨g1, g2, g3, g4, -⟩ := transversal_geom (C₀ := C₀) (C₄ := C₄) (M := M) hr hτa hτa'
-    (by positivity) (by positivity) hsg0 hsg1 hM hζn hξ hξζ hr5 hr6 hr7 he he' hde hs0 hs0'
+  -- each start alone: `Re ξw² > 0` and `|τ|, |τ'| ≤ sg`
+  have hr5s : 2 * rs ≤ sg / (48 * C₀ + 1) := by linarith
+  have hr6s : 2 * rs ≤ 1 / (2 * Cc + 1) := by linarith
+  have hr7s : 2 * rs ≤ 1 / (4 * C₄ + 1) := by linarith
+  obtain ⟨-, g2, -, -, g5⟩ := transversal_geom (C₀ := C₀) (C₄ := C₄) (M := M) hrs hτa hτa
+    (by positivity) (by positivity) hsg0 hsg1 hM hζn hξ hξζ hr5s hr6s hr7s hes hes
+    (by simp) hs0 hs0
+  obtain ⟨-, -, -, -, g5'⟩ := transversal_geom (C₀ := C₀) (C₄ := C₄) (M := M) hr hτa' hτa'
+    (by positivity) (by positivity) hsg0 hsg1 hM hζn hξ hξζ hr5 hr6 hr7 he' he'
+    (by simp) hs0' hs0'
+  -- the pair: close, and in the cone unless the bound holds
+  obtain ⟨p1, p2, p3⟩ := transversal_pair (C₀ := C₀) (C₄ := C₄) (M := M) hrs hsr h98 g5 g5'
+    (by positivity) (by positivity) hsg1 hM hζn hξ hξζ hsm he he' hde
+  by_contra hlt
   have hkey := huniq ξ hξ hAξ (fun n => conj μ ^ n * U (F^[n] y))
     (fun n => conj μ ^ n * U (F^[n] y'))
     (fun n => conj μ ^ (n + 1) * (U (F (F^[n] y)) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] y))))
     (fun n => conj μ ^ (n + 1) * (U (F (F^[n] y')) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] y'))))
     (hrec y) (hrec y') (hvr y hyn) (hRb y hyn) (hRb y' hyn') (hRRb y y' hyn hyn')
     (hsecs y hyn hFτ) (hsecs y' hyn' hFτ') (hlowb y hyn hy0)
-    (by simp only [hU0]; exact g1) (by simp only [hU0]; exact g2)
-    (by simp only [hU0]; exact g3)
+    (by simp only [hU0]; exact p1) (by simp only [hU0]; exact g2)
+    (by simp only [hU0]; exact p2 (lt_of_not_ge hlt))
   simp only [hU0] at hkey
-  exact g4 hkey
+  exact hlt (p3 hkey)
 
 /-- **The points of `𝓕` on a segment are close to the fast half-ray.** Under the hypotheses of
 `StrongResonanceBoundary.resonance14_boundary_dichotomy` with `Λ > 0`, for every `0 < sg ≤ 1/16`
@@ -1845,18 +2098,51 @@ the start compared to itself). -/
     (abs_nonneg _) le_rfl hsg0 hsg1 le_rfl hζn hξ hξζ hr5 hr6 hr7 he he (by simp) hs hs
   exact hτs
 
+/-- Chaining over radii: a bound `|g r' − g r| ≤ L (r' − r)` for nearby radii
+`0 < r ≤ r' ≤ 9r/8`, `r' < a`, holds for all `0 < r ≤ r' < a` (split `[r, r']` at the points
+`(9/8)ʲ r`). -/
+@[tmio T, powerlib_foundation] private theorem chain_ratio {g : ℝ → ℝ} {L a : ℝ}
+    (h : ∀ r r' : ℝ, 0 < r → r ≤ r' → 8 * r' ≤ 9 * r → r' < a → |g r' - g r| ≤ L * (r' - r))
+    {r r' : ℝ} (hr : 0 < r) (hrr : r ≤ r') (hr' : r' < a) : |g r' - g r| ≤ L * (r' - r) := by
+  have hk : ∀ k : ℕ, ∀ r r' : ℝ, 0 < r → r ≤ r' → r' ≤ (9 / 8 : ℝ) ^ k * r → r' < a →
+      |g r' - g r| ≤ L * (r' - r) := by
+    intro k
+    induction k with
+    | zero =>
+      intro r r' _ hrr hk _
+      have e : r' = r := le_antisymm (by simpa using hk) hrr
+      subst e; simp
+    | succ k ih =>
+      intro r r' hr hrr hk hr'
+      by_cases h98 : 8 * r' ≤ 9 * r
+      · exact h r r' hr hrr h98 hr'
+      rw [not_le] at h98
+      have hm0 : 0 < 9 / 8 * r := by positivity
+      have e : (9 / 8 : ℝ) ^ (k + 1) * r = (9 / 8 : ℝ) ^ k * (9 / 8 * r) := by ring
+      have h1 := h r (9 / 8 * r) hr (by linarith) (by linarith) (by linarith)
+      have h2 := ih (9 / 8 * r) r' hm0 (by linarith) (by rw [← e]; exact hk) hr'
+      calc |g r' - g r| = |(g r' - g (9 / 8 * r)) + (g (9 / 8 * r) - g r)| := by ring_nf
+        _ ≤ |g r' - g (9 / 8 * r)| + |g (9 / 8 * r) - g r| := abs_add_le _ _
+        _ ≤ L * (r' - 9 / 8 * r) + L * (9 / 8 * r - r) := add_le_add h2 h1
+        _ = L * (r' - r) := by ring
+  obtain ⟨k, hk'⟩ := pow_unbounded_of_one_lt (r' / r) (by norm_num : (1 : ℝ) < 9 / 8)
+  exact hk k r r' hr hrr ((div_lt_iff₀ hr).1 hk').le hr'
+
 /-- **`𝓕` is a curve across each fast half-ray** (Lipschitz control of the remainders). In the
 setting of `StrongResonanceBoundary.resonance14_boundary_dichotomy` (`F`, `U` continuous,
 `Λ > 0`), assume moreover that the remainder `U ∘ F − nf14 ∘ U` is Lipschitz with constant
 `O(‖x‖⁵)` in `U` and that `U − cplx` is Lipschitz with constant `O(‖x‖)`. Then for every
 fourth root `ζ` of `1/η` (the four fast half-rays `ℝ₊ ζ`) there is a function `φ`, continuous on
-`(0, r₁)`, such that the segment `r ζ (1 + iτ)`, `|τ| ≤ 1`, meets `𝓕` exactly at `τ = φ r`.
+`(0, r₁)`, with `r ↦ r φ r` `3`-Lipschitz there and `φ r → 0` as `r → 0⁺`, such that the segment
+`r ζ (1 + iτ)`, `|τ| ≤ 1`, meets `𝓕` exactly at `τ = φ r`.
 Uniqueness comes from the separation of two orbits in the sector: the coordinate `z = ξ w²`
 (`ξ² = η`) makes `Im z` a first integral of the cubic step, the difference `D = z' − z` stays in
 a cone `|Re D| ≲ |Im D|`, and `|Im D| / Re z` grows like `1 + |Re A| ∑ Re zₙ = ∞`
 (the lower rate `‖Fᵏ y‖² ≳ 1/k` of the second part), against the sector bound. Continuity:
 the graph of `φ` is closed (near `0`, `𝓕` is cut out by countably many closed conditions, third
-part) and `[-1, 1]` is compact. Tangency, `φ r → 0` as `r → 0⁺`: near `0`, `𝓕` lies in the
+part) and `[-1, 1]` is compact. Lipschitz: `|r' φ r' − r φ r| ≤ 3 (r' − r)` for
+`r ≤ r' ≤ 9r/8` (two nearby radii, `transversal_unique`), chained over radii (`chain_ratio`).
+Tangency, `φ r → 0` as `r → 0⁺`: near `0`, `𝓕` lies in the
 sector of every width `λ` (third part), which on the segment forces `|τ| ≤ √(2λ)`
 (`fast_tau_small`). The two Lipschitz hypotheses follow from derivative bounds of the remainders
 (`lipschitz_of_fderiv`) or from `C²`/`C⁶` smoothness (`lipschitz_of_jet`). -/
@@ -1873,7 +2159,8 @@ sector of every width `λ` (third part), which on the segment forces `|τ| ≤ �
     (hUL : ∃ K ρ : ℝ, 0 < ρ ∧ ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
       ‖(U x' - Map.cplx x') - (U x - Map.cplx x)‖ ≤ K * max ‖x‖ ‖x'‖ * ‖x' - x‖) :
     ∃ r₁ > 0, ∀ ζ : ℂ, μ ^ 2 * conj c / d * ζ ^ 4 = 1 → ∃ φ : ℝ → ℝ,
-      ContinuousOn φ (Set.Ioo 0 r₁) ∧ Tendsto φ (𝓝[>] 0) (𝓝 0) ∧
+      ContinuousOn φ (Set.Ioo 0 r₁) ∧ LipschitzOnWith 3 (fun r => r * φ r) (Set.Ioo 0 r₁) ∧
+      Tendsto φ (𝓝[>] 0) (𝓝 0) ∧
       ∀ r ∈ Set.Ioo 0 r₁, φ r ∈ Set.Icc (-1 : ℝ) 1 ∧
       ∀ τ ∈ Set.Icc (-1 : ℝ) 1,
         ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d)
@@ -1933,11 +2220,32 @@ sector of every width `λ` (third part), which on the segment forces `|τ| ≤ �
     rw [hφr r hr]
     constructor
     · intro hF
-      exact huniq ζ hζ r hr.1 (hr.2.trans_le ((min_le_left _ _).trans (min_le_right _ _))) τ hτ
-        _ hspec.1 hF hspec.2
+      have h := huniq ζ hζ r r hr.1 le_rfl (by linarith [hr.1])
+        (hr.2.trans_le ((min_le_left _ _).trans (min_le_right _ _))) τ hτ _ hspec.1 hF hspec.2
+      rw [sub_self, mul_zero, ← mul_sub, abs_mul, abs_of_pos hr.1] at h
+      have h0 : |(hex' r hr).choose - τ| = 0 :=
+        le_antisymm (le_of_mul_le_mul_left (by rw [mul_zero]; exact h) hr.1) (abs_nonneg _)
+      exact (sub_eq_zero.1 (abs_eq_zero.1 h0)).symm
     · intro h; rw [h]; exact hspec.2
-  refine ⟨φ, ?_, ?_, fun r hr => ⟨hφmem r hr, fun τ hτ => hφiff r hr τ hτ⟩⟩
+  refine ⟨φ, ?_, ?_, ?_, fun r hr => ⟨hφmem r hr, fun τ hτ => hφiff r hr τ hτ⟩⟩
   rotate_left
+  -- Lipschitz: `|r' φ r' − r φ r| ≤ 3 (r' − r)` for nearby radii, then chaining
+  · have hpair : ∀ r r' : ℝ, 0 < r → r ≤ r' → 8 * r' ≤ 9 * r → r' < r₁ →
+        |r' * φ r' - r * φ r| ≤ 3 * (r' - r) := by
+      intro r r' hr hrr' h98 hr'
+      have hrI : r ∈ Set.Ioo 0 r₁ := ⟨hr, hrr'.trans_lt hr'⟩
+      have hrI' : r' ∈ Set.Ioo 0 r₁ := ⟨hr.trans_le hrr', hr'⟩
+      exact huniq ζ hζ r r' hr hrr' h98
+        (hr'.trans_le ((min_le_left _ _).trans (min_le_right _ _)))
+        (φ r) (hφmem r hrI) (φ r') (hφmem r' hrI') ((hφiff r hrI _ (hφmem r hrI)).2 rfl)
+        ((hφiff r' hrI' _ (hφmem r' hrI')).2 rfl)
+    refine LipschitzOnWith.of_dist_le_mul fun r hr r' hr' => ?_
+    rw [Real.dist_eq, Real.dist_eq, NNReal.coe_ofNat]
+    rcases le_total r r' with h | h
+    · rw [abs_sub_comm (r * φ r), abs_sub_comm r, abs_of_nonneg (sub_nonneg.2 h)]
+      exact chain_ratio (g := fun r => r * φ r) hpair hr.1 h hr'.2
+    · rw [abs_of_nonneg (sub_nonneg.2 h)]
+      exact chain_ratio (g := fun r => r * φ r) hpair hr'.1 h hr.2
   -- tangency: the points of `𝓕` lie in every sector around the fast ray
   · rw [Metric.tendsto_nhdsWithin_nhds]
     intro ε hε
