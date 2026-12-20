@@ -658,6 +658,7 @@ import theorem.SingularPerturbation.FiniteHorizon
 import theorem.Passive.Line.CableSchelkunoff
 import theorem.Asymptotics.Guard.MFPTExpansion
 import theorem.Asymptotics.LaplaceTwoTerm
+import theorem.Asymptotics.TaylorUniqueness
 import theorem.PowerSystem.Network.Swing.CycleMinimum
 import theorem.Dynamics.Degenerate.PlaneCollapse
 import theorem.Dynamics.Degenerate.WeakFocus
