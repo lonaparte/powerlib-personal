@@ -14,7 +14,7 @@ them or filters what they admit, and says which.
 | M1 | **One semantics.** Behaviour is a continuous-time or discrete-time system with ports, or a random continuous-time system with an operating envelope, interpreted once by `Sentence.holds`. | single-semantics audit; `BARE_BEHAVIOUR` |
 | M2 | **One connection shape.** A TMIO seed supplies one arbitrary-infimum-preserving backward map per adjacent edge; adjoints, closures, composites, denotations, exactness and soundness are generated. A family supplies only its system map, requirement satisfaction and translation. | the types `TMIO.Seed`, `Family`, `Implementation`, `Stack` |
 | M3 | **One public conclusion.** A public model conclusion is `connection% P`, a statement of the closed grammar `TMIO.ConnectionClaim`. | kernel-checked certificate; whole-package admission; bypass audit |
-| M4 | **Scaffold first.** A connection between contents (two model families, a model and its implementation, a model and its records, two representations) is first built as an Agda scaffold, then proved in Lean in the generality the scaffold fixes; the scaffold source registers its public Lean owner. | `SCAFFOLDS` |
+| M4 | **Scaffold first.** A connection between contents (two model families, a model and its implementation, a model and its records, two representations) is first built as an Agda scaffold, then proved in Lean in the generality the scaffold fixes; the Lean module cites the scaffold. | `SCAFFOLDS` |
 | M5 | **Generic once.** A law about arbitrary families or fields is proved once, in a generic module that imports no engineering module; instances supply only their obligations and do not restate it. Upstream results are reused, not reproved. | `DEPENDENCIES`, `DUPLICATES`, `RESTATEMENTS` |
 | M6 | **One trust root.** The Lean kernel with the axioms `propext`, `Classical.choice` and `Quot.sound`. Agda, synthesizers, solvers, scripts and the elaborator are untrusted. | axiom audit; admission |
 
@@ -51,24 +51,24 @@ A connection is built in three steps:
    analytic content is proved in Lean alone.
 2. Lean proves the connection, in the generality the scaffold fixes, by its own
    means.
-3. The scaffold stays in `theorem/` as the design record of the connection, and its source
-   ownership header registers the stable public Lean module that exposes the proof. Only data
-   passes between Agda and Lean (§11).
+3. The scaffold stays in `theorem/` as the design record of the connection, and the
+   header of the Lean module cites it. Only data passes between Agda and Lean (§11).
 
 Each scaffold has exactly one source header of the form
-`-- Lean modules: theorem.Topic.Module theorem.Other.Module`, naming stable public Lean
-modules that expose its connection. Names must be distinct existing library modules. A public
-owner also owns connection proofs in its transitive imports, so splitting a proof does not
-duplicate prose or source registration. Scaffolds live in the topic directory of the construction
-they specify, and Agda module names follow their paths. There is no separate Markdown registry.
+`-- Lean modules: theorem.Topic.Module theorem.Other.Module`, naming the Lean modules
+that prove its connection. Names must be distinct existing library modules; every
+named module cites that scaffold in its docstring. Scaffolds live in the topic
+directory of the construction they specify, and Agda module names follow their paths.
+There is no separate Markdown registry.
 
 The `SCAFFOLDS` check recognizes a connection from a public statement that uses two
 model families, an implementation or stack, or an observation seed, or changes the
 representation inside one family (an iff or equality with that family's denotation
-of one sentence on both sides, at different models). Such a module must be the registered owner
-or a transitive import of one. Every scaffold has a valid ownership header whose modules exist.
-A scaffold's comments cite only public Lean declarations and library modules; the check resolves
-those names. A private proof step is reached through the public theorem whose proof contains it.
+of one sentence on both sides, at different models). Such a module must cite a
+scaffold that registers it. Every scaffold is cited by a Lean module and has a valid
+ownership header. A scaffold's comments cite only public Lean declarations and
+library modules; the check resolves those names. A private proof step is cited
+through the public theorem whose proof contains it.
 
 A scaffold is named after the contents it connects: a reading of one family through
 another after the two families (`DroopSwing.agda`: the droop loop read as a swing

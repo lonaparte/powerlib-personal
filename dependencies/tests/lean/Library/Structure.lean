@@ -29,8 +29,9 @@ Structural checks of the `theorem/` library beyond admission, read from the buil
 * `SCAFFOLDS`: a module with a public connection statement between contents — one whose
   proposition uses two model families, an implementation or stack, or an observation seed, each
   defined outside the framework (`TMIO`, `Family`, `Spectral`, `Stack`), or one that changes the
-  representation inside a family — is a registered public owner, or a transitive import of one,
-  in an Agda scaffold's `-- Lean modules:` source header. Every registered Lean module exists.
+  representation inside a family — cites in its docstrings an Agda scaffold under `theorem/`
+  whose `-- Lean modules:` header names the module. Every cited scaffold exists, every scaffold
+  is cited, and every registered Lean module exists and cites its scaffold back.
   A change of representation inside one family is a statement whose claim is an iff or an
   equality with the same family's denotation of the same sentence on both sides and different
   models (`x ∈ F.den s ↔ g x ∈ F.den s`). The Lean names a scaffold's comments cite are public
@@ -278,6 +279,17 @@ def representationChange (type : Expr) : Bool := Id.run do
   let db := denApps b
   return (denApps a).any fun x => db.any fun y => x.1 == y.1 && x.2 == y.2
 
+/-- The Agda files a text cites, as paths `theorem/….agda`. -/
+def scaffoldCitations (text : String) : Array String := Id.run do
+  let mut out := #[]
+  for part in (text.splitOn "theorem/").drop 1 do
+    let chars := part.toList
+    let name := chars.takeWhile fun c => c.isAlphanum || c == '/' || c == '_'
+    if (chars.drop name.length).take 5 == ".agda".toList then
+      let path := s!"theorem/{String.ofList name}.agda"
+      unless out.contains path do out := out.push path
+  return out
+
 /-- The source-local ownership declaration of a scaffold, independent of Markdown. -/
 def scaffoldOwners (text : String) : Except String (Array Name) := do
   let headerPrefix := "-- Lean modules:"
@@ -516,7 +528,7 @@ def LibraryStructure.auditScaffolds : MetaM Unit := do
   let relOf (file : System.FilePath) : String :=
     String.ofList (file.toString.toList.drop (root.toString.length + 1))
   let mut texts : Array (String × String) := #[]
-  let mut ownership : Array (String × Name) := #[]
+  let mut owners : Std.HashMap String (Array Name) := {}
   let mut violations := #[]
   for file in agdaFiles do
     let rel := relOf file
@@ -525,15 +537,25 @@ def LibraryStructure.auditScaffolds : MetaM Unit := do
     match scaffoldOwners text with
     | .error reason => violations := violations.push s!"{rel}: {reason}"
     | .ok names =>
+      owners := owners.insert rel names
       for name in names do
-        ownership := ownership.push (rel, name)
         unless env.header.moduleNames.contains name do
           violations := violations.push s!"{rel}: registered module {name} is absent"
-  let clos := importClosure env
+        let docs := " ".intercalate (((getModuleDoc? env name).getD #[]).map (·.doc)).toList
+        unless (scaffoldCitations docs).contains rel do
+          violations := violations.push s!"{rel}: registered module {name} does not cite it"
   let mut kinds : NameMap (Option Nat) := {}
   let mut found : Array Nat := #[0, 0, 0, 0]
   let mut connected : Nat := 0
+  let mut cited : Std.HashSet String := {}
   for (i, m) in libraryModules env do
+    let text := " ".intercalate
+      (((getModuleDoc? env m).getD #[]).map (·.doc)).toList
+    let citations := scaffoldCitations text
+    for path in citations do
+      cited := cited.insert path
+      unless ← (root / path).pathExists do
+        violations := violations.push s!"{m}: cites {path}, which does not exist"
     let mut witness : Option (Name × Nat) := none
     for name in env.header.moduleData[i]!.constNames do
       let some (.thmInfo v) := env.find? name | continue
@@ -557,9 +579,11 @@ def LibraryStructure.auditScaffolds : MetaM Unit := do
     let some (name, k) := witness | continue
     connected := connected + 1
     found := found.modify k (· + 1)
-    unless ownership.any (fun (_, owner) =>
-        owner == m || ((clos.find? owner).getD {}).contains m) do
-      violations := violations.push s!"{m}: connection {name} has no registered scaffold owner"
+    if citations.isEmpty then
+      violations := violations.push s!"{m}: connection {name} without a cited scaffold"
+    else unless citations.any (fun a => (owners.getD a #[]).contains m) do
+      violations := violations.push
+        s!"{m}: connection {name}; no cited scaffold {citations} registers this module"
   -- Controls: each kind of connection is recognized somewhere in the library.
   for (k, label) in [(0, "two families"), (1, "an implementation"), (2, "an observation seed"),
       (3, "a change of representation")] do
@@ -594,14 +618,20 @@ def LibraryStructure.auditScaffolds : MetaM Unit := do
     violations := violations.push <| if hits.isEmpty then
       s!"{rel}: `{tok}` is no public declaration, library module or Agda declaration"
     else s!"{rel}: `{tok}` names a private declaration"
-  let total := agdaFiles.size
+  let mut total : Nat := 0
+  for file in scaffolds do
+    unless file.extension == some "agda" do continue
+    total := total + 1
+    let pre := root.toString ++ "/"
+    let rel := String.ofList (file.toString.toList.drop pre.length)
+    unless cited.contains rel do violations := violations.push s!"{rel}: cited by no module"
   unless violations.isEmpty do
     throwError "Connections and scaffolds out of step ({violations.size}):\n\
       {"\n".intercalate violations.toList}"
   logInfo m!"POWERLIB_LIBRARY_SCAFFOLDS_OK: {connected} modules with connections between contents \
     (families {found[0]!}, implementations {found[1]!}, records {found[2]!}, representations \
-    {found[3]!}) are covered by registered scaffold owners; \
-    {total} scaffolds register existing public owner modules in their source headers; \
+    {found[3]!}) cite scaffolds; \
+    {total} scaffolds, each cited and registering its Lean modules in its source header; \
     {wanted.size} Lean references in scaffolds, all public"
 
 run_cmd liftTermElabM LibraryStructure.auditScaffolds

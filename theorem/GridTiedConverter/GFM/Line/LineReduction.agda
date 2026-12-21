@@ -1,6 +1,6 @@
 {-# OPTIONS --cubical --safe --guardedness #-}
 module theorem.GridTiedConverter.GFM.Line.LineReduction where
--- Lean modules: theorem.GridTiedConverter.GFM.Line.VSM theorem.GridTiedConverter.GFM.Line.PSC theorem.GridTiedConverter.GFM.Line.VSMLPF
+-- Lean modules: theorem.GridTiedConverter.GFM.Line.VSM theorem.GridTiedConverter.GFM.Line.PSC theorem.GridTiedConverter.GFM.Line.VSMLPF theorem.GridTiedConverter.GFM.Line.VSMLPFWitness
 
 -- Scaffold of the comparison of the grid-forming converter on a dynamic R–L line with its
 -- quasi-static (phasor) reduction, for three synchronization laws: the four-state VSM on the line

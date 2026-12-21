@@ -8,7 +8,8 @@ complete results and the family conclusions are stated in the header of
 `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
 
 Source: the header of `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial` (this module only
-collects its proof split).
+collects its proof split). Agda scaffold of the reading of the line models through the reduced
+models: `theorem/GridTiedConverter/GFM/Line/LineReduction.agda`.
 
 Results
 * Everything of the proof chain `VSMLPFPolynomial` → `VSMLPFModel` → `VSMLPFFamily` →
