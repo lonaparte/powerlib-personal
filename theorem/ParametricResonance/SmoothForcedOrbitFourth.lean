@@ -24,6 +24,9 @@ displacement `k(t) = (Re{z e^{jωt}}, V̂ cos ωt)` (`ForcedOrbitSecond.smK`) an
   `D⁴F(q)[a, b, d, c] = D³(∂ₓF)(q)[a, b, d] c_x` at every point, so that the derivatives of `F`
   in `h₄` are those of `∂ₓF` (the higher-order versions of
   `PolynomialField.fderiv2_of_input_const`);
+* the harmonics of the products of degree `4` that make up `h₄` and `B₄` along a harmonic
+  first-order displacement (`quart_harm`, `kky_harm`, `ku_harm`, `yy_harm`, through the Laurent
+  form `pumpRe_laurent`);
 * the harmonic form of a real trigonometric polynomial of degree `4` (`trigCoeffs4`,
   `trig_four`), the form in which `CoupledAllOrders.coupled_kappa` takes the remainder grades
   (the degree-`4` version of `CoupledOrbitMixed.trig_three`).
@@ -51,6 +54,14 @@ Results.
 * `fderiv3_of_input_const`, `fderiv4_of_input_const` — the third and fourth derivatives of a
   field with a constant input direction through those of `∂ₓF`.
 * `trigCoeffs4`, `trig_four` — the harmonic form of a real trigonometric polynomial of degree `4`.
+* `pumpRe_laurent`, `pumpRe_laurent_four` — `Re{c e^{jkωt}}` as a Laurent polynomial in
+  `e^{jωt}`.
+* `tsum5`, `tsum5_add`, `tsum5_smul`, `tsum5_three` — real trigonometric polynomials of
+  degree `4` by their one-sided amplitudes.
+* `quartAmp`, `kkyAmp`, `kuAmp`, `yyAmp`, `quart_harm`, `kky_harm`, `ku_harm`, `yy_harm` — the
+  harmonics of the products `k³k'`, `kk'y`, `ku`, `yy'` of harmonics `k`, `k'` of `ωt` and
+  trigonometric polynomials `y`, `y'` of degree `2`, `u` of degree `3` (the products in
+  `smH4` and `smB4` along a harmonic first-order displacement).
 
 Corrections.
 None: an extension (the fourth-order data after `ForcedOrbitThird.smH3`,
@@ -269,5 +280,169 @@ Re{D e^{4jωt}} = ∑_{|h| ≤ 4} e^{jhωt} R̂_h` with `R̂ = trigCoeffs4 c A B
     ring_nf
 
 end Trig
+
+/-! ### Products of harmonics up to degree `4` -/
+
+section Products
+
+/-- **`Re{c e^{jkωt}}` as a Laurent polynomial in `E = e^{jωt}`**:
+`Re{c e^{jkωt}} = (c Eᵏ + c̄ E⁻ᵏ)/2`. -/
+@[tmio T, powerlib_foundation] theorem pumpRe_laurent (c : ℂ) (k : ℕ) (ω t : ℝ) :
+    ((NormalForm.pumpRe c (k * ω) t : ℝ) : ℂ) =
+      (c * Complex.exp ((ω * t : ℝ) * I) ^ k +
+        star c * (Complex.exp ((ω * t : ℝ) * I) ^ k)⁻¹) / 2 := by
+  rw [← Complex.exp_nat_mul, ← Complex.exp_neg]
+  have hs : star c = (c.re : ℂ) - (c.im : ℂ) * I := by
+    apply Complex.ext <;> simp
+  have hc : c = (c.re : ℂ) + (c.im : ℂ) * I := (Complex.re_add_im c).symm
+  simp only [NormalForm.pumpRe, hs]
+  generalize c.re = x at hc
+  generalize c.im = y at hc
+  subst hc
+  push_cast
+  rw [Complex.cos, Complex.sin]
+  have e1 : (k : ℂ) * ((ω : ℂ) * t * I) = k * ω * t * I := by ring
+  have e2 : -((k : ℂ) * ω * t) * I = -(k * ω * t * I) := by ring
+  rw [e1, e2]
+  ring
+
+/-- `pumpRe_laurent` at the harmonics `1, 2, 3, 4`. -/
+@[tmio T, powerlib_foundation] theorem pumpRe_laurent_four (c : ℂ) (ω t : ℝ) :
+    ((NormalForm.pumpRe c ω t : ℝ) : ℂ) =
+        (c * exp ((ω * t : ℝ) * I) + star c * (exp ((ω * t : ℝ) * I))⁻¹) / 2 ∧
+    ((NormalForm.pumpRe c (2 * ω) t : ℝ) : ℂ) =
+        (c * exp ((ω * t : ℝ) * I) ^ 2 + star c * (exp ((ω * t : ℝ) * I) ^ 2)⁻¹) / 2 ∧
+    ((NormalForm.pumpRe c (3 * ω) t : ℝ) : ℂ) =
+        (c * exp ((ω * t : ℝ) * I) ^ 3 + star c * (exp ((ω * t : ℝ) * I) ^ 3)⁻¹) / 2 ∧
+    ((NormalForm.pumpRe c (4 * ω) t : ℝ) : ℂ) =
+        (c * exp ((ω * t : ℝ) * I) ^ 4 + star c * (exp ((ω * t : ℝ) * I) ^ 4)⁻¹) / 2 := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simpa using pumpRe_laurent c 1 ω t
+  · simpa using pumpRe_laurent c 2 ω t
+  · simpa using pumpRe_laurent c 3 ω t
+  · simpa using pumpRe_laurent c 4 ω t
+
+/-- The real trigonometric polynomial of degree `4` with one-sided amplitudes `A`:
+`Re A₀ + Re{A₁ e^{jωt}} + Re{A₂ e^{2jωt}} + Re{A₃ e^{3jωt}} + Re{A₄ e^{4jωt}}`. -/
+def tsum5 (A : Fin 5 → ℂ) (ω t : ℝ) : ℝ :=
+  (A 0).re + NormalForm.pumpRe (A 1) ω t + NormalForm.pumpRe (A 2) (2 * ω) t +
+    NormalForm.pumpRe (A 3) (3 * ω) t + NormalForm.pumpRe (A 4) (4 * ω) t
+
+@[tmio T, powerlib_foundation] theorem tsum5_add (A B : Fin 5 → ℂ) (ω t : ℝ) :
+    tsum5 (A + B) ω t = tsum5 A ω t + tsum5 B ω t := by
+  simp only [tsum5, NormalForm.pumpRe, Pi.add_apply, Complex.add_re, Complex.add_im]
+  ring
+
+@[tmio T, powerlib_foundation] theorem tsum5_smul (r : ℝ) (A : Fin 5 → ℂ) (ω t : ℝ) :
+    tsum5 (r • A) ω t = r * tsum5 A ω t := by
+  simp only [tsum5, NormalForm.pumpRe, Pi.smul_apply, Complex.smul_re, Complex.smul_im,
+    smul_eq_mul]
+  ring
+
+/-- A trigonometric polynomial of degree `3` in the form `tsum5`. -/
+@[tmio T, powerlib_foundation] theorem tsum5_three (r : ℝ) (c₁ c₂ c₃ : ℂ) (ω t : ℝ) :
+    tsum5 ![(r : ℂ), c₁, c₂, c₃, 0] ω t = r + NormalForm.pumpRe c₁ ω t +
+      NormalForm.pumpRe c₂ (2 * ω) t + NormalForm.pumpRe c₃ (3 * ω) t := by
+  simp [tsum5, NormalForm.pumpRe]
+
+/-- The amplitudes of `Re{a e^{jωt}}³ Re{b e^{jωt}}`. -/
+def quartAmp (a b : ℂ) : Fin 5 → ℂ :=
+  ![3 / 16 * (a ^ (2 : ℕ) * star a * star b + a * star a ^ (2 : ℕ) * b), 0,
+    (a ^ (3 : ℕ) * star b + 3 * a ^ (2 : ℕ) * star a * b) / 8, 0, a ^ (3 : ℕ) * b / 8]
+
+/-- The amplitudes of `Re{a e^{jωt}} Re{b e^{jωt}} (r + Re{c₁ e^{jωt}} + Re{c₂ e^{2jωt}})`. -/
+def kkyAmp (a b : ℂ) (r : ℝ) (c₁ c₂ : ℂ) : Fin 5 → ℂ :=
+  ![r * (a * star b + star a * b) / 4 + (a * b * star c₂ + star a * star b * c₂) / 8,
+    (a * b * star c₁ + a * star b * c₁ + star a * b * c₁) / 4,
+    r * a * b / 2 + (a * star b + star a * b) * c₂ / 4, a * b * c₁ / 4, a * b * c₂ / 4]
+
+/-- The amplitudes of
+`Re{a e^{jωt}} (r + Re{c₁ e^{jωt}} + Re{c₂ e^{2jωt}} + Re{c₃ e^{3jωt}})`. -/
+def kuAmp (a : ℂ) (r : ℝ) (c₁ c₂ c₃ : ℂ) : Fin 5 → ℂ :=
+  ![(a * star c₁ + star a * c₁) / 4, r * a + star a * c₂ / 2, (a * c₁ + star a * c₃) / 2,
+    a * c₂ / 2, a * c₃ / 2]
+
+/-- The amplitudes of
+`(r + Re{c₁ e^{jωt}} + Re{c₂ e^{2jωt}}) (s + Re{d₁ e^{jωt}} + Re{d₂ e^{2jωt}})`. -/
+def yyAmp (r : ℝ) (c₁ c₂ : ℂ) (s : ℝ) (d₁ d₂ : ℂ) : Fin 5 → ℂ :=
+  ![r * s + (c₁ * star d₁ + star c₁ * d₁ + c₂ * star d₂ + star c₂ * d₂) / 4,
+    c₁ * s + d₁ * r + (star c₁ * d₂ + c₂ * star d₁) / 2, c₂ * s + d₂ * r + c₁ * d₁ / 2,
+    (c₁ * d₂ + c₂ * d₁) / 2, c₂ * d₂ / 2]
+
+/-- **The harmonics of `Re{a e^{jωt}}³ Re{b e^{jωt}}`** (`quartAmp`). -/
+@[tmio T, powerlib_foundation] theorem quart_harm (a b : ℂ) (ω t : ℝ) :
+    NormalForm.pumpRe a ω t ^ 3 * NormalForm.pumpRe b ω t = tsum5 (quartAmp a b) ω t := by
+  apply Complex.ofReal_injective
+  have hE : exp ((ω * t : ℝ) * I) ≠ 0 := Complex.exp_ne_zero _
+  have l1 := fun c => (pumpRe_laurent_four c ω t).1
+  have l2 := fun c => (pumpRe_laurent_four c ω t).2.1
+  have l3 := fun c => (pumpRe_laurent_four c ω t).2.2.1
+  have l4 := fun c => (pumpRe_laurent_four c ω t).2.2.2
+  simp only [tsum5, quartAmp, Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_pow,
+    Complex.re_eq_add_conj, l1, l2, l3, l4, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Matrix.head_cons,
+    Matrix.tail_cons, Complex.star_def, map_add, map_mul, map_div₀, map_pow, map_ofNat, map_zero,
+    Complex.conj_conj]
+  field_simp
+  ring
+
+/-- **The harmonics of `Re{a e^{jωt}} Re{b e^{jωt}} y(t)`** for `y` of degree `2` (`kkyAmp`). -/
+@[tmio T, powerlib_foundation] theorem kky_harm (a b : ℂ) (r : ℝ) (c₁ c₂ : ℂ) (ω t : ℝ) :
+    NormalForm.pumpRe a ω t * NormalForm.pumpRe b ω t *
+        (r + NormalForm.pumpRe c₁ ω t + NormalForm.pumpRe c₂ (2 * ω) t) =
+      tsum5 (kkyAmp a b r c₁ c₂) ω t := by
+  apply Complex.ofReal_injective
+  have hE : exp ((ω * t : ℝ) * I) ≠ 0 := Complex.exp_ne_zero _
+  have l1 := fun c => (pumpRe_laurent_four c ω t).1
+  have l2 := fun c => (pumpRe_laurent_four c ω t).2.1
+  have l3 := fun c => (pumpRe_laurent_four c ω t).2.2.1
+  have l4 := fun c => (pumpRe_laurent_four c ω t).2.2.2
+  simp only [tsum5, kkyAmp, Complex.ofReal_add, Complex.ofReal_mul,
+    Complex.re_eq_add_conj, l1, l2, l3, l4, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Matrix.head_cons,
+    Matrix.tail_cons, Complex.star_def, map_add, map_mul, map_div₀, map_ofNat,
+    Complex.conj_conj, Complex.conj_ofReal]
+  field_simp
+  ring
+
+/-- **The harmonics of `Re{a e^{jωt}} u(t)`** for `u` of degree `3` (`kuAmp`). -/
+@[tmio T, powerlib_foundation] theorem ku_harm (a : ℂ) (r : ℝ) (c₁ c₂ c₃ : ℂ) (ω t : ℝ) :
+    NormalForm.pumpRe a ω t * (r + NormalForm.pumpRe c₁ ω t + NormalForm.pumpRe c₂ (2 * ω) t +
+        NormalForm.pumpRe c₃ (3 * ω) t) = tsum5 (kuAmp a r c₁ c₂ c₃) ω t := by
+  apply Complex.ofReal_injective
+  have hE : exp ((ω * t : ℝ) * I) ≠ 0 := Complex.exp_ne_zero _
+  have l1 := fun c => (pumpRe_laurent_four c ω t).1
+  have l2 := fun c => (pumpRe_laurent_four c ω t).2.1
+  have l3 := fun c => (pumpRe_laurent_four c ω t).2.2.1
+  have l4 := fun c => (pumpRe_laurent_four c ω t).2.2.2
+  simp only [tsum5, kuAmp, Complex.ofReal_add, Complex.ofReal_mul,
+    Complex.re_eq_add_conj, l1, l2, l3, l4, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Matrix.head_cons,
+    Matrix.tail_cons, Complex.star_def, map_add, map_mul, map_div₀, map_ofNat,
+    Complex.conj_conj, Complex.conj_ofReal]
+  field_simp
+  ring
+
+/-- **The harmonics of `y(t) y'(t)`** for `y`, `y'` of degree `2` (`yyAmp`). -/
+@[tmio T, powerlib_foundation] theorem yy_harm (r : ℝ) (c₁ c₂ : ℂ) (s : ℝ) (d₁ d₂ : ℂ)
+    (ω t : ℝ) :
+    (r + NormalForm.pumpRe c₁ ω t + NormalForm.pumpRe c₂ (2 * ω) t) *
+        (s + NormalForm.pumpRe d₁ ω t + NormalForm.pumpRe d₂ (2 * ω) t) =
+      tsum5 (yyAmp r c₁ c₂ s d₁ d₂) ω t := by
+  apply Complex.ofReal_injective
+  have hE : exp ((ω * t : ℝ) * I) ≠ 0 := Complex.exp_ne_zero _
+  have l1 := fun c => (pumpRe_laurent_four c ω t).1
+  have l2 := fun c => (pumpRe_laurent_four c ω t).2.1
+  have l3 := fun c => (pumpRe_laurent_four c ω t).2.2.1
+  have l4 := fun c => (pumpRe_laurent_four c ω t).2.2.2
+  simp only [tsum5, yyAmp, Complex.ofReal_add, Complex.ofReal_mul,
+    Complex.re_eq_add_conj, l1, l2, l3, l4, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Matrix.head_cons,
+    Matrix.tail_cons, Complex.star_def, map_add, map_mul, map_div₀, map_ofNat,
+    Complex.conj_conj, Complex.conj_ofReal]
+  field_simp
+  ring
+
+end Products
 
 end powerlib.ParametricResonance.ForcedOrbitFourth
