@@ -101,8 +101,9 @@ Results.
 Family and connection conclusions.
 * `FluxDecayPumped.family : Family Model Spectral.Requirement 3 0` (`Periodic.floquetFamily`):
   `chain_le_semantics` (every translation is sound), `exact_attractive`, `den_attractive`,
-  `mem_den_unstable`; `weakPumped_zero_mem_den_lyapunovStable` and `not_exact_lyapunovStable`
-  (the boundary witness: the Lyapunov translation is sound, not exact).
+  `mem_den_unstable`, `mem_den_iff_of_stateMatrix` (a member with a known periodic state
+  matrix); `weakPumped_zero_mem_den_lyapunovStable` and `not_exact_lyapunovStable` (the boundary
+  witness: the Lyapunov translation is sound, not exact).
 * The parametric verdicts as sentences: `weak_mem_den_iff`, `weak_mem_den_unstable`,
   `driven_mem_den_iff`, `driven_mem_den_unstable`, `converse_mem_den_iff`,
   `converse_mem_den_unstable`.
@@ -284,12 +285,15 @@ nothing between the instants `k 2π/Ω`. -/
 
 /-! ## Members with a known periodic state matrix -/
 
-/-- A member whose periodic state matrix is `B` with period `τ` satisfies an attractive sentence
-exactly when the monodromy of `B` over `τ` is Schur stable. -/
-@[tmio TM, powerlib_domain] private theorem mem_den_iff_of_stateMatrix {x : Model}
+/-- **A member with a known periodic state matrix.** A member whose periodic state matrix is `B`
+with period `τ` satisfies an attractive sentence (or sampled contraction) exactly when the
+monodromy of `B` over `τ` is Schur stable (`den_attractive` read at the member). -/
+@[tmio TM, powerlib_domain] theorem mem_den_iff_of_stateMatrix {x : Model}
     {B : ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ : ℝ} (hB : ∀ t, x.stateMatrix t = B t)
     (hτ : x.period = τ) {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
-    x ∈ family.den (.flow P) ↔ LTI.SchurStable (Periodic.monodromy B τ 0) := by
+    connection% (x ∈ family.den (.flow P) ↔
+      x ∈ {_y : Model | LTI.SchurStable (Periodic.monodromy B τ 0)}) := by
+  show x ∈ family.den (.flow P) ↔ LTI.SchurStable (Periodic.monodromy B τ 0)
   rw [(connection_proof% den_attractive hP)]
   change LTI.SchurStable (Periodic.monodromy x.stateMatrix x.period 0) ↔ _
   rw [show x.stateMatrix = B from funext hB, hτ]
@@ -310,7 +314,7 @@ unstable. -/
     (hτ : x.period = τ) (h : Periodic.FloquetUnstable B τ) {P : Flow.Property}
     (hP : P.Attractive ∨ P = .contractive) :
     x ∉ family.den (.flow P) := by
-  rw [mem_den_iff_of_stateMatrix hB hτ hP]
+  rw [(connection_proof% mem_den_iff_of_stateMatrix hB hτ hP)]
   exact Periodic.not_schurStable_of_floquetUnstable h
 
 /-- Eventual stability on a static condition and eventual instability off it give, for all small
@@ -429,7 +433,7 @@ on `fieldMixed = 0` (`FluxDecayThirdOrder.weak_thirdOrder_boundary`), read as se
         · exact (FluxDecayThirdOrder.weak_thirdOrder_boundary f hH hω.ne' hν hτ hD hb
             hm.symm).2.2
     filter_upwards [hs] with ε hε
-    exact (mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr hε
+    exact (connection_proof% mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr hε
   · have hu : ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) := by
       push Not at hC
@@ -721,7 +725,7 @@ third-order quantity vanishes as well is excluded. -/
       · exact (FluxDecayThirdOrder.driven_thirdOrder_boundary f hH hω.ne' hν hτ hs hb hd).2.1
           hk
     filter_upwards [hst] with ε hε
-    exact (mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr hε
+    exact (connection_proof% mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr hε
   · have hu : ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) := by
       rcases lt_trichotomy (f.sD ^ 2 + f.dD ^ 2) ((f.ηh * f.ν) ^ 2 / 16) with h | h | h
@@ -973,7 +977,7 @@ third-order quantity vanishes as well is excluded. -/
       · exact (FluxDecayThirdOrder.converse_thirdOrder_boundary f hH hω.ne' hν hτ hs hb hd).2.1
           hk
     filter_upwards [hst] with ε hε
-    exact (mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr hε
+    exact (connection_proof% mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr hε
   · have hu : ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) := by
       rcases lt_trichotomy (f.sD ^ 2 + f.dD ^ 2) ((f.ηh * f.ν) ^ 2 / 16) with h | h | h

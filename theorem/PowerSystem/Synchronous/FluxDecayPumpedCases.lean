@@ -947,17 +947,6 @@ end ConverseBoundary
 
 /-! ## The boundary verdicts as sentences -/
 
-/-- A member whose periodic state matrix is `B` with period `τ` satisfies an attractive sentence
-exactly when the monodromy of `B` over `τ` is Schur stable. -/
-@[tmio TM, powerlib_domain] private theorem pumped_mem_den_iff_of_stateMatrix
-    {x : FluxDecayPumped.Model} {B : ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ : ℝ}
-    (hB : ∀ t, x.stateMatrix t = B t) (hτ : x.period = τ) {P : Flow.Property}
-    (hP : P.Attractive ∨ P = .contractive) :
-    x ∈ family.den (.flow P) ↔ LTI.SchurStable (Periodic.monodromy B τ 0) := by
-  rw [(connection_proof% FluxDecayPumped.den_attractive hP)]
-  change LTI.SchurStable (Periodic.monodromy x.stateMatrix x.period 0) ↔ _
-  rw [show x.stateMatrix = B from funext hB, hτ]
-
 /-- A member whose periodic state matrix `B` has a Floquet multiplier outside the unit circle is
 unstable and satisfies no attractive sentence. -/
 @[tmio TM, powerlib_domain] private theorem pumped_unstable_of_stateMatrix
@@ -968,7 +957,7 @@ unstable and satisfies no attractive sentence. -/
   have h' : Periodic.FloquetUnstable x.stateMatrix x.period := by
     rw [show x.stateMatrix = B from funext hB, hτ]; exact h
   refine ⟨(connection_proof% FluxDecayPumped.mem_den_unstable x h'), fun hP => ?_⟩
-  rw [pumped_mem_den_iff_of_stateMatrix hB hτ hP]
+  rw [(connection_proof% FluxDecayPumped.mem_den_iff_of_stateMatrix hB hτ hP)]
   exact Periodic.not_schurStable_of_floquetUnstable h
 
 /-- **The driven-field machines on the first-order boundary, decided at every order.** On the
@@ -995,7 +984,8 @@ verdict, the sign of `−d'`; with `κ₂ = −T thirdK/(2s')` the third-order o
   rcases lt_or_gt_of_ne hk0 with hneg | hpos
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hst hneg)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
-      ((pumped_mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr (h ε hε hlt)) hneg,
+      ((connection_proof% FluxDecayPumped.mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr
+        (h ε hε hlt)) hneg,
       fun h' => absurd h' (not_lt.2 hneg.le)⟩⟩
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hun hpos)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
@@ -1082,7 +1072,8 @@ when `κₖ > 0` (`converse_boundary_all_orders`). -/
   rcases lt_or_gt_of_ne hk0 with hneg | hpos
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hst hneg)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
-      ((pumped_mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr (h ε hε hlt)) hneg,
+      ((connection_proof% FluxDecayPumped.mem_den_iff_of_stateMatrix (hB ε) rfl hP).mpr
+        (h ε hε hlt)) hneg,
       fun h' => absurd h' (not_lt.2 hneg.le)⟩⟩
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hun hpos)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
@@ -1201,7 +1192,8 @@ instability under `¬C`. -/
   by_cases hC : C
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hs hC)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_true
-      ((pumped_mem_den_iff_of_stateMatrix (hB ε) (hτ ε) hP).mpr (h ε hε hlt)) hC,
+      ((connection_proof% FluxDecayPumped.mem_den_iff_of_stateMatrix (hB ε) (hτ ε) hP).mpr
+        (h ε hε hlt)) hC,
       fun h' => absurd hC h'⟩⟩
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hu hC)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false

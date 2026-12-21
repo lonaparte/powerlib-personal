@@ -338,10 +338,12 @@ along the reachable directions are the power-balance points. -/
 
 /-! ## Necessary conditions for local asymptotic stability -/
 
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff' {m : Model n} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds (reducedField m.params) (equilibrium m.θ) :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model n => reducedField m.params)
-    (pt := fun m => equilibrium m.θ) family_isAutonomous
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := fun m : Model _ => reducedField m.params)
+  (pt := fun m => equilibrium m.θ) family_isAutonomous)
 
 /-- A Lyapunov stable selected point of the `C¹` reduced field is an equilibrium, hence a
 power-balance point. -/
@@ -361,7 +363,7 @@ stability. -/
       potential p (θ + ground v) < potential p θ) :
     connection% (¬ ((⟨p, θ⟩ : Model n) ∈ family.den (.flow .locallyAsymptoticallyStable))) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   have hP := sum_P_of_balance hbal
   rw [reducedField_eq_mechanical hP, equilibrium_eq_point]
   refine Dynamics.Mechanical.not_localAsymptoticStable_of_potential_lt
@@ -379,7 +381,7 @@ reduced field. If the network stays power balanced along the relative-angle disp
     (hline : ∀ t : ℝ, ∀ k, p.P k = powerInjection p.B (θ + ground (t • v)) k) :
     connection% (¬ ((⟨p, θ⟩ : Model n) ∈ family.den (.flow .locallyAsymptoticallyStable))) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   have hP : ∑ k, p.P k = 0 := sum_P_of_balance (hline 0)
   rw [reducedField_eq_mechanical hP, equilibrium_eq_point]
   exact Dynamics.Mechanical.not_localAsymptoticStable_of_critical_line hv fun t =>
@@ -650,7 +652,7 @@ hence a power-balance point (`powerFlow_of_equilibrium`), and the translation
   constructor
   · intro hm
     have hLAS : LocalAsymptoticStable (reducedField m.params) (equilibrium m.θ) :=
-      mem_den_flow_iff'.mp hm
+      (memDenFlow).mp hm
     have hp := (by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, powerlib.Network.Swing.Meets] using (powerFlow_of_lyapunovStable hLAS.1))
     exact ⟨hp, by_contra fun hH => h hp hH hm⟩
   · rintro ⟨hp, hH⟩
@@ -716,7 +718,7 @@ machines are uncoupled (a continuum of equilibria). -/
   change ∀ k, p.P k = powerInjection p.B θ k at hbal
   change ¬ LinearSystems.IsHurwitz (jacobian p θ) at hH
   unfold TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   obtain ⟨u, hu0, hu, hle⟩ := exists_hessForm_nonpos hH
   have hu1 : u 1 ≠ 0 := by
     intro h1
@@ -734,12 +736,12 @@ machines are uncoupled (a continuum of equilibria). -/
     have : 0 < 2 * (p.B 0 1 * Real.cos (θ 0 - θ 1)) * u 1 ^ 2 := by positivity
     linarith
   rcases hW.lt_or_eq with hW | hW
-  · apply (not_congr (mem_den_flow_iff' (m := ⟨p, θ⟩))).mp
+  · apply (not_congr (memDenFlow)).mp
     refine not_localAsymptoticStable_of_forms ⟨p, θ⟩ hbal v (Or.inl ?_)
     rw [hessForm_two p θ _ hg0, hg1]
     linarith
   · by_cases hB : p.B 0 1 = 0
-    · apply (not_congr (mem_den_flow_iff' (m := ⟨p, θ⟩))).mp
+    · apply (not_congr (memDenFlow)).mp
       refine reducedSwing_not_localAsymptoticStable_of_balance_line (v := v) (fun h => ?_)
         fun t k => ?_
       · have := congrFun h 0
@@ -754,7 +756,7 @@ machines are uncoupled (a continuum of equilibria). -/
         have := Real.sin_sq_add_cos_sq (θ 0 - θ 1)
         rw [hs, hc] at this
         norm_num at this
-      apply (not_congr (mem_den_flow_iff' (m := ⟨p, θ⟩))).mp
+      apply (not_congr (memDenFlow)).mp
       refine not_localAsymptoticStable_of_forms ⟨p, θ⟩ hbal v (Or.inr ⟨?_, ?_⟩)
       · rw [hessForm_two p θ _ hg0, hW]; ring
       · rw [cubicForm_two p θ _ hg0, hg1]
@@ -984,7 +986,7 @@ which contradicts the positive Hessian along it. -/
   change ∀ k, p.P k = powerInjection p.B θ k at hbal
   change ¬ LinearSystems.IsHurwitz (jacobian p θ) at hH
   unfold TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   intro hLAS
   have hF : ∀ s t, 0 ≤ p.B 0 1 * Real.cos (θ 0 - θ 1) * s ^ 2 +
       p.B 0 2 * Real.cos (θ 0 - θ 2) * t ^ 2 + p.B 1 2 * Real.cos (θ 1 - θ 2) * (s - t) ^ 2 := by
@@ -992,7 +994,7 @@ which contradicts the positive Hessian along it. -/
     by_contra hneg
     push Not at hneg
     exact not_localAsymptoticStable_of_forms ⟨p, θ⟩ hbal ![s, t]
-      (Or.inl (by rw [hessForm_three]; linarith)) (mem_den_flow_iff'.mpr hLAS)
+      (Or.inl (by rw [hessForm_three]; linarith)) ((memDenFlow).mpr hLAS)
   have hK : ∀ s t, p.B 0 1 * Real.cos (θ 0 - θ 1) * s ^ 2 +
       p.B 0 2 * Real.cos (θ 0 - θ 2) * t ^ 2 + p.B 1 2 * Real.cos (θ 1 - θ 2) * (s - t) ^ 2 = 0 →
       -(p.B 0 1 * Real.sin (θ 0 - θ 1)) * s ^ 3 - p.B 0 2 * Real.sin (θ 0 - θ 2) * t ^ 3 +
@@ -1000,13 +1002,13 @@ which contradicts the positive Hessian along it. -/
     intro s t h0
     by_contra hne
     refine not_localAsymptoticStable_of_forms ⟨p, θ⟩ hbal ![s, t] (Or.inr ⟨?_, ?_⟩)
-      (mem_den_flow_iff'.mpr hLAS)
+      ((memDenFlow).mpr hLAS)
     · rw [hessForm_three, h0, mul_zero]
     · rw [cubicForm_three]
       exact mul_ne_zero two_ne_zero hne
   have hline : ∀ v : Fin 2 → ℝ, v ≠ 0 → ¬ ∀ k j, p.B k j = 0 ∨ ground v k = ground v j :=
     fun v hv h => reducedSwing_not_localAsymptoticStable_of_balance_line hv
-      ((by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, powerlib.Network.Swing.Meets] using (balance_line_of_edges hbal v h))) (mem_den_flow_iff'.mpr hLAS)
+      ((by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, powerlib.Network.Swing.Meets] using (balance_line_of_edges hbal v h))) ((memDenFlow).mpr hLAS)
   obtain ⟨u, hu0, hu, hle⟩ := exists_hessForm_nonpos hH
   have hug := eq_ground_three u hu0
   have hst : ¬ (u 1 = 0 ∧ u 2 = 0) := by
@@ -1189,7 +1191,7 @@ field is locally asymptotically stable, whatever its linearization. -/
       ¬ ∀ k, p.P k = powerInjection p.B (θ + ground v) k) :
     connection% (((⟨p, θ⟩ : Model n) ∈ family.den (.flow .locallyAsymptoticallyStable))) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   have hP := sum_P_of_balance hbal
   rw [reducedField_eq_mechanical hP, equilibrium_eq_point]
   refine Dynamics.Mechanical.localAsymptoticStable_of_strictMin (by omega)
@@ -1259,13 +1261,13 @@ and the energy, `Dynamics.Mechanical.strictMin_of_localAsymptoticStable`, throug
         potential m.params m.θ < potential m.params (m.θ + ground v) ∧
         ¬ ∀ k, m.params.P k = powerInjection m.params.B (m.θ + ground v) k) := by
   unfold powerlib.TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   change LocalAsymptoticStable _ _ ↔ _
   constructor
   · intro h
     exact ⟨(by simpa only [TMIO.Statement, TMIO.mem_realize, Set.mem_singleton_iff, forall_eq, powerlib.Network.Swing.Meets] using (powerFlow_of_lyapunovStable h.1)), reducedSwing_strictMin_of_localAsymptoticStable h⟩
   · rintro ⟨hp, r, hr, hv⟩
-    exact mem_den_flow_iff'.mp
+    exact (memDenFlow).mp
       (reducedSwing_localAsymptoticStable_of_strictMin hp hr (fun v h0 h1 => (hv v h0 h1).1)
         (fun v h0 h1 => (hv v h0 h1).2))
 

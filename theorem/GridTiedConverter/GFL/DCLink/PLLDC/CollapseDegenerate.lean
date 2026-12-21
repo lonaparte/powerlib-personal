@@ -96,11 +96,11 @@ end PLLDC.Params
 
 namespace PLLDC
 
-/-- A flow sentence of a model is the sentence of the untranslated field at the selected state. -/
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff'' {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.p.field m.x :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.p.field) (pt := Model.x)
-    family_isAutonomous
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := fun m : Model => m.p.field) (pt := Model.x) family_isAutonomous)
 
 /-- **Degenerate node, `D = 0`, `H ≠ 0`: instability.** A selected state on the singular plane
 (`V_dc* = 0`) with `P(x*) = 0`, `H² + 4G = 0` and `H ≠ 0` is unstable. -/
@@ -110,7 +110,7 @@ namespace PLLDC
   obtain ⟨p, x⟩ := m
   dsimp only at hx hP hD hH
   unfold TMIO.Statement
-  rw [mem_den_flow_iff'']
+  rw [(memDenFlow)]
   change Unstable p.field x
   exact Dynamics.Degenerate.unstable_of_degenerate_node 2 hx p.contDiff_planeQ
     (p.planeQ_eq_zero hx hP) p.contDiff_planeG p.contDiff_planeH one_pos
@@ -132,7 +132,7 @@ exponentially stable. -/
   obtain ⟨p, x⟩ := m
   dsimp only at hx hP hH hG hF
   unfold TMIO.Statement
-  rw [mem_den_flow_iff'']
+  rw [(memDenFlow)]
   change ¬ LocallyExponentiallyStable p.field x
   refine Dynamics.Degenerate.not_locallyExponentiallyStable_of_nilpotent 2 hx p.contDiff_planeQ
     (p.planeQ_eq_zero hx hP) p.contDiff_planeG p.contDiff_planeH hG hH one_pos
@@ -230,7 +230,7 @@ local exponential estimate holds exactly when `I₀ / C_dc ≠ 0` and either `P 
     · have h := mem_den_unstable_of_disc_eq_zero m hx hP hD hH
       unfold powerlib.TMIO.Statement at h
       intro hm
-      exact (mem_den_flow_iff''.mp h) (mem_den_flow_iff''.mp hm).lyapunovStable
+      exact ((memDenFlow).mp h) ((memDenFlow).mp hm).lyapunovStable
   refine ⟨fun hm => absurd hm hnot, ?_⟩
   rintro ⟨-, h1 | ⟨-, h2⟩⟩
   · rw [hP, zero_div] at h1; exact absurd h1 (lt_irrefl 0)

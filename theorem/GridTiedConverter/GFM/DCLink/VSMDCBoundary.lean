@@ -90,6 +90,13 @@ namespace powerlib.GFM.DCLink
 open Matrix Filter
 open powerlib.Dynamics (State coord)
 
+/-- The flow sentences of `VSMDC.family` read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (F := VSMDC.family) (f := fun m : VSMDC.Model => m.p.field) (pt := VSMDC.Model.point)
+  (Spectral.localFamily_isAutonomous _ _ _))
+
 namespace VSMDC
 
 /-- The quartic Routh conditions `a₃, a₁, a₀ > 0`, `a₁² + a₃² a₀ < a₃ a₂ a₁`. -/
@@ -99,11 +106,6 @@ def Model.Routh (m : Model) : Prop :=
 /-- A strict violation: a negative coefficient or `a₃ a₂ a₁ < a₁² + a₃² a₀`. -/
 def Model.RouthViolation (m : Model) : Prop :=
   m.a3 < 0 ∨ m.a2 < 0 ∨ m.a1 < 0 ∨ m.a0 < 0 ∨ m.a3 * m.a2 * m.a1 < m.a1 ^ 2 + m.a3 ^ 2 * m.a0
-
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.p.field m.point :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.p.field) (pt := Model.point)
-    (Spectral.localFamily_isAutonomous _ _ _)
 
 @[tmio M, powerlib_domain] private theorem point_apply (m : Model) :
     m.point 0 = m.δ ∧ m.point 1 = 0 ∧ m.point 2 = m.p.Vref ∧ m.point 3 = m.ζ := by
@@ -117,7 +119,7 @@ angle: every selected point with `V* ≠ 0` is unstable. -/
     (hV : m.p.Vref ≠ 0) (hM : m.p.M = 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   refine Dynamics.unstable_of_conserved_drive_local (i := 1) (j := 0) (g := id)
     (isOpen_nonzeroDC 2) (m.point_mem hV) m.p.field_contDiffOn (by decide) contDiff_id
     (fun ε hε => ⟨ε / 2, ?_, (half_pos hε).ne'⟩) (fun x _ => ?_) (fun x _ => ?_)
@@ -132,7 +134,7 @@ integrator: every selected point with `V* ≠ 0` is unstable. -/
     (hV : m.p.Vref ≠ 0) (hC : m.p.C = 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   refine Dynamics.unstable_of_conserved_drive_local (i := 2) (j := 3)
     (g := fun s => s - m.p.Vref) (isOpen_nonzeroDC 2) (m.point_mem hV) m.p.field_contDiffOn
     (by decide) (contDiff_id.sub contDiff_const)
@@ -167,7 +169,7 @@ the Routh conditions strictly, and each case is unstable. -/
     unfold TMIO.Statement at hu
     exact hu)
   have heq := Dynamics.isEquilibrium_of_lyapunovStable_local (isOpen_nonzeroDC 2)
-    (m.point_mem hV) m.p.field_contDiffOn (mem_den_flow_iff.mp h)
+    (m.point_mem hV) m.p.field_contDiffOn ((memDenFlow).mp h)
   obtain ⟨-, -, e1, e2⟩ := (m.p.field_eq_zero_iff hM hC hV m.point).mp heq
   obtain ⟨p0, -, -, p3⟩ := point_apply m
   rw [p0, p3] at e1
@@ -187,7 +189,7 @@ the Routh conditions strictly, and each case is unstable. -/
     (m : Model) (hV : m.p.Vref ≠ 0) (hb : m.Balanced) (hKi : m.p.Ki = 0) :
     connection% (m ∉ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   change ¬ LocalAsymptoticStable _ _
   have heq := Model.field_point_of_balanced hV hb
   refine Dynamics.not_localAsymptoticStable_of_line (v := EuclideanSpace.single 3 1)
@@ -202,7 +204,7 @@ the Routh conditions strictly, and each case is unstable. -/
     (m : Model) (hV : m.p.Vref ≠ 0) (hb : m.Balanced) (hA : m.p.A = 0) :
     connection% (m ∉ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   change ¬ LocalAsymptoticStable _ _
   have heq := Model.field_point_of_balanced hV hb
   refine Dynamics.not_localAsymptoticStable_of_line (v := EuclideanSpace.single 0 1)
@@ -356,7 +358,7 @@ namespace VSMDC
     (hb : m.Balanced) (hA : m.p.A = 0) (hKi : m.p.Ki ≠ 0) (hM : m.p.M ≠ 0) (hC : m.p.C ≠ 0)
     (hI : m.p.Is ≠ 0) : connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   obtain ⟨p0, p1, p2, p3⟩ := point_apply m
   have hf : m.p.Pff + m.p.Ki * m.ζ = m.p.c0 := by
     rw [hb.1]; simp [Plant.Pe, hA]
@@ -436,7 +438,7 @@ the DC voltage is frozen at a balanced point (the node power vanishes) and drive
     (hV : m.p.Vref ≠ 0) (hb : m.Balanced) (hA : m.p.A = 0) (hI : m.p.Is = 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   have hPs : m.p.Ps = m.p.c0 := by
     have h := hb.2
     simp [Plant.Psrc, Plant.Pe, hA, hI] at h
@@ -510,7 +512,7 @@ the ball of radius `|V*|/2` (`Params.flatEnergy_lie`, `V V* > 0` there). -/
     (hDM : 0 < m.p.D / m.p.M) (hbn : m.b < 0) :
     connection% (m ∈ family.den (.flow .lyapunovStable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   obtain ⟨p0, p1, p2, p3⟩ := point_apply m
   have hM : m.p.M ≠ 0 := fun h => by simp [h] at hDM
   have hD : m.p.D ≠ 0 := fun h => by simp [h] at hDM

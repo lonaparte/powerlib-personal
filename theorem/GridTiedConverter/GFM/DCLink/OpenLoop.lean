@@ -922,13 +922,12 @@ balanced with `0 < D/M` and `0 < k/M` (converse linearization; `planeField` is `
   · rintro ⟨h0, h⟩
     exact ⟨by apply state3_ext <;> simp [h0], h⟩
 
-/-- A flow sentence of a swing model (`Synchronous.Swing.family`) is the sentence of its field at
-`(δ*, 0)`. -/
-@[tmio TM, powerlib_domain] private theorem swing_mem_den_flow_iff
-    {m : Synchronous.Swing.Model} {P : Flow.Property} :
-    m ∈ Synchronous.Swing.family.den (.flow P) ↔ P.holds m.p.field m.point :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Synchronous.Swing.Model => m.p.field)
-    (pt := Synchronous.Swing.Model.point) Synchronous.Swing.family_isAutonomous
+/-- The flow sentences of `Synchronous.Swing.family` read through
+`Spectral.mem_den_flow_iff_shift`: a sentence holds for a model exactly when it holds for the
+untranslated field at the selected point. -/
+local macro "swingMemDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := fun m : Synchronous.Swing.Model => m.p.field)
+  (pt := Synchronous.Swing.Model.point) Synchronous.Swing.family_isAutonomous)
 
 /-- Lyapunov stability of a swing with positive inertia at `(δ, 0)`
 (`Synchronous.Swing.mem_den_lyapunovStable_iff_of_inertia`), its coefficients read relative to
@@ -939,7 +938,7 @@ balanced with `0 < D/M` and `0 < k/M` (converse linearization; `planeField` is `
       ((0 ≤ p.D / p.M ∧ 0 < p.syncCoeff δ / p.M) ∨ (p.k₂ = 0 ∧ 0 < p.D / p.M)) := by
   have h := Synchronous.Swing.mem_den_lyapunovStable_iff_of_inertia ⟨p, δ⟩ hM
   unfold TMIO.Statement at h
-  rw [swing_mem_den_flow_iff, Set.mem_ofPred_eq] at h
+  rw [(swingMemDenFlow), Set.mem_ofPred_eq] at h
   refine h.trans ?_
   dsimp only
   rw [div_eq_zero_iff, or_iff_left hM.ne', sub_eq_zero, eq_comm, le_div_iff₀ hM, zero_mul,
@@ -956,7 +955,7 @@ balanced with `0 < D/M` and `0 < k/M` (converse linearization; `planeField` is `
   unfold TMIO.Statement at h
   have h2 := Spectral.exactUnder_iff_forall.mp h ⟨p, δ⟩ (by
     simpa [TMIO.mem_realize, Synchronous.Swing.family, Synchronous.Swing.Meets] using hM)
-  rw [swing_mem_den_flow_iff] at h2
+  rw [(swingMemDenFlow)] at h2
   refine h2.symm.trans ?_
   simp only [TMIO.mem_realize, Synchronous.Swing.family, Synchronous.Swing.translate,
     Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq,

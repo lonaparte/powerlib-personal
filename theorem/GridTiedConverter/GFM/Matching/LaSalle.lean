@@ -935,10 +935,12 @@ at `θ = π/2` has `∇S ≠ 0`, so the constant solution there does not converg
 
 /-! ## Connection conclusions -/
 
-@[tmio TM, powerlib_domain] private theorem mem_den_flow' {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.field m.point :=
-  Spectral.mem_den_flow_iff_shift (f := Model.field) (pt := Model.point)
-    (show family.IsAutonomous Model.translated from fun _ => rfl)
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := Model.field) (pt := Model.point)
+  (show family.IsAutonomous Model.translated from fun _ => rfl))
 
 /-- **Local asymptotic stability under the non-strict condition** `margin ≥ 0` (the note's
 condition with equality allowed), with `C_dc, L_s, R_s > 0`, `μ u* v₀ > 0` and `η ≠ 0`: the
@@ -950,11 +952,11 @@ only semidefinite); the LaSalle set argument on the cylinder covers it. -/
     (hη : m.η ≠ 0) (hδ : 0 ≤ m.margin) :
     connection% (m ∈ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold powerlib.TMIO.Statement
-  rw [mem_den_flow']
+  rw [(memDenFlow)]
   have hLS : LyapunovStable m.field m.point := by
     have h := mem_den_lyapunovStable m hC hL hR hs hδ
     unfold powerlib.TMIO.Statement at h
-    exact mem_den_flow'.mp h
+    exact (memDenFlow).mp h
   refine ⟨hLS, ?_⟩
   have hk := k_pos m hL hR hs
   have hW : IsOpen {x : State 4 | |x 0| < Real.pi ∧ m.energy x < 2 * m.k} :=
@@ -1160,7 +1162,7 @@ point. -/
     (hR : 0 < m.Rs) (hs : m.μ * m.ustar * m.v0 = 0) :
     connection% (m ∉ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold powerlib.TMIO.Statement
-  rw [mem_den_flow']
+  rw [(memDenFlow)]
   have hN := N_pos m hR.ne'
   have hκ := kappa_eq_zero_of_no_sync m hs
   set Λ := (|m.Rs * (m.μ * m.ustar)| + |m.ω0 * m.Ls * (m.μ * m.ustar)|) / m.N
@@ -1196,7 +1198,7 @@ point. -/
   intro h
   have h2 := not_mem_den_locallyAsymptoticallyStable_of_no_sync m hR hs
   unfold powerlib.TMIO.Statement at h2
-  rw [mem_den_flow'] at h h2
+  rw [(memDenFlow)] at h h2
   exact h2 (Flow.locallyExponentiallyStable_localAsymptoticStable h)
 
 /-! ### No modulation and no damping: `μ = 0`, `margin = 0` -/
@@ -1304,7 +1306,7 @@ angle drift away linearly. -/
     (hμ : m.μ = 0) (hm : m.margin = 0) (hη : m.η ≠ 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold powerlib.TMIO.Statement
-  rw [mem_den_flow']
+  rw [(memDenFlow)]
   intro hLS
   obtain ⟨δ, hδ, hb⟩ := hLS 1 one_pos
   set a := δ / 2 with ha
@@ -1988,7 +1990,7 @@ exponentially stable and the angle moves by at most a multiple of the initial er
     (hδ : 0 ≤ m.margin) (hμ : 0 < m.margin ∨ m.μ ≠ 0) :
     connection% (m ∈ family.den (.flow .lyapunovStable)) := by
   unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow')]
+  rw [(connection_proof% (memDenFlow))]
   change LyapunovStable m.field m.point
   have hN := N_pos m hR.ne'
   have hκ := kappa_eq_zero_of_no_sync m hs
@@ -2156,7 +2158,7 @@ unstable (`mem_den_unstable_of_mu_eq_zero`). -/
     have hm : m.margin = 0 := le_antisymm h1 hδ
     have hu := mem_den_unstable_of_mu_eq_zero m hR h2 hm h3
     unfold powerlib.TMIO.Statement at hu
-    rw [mem_den_flow'] at h hu
+    rw [(memDenFlow)] at h hu
     exact hu h
   · intro h
     by_cases hμ : m.margin = 0 ∧ m.μ = 0
