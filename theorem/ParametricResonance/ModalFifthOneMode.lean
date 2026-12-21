@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.ModalFifthOrder
 import theorem.ParametricResonance.ThreeStateFifthOrderGeneral
+import theorem.ParametricResonance.ModalFourthOneMode
 
 /-! # Block cores at fifth order: the resolvent form at one stable mode is the closed form
 
@@ -16,8 +17,8 @@ checks them against each other in Lean.
   with the `1 × 1` resolvents `[(jmν − l)⁻¹]` is the closed form, as an identity of rational
   functions of the entries, `ν` and `l`. Both sides are `harmK 4` of the harmonic data
   `(ν, [l], C, P, M)` (`ModalFifthOrder.fifthK_resolvent_form`,
-  `ThreeStateFifthOrderGeneral.fifthK_closed_form`); the `1 × 1` resolvent is
-  `ThreeStateThirdOrder.res_one`, and at `m = 0`, `l = 0` both resolvents are `0`.
+  `ThreeStateFifthOrderGeneral.fifthK_closed_form`); the `1 × 1` resolvents are
+  `ModalFourthOneMode.res_one_mode` (at `m = 0`, `l = 0` both resolvents are `0`).
 
 Scope.
 * Generic mathematics: one real stable mode, `ν ≠ 0`, real harmonic data.
@@ -28,9 +29,9 @@ Scope.
 Source: the wave-14 question of this library (a cross-check of the two fifth-order evaluations,
 left open by the report of `theorem/ParametricResonance/ModalFifthOrder.lean`);
 `ModalFifthOrder.fifthK_resolvent_form`, `ThreeStateFifthOrderGeneral.fifthK_closed_form`,
-`ThreeStateThirdOrder.res_one` (`theorem/ParametricResonance/ModalFifthOrder.lean`,
+`ModalFourthOneMode.res_one_mode` (`theorem/ParametricResonance/ModalFifthOrder.lean`,
 `theorem/ParametricResonance/ThreeStateFifthOrderGeneral.lean`,
-`theorem/ParametricResonance/ThreeStateThirdOrder.lean`).
+`theorem/ParametricResonance/ModalFourthOneMode.lean`).
 
 Results.
 * `resFifthK_one_mode` — the resolvent form at one stable mode is the closed form.
@@ -62,16 +63,7 @@ For `ν ≠ 0`, a real `l` and modal matrices `C`, `P`, `M` on `Fin 2 ⊕ Fin 1`
     (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
     resFifthK ν (fun m => !![rs ν l m]) C P M = closedFifthK ν l C P M := by
   set D : HData (Fin 1) := ⟨ν, !![l], C, P, M⟩
-  have hR : D.res = fun m => !![rs ν l m] := by
-    funext m
-    by_cases hz : I * (m : ℂ) * (ν : ℂ) - l = 0
-    · have hS : (I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix (Fin 1) (Fin 1) ℂ) -
-          D.As.map (algebraMap ℝ ℂ) = 0 := by
-        ext i j; fin_cases i; fin_cases j
-        simpa [D] using hz
-      rw [HData.res, hS, Matrix.inv_zero, rs, hz, _root_.inv_zero]
-      ext i j; fin_cases i; fin_cases j; rfl
-    · exact ThreeStateThirdOrder.res_one D rfl hz
+  have hR : D.res = fun m => !![rs ν l m] := ModalFourthOneMode.res_one_mode D rfl
   rw [← hR, ← fifthK_resolvent_form D hC hP]
   exact fifthK_closed_form (D := D) rfl hν hC hP
 

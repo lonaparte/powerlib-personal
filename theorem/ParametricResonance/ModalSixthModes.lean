@@ -15,25 +15,27 @@ eigenbasis `Γ = 1`; for an eigenbasis closed under conjugation, `V̄ = V Π`, `
 permutation pairing each mode with its conjugate (`conj_pairing`), so every term stays a finite
 sum over the modes.
 
-* Change of stable coordinates (`stabV`, `stabV_eq`, `stabV_add`, `stabV_sub`, `stabV_smul`,
-  `stabV_mulVec`, `stabV_solveR`, `stabV_cjS`, `stabV_c0`, `stabV_cj`): a harmonic coefficient in
-  the coordinates `y' = W y`, and how the operations of the recursion act on it.
+* Change of stable coordinates (`stabV_solveR`, `stabV_cjS`, `stabV_c0`, `stabV_cj`): a
+  harmonic coefficient in the coordinates `y' = W y` (`ModalThirdOrder.stabV`, with
+  `ModalThirdOrder.stabV_mulVec`), and how the solve and the conjugation of the recursion act on
+  it.
 * The harmonics in the new coordinates (`resC_low_stab`, `resC4_far_stab`, `resC5_stab`): `c₁`,
   `c₂`, `c₃`, `c₄(∓5)` and `c₅(m)` of `(W R V, W Γ V̄, stab W V C, …)` are those of
   `(R, Γ, C, …)` in the new coordinates.
 * The invariance (`res_stab6`, `sixthK_stab`): `a₆`, `b₆` and `resSixthK` of
   `(W R V, W Γ V̄, stab W V C, stab W V A₊, stab W V A₋)` equal those of `(R, Γ, C, A₊, A₋)`.
-* Diagonalizable stable blocks (`coeffs6_modal`, `sixthK_modal`, `core_sixth_modal`): `a₆`, `b₆`
-  and `harmK 5` with `modalRes ν λ`, `Γ = W V̄` and the modal matrices `stab W V C`, ….
-* Jordan stable blocks (`coeffs6_jordan`, `sixthK_jordan`, `core_sixth_jordan`): the same with
-  `jordanRes ν λ N q`.
+* Jordan stable blocks (`coeffs6_jordan`, `sixthK_jordan`, `core_sixth_jordan`): `a₆`, `b₆` and
+  `harmK 5` with `jordanRes ν λ N q`, `Γ = W V̄` and the modal matrices `stab W V C`, ….
+* Diagonalizable stable blocks (`coeffs6_modal`, `sixthK_modal`, `core_sixth_modal`): the case
+  `N = 0`, `q = 1`, with `modalRes ν λ` (`ModalThirdOrder.jordanRes_zero_one`).
 * Verdicts (`modal_sixth_order`, `jordan_sixth_order`; in physical coordinates
   `physical_modal_sixth_order`, `physical_jordan_sixth_order`): on the first-order boundary with
   `blockMixed = 0` and the modal (Jordan-form) `resThirdK = resFourthK = resFifthK = 0`, the sign
   of the modal (Jordan-form) `resSixthK` decides (inside the unit circle / Floquet unstable, all
   small `ε > 0`); the same sum gives `κ₅ = T resSixthK/(2(shiftRe B − s))` and the critical
   multiplier `−1 − (T resSixthK/(2(shiftRe B − s))) ε⁶ + O(ε⁷)`, in physical coordinates
-  `−1 − (T resSixthK/(2 shiftRe B)) ε⁶ + O(ε⁷)` (`T = 2π/ω`).
+  `−1 − (T resSixthK/(2 shiftRe B)) ε⁶ + O(ε⁷)` (`T = 2π/ω`); the modal verdicts are the case
+  `N = 0`, `q = 1` of the Jordan ones.
 
 Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite) with a stable block
@@ -42,10 +44,10 @@ Scope.
 * The modal form is `resSixthK` evaluated at diagonal (Jordan) resolvents; `ModalSixthOrder`
   keeps the last solve and the products undistributed. The words of every length as explicit
   sums over the modes (the five-resolvent words of the sixth order included) and the solve at
-  diagonal and Jordan resolvents are in `ModalWordSums` (`ModalWordSums.pathW_modalRes_runWord`,
-  `ModalWordSums.pathW_jordanRes_runWord`, `ModalWordSums.solveR_modalRes`,
-  `ModalWordSums.solveR_jordanRes`), so `a₆`, `b₆` are nested finite sums over the modes. Not
-  covered: `a₆`, `b₆` written out monomial by monomial.
+  diagonal and Jordan resolvents are in `ModalFourthOrder` and `ModalWordSums`
+  (`ModalFourthOrder.pathW_modalRes_runWord`, `ModalFourthOrder.pathW_jordanRes_runWord`,
+  `ModalWordSums.solveR_modalRes`, `ModalWordSums.solveR_jordanRes`), so `a₆`, `b₆` are nested
+  finite sums over the modes. Not covered: `a₆`, `b₆` written out monomial by monomial.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the modal and Jordan sums at sixth order, left open
@@ -54,23 +56,22 @@ in `theorem/ParametricResonance/ModalSixthOrder.lean`, Scope);
 `ModalSixthOrder.coeffs6_resolvent_form`, `ModalSixthOrder.resolvent_sixth_order`,
 `ModalSixthOrder.resolvent_sixth_kappa`, `ModalSixthOrder.resolvent_sixth_multiplier`,
 `ModalSixthOrder.physical_resolvent_sixth_order`, `ModalFifthModes.resC4m3_stab`,
-`ModalFifthModes.res_stab5`, `ModalFifthModes.core_fifth_modal`,
-`JordanFifthOrder.core_fifth_jordan`, `ModalThirdOrder.res_conj_modal`,
-`ModalThirdOrder.res_conj_jordan` (`theorem/ParametricResonance/ModalSixthOrder.lean`,
+`ModalFifthModes.res_stab5`, `ModalFifthModes.core_fifth_jordan`, `JordanStableBlock.core_jordan`,
+`ModalThirdOrder.res_conj_jordan`,
+`ModalThirdOrder.jordanRes_zero_one`, `ModalThirdOrder.stabV_mulVec`,
+`ModalThirdOrder.spectralRadius_expS_jordan` (`theorem/ParametricResonance/ModalSixthOrder.lean`,
 `theorem/ParametricResonance/ModalFifthModes.lean`,
-`theorem/ParametricResonance/JordanFifthOrder.lean`,
 `theorem/ParametricResonance/ModalThirdOrder.lean`,
 `theorem/ParametricResonance/JordanStableBlock.lean`); Yakubovich–Starzhinskii, *Linear
 Differential Equations with Periodic Coefficients* (harmonic balance).
 
 Results.
-* `stabV` — a harmonic coefficient in the new stable coordinates (definition).
-* `stabV_eq`, `stabV_add`, `stabV_sub`, `stabV_smul`, `stabV_mulVec`, `stabV_solveR`,
-  `stabV_cjS`, `stabV_c0`, `stabV_cj`, `conj_pairing` — the change of coordinates.
+* `stabV_solveR`, `stabV_cjS`, `stabV_c0`, `stabV_cj`, `conj_pairing` — the change of
+  coordinates.
 * `resC_low_stab`, `resC4_far_stab`, `resC5_stab` — the harmonics in the new coordinates.
 * `res_stab6`, `sixthK_stab` — the invariance of `a₆`, `b₆`, `resSixthK`.
-* `coeffs6_modal`, `sixthK_modal`, `core_sixth_modal` — diagonalizable stable blocks.
 * `coeffs6_jordan`, `sixthK_jordan`, `core_sixth_jordan` — Jordan stable blocks.
+* `coeffs6_modal`, `sixthK_modal`, `core_sixth_modal` — diagonalizable stable blocks.
 * `modal_sixth_order`, `jordan_sixth_order`, `physical_modal_sixth_order`,
   `physical_jordan_sixth_order` — the verdicts, `κ₅` and the critical multiplier.
 
@@ -93,9 +94,8 @@ open ModalFifthHarmonicsPos (resC4p1 resC4p3)
 open ModalSixthHarmonics (resC4m5 resC4p5)
 open ModalFifthOrder (resA5 resB5 resFifthK core_fifth_resolvent_form)
 open ModalFifthModes (res_stab5 resC4m3_stab resC4m1_stab resC4p1_stab resC4p3_stab
-  core_fifth_modal)
-open JordanFifthOrder (core_fifth_jordan)
-open JordanStableBlock (core_jordan spectralRadius_expS_jordan)
+  core_fifth_modal core_fifth_jordan)
+open JordanStableBlock (core_jordan)
 open BlockAveraging (shiftRe shiftIm)
 open TwoToOne (left right)
 
@@ -106,47 +106,6 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 /-! ## Change of stable coordinates -/
 
 section Stab
-
-/-- **A harmonic coefficient in the stable coordinates `y' = W y`**: the critical part of `v` and
-the stable part `W v_y`. -/
-def stabV (W : Matrix Y Y ℂ) (v : Fin 2 ⊕ Y → ℂ) : Fin 2 ⊕ Y → ℂ :=
-  Sum.elim (fun a => v (Sum.inl a)) (W *ᵥ fun y => v (Sum.inr y))
-
-omit [DecidableEq Y] in
-/-- `stabV W v = diag(1, W) v`. -/
-@[tmio T, powerlib_foundation] theorem stabV_eq (W : Matrix Y Y ℂ) (v : Fin 2 ⊕ Y → ℂ) :
-    stabV W v = fromBlocks 1 0 0 W *ᵥ v := by
-  rw [← Sum.elim_comp_inl_inr v, Matrix.fromBlocks_mulVec]
-  simp [stabV]
-  rfl
-
-omit [DecidableEq Y] in
-/-- `stabV W` is additive. -/
-@[tmio T, powerlib_foundation] theorem stabV_add (W : Matrix Y Y ℂ) (u v : Fin 2 ⊕ Y → ℂ) :
-    stabV W (u + v) = stabV W u + stabV W v := by
-  rw [stabV_eq, stabV_eq, stabV_eq, Matrix.mulVec_add]
-
-omit [DecidableEq Y] in
-/-- `stabV W` commutes with subtraction. -/
-@[tmio T, powerlib_foundation] theorem stabV_sub (W : Matrix Y Y ℂ) (u v : Fin 2 ⊕ Y → ℂ) :
-    stabV W (u - v) = stabV W u - stabV W v := by
-  rw [stabV_eq, stabV_eq, stabV_eq, Matrix.mulVec_sub]
-
-omit [DecidableEq Y] in
-/-- `stabV W` commutes with scalars. -/
-@[tmio T, powerlib_foundation] theorem stabV_smul (W : Matrix Y Y ℂ) (c : ℂ)
-    (v : Fin 2 ⊕ Y → ℂ) : stabV W (c • v) = c • stabV W v := by
-  rw [stabV_eq, stabV_eq, Matrix.mulVec_smul]
-
-/-- **A modal matrix acting in the new coordinates** (`V W = 1`):
-`stabV W (X v) = stab W V X (stabV W v)`. -/
-@[tmio T, powerlib_foundation] theorem stabV_mulVec {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
-    (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (v : Fin 2 ⊕ Y → ℂ) :
-    stabV W (X *ᵥ v) = stab W V X *ᵥ stabV W v := by
-  have h : fromBlocks 1 0 0 V * fromBlocks 1 0 0 W = (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) := by
-    rw [Matrix.fromBlocks_multiply, hVW]; simp
-  rw [stabV_eq, stabV_eq, stab, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc,
-    Matrix.mul_assoc, h, Matrix.mul_one]
 
 /-- **The harmonic solve in the new coordinates** (`V W = 1`): `solveR` with the resolvents
 `W R V`. -/
@@ -162,8 +121,7 @@ omit [DecidableEq Y] in
     (Γ : Matrix Y Y ℂ) (v : Fin 2 ⊕ Y → ℂ) :
     stabV W (cjS Γ v) = cjS (W * Γ * V.map star) (stabV W v) := by
   have hs : (fun y => star ((W *ᵥ fun y => v (Sum.inr y)) y)) =
-      W.map star *ᵥ fun y => star (v (Sum.inr y)) := by
-    funext y; simp [Matrix.mulVec, dotProduct, star_sum, star_mul', mul_comm]
+      W.map star *ᵥ fun y => star (v (Sum.inr y)) := star_mulVec_map W _
   have h1 : V.map star * W.map star = 1 := by
     ext i j
     have h := congrFun (congrFun hVW i) j
@@ -281,18 +239,6 @@ set_option maxRecDepth 20000 in
         (stab W V C) (stab W V P) (stab W V M) := by
   obtain ⟨l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11⟩ := resC_low_stab hVW ν R C P M
   obtain ⟨f1, f2⟩ := resC4_far_stab hVW ν R C P M
-  have g1 : stabV W (resC4m3 ν R C P M) =
-      resC4m3 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) :=
-    (resC4m3_stab hVW ν R C P M).symm
-  have g2 : stabV W (resC4m1 ν R C P M) =
-      resC4m1 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) :=
-    (resC4m1_stab hVW ν R C P M).symm
-  have g3 : stabV W (resC4p1 ν R C P M) =
-      resC4p1 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) :=
-    (resC4p1_stab hVW ν R C P M).symm
-  have g4 : stabV W (resC4p3 ν R C P M) =
-      resC4p3 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) :=
-    (resC4p3_stab hVW ν R C P M).symm
   obtain ⟨a2, b2, a3, b3⟩ := res_stab hVW ν R C P M
   obtain ⟨a4, b4⟩ := res_stab4 hVW ν R C P M
   obtain ⟨a5, b5⟩ := res_stab5 hVW ν R C P M
@@ -304,7 +250,8 @@ set_option maxRecDepth 20000 in
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
   simp only [resC5m3, resC5m1, resC5p1, resC5p3, stabV_solveR hVW, stabV_sub, stabV_add,
     stabV_smul, stabV_mulVec hVW, stabV_cjS hVW, stabV_c0, zc, zc', z0, l1, l2, l3, l4, l5, l6,
-    l7, l8, l9, l10, l11, f1, f2, g1, g2, g3, g4, a2, b2, a3, b3, a4, b4, a5, b5, stab_crit]
+    l7, l8, l9, l10, l11, f1, f2, resC4m3_stab hVW, resC4m1_stab hVW, resC4p1_stab hVW,
+    resC4p3_stab hVW, a2, b2, a3, b3, a4, b4, a5, b5, stab_crit]
 
 /-- **The sixth-order coefficients are invariant under a change of stable coordinates**: for
 `V W = 1`, `resA6`, `resB6` of `(R, Γ, C, P, M)` and of
@@ -340,126 +287,6 @@ set_option maxRecDepth 20000 in
   rw [resSixthK, resSixthK, e1, e2, a2, b2, a3, b3, a4, b4, a5, b5, stab_crit, stab_crit]
 
 end Harmonics
-
-/-! ## Diagonalizable stable blocks -/
-
-section Modal
-
-/-- **The sixth-order coefficients for a diagonalizable stable block.** For real harmonic data
-`D` with `A_s = V diag(λ) W` (`W V = 1`, complex `λᵢ`, `Re λᵢ ≠ 0`): `a₆ = aS D 6`,
-`b₆ = bS D 6` are `resA6`, `resB6` with the diagonal resolvents `modalRes ν λ`, the conjugation
-`Γ = W V̄` and the modal matrices in the eigenbasis `stab W V C`, …. -/
-@[tmio T, powerlib_foundation] theorem coeffs6_modal (D : HData Y) {V W : Matrix Y Y ℂ}
-    {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
-    (hlam : ∀ i, (lam i).re ≠ 0) (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
-    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    aS D 6 = resA6 D.ν (modalRes D.ν lam) (W * V.map star) (stab W V D.C) (stab W V D.Ap)
-        (stab W V D.Am) ∧
-      bS D 6 = resB6 D.ν (modalRes D.ν lam) (W * V.map star) (stab W V D.C) (stab W V D.Ap)
-        (stab W V D.Am) := by
-  obtain ⟨h1, h2⟩ := coeffs6_resolvent_form D hC hP
-  obtain ⟨e1, e2⟩ := res_stab6 (mul_eq_one_comm.mp hWV) D.ν D.res 1 D.C D.Ap D.Am
-  rw [res_conj_modal D hWV hAs hlam, Matrix.mul_one] at e1 e2
-  exact ⟨h1.trans e1.symm, h2.trans e2.symm⟩
-
-/-- **The sixth-order quantity for a diagonalizable stable block** (hypotheses of
-`coeffs6_modal`): `harmK D 5` is `resSixthK` of the diagonal resolvents, `Γ = W V̄` and the modal
-matrices in the eigenbasis. -/
-@[tmio T, powerlib_foundation] theorem sixthK_modal (D : HData Y) {V W : Matrix Y Y ℂ}
-    {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
-    (hlam : ∀ i, (lam i).re ≠ 0) (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
-    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    harmK D 5 = resSixthK D.ν (modalRes D.ν lam) (W * V.map star) (stab W V D.C)
-      (stab W V D.Ap) (stab W V D.Am) := by
-  have e := sixthK_stab (mul_eq_one_comm.mp hWV) D.ν D.res 1 D.C D.Ap D.Am
-  rw [res_conj_modal D hWV hAs hlam, Matrix.mul_one] at e
-  rw [sixthK_resolvent_form D hC hP, e]
-
-/-- **The sixth-order quantity of a block core with a diagonalizable stable block.** With
-`A_s = V diag(λ) W` (`W V = 1`, `Re λᵢ ≠ 0`): `harmK 5` of the core is `resSixthK` of
-`modalRes (ω/2) λ`, `Γ = W V̄` and `stab W V (coreC s d B)`, `stab W V (coreP A)`,
-`stab W V (coreP Ā)`. -/
-@[tmio T, powerlib_foundation] theorem core_sixth_modal (s d ω : ℝ) {As : Matrix Y Y ℝ}
-    {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
-    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re ≠ 0)
-    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    harmK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) 5 =
-      resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star) (stab W V (coreC s d B))
-        (stab W V (coreP A)) (stab W V (coreP (A.map star))) := by
-  rw [coreData_eq]
-  exact sixthK_modal _ hWV hAs hlam (coreC_star s d B) (coreP_star A)
-
-/-- **A block core with a diagonalizable stable block on its fifth-order boundary, decided by the
-modal form.** For `BlockAveraging.fullN s d ω A_s A B 0 ε` with `A_s = V diag(λ) W` (`W V = 1`,
-`Re λᵢ < 0`), on the first-order boundary `(s − shiftRe B)² + (d − shiftIm B)² = |g/2|²`,
-`s > shiftRe B`, with `BlockCoreClosedForm.blockMixed s d ω A_s A B = 0` and the modal
-`resThirdK = resFourthK = resFifthK = 0` at `(ω/2, modalRes (ω/2) λ, stab W V (coreC s d B),
-stab W V (coreP A), stab W V (coreP Ā))`: the sign of the modal `resSixthK` (with `Γ = W V̄`)
-decides — positive puts every Floquet multiplier inside the unit circle, negative gives Floquet
-instability, for all small `ε > 0`. The size of the effect is the same modal form: `κ_j = 0` for
-`j < 5`, `κ₅ = T resSixthK/(2(shiftRe B − s))` (`T = 2π/ω`), and there is `K ≥ 0` such that for
-all small `ε > 0` the monodromy has a real eigenvalue within `K ε⁷` of
-`−1 − (T resSixthK/(2(shiftRe B − s))) ε⁶` (`ModalSixthOrder.resolvent_sixth_order`,
-`ModalSixthOrder.resolvent_sixth_kappa`, `ModalSixthOrder.resolvent_sixth_multiplier`,
-`core_sixth_modal`). -/
-@[tmio T, powerlib_foundation] theorem modal_sixth_order {s d ω : ℝ} (hω : 0 < ω)
-    {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
-    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0)
-    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
-    (hs : 0 < s - shiftRe B)
-    (hb : (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 =
-      ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
-    (hm : BlockCoreClosedForm.blockMixed s d ω As A B = 0)
-    (hk : resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
-      (stab W V (coreP (A.map star))) = 0)
-    (hk4 : resFourthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
-      (stab W V (coreP (A.map star))) = 0)
-    (hk5 : resFifthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
-      (stab W V (coreP (A.map star))) = 0) :
-    (0 < resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star) (stab W V (coreC s d B))
-        (stab W V (coreP A)) (stab W V (coreP (A.map star))) →
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-      (resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star) (stab W V (coreC s d B))
-          (stab W V (coreP A)) (stab W V (coreP (A.map star))) < 0 →
-        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) ∧
-      (∀ j < 5, BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
-        (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) j = 0) ∧
-      BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
-          (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) 5 =
-        2 * Real.pi / ω * resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star)
-          (stab W V (coreC s d B)) (stab W V (coreP A)) (stab W V (coreP (A.map star))) /
-          (2 * (shiftRe B - s)) ∧
-      ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
-        (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) -
-          Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).det =
-            0 ∧
-        |μ - (-1 - 2 * Real.pi / ω * resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star)
-            (stab W V (coreC s d B)) (stab W V (coreP A)) (stab W V (coreP (A.map star))) /
-            (2 * (shiftRe B - s)) * ε ^ 6)| ≤ K * ε ^ 7 := by
-  have hρ := spectralRadius_expS_modal hWV hAs hlam (T := 2 * Real.pi / ω) (by positivity)
-  have hl : ∀ i, (lam i).re ≠ 0 := fun i => (hlam i).ne
-  have hk' : resThirdK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A)
-      (coreP (A.map star)) = 0 := by
-    rw [← (core_resolvent_form s d ω As A B).2, (core_modal s d ω hWV hAs hl A B).2]
-    exact hk
-  have hk4' : resFourthK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A)
-      (coreP (A.map star)) = 0 := by
-    rw [← core_fourth_resolvent_form s d ω As A B, core_fourth_modal s d ω hWV hAs hl A B]
-    exact hk4
-  have hk5' : resFifthK (ω / 2) (resolvents (ω / 2) As) (coreC s d B) (coreP A)
-      (coreP (A.map star)) = 0 := by
-    rw [← core_fifth_resolvent_form s d ω As A B, core_fifth_modal s d ω hWV hAs hl A B]
-    exact hk5
-  have h := resolvent_sixth_order hω As A B hρ hs hb hm hk' hk4' hk5'
-  have hκ := resolvent_sixth_kappa hω As A B hρ hs hb hm hk' hk4' hk5'
-  have hμ := resolvent_sixth_multiplier hω As A B hρ hs hb hm hk' hk4' hk5'
-  rw [← core_sixth_resolvent_form s d ω As A B, core_sixth_modal s d ω hWV hAs hl A B] at h hκ hμ
-  exact ⟨h.1, h.2, hκ.1, hκ.2, hμ⟩
-
-end Modal
 
 /-! ## Stable blocks in Jordan form -/
 
@@ -591,71 +418,110 @@ all small `ε > 0` the monodromy has a real eigenvalue within `K ε⁷` of
 
 end Jordan
 
+/-! ## Diagonalizable stable blocks -/
+
+section Modal
+
+/-- **The sixth-order coefficients for a diagonalizable stable block.** For real harmonic data
+`D` with `A_s = V diag(λ) W` (`W V = 1`, complex `λᵢ`, `Re λᵢ ≠ 0`): `a₆ = aS D 6`,
+`b₆ = bS D 6` are `resA6`, `resB6` with the diagonal resolvents `modalRes ν λ`, the conjugation
+`Γ = W V̄` and the modal matrices in the eigenbasis `stab W V C`, …. -/
+@[tmio T, powerlib_foundation] theorem coeffs6_modal (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    aS D 6 = resA6 D.ν (modalRes D.ν lam) (W * V.map star) (stab W V D.C) (stab W V D.Ap)
+        (stab W V D.Am) ∧
+      bS D 6 = resB6 D.ν (modalRes D.ν lam) (W * V.map star) (stab W V D.C) (stab W V D.Ap)
+        (stab W V D.Am) := by
+  rw [← jordanRes_zero_one]
+  exact coeffs6_jordan D hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) hC hP
+
+/-- **The sixth-order quantity for a diagonalizable stable block** (hypotheses of
+`coeffs6_modal`): `harmK D 5` is `resSixthK` of the diagonal resolvents, `Γ = W V̄` and the modal
+matrices in the eigenbasis. -/
+@[tmio T, powerlib_foundation] theorem sixthK_modal (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    harmK D 5 = resSixthK D.ν (modalRes D.ν lam) (W * V.map star) (stab W V D.C)
+      (stab W V D.Ap) (stab W V D.Am) := by
+  rw [← jordanRes_zero_one]
+  exact sixthK_jordan D hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) hC hP
+
+/-- **The sixth-order quantity of a block core with a diagonalizable stable block.** With
+`A_s = V diag(λ) W` (`W V = 1`, `Re λᵢ ≠ 0`): `harmK 5` of the core is `resSixthK` of
+`modalRes (ω/2) λ`, `Γ = W V̄` and `stab W V (coreC s d B)`, `stab W V (coreP A)`,
+`stab W V (coreP Ā)`. -/
+@[tmio T, powerlib_foundation] theorem core_sixth_modal (s d ω : ℝ) {As : Matrix Y Y ℝ}
+    {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re ≠ 0)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    harmK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) 5 =
+      resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star) (stab W V (coreC s d B))
+        (stab W V (coreP A)) (stab W V (coreP (A.map star))) := by
+  rw [← jordanRes_zero_one]
+  exact core_sixth_jordan s d ω hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) A B
+
+/-- **A block core with a diagonalizable stable block on its fifth-order boundary, decided by the
+modal form.** For `BlockAveraging.fullN s d ω A_s A B 0 ε` with `A_s = V diag(λ) W` (`W V = 1`,
+`Re λᵢ < 0`), on the first-order boundary `(s − shiftRe B)² + (d − shiftIm B)² = |g/2|²`,
+`s > shiftRe B`, with `BlockCoreClosedForm.blockMixed s d ω A_s A B = 0` and the modal
+`resThirdK = resFourthK = resFifthK = 0` at `(ω/2, modalRes (ω/2) λ, stab W V (coreC s d B),
+stab W V (coreP A), stab W V (coreP Ā))`: the sign of the modal `resSixthK` (with `Γ = W V̄`)
+decides — positive puts every Floquet multiplier inside the unit circle, negative gives Floquet
+instability, for all small `ε > 0`. The size of the effect is the same modal form: `κ_j = 0` for
+`j < 5`, `κ₅ = T resSixthK/(2(shiftRe B − s))` (`T = 2π/ω`), and there is `K ≥ 0` such that for
+all small `ε > 0` the monodromy has a real eigenvalue within `K ε⁷` of
+`−1 − (T resSixthK/(2(shiftRe B − s))) ε⁶` (`ModalSixthOrder.resolvent_sixth_order`,
+`ModalSixthOrder.resolvent_sixth_kappa`, `ModalSixthOrder.resolvent_sixth_multiplier`,
+`core_sixth_modal`). -/
+@[tmio T, powerlib_foundation] theorem modal_sixth_order {s d ω : ℝ} (hω : 0 < ω)
+    {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (hs : 0 < s - shiftRe B)
+    (hb : (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 =
+      ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hm : BlockCoreClosedForm.blockMixed s d ω As A B = 0)
+    (hk : resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+      (stab W V (coreP (A.map star))) = 0)
+    (hk4 : resFourthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+      (stab W V (coreP (A.map star))) = 0)
+    (hk5 : resFifthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
+      (stab W V (coreP (A.map star))) = 0) :
+    (0 < resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star) (stab W V (coreC s d B))
+        (stab W V (coreP A)) (stab W V (coreP (A.map star))) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : Fin 2 ⊕ Y → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+      (resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star) (stab W V (coreC s d B))
+          (stab W V (coreP A)) (stab W V (coreP (A.map star))) < 0 →
+        ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+          Periodic.FloquetUnstable (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω)) ∧
+      (∀ j < 5, BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
+        (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) j = 0) ∧
+      BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
+          (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) 5 =
+        2 * Real.pi / ω * resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star)
+          (stab W V (coreC s d B)) (stab W V (coreP A)) (stab W V (coreP (A.map star))) /
+          (2 * (shiftRe B - s)) ∧
+      ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
+        (μ • (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) -
+          Periodic.monodromy (BlockAveraging.fullN s d ω As A B 0 ε) (2 * Real.pi / ω) 0).det =
+            0 ∧
+        |μ - (-1 - 2 * Real.pi / ω * resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star)
+            (stab W V (coreC s d B)) (stab W V (coreP A)) (stab W V (coreP (A.map star))) /
+            (2 * (shiftRe B - s)) * ε ^ 6)| ≤ K * ε ^ 7 := by
+  rw [← jordanRes_zero_one] at hk hk4 hk5 ⊢
+  exact jordan_sixth_order hω hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) A B hs
+    hb hm hk hk4 hk5
+
+end Modal
+
 /-! ## Physical coordinates -/
 
 section Physical
-
-/-- **The sixth-order verdict and critical multiplier in physical coordinates for a diagonalizable
-stable block.** Let `Q A₀c P = diag(complexSymm(0, ω/2), A_s)` (`P Q = Q P = 1`),
-`A_s = V diag(λ) W` (`W V = 1`, `Re λᵢ < 0`), `A = Q A₁ P`, `B = Q A₀' P`, on the first-order
-boundary `shiftRe B² + shiftIm B² = |g/2|²`, `shiftRe B < 0`, with `blockMixed 0 0 ω A_s A B = 0`
-and the modal `resThirdK = resFourthK = resFifthK = 0` at `(ω/2, modalRes (ω/2) λ,
-stab W V (coreC 0 0 B), stab W V (coreP A), stab W V (coreP Ā))`. Then, for all small `ε > 0`,
-for `A₀c + ε(A₀' + Re{A₁ e^{jωt}})`: the modal `resSixthK > 0` (with `Γ = W V̄`) puts every
-Floquet multiplier inside the unit circle, `resSixthK < 0` gives Floquet instability, and there
-is a real multiplier `μ_c = −1 − (T resSixthK/(2 shiftRe B)) ε⁶ + O(ε⁷)` (`T = 2π/ω`;
-`ModalSixthOrder.physical_resolvent_sixth_order`, `core_sixth_modal`). -/
-@[tmio T, powerlib_foundation] theorem physical_modal_sixth_order {X : Type*} [Fintype X]
-    [DecidableEq X] {ω : ℝ} (hω : 0 < ω)
-    {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
-    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0)
-    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
-    (hQP : Q * P = 1) {A0c : Matrix X X ℝ}
-    (hA0 : Q * A0c * P = fromBlocks (Transform.complexSymm 0 (ω / 2)) 0 0 As)
-    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) {A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
-    {B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
-    (hA : Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ) = A) (hB : Q * A0' * P = B)
-    (hs : shiftRe B < 0)
-    (hb : shiftRe B ^ 2 + shiftIm B ^ 2 = ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
-    (hm : BlockCoreClosedForm.blockMixed 0 0 ω As A B = 0)
-    (hk : resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B))
-      (stab W V (coreP A)) (stab W V (coreP (A.map star))) = 0)
-    (hk4 : resFourthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B))
-      (stab W V (coreP A)) (stab W V (coreP (A.map star))) = 0)
-    (hk5 : resFifthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B))
-      (stab W V (coreP A)) (stab W V (coreP (A.map star))) = 0) :
-    (0 < resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star) (stab W V (coreC 0 0 B))
-        (stab W V (coreP A)) (stab W V (coreP (A.map star))) →
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
-        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
-    (resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star) (stab W V (coreC 0 0 B))
-        (stab W V (coreP A)) (stab W V (coreP (A.map star))) < 0 →
-      ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) ∧
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
-      (μ • (1 : Matrix X X ℝ) -
-        Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).det = 0 ∧
-      |μ - (-1 - 2 * Real.pi / ω * resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star)
-          (stab W V (coreC 0 0 B)) (stab W V (coreP A)) (stab W V (coreP (A.map star))) /
-          (2 * shiftRe B) * ε ^ 6)| ≤ K * ε ^ 7 := by
-  have hρ := spectralRadius_expS_modal hWV hAs hlam (T := 2 * Real.pi / ω) (by positivity)
-  have hl : ∀ i, (lam i).re ≠ 0 := fun i => (hlam i).ne
-  have hk' : resThirdK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
-      (coreP (A.map star)) = 0 := by
-    rw [← (core_resolvent_form 0 0 ω As A B).2, (core_modal 0 0 ω hWV hAs hl A B).2]
-    exact hk
-  have hk4' : resFourthK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
-      (coreP (A.map star)) = 0 := by
-    rw [← core_fourth_resolvent_form 0 0 ω As A B, core_fourth_modal 0 0 ω hWV hAs hl A B]
-    exact hk4
-  have hk5' : resFifthK (ω / 2) (resolvents (ω / 2) As) (coreC 0 0 B) (coreP A)
-      (coreP (A.map star)) = 0 := by
-    rw [← core_fifth_resolvent_form 0 0 ω As A B, core_fifth_modal 0 0 ω hWV hAs hl A B]
-    exact hk5
-  have h := physical_resolvent_sixth_order hω hPQ hQP As hA0 A0' A1 hA hB hρ hs hb hm hk' hk4'
-    hk5'
-  rwa [← core_sixth_resolvent_form 0 0 ω As A B, core_sixth_modal 0 0 ω hWV hAs hl A B] at h
 
 /-- **The sixth-order verdict and critical multiplier in physical coordinates for a stable block
 in Jordan form.** Let `Q A₀c P = diag(complexSymm(0, ω/2), A_s)` (`P Q = Q P = 1`),
@@ -721,6 +587,54 @@ is a real multiplier `μ_c = −1 − (T resSixthK/(2 shiftRe B)) ε⁶ + O(ε�
   have h := physical_resolvent_sixth_order hω hPQ hQP As hA0 A0' A1 hA hB hρ hs hb hm hk' hk4'
     hk5'
   rwa [← core_sixth_resolvent_form 0 0 ω As A B, core_sixth_jordan 0 0 ω hWV hAs hl hc hN A B] at h
+
+/-- **The sixth-order verdict and critical multiplier in physical coordinates for a diagonalizable
+stable block.** Let `Q A₀c P = diag(complexSymm(0, ω/2), A_s)` (`P Q = Q P = 1`),
+`A_s = V diag(λ) W` (`W V = 1`, `Re λᵢ < 0`), `A = Q A₁ P`, `B = Q A₀' P`, on the first-order
+boundary `shiftRe B² + shiftIm B² = |g/2|²`, `shiftRe B < 0`, with `blockMixed 0 0 ω A_s A B = 0`
+and the modal `resThirdK = resFourthK = resFifthK = 0` at `(ω/2, modalRes (ω/2) λ,
+stab W V (coreC 0 0 B), stab W V (coreP A), stab W V (coreP Ā))`. Then, for all small `ε > 0`,
+for `A₀c + ε(A₀' + Re{A₁ e^{jωt}})`: the modal `resSixthK > 0` (with `Γ = W V̄`) puts every
+Floquet multiplier inside the unit circle, `resSixthK < 0` gives Floquet instability, and there
+is a real multiplier `μ_c = −1 − (T resSixthK/(2 shiftRe B)) ε⁶ + O(ε⁷)` (`T = 2π/ω`;
+`ModalSixthOrder.physical_resolvent_sixth_order`, `core_sixth_modal`). -/
+@[tmio T, powerlib_foundation] theorem physical_modal_sixth_order {X : Type*} [Fintype X]
+    [DecidableEq X] {ω : ℝ} (hω : 0 < ω)
+    {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ}
+    (hA0 : Q * A0c * P = fromBlocks (Transform.complexSymm 0 (ω / 2)) 0 0 As)
+    (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) {A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    {B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (hA : Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ) = A) (hB : Q * A0' * P = B)
+    (hs : shiftRe B < 0)
+    (hb : shiftRe B ^ 2 + shiftIm B ^ 2 = ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hm : BlockCoreClosedForm.blockMixed 0 0 ω As A B = 0)
+    (hk : resThirdK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B))
+      (stab W V (coreP A)) (stab W V (coreP (A.map star))) = 0)
+    (hk4 : resFourthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B))
+      (stab W V (coreP A)) (stab W V (coreP (A.map star))) = 0)
+    (hk5 : resFifthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC 0 0 B))
+      (stab W V (coreP A)) (stab W V (coreP (A.map star))) = 0) :
+    (0 < resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star) (stab W V (coreC 0 0 B))
+        (stab W V (coreP A)) (stab W V (coreP (A.map star))) →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (μ : ℂ) (v : X → ℂ), v ≠ 0 →
+        (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
+    (resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star) (stab W V (coreC 0 0 B))
+        (stab W V (coreP A)) (stab W V (coreP (A.map star))) < 0 →
+      ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+        Periodic.FloquetUnstable (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω)) ∧
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ μ : ℝ,
+      (μ • (1 : Matrix X X ℝ) -
+        Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0).det = 0 ∧
+      |μ - (-1 - 2 * Real.pi / ω * resSixthK (ω / 2) (modalRes (ω / 2) lam) (W * V.map star)
+          (stab W V (coreC 0 0 B)) (stab W V (coreP A)) (stab W V (coreP (A.map star))) /
+          (2 * shiftRe B) * ε ^ 6)| ≤ K * ε ^ 7 := by
+  rw [← jordanRes_zero_one] at hk hk4 hk5 ⊢
+  exact physical_jordan_sixth_order hω hWV (by rw [add_zero]; exact hAs) hlam (by simp)
+    (pow_one 0) hPQ hQP hA0 A0' A1 hA hB hs hb hm hk hk4 hk5
 
 end Physical
 

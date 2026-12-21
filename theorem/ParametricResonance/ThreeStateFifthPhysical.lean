@@ -36,7 +36,8 @@ a physical-coordinate fifth-order verdict and the critical multiplier of the gen
 `AllOrdersIdentification.frameKappa_harmonic`,
 `AllOrdersIdentification.core_critical_multiplier_harmonic`,
 `AllOrdersIdentification.physical_all_orders_harmonic`, `ThirdOrderIdentification.first_order_data`,
-`ThreeStateFifthOrderGeneral.core_fifthK`, `ThreeStateThirdOrderGeneral.coreData_boundary`.
+`ThreeStateFifthOrderGeneral.core_fifthK`,
+`ThreeStateFifthOrderGeneral.three_state_fourth_boundary`.
 
 Results.
 * `three_state_fifth_kappa` — the critical exponent through fourth order.
@@ -60,32 +61,10 @@ open AllOrdersIdentification (harmK harmK_low)
 open ThreeStateThirdOrderGeneral (closedThirdK modalC modalP core_thirdK blockMixed_eq_secondM
   coreData_boundary)
 open ThreeStateFourthOrder (closedFourthK core_fourthK)
-open ThreeStateFifthOrderGeneral (closedFifthK core_fifthK)
+open ThreeStateFifthOrderGeneral (closedFifthK core_fifthK three_state_fourth_boundary)
 open BlockAveraging (shiftRe shiftIm)
 open TwoToOne (left right)
 open Transform (complexSymm)
-
-/-- The fourth-order boundary of the general three-state core in harmonic form: `Re a₁ < 0` and
-`harmK D i = 0` for `i < 4`. -/
-@[tmio T, powerlib_foundation] private theorem fourth_boundary {s d ω l : ℝ} (hω : 0 < ω)
-    (A : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ) (B : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℝ)
-    (hs : 0 < s - shiftRe B)
-    (hb : (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 =
-      ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
-    (hm : BlockCoreClosedForm.blockMixed s d ω !![l] A B = 0)
-    (hk : closedThirdK (ω / 2) l (modalC s d B) (modalP A) (modalP (A.map star)) = 0)
-    (hk4 : closedFourthK (ω / 2) l (modalC s d B) (modalP A) (modalP (A.map star)) = 0) :
-    (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0 ∧
-      ∀ i < 4, harmK (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) i = 0 := by
-  obtain ⟨ha, hb'⟩ := coreData_boundary (ω := ω) (l := l) A B hs hb
-  obtain ⟨h0, h1, h2, h3⟩ :=
-    harmK_low (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))
-  refine ⟨ha, fun i hi => ?_⟩
-  interval_cases i
-  · rw [h0, hb', sub_self]
-  · rw [h1]; have := blockMixed_eq_secondM hω s d l A B; linarith
-  · rw [h2, core_thirdK hω]; exact hk
-  · rw [h3, core_fourthK hω]; exact hk4
 
 /-- **The critical exponent of the general three-state core on its fourth-order boundary.**
 Under the hypotheses of `ThreeStateFifthOrderGeneral.three_state_fifth_order`, the Taylor
@@ -108,7 +87,7 @@ coefficients `κⱼ` of the critical exponent of the frame family
         (2 * (shiftRe B - s)) := by
   have hρ := BlockAveraging.spectralRadius_expS_fin_one_lt_one hl
     (T := 2 * Real.pi / ω) (by positivity)
-  obtain ⟨ha, hK⟩ := fourth_boundary hω A B hs hb hm hk hk4
+  obtain ⟨ha, hK⟩ := three_state_fourth_boundary hω A B hs hb hm hk hk4
   have h := AllOrdersIdentification.frameKappa_harmonic hω !![l] A B hρ ha.ne (k := 4)
     (by norm_num) hK
   rw [core_fifthK hω, (ThirdOrderIdentification.first_order_data (s := s) (d := d) hω !![l] A B
@@ -138,7 +117,7 @@ up to `K ε⁶` (`T = 2π/ω`). -/
           (2 * (shiftRe B - s)) * ε ^ 5)| ≤ K * ε ^ 6 := by
   have hρ := BlockAveraging.spectralRadius_expS_fin_one_lt_one hl
     (T := 2 * Real.pi / ω) (by positivity)
-  obtain ⟨ha, hK⟩ := fourth_boundary hω A B hs hb hm hk hk4
+  obtain ⟨ha, hK⟩ := three_state_fourth_boundary hω A B hs hb hm hk hk4
   have h := AllOrdersIdentification.core_critical_multiplier_harmonic hω !![l] A B hρ ha (k := 4)
     (by norm_num) hK
   rw [core_fifthK hω, (ThirdOrderIdentification.first_order_data (s := s) (d := d) hω !![l] A B
@@ -183,7 +162,7 @@ real multiplier `μ_c = −1 − (T closedFifthK/(2 shiftRe B)) ε⁵ + O(ε⁶)
     ext (i | i) (j | j) <;> (try fin_cases i) <;> (try fin_cases j) <;> simp [slowFlowMatrix]
   have hρ := BlockAveraging.spectralRadius_expS_fin_one_lt_one hl
     (T := 2 * Real.pi / ω) (by positivity)
-  obtain ⟨ha, hK⟩ := fourth_boundary (s := 0) (d := 0) hω A B (by linarith)
+  obtain ⟨ha, hK⟩ := three_state_fourth_boundary (s := 0) (d := 0) hω A B (by linarith)
     (by rw [zero_sub, zero_sub, neg_sq, neg_sq]; exact hb) hm hk hk4
   have h5 := core_fifthK hω 0 0 l A B
   have h1 := (ThirdOrderIdentification.first_order_data (s := 0) (d := 0) hω !![l] A B hρ).1

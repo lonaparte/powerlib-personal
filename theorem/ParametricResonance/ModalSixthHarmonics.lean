@@ -1398,23 +1398,18 @@ set_option maxHeartbeats 16000000 in
         (colS D.Ap 0)))) + (-D.Ap ip iq) • (D.res 5 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ
         (colS D.Ap 0)))) + (D.Ap.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
         (colS D.Ap 1))))))) := by
-  have hM : ∀ i j, star (D.Am i j) = D.Ap (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (D.Ap (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
+  have hM := star_Am D hP
   rw [c3_m5 D hC hP, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons, List.foldr_nil,
+      star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
+      List.foldr_nil,
       star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons, List.foldr_nil,
+      star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
+      List.foldr_nil,
       star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
@@ -1423,7 +1418,8 @@ set_option maxHeartbeats 16000000 in
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, res_map_star,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq, path2, pathW,
+      star_zero, hC, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
+      path2, pathW,
       List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM]
     module
 
@@ -1496,23 +1492,18 @@ set_option maxHeartbeats 16000000 in
         (colS D.C 1))))) + (D.Am.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
         (colS D.Am 1))))) + (D.C.toBlocks₂₂ *ᵥ (D.res (-5) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
         (colS D.Am 1))))))) := by
-  have hM : ∀ i j, star (D.Am i j) = D.Ap (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (D.Ap (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
+  have hM := star_Am D hP
   rw [c3_p5 D hC hP, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons, List.foldr_nil,
+      star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
+      List.foldr_nil,
       star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons, List.foldr_nil,
+      star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
+      List.foldr_nil,
       star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
@@ -1521,7 +1512,8 @@ set_option maxHeartbeats 16000000 in
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, res_map_star,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq, path2, pathW,
+      star_zero, hC, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
+      path2, pathW,
       List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM]
     module
 
@@ -1554,7 +1546,7 @@ harmonic data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `
   rw [resC4m5, c4, rhs4, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
   simp only [cj_c3_p5 D hC hP, cj_c2_p5 D hP, z3m7, z2m5, z1m5, z1p5, z0m5, z0p5]
-  simp only [c3_m5 D hC hP, c3_m3 D hC hP, z3m7, z2m5, z1m5, z1p5, z0m5, z0p5,
+  simp only [c3_m5 D hC hP, c3_m3 D hC hP, resC3m3, z3m7, z2m5, z1m5, z1p5, z0m5, z0p5,
     c0_one, mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim, solve_elim, h1, h1', h2, h2', h3,
     h3', star_zero, star_one]
   refine elim_ext ?_ ?_ ?_
@@ -1600,7 +1592,8 @@ harmonic data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `
   rw [resC4p5, c4, rhs4, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
   simp only [cj_c3_m5 D hC hP, z2m5, z1p5, z1m5, z0p5, z0m5]
-  simp only [c3_p3 D hC hP, c3_p5 D hC hP, c3_p7 D hC hP, c2_p5 D, z2m5, z1p5, z1m5, z0p5, z0m5,
+  simp only [c3_p3 D hC hP, resC3p3, c3_p5 D hC hP, c3_p7 D hC hP, c2_p5 D, z2m5, z1p5, z1m5, z0p5,
+    z0m5,
     c0_one, mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim, solve_elim, h1, h1', h2, h2', h3,
     h3', star_zero, star_one]
   refine elim_ext ?_ ?_ ?_

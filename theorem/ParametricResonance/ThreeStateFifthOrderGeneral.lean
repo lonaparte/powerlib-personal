@@ -55,7 +55,8 @@ Results.
 * `closedB5`, `b5_closed_form` — the fifth-order pump in closed form.
 * `closedFifthK`, `fifthK_closed_form` — the fifth-order quantity in closed form.
 * `core_fifthK` — the general three-state core.
-* `three_state_fifth_order` — the verdict on the fourth-order boundary.
+* `three_state_fourth_boundary`, `three_state_fifth_order` — the fourth-order boundary in
+  harmonic form and the verdict on it.
 
 Corrections.
 None: an extension (the fifth order of `ThreeStateFourthOrder`).
@@ -1672,6 +1673,31 @@ end ClosedForm
 
 /-! ## The verdict on the fourth-order boundary -/
 
+/-- **The fourth-order boundary of the general three-state core in harmonic form**: on the
+first-order boundary `(s − shiftRe B)² + (d − shiftIm B)² = |g/2|²`, `s > shiftRe B`, with
+`BlockCoreClosedForm.blockMixed s d ω [l] A B = 0`, `ThreeStateThirdOrderGeneral.closedThirdK = 0`
+and `ThreeStateFourthOrder.closedFourthK = 0` at `(ω/2, l, modalC s d B, modalP A, modalP Ā)`:
+`Re a₁ < 0` and `harmK D i = 0` for `i < 4`. -/
+@[tmio T, powerlib_foundation] theorem three_state_fourth_boundary {s d ω l : ℝ} (hω : 0 < ω)
+    (A : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ) (B : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℝ)
+    (hs : 0 < s - shiftRe B)
+    (hb : (s - shiftRe B) ^ 2 + (d - shiftIm B) ^ 2 =
+      ‖Element.pump A.toBlocks₁₁ left right / 2‖ ^ 2)
+    (hm : BlockCoreClosedForm.blockMixed s d ω !![l] A B = 0)
+    (hk : closedThirdK (ω / 2) l (modalC s d B) (modalP A) (modalP (A.map star)) = 0)
+    (hk4 : closedFourthK (ω / 2) l (modalC s d B) (modalP A) (modalP (A.map star)) = 0) :
+    (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0 ∧
+      ∀ i < 4, harmK (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) i = 0 := by
+  obtain ⟨ha, hb'⟩ := coreData_boundary (ω := ω) (l := l) A B hs hb
+  obtain ⟨h0, h1, h2, h3⟩ :=
+    harmK_low (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))
+  refine ⟨ha, fun i hi => ?_⟩
+  interval_cases i
+  · rw [h0, hb', sub_self]
+  · rw [h1]; have := blockMixed_eq_secondM hω s d l A B; linarith
+  · rw [h2, core_thirdK hω]; exact hk
+  · rw [h3, core_fourthK hω]; exact hk4
+
 /-- **The general three-state core on its fourth-order boundary, decided at fifth order in
 closed form.** For `BlockAveraging.fullN s d ω [l] A B 0 ε` (the critical pair
 `−εs ± j(ω/2 − εd)`, one real stable mode `l < 0`, an arbitrary complex modulation
@@ -1699,17 +1725,7 @@ inside the unit circle, negative gives Floquet instability, for all small `ε > 
         ∀ᶠ ε in 𝓝[>] (0 : ℝ),
           Periodic.FloquetUnstable (BlockAveraging.fullN s d ω !![l] A B 0 ε) (2 * Real.pi / ω)) :=
               by
-  obtain ⟨ha, hb'⟩ := coreData_boundary (ω := ω) (l := l) A B hs hb
-  obtain ⟨h0, h1, h2, h3⟩ :=
-    harmK_low (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))
-  have hK : ∀ i < 4,
-      harmK (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) i = 0 := by
-    intro i hi
-    interval_cases i
-    · rw [h0, hb', sub_self]
-    · rw [h1]; have := blockMixed_eq_secondM hω s d l A B; linarith
-    · rw [h2, core_thirdK hω]; exact hk
-    · rw [h3, core_fourthK hω]; exact hk4
+  obtain ⟨ha, hK⟩ := three_state_fourth_boundary hω A B hs hb hm hk hk4
   have h := AllOrdersIdentification.core_all_orders_harmonic hω !![l] A B
     (BlockAveraging.spectralRadius_expS_fin_one_lt_one hl (by positivity)) ha (k := 4)
     (by norm_num) hK

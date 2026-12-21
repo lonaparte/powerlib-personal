@@ -17,10 +17,10 @@ are the Jordan resolvents
   `pathW_jordanRes_RRKRR`, `pathW_jordanRes_RRRKR`, `pathW_jordanRes_RRRR`): the eight word shapes
   of `ModalFifthOrder.resA5`, `resB5` through four Jordan resolvents; a run `R(m)^r` contributes
   `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole `(jmν − λ)^{a₁+⋯+a_r+r}`. For `N = 0`, `q = 1`
-  they are the sums of `ModalFifthModes`.
-* The coefficients (`coeffs5_jordan`, `fifthK_jordan`, `core_fifth_jordan`): `a₅`, `b₅` and
-  `harmK 4` with the Jordan resolvents and the modal matrices in the Jordan basis
-  (`ModalFifthModes.res_stab5`, `ModalThirdOrder.res_conj_jordan`).
+  they are sums of `ModalFourthOrder.pathW_modalRes_runWord`.
+* The coefficients `a₅`, `b₅` and `harmK 4` with the Jordan resolvents and the modal matrices in
+  the Jordan basis are `ModalFifthModes.coeffs5_jordan`, `ModalFifthModes.fifthK_jordan`,
+  `ModalFifthModes.core_fifth_jordan`.
 * Verdicts (`jordan_fifth_order`, in physical coordinates `physical_jordan_fifth_order`): on the
   first-order boundary with `blockMixed = 0` and the Jordan-form `resThirdK = resFourthK = 0`, the
   sign of the Jordan-form `resFifthK` decides (inside the unit circle / Floquet unstable, all
@@ -35,14 +35,14 @@ Scope.
 * Sixth order: `ModalSixthModes` (`ModalSixthModes.jordan_sixth_order`,
   `ModalSixthModes.physical_jordan_sixth_order`); words of single Jordan resolvents of every
   length as modal sums, with no commutation hypothesis on `N`:
-  `ModalWordSums.pathW_jordanRes_runWord`.
+  `ModalFourthOrder.pathW_jordanRes_runWord`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the Jordan-block modal sums at fifth order, left
 open in `theorem/ParametricResonance/ModalFifthOrder.lean`, Scope);
 `JordanStableBlock.jordanRes_cube`, `JordanStableBlock.pow_mul_pow`,
-`ModalThirdOrder.res_conj_jordan`, `JordanStableBlock.core_jordan`,
-`JordanStableBlock.spectralRadius_expS_jordan`, `ModalFifthModes.res_stab5`,
+`JordanStableBlock.core_jordan`, `ModalThirdOrder.spectralRadius_expS_jordan`,
+`ModalFifthModes.core_fifth_jordan`,
 `ModalFifthOrder.resolvent_fifth_order`, `ModalFifthOrder.resolvent_fifth_kappa`,
 `ModalFifthOrder.resolvent_fifth_multiplier`, `ModalFifthOrder.physical_resolvent_fifth_order`
 (`theorem/ParametricResonance/JordanStableBlock.lean`,
@@ -55,8 +55,6 @@ Results.
 * `pathW_jordanRes_RKRKRKR`, `pathW_jordanRes_RKRKRR`, `pathW_jordanRes_RKRRKR`,
   `pathW_jordanRes_RRKRKR`, `pathW_jordanRes_RKRRR`, `pathW_jordanRes_RRKRR`,
   `pathW_jordanRes_RRRKR`, `pathW_jordanRes_RRRR` — the four-resolvent words as modal sums.
-* `coeffs5_jordan`, `fifthK_jordan`, `core_fifth_jordan` — the fifth-order coefficients and
-  quantity with the Jordan resolvents.
 * `jordan_fifth_order`, `physical_jordan_fifth_order` — the verdicts, `κ₄` and the critical
   multiplier.
 
@@ -78,9 +76,8 @@ open ModalFourthOrder (pathW resFourthK res_stab4 core_fourth_resolvent_form)
 open ModalFifthOrder (resA5 resB5 resFifthK coeffs5_resolvent_form fifthK_resolvent_form
   core_fifth_resolvent_form resolvent_fifth_order resolvent_fifth_kappa resolvent_fifth_multiplier
   physical_resolvent_fifth_order)
-open ModalFifthModes (res_stab5)
-open JordanStableBlock (jordanRes_sq jordanRes_cube pow_mul_pow core_jordan
-  spectralRadius_expS_jordan)
+open ModalFifthModes (core_fifth_jordan)
+open JordanStableBlock (jordanRes_sq jordanRes_cube pow_mul_pow core_jordan)
 open BlockAveraging (shiftRe shiftIm)
 open TwoToOne (left right)
 
@@ -112,7 +109,7 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 /-- **The word `u R(m) K R(n) K' R(k) K'' R(p) w` of a Jordan block as a modal sum**: a run `R(m)^r`
 contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole `(jmν − λ)^{a₁+⋯+a_r+r}` (for `N = 0`,
-`q = 1`, `ModalFifthModes.pathW_modalRes_RKRKRKR`). -/
+`q = 1`, `ModalFourthOrder.pathW_modalRes_runWord`). -/
 @[tmio T, powerlib_foundation] theorem pathW_jordanRes_RKRKRKR (ν : ℝ) (lam : Y → ℂ)
     (N : Matrix Y Y ℂ)
     (q : ℕ) (m n k p : ℤ) (u : Y → ℂ) (K K' K'' : Matrix Y Y ℂ) (w : Y → ℂ) :
@@ -138,7 +135,7 @@ contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole `(jmν − λ
 
 /-- **The word `u R(m) K R(n) K' R(k)² w` of a Jordan block as a modal sum** (`N` commuting with
 `diag(λ)`): a run `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole
-`(jmν − λ)^{a₁+⋯+a_r+r}` (for `N = 0`, `q = 1`, `ModalFifthModes.pathW_modalRes_RKRKRR`). -/
+`(jmν − λ)^{a₁+⋯+a_r+r}` (for `N = 0`, `q = 1`, `ModalFourthOrder.pathW_modalRes_runWord`). -/
 @[tmio T, powerlib_foundation] theorem pathW_jordanRes_RKRKRR (ν : ℝ) {lam : Y → ℂ}
     {N : Matrix Y Y ℂ} (hc : diagonal lam * N = N * diagonal lam)
     (q : ℕ) (m n k : ℤ) (u : Y → ℂ) (K K' : Matrix Y Y ℂ) (w : Y → ℂ) :
@@ -166,7 +163,7 @@ contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole `(jmν − λ
 
 /-- **The word `u R(m) K R(n)² K' R(k) w` of a Jordan block as a modal sum** (`N` commuting with
 `diag(λ)`): a run `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole
-`(jmν − λ)^{a₁+⋯+a_r+r}` (for `N = 0`, `q = 1`, `ModalFifthModes.pathW_modalRes_RKRRKR`). -/
+`(jmν − λ)^{a₁+⋯+a_r+r}` (for `N = 0`, `q = 1`, `ModalFourthOrder.pathW_modalRes_runWord`). -/
 @[tmio T, powerlib_foundation] theorem pathW_jordanRes_RKRRKR (ν : ℝ) {lam : Y → ℂ}
     {N : Matrix Y Y ℂ} (hc : diagonal lam * N = N * diagonal lam)
     (q : ℕ) (m n k : ℤ) (u : Y → ℂ) (K K' : Matrix Y Y ℂ) (w : Y → ℂ) :
@@ -195,7 +192,7 @@ contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole `(jmν − λ
 
 /-- **The word `u R(m)² K R(n) K' R(k) w` of a Jordan block as a modal sum** (`N` commuting with
 `diag(λ)`): a run `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole
-`(jmν − λ)^{a₁+⋯+a_r+r}` (for `N = 0`, `q = 1`, `ModalFifthModes.pathW_modalRes_RRKRKR`). -/
+`(jmν − λ)^{a₁+⋯+a_r+r}` (for `N = 0`, `q = 1`, `ModalFourthOrder.pathW_modalRes_runWord`). -/
 @[tmio T, powerlib_foundation] theorem pathW_jordanRes_RRKRKR (ν : ℝ) {lam : Y → ℂ}
     {N : Matrix Y Y ℂ} (hc : diagonal lam * N = N * diagonal lam)
     (q : ℕ) (m n k : ℤ) (u : Y → ℂ) (K K' : Matrix Y Y ℂ) (w : Y → ℂ) :
@@ -223,7 +220,7 @@ contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole `(jmν − λ
 
 /-- **The word `u R(m) K R(n)³ w` of a Jordan block as a modal sum** (`N` commuting with `diag(λ)`):
 a run `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole `(jmν − λ)^{a₁+⋯+a_r+r}`
-(for `N = 0`, `q = 1`, `ModalFifthModes.pathW_modalRes_RKRRR`). -/
+(for `N = 0`, `q = 1`, `ModalFourthOrder.pathW_modalRes_runWord`). -/
 @[tmio T, powerlib_foundation] theorem pathW_jordanRes_RKRRR (ν : ℝ) {lam : Y → ℂ}
     {N : Matrix Y Y ℂ} (hc : diagonal lam * N = N * diagonal lam)
     (q : ℕ) (m n : ℤ) (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
@@ -251,7 +248,7 @@ a run `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pol
 
 /-- **The word `u R(m)² K R(n)² w` of a Jordan block as a modal sum** (`N` commuting with
 `diag(λ)`): a run `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole
-`(jmν − λ)^{a₁+⋯+a_r+r}` (for `N = 0`, `q = 1`, `ModalFifthModes.pathW_modalRes_RRKRR`). -/
+`(jmν − λ)^{a₁+⋯+a_r+r}` (for `N = 0`, `q = 1`, `ModalFourthOrder.pathW_modalRes_runWord`). -/
 @[tmio T, powerlib_foundation] theorem pathW_jordanRes_RRKRR (ν : ℝ) {lam : Y → ℂ}
     {N : Matrix Y Y ℂ} (hc : diagonal lam * N = N * diagonal lam)
     (q : ℕ) (m n : ℤ) (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
@@ -278,7 +275,7 @@ a run `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pol
 
 /-- **The word `u R(m)³ K R(n) w` of a Jordan block as a modal sum** (`N` commuting with `diag(λ)`):
 a run `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole `(jmν − λ)^{a₁+⋯+a_r+r}`
-(for `N = 0`, `q = 1`, `ModalFifthModes.pathW_modalRes_RRRKR`). -/
+(for `N = 0`, `q = 1`, `ModalFourthOrder.pathW_modalRes_runWord`). -/
 @[tmio T, powerlib_foundation] theorem pathW_jordanRes_RRRKR (ν : ℝ) {lam : Y → ℂ}
     {N : Matrix Y Y ℂ} (hc : diagonal lam * N = N * diagonal lam)
     (q : ℕ) (m n : ℤ) (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
@@ -306,7 +303,7 @@ a run `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pol
 
 /-- **The word `u R(m)⁴ w` of a Jordan block as a modal sum** (`N` commuting with `diag(λ)`): a run
 `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pole `(jmν − λ)^{a₁+⋯+a_r+r}` (for
-`N = 0`, `q = 1`, `ModalFifthModes.pathW_modalRes_RRRR`). -/
+`N = 0`, `q = 1`, `ModalFourthOrder.pathW_modalRes_runWord`). -/
 @[tmio T, powerlib_foundation] theorem pathW_jordanRes_RRRR (ν : ℝ) {lam : Y → ℂ} {N : Matrix Y Y ℂ}
     (hc : diagonal lam * N = N * diagonal lam)
     (q : ℕ) (m : ℤ) (u : Y → ℂ) (w : Y → ℂ) :
@@ -333,60 +330,6 @@ a run `R(m)^r` contributes `∑_{a₁ … a_r < q} N^{a₁+⋯+a_r}` and the pol
 
 /-! ## The coefficients and the verdicts for a stable block in Jordan form -/
 
-/-- **The fifth-order coefficients for a stable block in Jordan form** (hypotheses of
-`ModalThirdOrder.coeffs_jordan`): `a₅ = aS D 5`, `b₅ = bS D 5` are `ModalFifthOrder.resA5`,
-`resB5` with the Jordan resolvents `jordanRes ν λ N q` and the modal matrices `stab W V C`, …;
-every path word is then a finite sum over the modes with poles of order up to the chain lengths
-(`pathW_jordanRes_RKRKRKR`, `pathW_jordanRes_RKRKRR`, `pathW_jordanRes_RKRRKR`,
-`pathW_jordanRes_RRKRKR`, `pathW_jordanRes_RKRRR`, `pathW_jordanRes_RRKRR`, `pathW_jordanRes_RRRKR`,
-`pathW_jordanRes_RRRR` and the words through at most three resolvents of `JordanStableBlock`). -/
-@[tmio T, powerlib_foundation] theorem coeffs5_jordan (D : HData Y) {V W : Matrix Y Y ℂ}
-    {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
-    (hAs : D.As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
-    (hlam : ∀ i, (lam i).re ≠ 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
-    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
-    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    aS D 5 = resA5 D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
-      bS D 5 = resB5 D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap)
-        (stab W V D.Am) := by
-  obtain ⟨h1, h2⟩ := coeffs5_resolvent_form D hC hP
-  obtain ⟨e1, e2⟩ := res_stab5 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
-  rw [res_conj_jordan D hWV hAs hlam hc hN] at e1 e2
-  exact ⟨h1.trans e1.symm, h2.trans e2.symm⟩
-
-/-- **The fifth-order quantity for a stable block in Jordan form** (hypotheses of
-`coeffs5_jordan`): `harmK D 4` is `resFifthK` of the Jordan resolvents and the modal matrices in
-the Jordan basis. -/
-@[tmio T, powerlib_foundation] theorem fifthK_jordan (D : HData Y) {V W : Matrix Y Y ℂ}
-    {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
-    (hAs : D.As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
-    (hlam : ∀ i, (lam i).re ≠ 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
-    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
-    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    harmK D 4 = resFifthK D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap)
-      (stab W V D.Am) := by
-  obtain ⟨e2, e3, e4, e5⟩ := res_stab (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
-  obtain ⟨e6, e7⟩ := res_stab4 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
-  obtain ⟨e8, e9⟩ := res_stab5 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
-  rw [res_conj_jordan D hWV hAs hlam hc hN] at e2 e3 e4 e5 e6 e7 e8 e9
-  rw [fifthK_resolvent_form D hC hP, resFifthK, resFifthK, e2, e3, e4, e5, e6, e7, e8, e9,
-    stab_crit, stab_crit]
-
-/-- **The fifth-order quantity of a block core with a stable block in Jordan form.** With
-`A_s = V (diag(λ) + N) W` (`W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`, `Re λᵢ ≠ 0`):
-`harmK 4` of the core is `resFifthK` of `jordanRes (ω/2) λ N q` and `stab W V (coreC s d B)`,
-`stab W V (coreP A)`, `stab W V (coreP Ā)`. -/
-@[tmio T, powerlib_foundation] theorem core_fifth_jordan (s d ω : ℝ) {As : Matrix Y Y ℝ}
-    {V W : Matrix Y Y ℂ} {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
-    (hAs : As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W) (hlam : ∀ i, (lam i).re ≠ 0)
-    (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
-    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
-    harmK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) 4 =
-      resFifthK (ω / 2) (jordanRes (ω / 2) lam N q) (stab W V (coreC s d B))
-        (stab W V (coreP A)) (stab W V (coreP (A.map star))) := by
-  rw [coreData_eq]
-  exact fifthK_jordan _ hWV hAs hlam hc hN (coreC_star s d B) (coreP_star A)
-
 /-- **A block core with a stable block in Jordan form on its fourth-order boundary, decided at
 fifth order.** For `BlockAveraging.fullN s d ω A_s A B 0 ε` with `A_s = V (diag(λ) + N) W`
 (`W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`, `Re λᵢ < 0`), on the first-order boundary
@@ -403,7 +346,7 @@ instability, for all small `ε > 0`. The size of the effect is the same Jordan-f
 exponents `κ_j` vanish for `j < 4`, `κ₄ = T resFifthK/(2(shiftRe B − s))` (`T = 2π/ω`), and there
 is `K ≥ 0` such that for all small `ε > 0` the monodromy has a real eigenvalue within `K ε⁶` of
 `−1 − (T resFifthK/(2(shiftRe B − s))) ε⁵` (`ModalFifthOrder.resolvent_fifth_kappa`,
-`ModalFifthOrder.resolvent_fifth_multiplier`, `core_fifth_jordan`). -/
+`ModalFifthOrder.resolvent_fifth_multiplier`, `ModalFifthModes.core_fifth_jordan`). -/
 @[tmio T, powerlib_foundation] theorem jordan_fifth_order {s d ω : ℝ} (hω : 0 < ω)
     {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ} {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ}
     (hWV : W * V = 1) (hAs : As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
@@ -467,8 +410,8 @@ stab W V (coreP A), stab W V (coreP Ā))`. Then, for all small `ε > 0`, for
 `A₀c + ε(A₀' + Re{A₁ e^{jωt}})`: the Jordan-form `resFifthK > 0` at the same data puts every
 Floquet multiplier inside the unit circle, `< 0` gives Floquet instability, and there is a real
 multiplier `μ_c = −1 − (T resFifthK/(2 shiftRe B)) ε⁵ + O(ε⁶)` (`T = 2π/ω`;
-`ModalFifthOrder.physical_resolvent_fifth_order`, `JordanStableBlock.spectralRadius_expS_jordan`,
-`core_fifth_jordan`). -/
+`ModalFifthOrder.physical_resolvent_fifth_order`, `ModalThirdOrder.spectralRadius_expS_jordan`,
+`ModalFifthModes.core_fifth_jordan`). -/
 @[tmio T, powerlib_foundation] theorem physical_jordan_fifth_order {X : Type*} [Fintype X]
     [DecidableEq X] {ω : ℝ} (hω : 0 < ω) {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ}
     {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)

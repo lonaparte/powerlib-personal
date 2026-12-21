@@ -101,7 +101,9 @@ def resW2q (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y)
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hm
       rw [HData.c2_eq_zero D ⟨hm.1, hm.2.1, hm.2.2.1, hm.2.2.2.1, hm.2.2.2.2⟩]; rfl
   rw [subW₂, hsum, hsum, ModalThirdOrder.c2_m3 D hP, ModalThirdOrder.c2_m1 D hC,
-    ModalThirdOrder.c2_p1 D hP, ModalThirdOrder.c2_p3 D, ModalThirdOrder.c2_p5 D]
+    ModalThirdOrder.c2_p1 D hP, ModalThirdOrder.c2_p3 D, ModalThirdOrder.c2_p5 D,
+    ModalThirdOrder.resC2m3, ModalThirdOrder.resC2m1, ModalThirdOrder.resC2p1,
+    ModalThirdOrder.resC2p3]
   congr 1
   · simp only [Sum.elim_inl, Matrix.cons_val_zero, resW2p]
     ring

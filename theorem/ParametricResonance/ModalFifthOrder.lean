@@ -69,7 +69,8 @@ Differential Equations with Periodic Coefficients* (harmonic balance).
 Results.
 * `resA5`, `resB5`, `coeffs5_resolvent_form` — the fifth-order coefficients in resolvent form.
 * `resFifthK`, `fifthK_resolvent_form`, `core_fifth_resolvent_form` — the fifth-order quantity.
-* `resolvent_fifth_order` — the verdict.
+* `fourth_boundary`, `resolvent_fifth_order` — the fourth-order boundary in harmonic form and the
+  verdict.
 * `resolvent_fifth_kappa`, `resolvent_fifth_multiplier` — the critical exponent and multiplier.
 * `physical_resolvent_fifth_order` — the verdict and the multiplier in physical coordinates.
 
@@ -173,9 +174,10 @@ resolvents of `A_s` and the modal matrices `ModalThirdOrder.coreC s d B`, `coreP
 
 /-! ## The verdict on the fourth-order boundary -/
 
-/-- The fourth-order boundary of a block core in harmonic form, from its resolvent form:
+/-- **The fourth-order boundary of a block core in harmonic form, from its resolvent form**: on
+the boundary of `ModalFourthOrder.third_boundary` with `ModalFourthOrder.resFourthK = 0`,
 `Re a₁ < 0` and `harmK D i = 0` for `i < 4`. -/
-@[tmio T, powerlib_foundation] private theorem fourth_boundary {s d ω : ℝ} (hω : 0 < ω)
+@[tmio T, powerlib_foundation] theorem fourth_boundary {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)
@@ -189,17 +191,11 @@ resolvents of `A_s` and the modal matrices `ModalThirdOrder.coreC s d B`, `coreP
       (coreP (A.map star)) = 0) :
     (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0 ∧
       ∀ i < 4, harmK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) i = 0 := by
-  obtain ⟨ha, hb'⟩ := first_order_hyps hω As A B hρ hs hb
-  obtain ⟨h0, h1, h2, h3⟩ :=
-    harmK_low (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))
+  obtain ⟨ha, hK⟩ := ModalFourthOrder.third_boundary hω As A B hρ hs hb hm hk
   refine ⟨ha, fun i hi => ?_⟩
-  interval_cases i
-  · rw [h0, hb', sub_self]
-  · rw [h1]
-    have := ThirdOrderIdentification.blockMixed_eq_secondM (s := s) (d := d) hω As A B hρ
-    linarith
-  · rw [h2, (core_resolvent_form s d ω As A B).2]; exact hk
-  · rw [h3, core_fourth_resolvent_form s d ω As A B]; exact hk4
+  obtain hi | rfl : i < 3 ∨ i = 3 := by omega
+  · exact hK i hi
+  · rw [(harmK_low _).2.2.2, core_fourth_resolvent_form s d ω As A B]; exact hk4
 
 /-- **A block core on its fourth-order boundary, decided in resolvent form for every stable
 block.** For `BlockAveraging.fullN s d ω A_s A B 0 ε` with `ρ(e^{TA_s}) < 1` (`T = 2π/ω`), an

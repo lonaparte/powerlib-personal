@@ -20,10 +20,13 @@ for every stable block, where the scalar resolvents `(jmν − l)⁻¹` become t
   stable–stable blocks `C₂₂`, `P₂₂`, `M₂₂`), at `m, n = ±1, ±3`. For example
   `a₂ = (C_pq C_qp/2 + M_pq P_qp/4)/(jν) + C_p· R(1) C_·p + P_p· R(−1) M_·p + M_p· R(3) P_·p`
   and `b₂ = C_qp (M_qq − M_pp)/(2jν) + C_q· R(−1) M_·p + M_q· R(1) C_·p`. Hence `secondM`,
-  `thirdK` (`resSecondM`, `resThirdK`, `secondM_resolvent_form`, `thirdK_resolvent_form`).
-* Jordan and diagonalizable blocks (`coeffs_jordan`, `coeffs_modal`, `secondM_thirdK_modal`).
-  The forms are invariant under a change of stable coordinates
-  (`stab W V X = diag(1, W) X diag(1, V)`, `res_stab`). If `A_s = V (diag(λ) + N) W` (`W V = 1`)
+  `thirdK` (`resSecondM`, `resThirdK`, `secondM_resolvent_form`, `thirdK_resolvent_form`). The
+  harmonics `c₁(m)`, `c₂(m)` are `resC1m1`, …, `resC2p3` of `(ν, R, C, A₊, A₋)` (`c1_m1`, …,
+  `c2_p3`).
+* Jordan and diagonalizable blocks (`coeffs_jordan`, `secondM_thirdK_jordan`, `coeffs_modal`,
+  `secondM_thirdK_modal`). The forms are invariant under a change of stable coordinates
+  (`stab W V X = diag(1, W) X diag(1, V)`, `res_stab`; vectors `stabV W v = diag(1, W) v`,
+  `stabV_mulVec`). If `A_s = V (diag(λ) + N) W` (`W V = 1`)
   with `N` nilpotent (`N^q = 0`) and commuting with `diag(λ)` (e.g. the Jordan form) and no `λᵢ`
   purely imaginary, then `(jmν − A_s)⁻¹ = V (∑_{k<q} N^k diag((jmν − λᵢ)^{−(k+1)})) W`
   (`jordanRes`, `inv_jordan`, `res_jordan`): the Neumann series of `(D − N)⁻¹` terminates, and
@@ -44,8 +47,10 @@ for every stable block, where the scalar resolvents `(jmν − l)⁻¹` become t
   `s > shiftRe B`, with `BlockCoreClosedForm.blockMixed = 0`: the sign of `resThirdK` decides,
   positive Schur stable and negative Floquet unstable for all small `ε > 0`
   (`resolvent_third_order` for every block with `ρ(e^{TA_s}) < 1`; `modal_third_order` for
-  `A_s = V diag(λ) W`, `Re λᵢ < 0`, which gives `ρ(e^{TA_s}) < 1`: `spectralRadius_expS_modal`;
-  in physical coordinates `physical_modal_third_order`). One order lower
+  `A_s = V diag(λ) W`, `Re λᵢ < 0`, which gives `ρ(e^{TA_s}) < 1`: `spectralRadius_expS_modal`,
+  the case `N = 0` of `spectralRadius_expS_jordan` for `A_s = V (diag(λ) + N) W`, whose
+  eigenvalues are the `λᵢ` (`eig_jordan`); in physical coordinates
+  `physical_modal_third_order`). One order lower
   `blockMixed = 2 resSecondM` (`resolvent_blockMixed`, `modal_blockMixed`), and the first-order
   boundary test is the sign of the modal sum `resSecondM` (`modal_block_boundary`).
 
@@ -65,8 +70,12 @@ Scope.
   The fourth order in resolvent form (`a₄`, `b₄`, `fourthK`, the verdict on the fourth-order
   boundary) is `theorem/ParametricResonance/ModalFourthOrder.lean`
   (`ModalFourthOrder.coeffs4_resolvent_form`, `ModalFourthOrder.resolvent_fourth_order`).
-  Not covered: the coefficients beyond fourth order (decided in Picard form by
-  `BlockAllOrders.core_all_orders`).
+  The fifth and sixth orders in resolvent form: `theorem/ParametricResonance/ModalFifthOrder.lean`
+  (`ModalFifthOrder.resolvent_fifth_order`), `theorem/ParametricResonance/ModalSixthOrder.lean`
+  (`ModalSixthOrder.resolvent_sixth_order`), with their modal and Jordan forms
+  (`ModalFifthModes`, `JordanFifthOrder`, `ModalSixthModes`) and the solve at diagonal and Jordan
+  resolvents (`ModalWordSums`). Not covered: the coefficients beyond sixth order in resolvent form
+  (every order is decided in Picard form by `BlockAllOrders.core_all_orders`).
 * Generic mathematics; no model family.
 
 Source: the wave-11 question of this library (the third order of block cores with larger stable
@@ -76,31 +85,42 @@ blocks, left open in `theorem/ParametricResonance/ThreeStateThirdOrderGeneral.le
 `ThirdOrderIdentification.first_order_data`, `BlockCoreClosedForm.block_boundary`
 (`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`,
 `theorem/ParametricResonance/ThirdOrderIdentification.lean`,
-`theorem/ParametricResonance/BlockCoreClosedForm.lean`); normal forms of linear periodic systems
-by harmonic balance and the spectral resolution of the resolvent (Yakubovich–Starzhinskii,
-*Linear Differential Equations with Periodic Coefficients*; Kato, *Perturbation Theory for Linear
-Operators*, Ch. I §5, and §5.3 for the resolvent of a Jordan block).
+`theorem/ParametricResonance/BlockCoreClosedForm.lean`);
+`LTI.spectralRadius_exp_lt_one_of_isHurwitz` (`theorem/LTI/Sampling.lean`); normal forms of
+linear periodic systems by harmonic balance and the spectral resolution of the resolvent
+(Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic Coefficients*; Kato,
+*Perturbation Theory for Linear Operators*, Ch. I §5, and §5.3 for the resolvent of a Jordan
+block).
 
 Results.
 * `ip`, `iq`, `swapS`, `rowS`, `colS`, `path1`, `pathSq`, `path2` — couplings and paths.
+* `resC1m1`, `resC1p1`, `resC1p3`, `resC2m3`, `resC2m1`, `resC2p1`, `resC2p3` — the first- and
+  second-order harmonics as functions of `(ν, R, C, A₊, A₋)` (definitions).
 * `c1_m1`, `c1_p1`, `c1_p3`, `c2_m3`, `c2_m1`, `c2_p1`, `c2_p3`, `c2_p5` — the first- and
   second-order harmonics `c₁(m)`, `c₂(m)` in resolvent form (used for the second-order
   coefficient `W₂` of the critical rows in
   `theorem/ParametricResonance/EffectiveMatrixSecondCoefficient.lean` and for `c₃(m)` in
   `theorem/ParametricResonance/ModalFourthOrder.lean`).
 * `elim_ext`, `elim_add`, `elim_sub`, `elim_smul`, `zero_elim`, `mulVec_elim`, `cj_elim`,
-  `solve_elim`, `c0_one`, `star_colS_eq`, `star_mulVec_map`, `res_map_star`, `star_res_mulVec`,
-  `cj_c1_m1`, `cj_c1_p1`, `cj_c1_p3`, `res_conj_modal` — vectors on `Fin 2 ⊕ Y` by parts, their
-  conjugates, the resolvents in the eigenbasis (used by `ModalFourthOrder`).
+  `solve_elim`, `c0_one`, `star_Am`, `star_colS_eq`, `star_rowS_eq`, `toBlocks₂₂_map_star`,
+  `star_mulVec_map`, `res_map_star`, `star_res_mulVec`, `star_path1`, `r0`, `r1`, `swap_ip`,
+  `swap_iq`, `cj_c1_m1`, `cj_c1_p1`, `cj_c1_p3`, `res_conj_modal` — vectors on `Fin 2 ⊕ Y` by
+  parts, their conjugates for real harmonic data, the resolvents in the eigenbasis (used by
+  `ModalFourthOrder` and the higher orders).
 * `resA2`, `resB2`, `resA3`, `resB3`, `resSecondM`, `resThirdK`, `coeffs_resolvent_form`,
   `secondM_resolvent_form`, `thirdK_resolvent_form` — the recursion in resolvent form.
+* `stab`, `stab_crit`, `rowS_stab`, `colS_stab`, `toBlocks₂₂_stab`, `mulVec_stab`, `dot_stab`,
+  `stabV`, `stabV_eq`, `stabV_add`, `stabV_sub`, `stabV_smul`, `stabV_mulVec`, `res_stab` — the
+  change of stable coordinates.
 * `jordanRes`, `commute_diagonal_comp`, `inv_jordan`, `res_jordan`, `res_conj_jordan`,
-  `coeffs_jordan`, `path1_jordanRes`, `jordanRes_zero_one` — stable blocks in Jordan form.
-* `stab`, `modalRes`, `stab_crit`, `rowS_stab`, `colS_stab`, `toBlocks₂₂_stab`, `res_stab`,
-  `res_modal`, `path1_modalRes`, `pathSq_modalRes`, `path2_modalRes`, `coeffs_modal`,
-  `secondM_thirdK_modal` — diagonalizable stable blocks (the case `N = 0`, `q = 1`).
+  `coeffs_jordan`, `path1_jordanRes`, `jordanRes_zero_one`, `secondM_thirdK_jordan` — stable
+  blocks in Jordan form.
+* `modalRes`, `res_modal`, `path1_modalRes`, `pathSq_modalRes`, `path2_modalRes`,
+  `coeffs_modal`, `secondM_thirdK_modal` — diagonalizable stable blocks (the case `N = 0`,
+  `q = 1`).
 * `coreC`, `coreP`, `coreData_eq`, `coreC_star`, `coreP_star`, `resolvents`,
-  `core_resolvent_form`, `core_modal`, `spectralRadius_expS_modal` — block cores.
+  `core_resolvent_form`, `core_modal`, `eig_jordan`, `spectralRadius_expS_jordan`,
+  `spectralRadius_expS_modal` — block cores, contraction of the stable block.
 * `resolvent_third_order`, `modal_third_order`, `physical_modal_third_order`,
   `resolvent_blockMixed`, `modal_blockMixed`, `modal_block_boundary`, `first_order_hyps` — the
   verdicts.
@@ -241,6 +261,75 @@ def resThirdK (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕
   ‖resA2 ν R C P M‖ ^ 2 - ‖resB2 ν R C P M‖ ^ 2 +
     2 * (star (C ip ip) * resA3 ν R C P M - star (M iq ip) * resB3 ν R C P M).re
 
+
+/-! ### The first- and second-order harmonics as functions of `(ν, R, C, P, M)` -/
+
+/-- The first-order harmonic `c₁(−1)` in resolvent form, as a function of `(ν, R, C, P, M)`
+(`c1_m1`). -/
+def resC1m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (_C _P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    Fin 2 ⊕ Y → ℂ :=
+  Sum.elim ![-(M ip ip * ci ν / 2), 0] (R (-1) *ᵥ colS M 0)
+
+/-- The first-order harmonic `c₁(1)` in resolvent form, as a function of `(ν, R, C, P, M)`
+(`c1_p1`). -/
+def resC1p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C _P _M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    Fin 2 ⊕ Y → ℂ :=
+  Sum.elim ![0, C iq ip * ci ν / 2] (R 1 *ᵥ (colS C 0))
+
+/-- The first-order harmonic `c₁(3)` in resolvent form, as a function of `(ν, R, C, P, M)`
+(`c1_p3`). -/
+def resC1p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (_C P _M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    Fin 2 ⊕ Y → ℂ :=
+  Sum.elim ![P ip ip * ci ν / 2, P iq ip * ci ν / 4] (R 3 *ᵥ (colS P 0))
+
+/-- The second-order harmonic `c₂(−3)` in resolvent form, as a function of `(ν, R, C, P, M)`
+(`c2_m3`). -/
+def resC2m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (_C _P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    Fin 2 ⊕ Y → ℂ :=
+  Sum.elim ![-(path1 R (-1) (rowS M 0) (colS M 0) * ci ν / 4) + M ip ip ^ 2 *
+      ci ν ^ 2 / 8 - M ip iq * M iq ip * ci ν ^ 2 / 16,
+      -(path1 R (-1) (rowS M 1) (colS M 0) * ci ν / 2) - M iq ip * M iq iq * ci ν ^ 2 / 4 +
+      M ip ip * M iq ip * ci ν ^ 2 / 4] (R (-3) *ᵥ (-(M ip ip * ci ν / 2) • (colS M 0) +
+      M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)) - (M iq ip) • (R (-3) *ᵥ (colS M 1))))
+
+/-- The second-order harmonic `c₂(−1)` in resolvent form, as a function of `(ν, R, C, P, M)`
+(`c2_m1`). -/
+def resC2m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C _P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    Fin 2 ⊕ Y → ℂ :=
+  Sum.elim ![-(path1 R (-1) (rowS C 0) (colS M 0) * ci ν / 2) - path1 R 1 (rowS M 0) (colS C 0) *
+      ci ν / 2 - C ip iq * M iq ip * ci ν ^ 2 / 4 - C iq ip * M ip iq * ci ν ^ 2 / 4,
+      0] (R (-1) *ᵥ (-(M ip ip * ci ν / 2) • (colS C 0) +
+      C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)) + (C iq ip * ci ν / 2) • (colS M 1) +
+      M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)) - (C ip ip) • (R (-1) *ᵥ (colS M 0)) - (M iq ip) •
+      (R (-1) *ᵥ (colS C 1))))
+
+/-- The second-order harmonic `c₂(1)` in resolvent form, as a function of `(ν, R, C, P, M)`
+(`c2_p1`). -/
+def resC2p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    Fin 2 ⊕ Y → ℂ :=
+  Sum.elim ![0, path1 R (-1) (rowS P 1) (colS M 0) * ci ν / 2 + path1 R 1 (rowS C 1) (colS C 0) *
+      ci ν / 2 + path1 R 3 (rowS M 1) (colS P 0) * ci ν / 2 - C ip ip * C iq ip *
+      ci ν ^ 2 / 4 - M ip ip * P iq ip * ci ν ^ 2 / 4 - M iq ip * P iq iq *
+      ci ν ^ 2 / 4 + C iq ip * C iq iq * ci ν ^ 2 / 4 + M iq ip * P ip ip *
+      ci ν ^ 2 / 4 + M iq iq * P iq ip * ci ν ^ 2 / 8] (R 1 *ᵥ ((C iq ip *
+      ci ν / 2) • (colS C 1) + C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)) - (M ip ip * ci ν / 2) •
+      (colS P 0) + P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)) + (P ip ip * ci ν / 2) • (colS M 0) +
+      (P iq ip * ci ν / 4) • (colS M 1) + M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0)) - (C ip ip) •
+      (R 1 *ᵥ (colS C 0)) - (M iq ip) • (R 1 *ᵥ (colS P 1))))
+
+/-- The second-order harmonic `c₂(3)` in resolvent form, as a function of `(ν, R, C, P, M)`
+(`c2_p3`). -/
+def resC2p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P _M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
+    Fin 2 ⊕ Y → ℂ :=
+  Sum.elim ![path1 R 1 (rowS P 0) (colS C 0) * ci ν / 2 + path1 R 3 (rowS C 0) (colS P 0) *
+      ci ν / 2 + C iq ip * P ip iq * ci ν ^ 2 / 4 + C ip iq * P iq ip * ci ν ^ 2 / 8,
+      path1 R 1 (rowS P 1) (colS C 0) * ci ν / 4 + path1 R 3 (rowS C 1) (colS P 0) * ci ν / 4 -
+      C ip ip * P iq ip * ci ν ^ 2 / 16 + C iq ip * P ip ip * ci ν ^ 2 / 8 +
+      C iq ip * P iq iq * ci ν ^ 2 / 8 + C iq iq * P iq ip *
+      ci ν ^ 2 / 16] (R 3 *ᵥ ((P ip ip * ci ν / 2) • (colS C 0) + (P iq ip * ci ν / 4) •
+      (colS C 1) + C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0)) + (C iq ip * ci ν / 2) • (colS P 1) +
+      P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)) - (C ip ip) • (R 3 *ᵥ (colS P 0))))
+
 end ResolventForm
 
 /-! ## The harmonic recursion in resolvent form -/
@@ -340,7 +429,8 @@ omit [Fintype Y] in
 /-- The first-order harmonic `c₁(−1)` in resolvent form: `p = −(A₋)_pp/(2jν)`, `q = 0`,
 `y = R(−1) (A₋)_{·p}`. -/
 @[tmio T, powerlib_foundation] theorem c1_m1 :
-    D.c1 (-1) = Sum.elim ![-(D.Am ip ip * ci D.ν / 2), 0] (D.res (-1) *ᵥ colS D.Am 0) := by
+    D.c1 (-1) = resC1m1 D.ν D.res D.C D.Ap D.Am := by
+  rw [resC1m1]
   rw [HData.c1, HData.rhs1, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg, c0_one,
     c0_ne (show (-1 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide), mulVec_elim,
@@ -352,7 +442,9 @@ omit [Fintype Y] in
   · congr 1; simp
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem star_Am
+/-- The conjugation symmetry of real harmonic data from `A₊` to `A₋`:
+`conj (A₋)_ij = (A₊)_{σi σj}` when `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`). -/
+@[tmio T, powerlib_foundation] theorem star_Am
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) (i j : Fin 2 ⊕ Y) :
     star (D.Am i j) = D.Ap (swapS i) (swapS j) := by
   have hs : ∀ k : Fin 2 ⊕ Y, swapS (swapS k) = k := by
@@ -370,6 +462,23 @@ omit [Fintype Y] [DecidableEq Y] in
     (h : ∀ i j, star (X i j) = X' (swapS i) (swapS j)) (a : Fin 2) :
     star (colS X a) = colS X' (Fin.rev a) := by
   funext y; exact h _ _
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- Conjugation of a critical row of the stable couplings, for real harmonic data:
+`conj X_{a,·} = X'_{ā,·}`. -/
+@[tmio T, powerlib_foundation] theorem star_rowS_eq
+    {X X' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    (h : ∀ i j, star (X i j) = X' (swapS i) (swapS j)) (a : Fin 2) :
+    star (rowS X a) = rowS X' (Fin.rev a) := by
+  funext y; exact h _ _
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- Conjugation of the stable–stable block, for real harmonic data: `conj X₂₂ = X'₂₂`. -/
+@[tmio T, powerlib_foundation] theorem toBlocks₂₂_map_star
+    {X X' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    (h : ∀ i j, star (X i j) = X' (swapS i) (swapS j)) :
+    X.toBlocks₂₂.map star = X'.toBlocks₂₂ := by
+  ext i j; exact h _ _
 
 omit [DecidableEq Y] in
 /-- Conjugation of a matrix–vector product, entrywise. -/
@@ -397,20 +506,36 @@ omit [DecidableEq Y] in
     star (D.res m *ᵥ w) = D.res (-m) *ᵥ star w := by
   rw [star_mulVec_map, res_map_star]
 
-@[tmio T, powerlib_foundation] private theorem r0 : Fin.rev (0 : Fin 2) = 1 := rfl
+/-- Conjugation of a path through one stable resolvent, for real harmonic data:
+`conj (X_{a,·} R(m) Z_{·,b}) = X'_{ā,·} R(−m) Z'_{·,b̄}`. -/
+@[tmio T, powerlib_foundation] theorem star_path1
+    {X X' Z Z' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    (hX : ∀ i j, star (X i j) = X' (swapS i) (swapS j))
+    (hZ : ∀ i j, star (Z i j) = Z' (swapS i) (swapS j)) (m : ℤ) (a b : Fin 2) :
+    star (path1 D.res m (rowS X a) (colS Z b)) =
+      path1 D.res (-m) (rowS X' (Fin.rev a)) (colS Z' (Fin.rev b)) := by
+  rw [path1, path1, ← star_rowS_eq hX, ← star_colS_eq hZ, ← star_res_mulVec]
+  simp only [dotProduct, star_sum, star_mul', Pi.star_apply]
 
-@[tmio T, powerlib_foundation] private theorem r1 : Fin.rev (1 : Fin 2) = 0 := rfl
+/-- The conjugate of the critical index `0` (`p`) is `1` (`q`). -/
+@[tmio T, powerlib_foundation] theorem r0 : Fin.rev (0 : Fin 2) = 1 := rfl
+
+/-- The conjugate of the critical index `1` (`q`) is `0` (`p`). -/
+@[tmio T, powerlib_foundation] theorem r1 : Fin.rev (1 : Fin 2) = 0 := rfl
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem swap_ip : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
+/-- `swapS` exchanges the modal indices: `σ p = q`. -/
+@[tmio T, powerlib_foundation] theorem swap_ip : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem swap_iq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
+/-- `swapS` exchanges the modal indices: `σ q = p`. -/
+@[tmio T, powerlib_foundation] theorem swap_iq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
 
 /-- The first-order harmonic `c₁(1)` in resolvent form: `p = 0`, `q = C_qp/(2jν)`,
 `y = R(1) C_{·p}`. -/
 @[tmio T, powerlib_foundation] theorem c1_p1 :
-    D.c1 1 = Sum.elim ![0, D.C iq ip * ci D.ν / 2] (D.res 1 *ᵥ (colS D.C 0)) := by
+    D.c1 1 = resC1p1 D.ν D.res D.C D.Ap D.Am := by
+  rw [resC1p1]
   rw [HData.c1, HData.rhs1, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg, c0_one,
     c0_ne (show (-1 : ℤ) ≠ 1 by decide), c0_ne (show (3 : ℤ) ≠ 1 by decide),
@@ -425,8 +550,8 @@ omit [Fintype Y] [DecidableEq Y] in
 /-- The first-order harmonic `c₁(3)` in resolvent form: `p = (A₊)_pp/(2jν)`,
 `q = (A₊)_qp/(4jν)`, `y = R(3) (A₊)_{·p}`. -/
 @[tmio T, powerlib_foundation] theorem c1_p3 :
-    D.c1 3 = Sum.elim ![D.Ap ip ip * ci D.ν / 2,
-        D.Ap iq ip * ci D.ν / 4] (D.res 3 *ᵥ (colS D.Ap 0)) := by
+    D.c1 3 = resC1p3 D.ν D.res D.C D.Ap D.Am := by
+  rw [resC1p3]
   rw [HData.c1, HData.rhs1, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg, c0_one,
     c0_ne (show (-1 : ℤ) ≠ 1 by decide), c0_ne (show (3 : ℤ) ≠ 1 by decide),
@@ -443,7 +568,7 @@ omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] theorem cj_c1_m1
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     cj (D.c1 (-1)) = Sum.elim ![0, D.Ap iq iq * ci D.ν / 2] (D.res 1 *ᵥ (colS D.Ap 1)) := by
-  rw [c1_m1, cj_elim]
+  rw [c1_m1, resC1m1, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am D hP,
       swap_ip, swap_iq]
@@ -457,7 +582,7 @@ omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] theorem cj_c1_p1
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j)) :
     cj (D.c1 1) = Sum.elim ![-(D.C ip iq * ci D.ν / 2), 0] (D.res (-1) *ᵥ (colS D.C 1)) := by
-  rw [c1_p1, cj_elim]
+  rw [c1_p1, resC1p1, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hC, swap_ip,
       swap_iq]
@@ -471,7 +596,7 @@ omit [Fintype Y] [DecidableEq Y] in
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     cj (D.c1 3) = Sum.elim ![-(D.Am ip iq * ci D.ν / 4),
         -(D.Am iq iq * ci D.ν / 2)] (D.res (-3) *ᵥ (colS D.Am 1)) := by
-  rw [c1_p3, cj_elim]
+  rw [c1_p3, resC1p3, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am D hP,
       swap_ip, swap_iq]
@@ -485,13 +610,8 @@ omit [Fintype Y] [DecidableEq Y] in
 /-- The second-order harmonic `c₂(−3)` in resolvent form (real harmonic data). -/
 @[tmio T, powerlib_foundation] theorem c2_m3
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    D.c2 (-3) = Sum.elim ![-(path1 D.res (-1) (rowS D.Am 0) (colS D.Am 0) * ci D.ν / 4) +
-        D.Am ip ip ^ 2 * ci D.ν ^ 2 / 8 - D.Am ip iq * D.Am iq ip * ci D.ν ^ 2 / 16,
-        -(path1 D.res (-1) (rowS D.Am 1) (colS D.Am 0) * ci D.ν / 2) -
-        D.Am iq ip * D.Am iq iq * ci D.ν ^ 2 / 4 +
-        D.Am ip ip * D.Am iq ip * ci D.ν ^ 2 / 4] (D.res (-3) *ᵥ (-(D.Am ip ip * ci D.ν / 2) •
-        (colS D.Am 0) + D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.Am 0)) - (D.Am iq ip) •
-        (D.res (-3) *ᵥ (colS D.Am 1)))) := by
+    D.c2 (-3) = resC2m3 D.ν D.res D.C D.Ap D.Am := by
+  rw [resC2m3]
   have z5 : D.c1 (-5) = Sum.elim ![0, 0] 0 := by
     rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z3 : D.c1 (-3) = Sum.elim ![0, 0] 0 := by
@@ -501,7 +621,8 @@ omit [Fintype Y] [DecidableEq Y] in
   rw [HData.c2, HData.rhs2, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
   simp only [cj_c1_p3 D hP, z5, z3, z5']
-  simp only [c1_m1, c1_p1, c1_p3, z5, z3, z5', c0_one, c0_ne (show (-1 : ℤ) ≠ 1 by decide),
+  simp only [c1_m1, resC1m1, c1_p1, resC1p1, c1_p3, resC1p3, z5, z3, z5', c0_one,
+    c0_ne (show (-1 : ℤ) ≠ 1 by decide),
     c0_ne (show (3 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide),
     c0_ne (show (5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
     solve_elim, a1_eq, b1_eq]
@@ -518,13 +639,8 @@ omit [Fintype Y] [DecidableEq Y] in
 component vanishes. -/
 @[tmio T, powerlib_foundation] theorem c2_m1
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j)) :
-    D.c2 (-1) = Sum.elim ![-(path1 D.res (-1) (rowS D.C 0) (colS D.Am 0) * ci D.ν / 2) -
-        path1 D.res 1 (rowS D.Am 0) (colS D.C 0) * ci D.ν / 2 -
-        D.C ip iq * D.Am iq ip * ci D.ν ^ 2 / 4 - D.C iq ip * D.Am ip iq * ci D.ν ^ 2 / 4,
-        0] (D.res (-1) *ᵥ (-(D.Am ip ip * ci D.ν / 2) • (colS D.C 0) +
-        D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.Am 0)) + (D.C iq ip * ci D.ν / 2) • (colS D.Am 1) +
-        D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (colS D.C 0)) - (D.C ip ip) • (D.res (-1) *ᵥ (colS D.Am 0)) -
-        (D.Am iq ip) • (D.res (-1) *ᵥ (colS D.C 1)))) := by
+    D.c2 (-1) = resC2m1 D.ν D.res D.C D.Ap D.Am := by
+  rw [resC2m1]
   have z5 : D.c1 (-5) = Sum.elim ![0, 0] 0 := by
     rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z3 : D.c1 (-3) = Sum.elim ![0, 0] 0 := by
@@ -534,7 +650,8 @@ component vanishes. -/
   rw [HData.c2, HData.rhs2, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
   simp only [cj_c1_p1 D hC, z5, z3, z5']
-  simp only [c1_m1, c1_p1, c1_p3, z5, z3, z5', c0_one, c0_ne (show (-1 : ℤ) ≠ 1 by decide),
+  simp only [c1_m1, resC1m1, c1_p1, resC1p1, c1_p3, resC1p3, z5, z3, z5', c0_one,
+    c0_ne (show (-1 : ℤ) ≠ 1 by decide),
     c0_ne (show (3 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide),
     c0_ne (show (5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
     solve_elim, a1_eq, b1_eq]
@@ -551,18 +668,8 @@ component vanishes. -/
 component vanishes. -/
 @[tmio T, powerlib_foundation] theorem c2_p1
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    D.c2 1 = Sum.elim ![0, path1 D.res (-1) (rowS D.Ap 1) (colS D.Am 0) * ci D.ν / 2 +
-        path1 D.res 1 (rowS D.C 1) (colS D.C 0) * ci D.ν / 2 +
-        path1 D.res 3 (rowS D.Am 1) (colS D.Ap 0) * ci D.ν / 2 -
-        D.C ip ip * D.C iq ip * ci D.ν ^ 2 / 4 - D.Am ip ip * D.Ap iq ip * ci D.ν ^ 2 / 4 -
-        D.Am iq ip * D.Ap iq iq * ci D.ν ^ 2 / 4 + D.C iq ip * D.C iq iq * ci D.ν ^ 2 / 4 +
-        D.Am iq ip * D.Ap ip ip * ci D.ν ^ 2 / 4 +
-        D.Am iq iq * D.Ap iq ip * ci D.ν ^ 2 / 8] (D.res 1 *ᵥ ((D.C iq ip * ci D.ν / 2) •
-        (colS D.C 1) + D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (colS D.C 0)) - (D.Am ip ip * ci D.ν / 2) •
-        (colS D.Ap 0) + D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.Am 0)) +
-        (D.Ap ip ip * ci D.ν / 2) • (colS D.Am 0) + (D.Ap iq ip * ci D.ν / 4) • (colS D.Am 1) +
-        D.Am.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (colS D.Ap 0)) - (D.C ip ip) • (D.res 1 *ᵥ (colS D.C 0)) -
-        (D.Am iq ip) • (D.res 1 *ᵥ (colS D.Ap 1)))) := by
+    D.c2 1 = resC2p1 D.ν D.res D.C D.Ap D.Am := by
+  rw [resC2p1]
   have z5 : D.c1 (-5) = Sum.elim ![0, 0] 0 := by
     rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z3 : D.c1 (-3) = Sum.elim ![0, 0] 0 := by
@@ -572,7 +679,8 @@ component vanishes. -/
   rw [HData.c2, HData.rhs2, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
   simp only [cj_c1_m1 D hP, z5, z3, z5']
-  simp only [c1_m1, c1_p1, c1_p3, z5, z3, z5', c0_one, c0_ne (show (-1 : ℤ) ≠ 1 by decide),
+  simp only [c1_m1, resC1m1, c1_p1, resC1p1, c1_p3, resC1p3, z5, z3, z5', c0_one,
+    c0_ne (show (-1 : ℤ) ≠ 1 by decide),
     c0_ne (show (3 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide),
     c0_ne (show (5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
     solve_elim, a1_eq, b1_eq]
@@ -587,18 +695,8 @@ component vanishes. -/
 
 /-- The second-order harmonic `c₂(3)` in resolvent form. -/
 @[tmio T, powerlib_foundation] theorem c2_p3 :
-    D.c2 3 = Sum.elim ![path1 D.res 1 (rowS D.Ap 0) (colS D.C 0) * ci D.ν / 2 +
-        path1 D.res 3 (rowS D.C 0) (colS D.Ap 0) * ci D.ν / 2 +
-        D.C iq ip * D.Ap ip iq * ci D.ν ^ 2 / 4 + D.C ip iq * D.Ap iq ip * ci D.ν ^ 2 / 8,
-        path1 D.res 1 (rowS D.Ap 1) (colS D.C 0) * ci D.ν / 4 +
-        path1 D.res 3 (rowS D.C 1) (colS D.Ap 0) * ci D.ν / 4 -
-        D.C ip ip * D.Ap iq ip * ci D.ν ^ 2 / 16 + D.C iq ip * D.Ap ip ip * ci D.ν ^ 2 / 8 +
-        D.C iq ip * D.Ap iq iq * ci D.ν ^ 2 / 8 +
-        D.C iq iq * D.Ap iq ip * ci D.ν ^ 2 / 16] (D.res 3 *ᵥ ((D.Ap ip ip * ci D.ν / 2) •
-        (colS D.C 0) + (D.Ap iq ip * ci D.ν / 4) • (colS D.C 1) +
-        D.C.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (colS D.Ap 0)) + (D.C iq ip * ci D.ν / 2) • (colS D.Ap 1) +
-        D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (colS D.C 0)) - (D.C ip ip) •
-        (D.res 3 *ᵥ (colS D.Ap 0)))) := by
+    D.c2 3 = resC2p3 D.ν D.res D.C D.Ap D.Am := by
+  rw [resC2p3]
   have z5 : D.c1 (-5) = Sum.elim ![0, 0] 0 := by
     rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z3 : D.c1 (-3) = Sum.elim ![0, 0] 0 := by
@@ -608,7 +706,8 @@ component vanishes. -/
   rw [HData.c2, HData.rhs2, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
   simp only [z5, z3, z5']
-  simp only [c1_m1, c1_p1, c1_p3, z5, z3, z5', c0_one, c0_ne (show (-1 : ℤ) ≠ 1 by decide),
+  simp only [c1_m1, resC1m1, c1_p1, resC1p1, c1_p3, resC1p3, z5, z3, z5', c0_one,
+    c0_ne (show (-1 : ℤ) ≠ 1 by decide),
     c0_ne (show (3 : ℤ) ≠ 1 by decide), c0_ne (show (-3 : ℤ) ≠ 1 by decide),
     c0_ne (show (5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
     solve_elim, a1_eq, b1_eq]
@@ -638,7 +737,7 @@ component vanishes. -/
     rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   rw [HData.c2, HData.rhs2, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
-  simp only [c1_p3, z5, z5', z7, c0_ne (show (5 : ℤ) ≠ 1 by decide),
+  simp only [c1_p3, resC1p3, z5, z5', z7, c0_ne (show (5 : ℤ) ≠ 1 by decide),
     c0_ne (show (-5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
     solve_elim, a1_eq, b1_eq]
   refine elim_ext ?_ ?_ ?_
@@ -652,7 +751,8 @@ component vanishes. -/
 
 @[tmio T, powerlib_foundation] private theorem a2_eq : D.a2 = resA2 D.ν D.res D.C D.Ap D.Am := by
   rw [HData.a2, HData.lin]
-  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c1_m1, c1_p1, c1_p3, mulVec_elim,
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c1_m1, resC1m1, c1_p1, resC1p1, c1_p3,
+    resC1p3, mulVec_elim,
     elim_add, Pi.add_apply]
   simp [resA2, path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
   ring
@@ -661,7 +761,8 @@ component vanishes. -/
   have z3 : D.c1 (-3) = Sum.elim ![0, 0] 0 := by
     rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   rw [HData.b2, HData.lin]
-  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c1_m1, c1_p1, z3, mulVec_elim,
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c1_m1, resC1m1, c1_p1, resC1p1, z3,
+    mulVec_elim,
     elim_add, Pi.add_apply]
   simp [resB2, path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
   ring
@@ -672,7 +773,8 @@ set_option maxHeartbeats 1000000 in
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     D.a3 = resA3 D.ν D.res D.C D.Ap D.Am := by
   rw [HData.a3, HData.lin]
-  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c2_p1 D hP, c2_m1 D hC, c2_p3 D,
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c2_p1 D hP, resC2p1, c2_m1 D hC, resC2m1,
+    c2_p3 D, resC2p3,
     mulVec_elim, elim_add, Pi.add_apply]
   simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.mulVec_add, Matrix.mulVec_sub,
     Matrix.mulVec_smul, Matrix.mulVec_neg, dotProduct_add, dotProduct_sub, dotProduct_smul,
@@ -686,7 +788,8 @@ set_option maxHeartbeats 1000000 in
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     D.b3 = resB3 D.ν D.res D.C D.Ap D.Am := by
   rw [HData.b3, HData.lin]
-  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c2_m1 D hC, c2_m3 D hP, c2_p1 D hP,
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c2_m1 D hC, resC2m1, c2_m3 D hP, resC2m3,
+    c2_p1 D hP, resC2p1,
     mulVec_elim, elim_add, Pi.add_apply]
   simp only [Sum.elim_inl, Matrix.cons_val_one, Matrix.cons_val_zero, Matrix.mulVec_add,
     Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg, dotProduct_add, dotProduct_sub,
@@ -789,27 +892,58 @@ omit [DecidableEq Y] in
     (stab W V X).toBlocks₂₂ = W * X.toBlocks₂₂ * V := by
   rw [stab_eq]; rfl
 
-@[tmio T, powerlib_foundation] private theorem conj_res {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
-    (X : Matrix Y Y ℂ) : V * (W * X) = X := by
-  rw [← Matrix.mul_assoc, hVW, Matrix.one_mul]
+/-- A stable–stable matrix in the eigenbasis acting on a vector in the eigenbasis (`V W = 1`):
+`(W X V)(W x) = W (X x)`. -/
+@[tmio T, powerlib_foundation] theorem mulVec_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+    (X : Matrix Y Y ℂ) (x : Y → ℂ) : (W * X * V) *ᵥ (W *ᵥ x) = W *ᵥ (X *ᵥ x) := by
+  simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc, hVW, Matrix.mul_one]
 
-@[tmio T, powerlib_foundation] private theorem path1_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
-    (R : ℤ → Matrix Y Y ℂ) (m : ℤ) (u w : Y → ℂ) :
-    path1 (fun m => W * R m * V) m (u ᵥ* V) (W *ᵥ w) = path1 R m u w := by
-  simp only [path1, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hVW,
-    Matrix.mul_one, conj_res hVW]
+/-- A coupling row in the eigenbasis against a vector in the eigenbasis (`V W = 1`):
+`(u V) ⬝ (W x) = u ⬝ x`. -/
+@[tmio T, powerlib_foundation] theorem dot_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+    (u x : Y → ℂ) : (u ᵥ* V) ⬝ᵥ (W *ᵥ x) = u ⬝ᵥ x := by
+  rw [← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, hVW, Matrix.one_mulVec]
 
-@[tmio T, powerlib_foundation] private theorem pathSq_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
-    (R : ℤ → Matrix Y Y ℂ) (m : ℤ) (u w : Y → ℂ) :
-    pathSq (fun m => W * R m * V) m (u ᵥ* V) (W *ᵥ w) = pathSq R m u w := by
-  simp only [pathSq, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hVW,
-    Matrix.mul_one, conj_res hVW]
+/-- **A harmonic coefficient in the stable coordinates `y' = W y`**: the critical part of `v` and
+the stable part `W v_y`. -/
+def stabV (W : Matrix Y Y ℂ) (v : Fin 2 ⊕ Y → ℂ) : Fin 2 ⊕ Y → ℂ :=
+  Sum.elim (fun a => v (Sum.inl a)) (W *ᵥ fun y => v (Sum.inr y))
 
-@[tmio T, powerlib_foundation] private theorem path2_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
-    (R : ℤ → Matrix Y Y ℂ) (m n : ℤ) (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
-    path2 (fun m => W * R m * V) m n (u ᵥ* V) (W * K * V) (W *ᵥ w) = path2 R m n u K w := by
-  simp only [path2, ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc, hVW,
-    Matrix.mul_one, conj_res hVW]
+omit [DecidableEq Y] in
+/-- `stabV W v = diag(1, W) v`. -/
+@[tmio T, powerlib_foundation] theorem stabV_eq (W : Matrix Y Y ℂ) (v : Fin 2 ⊕ Y → ℂ) :
+    stabV W v = fromBlocks 1 0 0 W *ᵥ v := by
+  rw [← Sum.elim_comp_inl_inr v, Matrix.fromBlocks_mulVec]
+  simp [stabV]
+  rfl
+
+omit [DecidableEq Y] in
+/-- `stabV W` is additive. -/
+@[tmio T, powerlib_foundation] theorem stabV_add (W : Matrix Y Y ℂ) (u v : Fin 2 ⊕ Y → ℂ) :
+    stabV W (u + v) = stabV W u + stabV W v := by
+  rw [stabV_eq, stabV_eq, stabV_eq, Matrix.mulVec_add]
+
+omit [DecidableEq Y] in
+/-- `stabV W` commutes with subtraction. -/
+@[tmio T, powerlib_foundation] theorem stabV_sub (W : Matrix Y Y ℂ) (u v : Fin 2 ⊕ Y → ℂ) :
+    stabV W (u - v) = stabV W u - stabV W v := by
+  rw [stabV_eq, stabV_eq, stabV_eq, Matrix.mulVec_sub]
+
+omit [DecidableEq Y] in
+/-- `stabV W` commutes with scalars. -/
+@[tmio T, powerlib_foundation] theorem stabV_smul (W : Matrix Y Y ℂ) (c : ℂ)
+    (v : Fin 2 ⊕ Y → ℂ) : stabV W (c • v) = c • stabV W v := by
+  rw [stabV_eq, stabV_eq, Matrix.mulVec_smul]
+
+/-- **A modal matrix acting in the new coordinates** (`V W = 1`):
+`stabV W (X v) = stab W V X (stabV W v)`. -/
+@[tmio T, powerlib_foundation] theorem stabV_mulVec {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
+    (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (v : Fin 2 ⊕ Y → ℂ) :
+    stabV W (X *ᵥ v) = stab W V X *ᵥ stabV W v := by
+  have h : fromBlocks 1 0 0 V * fromBlocks 1 0 0 W = (1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) := by
+    rw [Matrix.fromBlocks_multiply, hVW]; simp
+  rw [stabV_eq, stabV_eq, stab, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc,
+    Matrix.mul_assoc, h, Matrix.mul_one]
 
 /-- **The coefficients are invariant under a change of stable coordinates**: for `V W = 1`, the
 resolvent forms of `(R, C, P, M)` and of `(W R V, stab W V C, stab W V P, stab W V M)` agree. -/
@@ -821,7 +955,7 @@ resolvent forms of `(R, C, P, M)` and of `(W R V, stab W V C, stab W V P, stab W
       resB3 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) = resB3 ν R C P M := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
     simp only [resA2, resB2, resA3, resB3, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
-      path1_stab hVW, pathSq_stab hVW, path2_stab hVW]
+      path1, pathSq, path2, mulVec_stab hVW, dot_stab hVW]
 
 /-- The Jordan resolvents `∑_{k<q} N^k diag((jmν − λᵢ)⁻¹)^{k+1}`. -/
 def jordanRes (ν : ℝ) (lam : Y → ℂ) (N : Matrix Y Y ℂ) (q : ℕ) (m : ℤ) : Matrix Y Y ℂ :=
@@ -1015,6 +1149,26 @@ finite sums over the modes of rational functions of `λᵢ`, `ν` and the modal 
   rw [← jordanRes_zero_one]
   exact coeffs_jordan D hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) hC hP
 
+/-- **The second- and third-order quantities for a stable block in Jordan form** (hypotheses of
+`coeffs_jordan`): `secondM D` and `thirdK D` are `resSecondM`, `resThirdK` of the Jordan
+resolvents and the modal matrices in the Jordan basis. -/
+@[tmio T, powerlib_foundation] theorem secondM_thirdK_jordan (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
+    (hAs : D.As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    secondM D = resSecondM D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap)
+        (stab W V D.Am) ∧
+      thirdK D = resThirdK D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap)
+        (stab W V D.Am) := by
+  obtain ⟨e2, e3, e4, e5⟩ := res_stab (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  rw [res_conj_jordan D hWV hAs hlam hc hN] at e2 e3 e4 e5
+  refine ⟨?_, ?_⟩
+  · rw [secondM_resolvent_form D hC hP, resSecondM, resSecondM, e2, e3, stab_crit, stab_crit]
+  · rw [thirdK_resolvent_form D hC hP, resThirdK, resThirdK, e2, e3, e4, e5, stab_crit,
+      stab_crit]
+
 /-- **The second- and third-order quantities for a diagonalizable stable block** (hypotheses of
 `coeffs_modal`): `secondM D` and `thirdK D` are `resSecondM`, `resThirdK` of the diagonal
 resolvents and the modal matrices in the eigenbasis. -/
@@ -1026,12 +1180,8 @@ resolvents and the modal matrices in the eigenbasis. -/
         (stab W V D.Am) ∧
       thirdK D = resThirdK D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap)
         (stab W V D.Am) := by
-  obtain ⟨e2, e3, e4, e5⟩ := res_stab (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
-  rw [res_conj_modal D hWV hAs hlam] at e2 e3 e4 e5
-  refine ⟨?_, ?_⟩
-  · rw [secondM_resolvent_form D hC hP, resSecondM, resSecondM, e2, e3, stab_crit, stab_crit]
-  · rw [thirdK_resolvent_form D hC hP, resThirdK, resThirdK, e2, e3, e4, e5, stab_crit,
-      stab_crit]
+  rw [← jordanRes_zero_one]
+  exact secondM_thirdK_jordan D hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) hC hP
 
 
 end Modal
@@ -1182,50 +1332,112 @@ block, as sums over its modes.** With `A_s = V diag(λ) W` (`W V = 1`, `Re λᵢ
   rw [coreData_eq]
   exact secondM_thirdK_modal _ hWV hAs hlam (coreC_star s d B) (coreP_star A)
 
+/-- **The eigenvalues of a stable block in Jordan form**: if `A_s = V (diag(λ) + N) W`
+(`W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`), every complex eigenvalue of `A_s` is some
+`λᵢ` (on an eigenvector `x = W v` of `diag(λ) + N`, `(diag(λ) − μ)^q x = (−N)^q x = 0`). -/
+@[tmio T, powerlib_foundation] theorem eig_jordan {As : Matrix Y Y ℝ} {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
+    (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0) {μ : ℂ} {v : Y → ℂ}
+    (hv : v ≠ 0) (h : As.map (algebraMap ℝ ℂ) *ᵥ v = μ • v) : ∃ i, μ = lam i := by
+  have hVW : V * W = 1 := mul_eq_one_comm.mp hWV
+  set x := W *ᵥ v with hx
+  have hx0 : x ≠ 0 := by
+    intro h0; apply hv
+    have : V *ᵥ x = v := by simp [hx, Matrix.mulVec_mulVec, hVW]
+    rw [← this, h0, Matrix.mulVec_zero]
+  have hDN : (diagonal lam + N) *ᵥ x = μ • x := by
+    have : W *ᵥ (As.map (algebraMap ℝ ℂ) *ᵥ v) = (diagonal lam + N) *ᵥ x := by
+      rw [hAs, hx, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← Matrix.mul_assoc,
+        ← Matrix.mul_assoc, hWV, Matrix.one_mul]
+    rw [← this, h, Matrix.mulVec_smul]
+  set Dm : Matrix Y Y ℂ := diagonal lam - μ • 1 with hDm
+  have hDx : Dm *ᵥ x = -N *ᵥ x := by
+    rw [hDm, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, ← hDN,
+      Matrix.add_mulVec, Matrix.neg_mulVec]
+    abel
+  have hcm : Dm * -N = -N * Dm := by
+    rw [hDm, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_neg, Matrix.neg_mul, hc,
+      Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
+  have hpow : ∀ k : ℕ, (Dm ^ k) *ᵥ x = ((-N) ^ k) *ᵥ x := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      have hk : Dm ^ k * -N = -N * Dm ^ k := ((Commute.pow_left hcm k)).eq
+      rw [pow_succ, ← Matrix.mulVec_mulVec, hDx, Matrix.mulVec_mulVec, hk,
+        ← Matrix.mulVec_mulVec, ih, Matrix.mulVec_mulVec, ← pow_succ']
+  have h0 : (Dm ^ q) *ᵥ x = 0 := by
+    rw [hpow q, neg_pow, hN, Matrix.mul_zero, Matrix.zero_mulVec]
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
+  refine ⟨i, ?_⟩
+  have hD : Dm = diagonal fun j => lam j - μ := by
+    rw [hDm]; ext a b; by_cases hab : a = b
+    · subst hab; simp
+    · simp [hab]
+  have h1 := congrFun h0 i
+  rw [hD, diagonal_pow, mulVec_diagonal, Pi.zero_apply] at h1
+  have h2 : (lam i - μ) ^ q = 0 := (mul_eq_zero.1 h1).resolve_right hi
+  exact (sub_eq_zero.1 (eq_zero_of_pow_eq_zero h2)).symm
+
+/-- **A stable block in Jordan form with `Re λᵢ < 0` contracts over every period**:
+`A_s = V (diag(λ) + N) W` (`W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`) gives
+`ρ(e^{TA_s}) < 1` for `T > 0` (`eig_jordan`: `A_s` is Hurwitz;
+`LTI.spectralRadius_exp_lt_one_of_isHurwitz` after reindexing `Y` by `Fin (card Y)`). -/
+@[tmio T, powerlib_foundation] theorem spectralRadius_expS_jordan {As : Matrix Y Y ℝ}
+    {V W : Matrix Y Y ℂ} {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
+    (hlam : ∀ i, (lam i).re < 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
+    {T : ℝ} (hT : 0 < T) :
+    spectralRadius ℂ ((BlockAveraging.expS As T).map (algebraMap ℝ ℂ)) < 1 := by
+  set e := Fintype.equivFin Y
+  have hH : LinearSystems.IsHurwitz (reindex e e As) := by
+    intro μ v hv heq
+    have hv' : v ∘ e ≠ 0 := by
+      intro h0; apply hv; funext i
+      have := congrFun h0 (e.symm i)
+      simpa using this
+    have heq' : As.map (algebraMap ℝ ℂ) *ᵥ (v ∘ e) = μ • (v ∘ e) := by
+      have h1 := Matrix.submatrix_mulVec_equiv (As.map (algebraMap ℝ ℂ)) v e.symm e.symm
+      have h2 : (As.map (algebraMap ℝ ℂ)).submatrix e.symm e.symm = (reindex e e As).map
+          (algebraMap ℝ ℂ) := by
+        ext i j; simp [reindex_apply]
+      rw [h2, heq] at h1
+      funext i
+      have := congrFun h1 (e i)
+      simpa using this.symm
+    obtain ⟨i, hi⟩ := eig_jordan hWV hAs hc hN hv' heq'
+    rw [hi, neg_zero]; exact hlam i
+  have h : spectralRadius ℂ ((BlockAveraging.expS (reindex e e As) T).map (algebraMap ℝ ℂ)) < 1 :=
+    LTI.spectralRadius_exp_lt_one_of_isHurwitz hH hT
+  have hx : BlockAveraging.expS (reindex e e As) T =
+      reindexAlgEquiv ℝ ℝ e (BlockAveraging.expS As T) := by
+    have hcont : Continuous (reindexAlgEquiv ℝ ℝ e).toRingHom :=
+      continuous_id.matrix_reindex e e
+    rw [BlockAveraging.expS, BlockAveraging.expS]
+    have := NormedSpace.map_exp (reindexAlgEquiv ℝ ℝ e).toRingHom hcont (T • As)
+    rw [show T • reindex e e As = (reindexAlgEquiv ℝ ℝ e).toRingHom (T • As) by
+      ext i j; simp [reindex_apply]]
+    exact this.symm
+  have hm : (BlockAveraging.expS (reindex e e As) T).map (algebraMap ℝ ℂ) =
+      reindexAlgEquiv ℂ ℂ e ((BlockAveraging.expS As T).map (algebraMap ℝ ℂ)) := by
+    rw [hx]; ext i j; simp [reindex_apply]
+  rw [hm] at h
+  have hs := AlgEquiv.spectrum_eq (reindexAlgEquiv ℂ ℂ e)
+    ((BlockAveraging.expS As T).map (algebraMap ℝ ℂ))
+  unfold spectralRadius at h ⊢
+  rwa [quasispectrum_eq_spectrum_union_zero, hs, ← quasispectrum_eq_spectrum_union_zero] at h
+
+
 /-- **A diagonalizable stable block with `Re λᵢ < 0` contracts over every period**:
-`A_s = V diag(λ) W` (`W V = 1`) gives `ρ(e^{TA_s}) < 1` for `T > 0` (the eigenvalues of
-`e^{TA_s}` are `e^{Tλᵢ}`). -/
+`A_s = V diag(λ) W` (`W V = 1`) gives `ρ(e^{TA_s}) < 1` for `T > 0`
+(`spectralRadius_expS_jordan` with `N = 0`, `q = 1`). -/
 @[tmio T, powerlib_foundation] theorem spectralRadius_expS_modal {As : Matrix Y Y ℝ}
     {V W : Matrix Y Y ℂ} {lam : Y → ℂ} (hWV : W * V = 1)
     (hAs : As.map (algebraMap ℝ ℂ) = V * diagonal lam * W) (hlam : ∀ i, (lam i).re < 0) {T : ℝ}
     (hT : 0 < T) :
-    spectralRadius ℂ ((BlockAveraging.expS As T).map (algebraMap ℝ ℂ)) < 1 := by
-  have hVW : V * W = 1 := mul_eq_one_comm.mp hWV
-  set φ : Matrix Y Y ℝ →+* Matrix Y Y ℂ := (algebraMap ℝ ℂ).mapMatrix with hφ
-  have hφc : Continuous φ := continuous_id.matrix_map Complex.continuous_ofReal
-  have hVinv : V⁻¹ = W := Matrix.inv_eq_left_inv hWV
-  have hVu : IsUnit V :=
-    (Matrix.isUnit_iff_isUnit_det V).mpr (Matrix.isUnit_det_of_left_inverse hWV)
-  set e : Y → ℂ := fun i => Complex.exp ((T : ℂ) * lam i) with he
-  have hexp : (BlockAveraging.expS As T).map (algebraMap ℝ ℂ) = V * diagonal e * W := by
-    have h1 : (BlockAveraging.expS As T).map (algebraMap ℝ ℂ) =
-        NormedSpace.exp (φ (T • As)) := by
-      rw [BlockAveraging.expS]; exact NormedSpace.map_exp φ hφc (T • As)
-    have h2 : φ (T • As) = V * diagonal (fun i => (T : ℂ) * lam i) * V⁻¹ := by
-      have e1 : φ (T • As) = (T : ℂ) • As.map (algebraMap ℝ ℂ) := by
-        ext i j; simp [hφ]
-      have e2 : diagonal (fun i => (T : ℂ) * lam i) = (T : ℂ) • diagonal lam := by
-        rw [← diagonal_smul]; rfl
-      rw [e1, hAs, e2, hVinv, Matrix.mul_smul, Matrix.smul_mul]
-    rw [h1, h2, Matrix.exp_conj _ _ hVu, Matrix.exp_diagonal, Pi.exp_def, hVinv, he]
-    simp only [← Complex.exp_eq_exp_ℂ]
-  rw [hexp]
-  refine (LTI.spectralRadius_lt_one_iff_eig _).2 ?_
-  intro μ v hv hμ
-  have hz : W *ᵥ v ≠ 0 := by
-    intro h; apply hv
-    have : V *ᵥ (W *ᵥ v) = v := by simp [Matrix.mulVec_mulVec, hVW]
-    rw [← this, h, Matrix.mulVec_zero]
-  have hDz : diagonal e *ᵥ (W *ᵥ v) = μ • (W *ᵥ v) := by
-    have : W *ᵥ ((V * diagonal e * W) *ᵥ v) = diagonal e *ᵥ (W *ᵥ v) := by
-      simp only [Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hWV, Matrix.one_mul]
-    rw [← this, hμ, Matrix.mulVec_smul]
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hz
-  have h3 := congrFun hDz i
-  rw [mulVec_diagonal, Pi.smul_apply, smul_eq_mul] at h3
-  have hμe : μ = e i := (mul_right_cancel₀ hi h3).symm
-  rw [hμe, he, Complex.norm_exp, Complex.re_ofReal_mul, Real.exp_lt_one_iff]
-  exact mul_neg_of_pos_of_neg hT (hlam i)
+    spectralRadius ℂ ((BlockAveraging.expS As T).map (algebraMap ℝ ℂ)) < 1 :=
+  spectralRadius_expS_jordan hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) hT
 
 end CoreQuantities
 

@@ -1,28 +1,24 @@
 import theorem.ParametricResonance.ModalFifthOrder
 
-/-! # Block cores at fifth order: diagonalizable stable blocks, sums over the modes
+/-! # Block cores at fifth order: Jordan and diagonalizable stable blocks, sums over the modes
 
 `ModalFifthOrder` writes the fifth-order coefficients `a₅`, `b₅` and the fifth-order quantity
 `harmK 4` of a block core through the resolvents `R(m) = (jmν − A_s)⁻¹` of its stable block
-(`ModalFifthOrder.resA5`, `resB5`, `resFifthK`), for every real `A_s`. This file gives the modal
-form for a diagonalizable `A_s = V diag(λ) W`, as `ModalFourthOrder` does at fourth order.
+(`ModalFifthOrder.resA5`, `resB5`, `resFifthK`), for every real `A_s`. This file gives the forms
+for a stable block in Jordan form `A_s = V (diag(λ) + N) W` and, as their case `N = 0`, `q = 1`,
+for a diagonalizable `A_s = V diag(λ) W`, as `ModalFourthOrder` does at fourth order.
 
-* Change of stable coordinates (`stab_mulVec_inl`, `resC4m3_stab`, `resC4m1_stab`,
-  `resC4p1_stab`, `resC4p3_stab`, `res_stab5`). For `V W = 1` the fourth-order harmonics of
-  `(W R V, stab W V C, stab W V P, stab W V M)` are those of `(R, C, P, M)` with the stable part
-  `y ↦ W y`, and `resA5`, `resB5` are invariant.
-* The coefficients for a diagonalizable block (`coeffs5_modal`, `fifthK_modal`,
-  `core_fifth_modal`): `a₅`, `b₅` and `harmK 4` are `resA5`, `resB5`, `resFifthK` of the diagonal
-  resolvents `ModalThirdOrder.modalRes ν λ` and the modal matrices in the eigenbasis
-  `ModalThirdOrder.stab W V C`, …
-* The four-resolvent words as sums over the modes (`pathW_modalRes_RKRKRKR`,
-  `pathW_modalRes_RKRKRR`, `pathW_modalRes_RKRRKR`, `pathW_modalRes_RRKRKR`, `pathW_modalRes_RKRRR`,
-  `pathW_modalRes_RRKRR`, `pathW_modalRes_RRRKR`, `pathW_modalRes_RRRR`): the eight word shapes of
-  `resA5`, `resB5` through four resolvents (runs `R(m)^r` of equal resolvents separated by
-  stable–stable blocks), with the poles `(jmν − λᵢ)^r`. The words through at most three
-  resolvents are `ModalThirdOrder.path1_modalRes`, `pathSq_modalRes`, `path2_modalRes` and
-  `ModalFourthOrder.pathW_modalRes`, `pathW_modalRes_RRKR`, `pathW_modalRes_RKRR`,
-  `pathW_modalRes_RRR`.
+* Change of stable coordinates (`resC4m3_stab`, `resC4m1_stab`, `resC4p1_stab`, `resC4p3_stab`,
+  `res_stab5`). For `V W = 1` the fourth-order harmonics of
+  `(W R V, stab W V C, stab W V P, stab W V M)` are `ModalThirdOrder.stabV W` (the stable part
+  `y ↦ W y`) of those of `(R, C, P, M)`, and `resA5`, `resB5` are invariant.
+* The coefficients for a stable block in Jordan form (`coeffs5_jordan`, `fifthK_jordan`,
+  `core_fifth_jordan`) and for a diagonalizable block (`coeffs5_modal`, `fifthK_modal`,
+  `core_fifth_modal`): `a₅`, `b₅` and `harmK 4` are `resA5`, `resB5`, `resFifthK` of the Jordan
+  resolvents `ModalThirdOrder.jordanRes ν λ N q`, resp. the diagonal resolvents
+  `ModalThirdOrder.modalRes ν λ`, and the modal matrices `ModalThirdOrder.stab W V C`, …; the
+  words of `resA5`, `resB5` through diagonal resolvents are finite sums over the modes
+  (`ModalFourthOrder.pathW_modalRes_runWord`).
 * Verdicts (`modal_fifth_order`, in physical coordinates `physical_modal_fifth_order`): for
   `A_s = V diag(λ) W`, `Re λᵢ < 0`, on the first-order boundary with
   `BlockCoreClosedForm.blockMixed = 0` and the modal `ModalThirdOrder.resThirdK = 0`,
@@ -34,13 +30,14 @@ form for a diagonalizable `A_s = V diag(λ) W`, as `ModalFourthOrder` does at fo
 
 Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite) with real harmonic data;
-  `A_s = V diag(λ) W` with `W V = 1`, complex `λᵢ`, `Re λᵢ ≠ 0` (the verdicts: `Re λᵢ < 0`,
-  `ω > 0`, `T = 2π/ω`, all sufficiently small `ε > 0`).
-* Defective (Jordan) stable blocks at fifth order: `JordanFifthOrder`.
+  `A_s = V (diag(λ) + N) W` with `W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`, complex `λᵢ`,
+  `Re λᵢ ≠ 0`, in particular `A_s = V diag(λ) W` (the verdicts: `Re λᵢ < 0`, `ω > 0`,
+  `T = 2π/ω`, all sufficiently small `ε > 0`).
+* The verdicts for stable blocks in Jordan form and the combined Jordan word sums at fifth order:
+  `JordanFifthOrder`.
 * Sixth order: `ModalSixthModes` (diagonalizable and Jordan stable blocks, the verdict, `κ₅` and
   the critical multiplier); path words of every length as sums over the modes:
-  `ModalWordSums.pathW_modalRes_runWord`, of which the lemmas `pathW_modalRes_*` here are the
-  cases with four resolvents.
+  `ModalFourthOrder.pathW_modalRes_runWord`, `ModalFourthOrder.pathW_jordanRes_runWord`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the explicit mode sums at fifth order, left open in
@@ -49,21 +46,19 @@ Source: the wave-14 question of this library (the explicit mode sums at fifth or
 `ModalFifthOrder.core_fifth_resolvent_form`, `ModalFifthOrder.resolvent_fifth_kappa`,
 `ModalFifthOrder.resolvent_fifth_multiplier`,
 `ModalFifthOrder.resolvent_fifth_order`, `ModalFifthOrder.physical_resolvent_fifth_order`,
-`ModalFourthOrder.res_stab4`, `ModalFourthOrder.mulVec_stab`, `ModalFourthOrder.dot_stab`,
-`ModalThirdOrder.res_conj_modal`, `ModalThirdOrder.spectralRadius_expS_modal`
+`ModalFourthOrder.res_stab4`, `ModalThirdOrder.mulVec_stab`, `ModalThirdOrder.dot_stab`,
+`ModalThirdOrder.stabV_mulVec`, `ModalThirdOrder.res_conj_jordan`,
+`ModalThirdOrder.jordanRes_zero_one`, `ModalThirdOrder.spectralRadius_expS_modal`
 (`theorem/ParametricResonance/ModalFifthOrder.lean`,
 `theorem/ParametricResonance/ModalFourthOrder.lean`,
 `theorem/ParametricResonance/ModalThirdOrder.lean`); Yakubovich–Starzhinskii, *Linear
 Differential Equations with Periodic Coefficients* (harmonic balance).
 
 Results.
-* `stab_mulVec_inl` — the critical rows of a modal matrix in the eigenbasis.
 * `resC4m3_stab`, `resC4m1_stab`, `resC4p1_stab`, `resC4p3_stab`, `res_stab5` — the change of
   stable coordinates.
+* `coeffs5_jordan`, `fifthK_jordan`, `core_fifth_jordan` — stable blocks in Jordan form.
 * `coeffs5_modal`, `fifthK_modal`, `core_fifth_modal` — diagonalizable stable blocks.
-* `pathW_modalRes_RKRKRKR`, `pathW_modalRes_RKRKRR`, `pathW_modalRes_RKRRKR`,
-  `pathW_modalRes_RRKRKR`, `pathW_modalRes_RKRRR`, `pathW_modalRes_RRKRR`, `pathW_modalRes_RRRKR`,
-  `pathW_modalRes_RRRR` — the four-resolvent words as sums over the modes.
 * `modal_fifth_order`, `physical_modal_fifth_order` — the verdicts, `κ₄` and the critical
   multiplier.
 
@@ -82,8 +77,7 @@ open BlockThirdOrderClosedForm
 open BlockAllOrdersHarmonic (aS bS)
 open AllOrdersIdentification (harmK)
 open ModalThirdOrder
-open ModalFourthOrder (pathW resFourthK res_stab4 mulVec_stab dot_stab core_fourth_resolvent_form
-  core_fourth_modal)
+open ModalFourthOrder (pathW resFourthK res_stab4 core_fourth_resolvent_form core_fourth_modal)
 open ModalFifthHarmonicsNeg (resC4m3 resC4m1)
 open ModalFifthHarmonicsPos (resC4p1 resC4p3)
 open ModalFifthOrder (resA5 resB5 resFifthK coeffs5_resolvent_form fifthK_resolvent_form
@@ -100,79 +94,55 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 section Stab
 
-/-- **The critical rows of a modal matrix in the eigenbasis** (`V W = 1`): `stab W V X` acting on
-a vector whose stable part is `W y` has the critical rows of `X` acting on the vector with stable
-part `y`. -/
-@[tmio T, powerlib_foundation] theorem stab_mulVec_inl {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
-    (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (x : Fin 2 ⊕ Y → ℂ) (a : Fin 2) :
-    (stab W V X *ᵥ Sum.elim (fun a => x (Sum.inl a)) (W *ᵥ fun y => x (Sum.inr y))) (Sum.inl a) =
-      (X *ᵥ x) (Sum.inl a) := by
-  have h : fromBlocks 1 0 0 V *ᵥ Sum.elim (fun a => x (Sum.inl a)) (W *ᵥ fun y => x (Sum.inr y)) =
-      x := by
-    rw [Matrix.fromBlocks_mulVec]
-    simp only [Sum.elim_comp_inl, Sum.elim_comp_inr, Matrix.one_mulVec, Matrix.zero_mulVec,
-      Matrix.mulVec_mulVec, hVW, Matrix.zero_mul, add_zero, zero_add]
-    funext i; rcases i with i | i <;> rfl
-  rw [stab, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, h, Matrix.fromBlocks_mulVec]
-  simp
-
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
 /-- **The fourth-order harmonic `c₄(-3)` in the eigenbasis** (`V W = 1`): `resC4m3` of
-`(W R V, stab W V C, stab W V P, stab W V M)` has the critical part of `resC4m3` of `(R, C, P, M)`
-and the stable part `W y`. -/
+`(W R V, stab W V C, stab W V P, stab W V M)` is `stabV W` of `resC4m3` of `(R, C, P, M)`. -/
 @[tmio T, powerlib_foundation] theorem resC4m3_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
     (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    resC4m3 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) =
-      Sum.elim (fun a => resC4m3 ν R C P M (Sum.inl a))
-        (W *ᵥ fun y => resC4m3 ν R C P M (Sum.inr y)) := by
+    stabV W (resC4m3 ν R C P M) =
+      resC4m3 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) := by
   rw [resC4m3, resC4m3]
-  simp only [Sum.elim_inl, Sum.elim_inr, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
+  simp only [stabV, Sum.elim_inl, Sum.elim_inr, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
     path1, pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, mulVec_stab hVW,
     dot_stab hVW, Matrix.mulVec_add, Matrix.mulVec_smul]
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
 /-- **The fourth-order harmonic `c₄(-1)` in the eigenbasis** (`V W = 1`): `resC4m1` of
-`(W R V, stab W V C, stab W V P, stab W V M)` has the critical part of `resC4m1` of `(R, C, P, M)`
-and the stable part `W y`. -/
+`(W R V, stab W V C, stab W V P, stab W V M)` is `stabV W` of `resC4m1` of `(R, C, P, M)`. -/
 @[tmio T, powerlib_foundation] theorem resC4m1_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
     (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    resC4m1 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) =
-      Sum.elim (fun a => resC4m1 ν R C P M (Sum.inl a))
-        (W *ᵥ fun y => resC4m1 ν R C P M (Sum.inr y)) := by
+    stabV W (resC4m1 ν R C P M) =
+      resC4m1 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) := by
   rw [resC4m1, resC4m1]
-  simp only [Sum.elim_inl, Sum.elim_inr, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
+  simp only [stabV, Sum.elim_inl, Sum.elim_inr, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
     path1, pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, mulVec_stab hVW,
     dot_stab hVW, Matrix.mulVec_add, Matrix.mulVec_smul]
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
 /-- **The fourth-order harmonic `c₄(1)` in the eigenbasis** (`V W = 1`): `resC4p1` of
-`(W R V, stab W V C, stab W V P, stab W V M)` has the critical part of `resC4p1` of `(R, C, P, M)`
-and the stable part `W y`. -/
+`(W R V, stab W V C, stab W V P, stab W V M)` is `stabV W` of `resC4p1` of `(R, C, P, M)`. -/
 @[tmio T, powerlib_foundation] theorem resC4p1_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
     (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    resC4p1 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) =
-      Sum.elim (fun a => resC4p1 ν R C P M (Sum.inl a))
-        (W *ᵥ fun y => resC4p1 ν R C P M (Sum.inr y)) := by
+    stabV W (resC4p1 ν R C P M) =
+      resC4p1 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) := by
   rw [resC4p1, resC4p1]
-  simp only [Sum.elim_inl, Sum.elim_inr, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
+  simp only [stabV, Sum.elim_inl, Sum.elim_inr, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
     path1, pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, mulVec_stab hVW,
     dot_stab hVW, Matrix.mulVec_add, Matrix.mulVec_smul]
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 20000 in
 /-- **The fourth-order harmonic `c₄(3)` in the eigenbasis** (`V W = 1`): `resC4p3` of
-`(W R V, stab W V C, stab W V P, stab W V M)` has the critical part of `resC4p3` of `(R, C, P, M)`
-and the stable part `W y`. -/
+`(W R V, stab W V C, stab W V P, stab W V M)` is `stabV W` of `resC4p3` of `(R, C, P, M)`. -/
 @[tmio T, powerlib_foundation] theorem resC4p3_stab {V W : Matrix Y Y ℂ} (hVW : V * W = 1)
     (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    resC4p3 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) =
-      Sum.elim (fun a => resC4p3 ν R C P M (Sum.inl a))
-        (W *ᵥ fun y => resC4p3 ν R C P M (Sum.inr y)) := by
+    stabV W (resC4p3 ν R C P M) =
+      resC4p3 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) := by
   rw [resC4p3, resC4p3]
-  simp only [Sum.elim_inl, Sum.elim_inr, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
+  simp only [stabV, Sum.elim_inl, Sum.elim_inr, stab_crit, rowS_stab, colS_stab, toBlocks₂₂_stab,
     path1, pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, mulVec_stab hVW,
     dot_stab hVW, Matrix.mulVec_add, Matrix.mulVec_smul]
 
@@ -184,37 +154,87 @@ stab W V M)` agree. -/
     resA5 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) = resA5 ν R C P M ∧
       resB5 ν (fun m => W * R m * V) (stab W V C) (stab W V P) (stab W V M) = resB5 ν R C P M := by
   refine ⟨?_, ?_⟩
-  · rw [resA5, resA5, Pi.add_apply, Pi.add_apply, Pi.add_apply, Pi.add_apply,
-      resC4p1_stab hVW, resC4m1_stab hVW, resC4p3_stab hVW, stab_mulVec_inl hVW,
-      stab_mulVec_inl hVW, stab_mulVec_inl hVW]
-  · rw [resB5, resB5, Pi.add_apply, Pi.add_apply, Pi.add_apply, Pi.add_apply,
-      resC4m1_stab hVW, resC4m3_stab hVW, resC4p1_stab hVW, stab_mulVec_inl hVW,
-      stab_mulVec_inl hVW, stab_mulVec_inl hVW]
+  · rw [resA5, resA5, ← resC4p1_stab hVW, ← resC4m1_stab hVW, ← resC4p3_stab hVW,
+      ← stabV_mulVec hVW, ← stabV_mulVec hVW, ← stabV_mulVec hVW, ← stabV_add, ← stabV_add]
+    rfl
+  · rw [resB5, resB5, ← resC4m1_stab hVW, ← resC4m3_stab hVW, ← resC4p1_stab hVW,
+      ← stabV_mulVec hVW, ← stabV_mulVec hVW, ← stabV_mulVec hVW, ← stabV_add, ← stabV_add]
+    rfl
 
 end Stab
 
-/-! ## Diagonalizable stable blocks: sums over the modes -/
+/-! ## Jordan and diagonalizable stable blocks -/
 
 section Modal
+
+/-- **The fifth-order coefficients for a stable block in Jordan form** (hypotheses of
+`ModalThirdOrder.coeffs_jordan`): `a₅ = aS D 5`, `b₅ = bS D 5` are `ModalFifthOrder.resA5`,
+`resB5` with the Jordan resolvents `jordanRes ν λ N q` and the modal matrices `stab W V C`, …;
+every path word is then a finite sum over the modes with poles of order up to the chain lengths
+(`ModalFourthOrder.pathW_jordanRes_runWord`; with `N` commuting with `diag(λ)` the combined powers
+of `JordanFifthOrder.pathW_jordanRes_RKRKRKR`, … and of the words through at most three
+resolvents of `JordanStableBlock`). -/
+@[tmio T, powerlib_foundation] theorem coeffs5_jordan (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
+    (hAs : D.As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    aS D 5 = resA5 D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
+      bS D 5 = resB5 D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap)
+        (stab W V D.Am) := by
+  obtain ⟨h1, h2⟩ := coeffs5_resolvent_form D hC hP
+  obtain ⟨e1, e2⟩ := res_stab5 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  rw [res_conj_jordan D hWV hAs hlam hc hN] at e1 e2
+  exact ⟨h1.trans e1.symm, h2.trans e2.symm⟩
+
+/-- **The fifth-order quantity for a stable block in Jordan form** (hypotheses of
+`coeffs5_jordan`): `harmK D 4` is `resFifthK` of the Jordan resolvents and the modal matrices in
+the Jordan basis. -/
+@[tmio T, powerlib_foundation] theorem fifthK_jordan (D : HData Y) {V W : Matrix Y Y ℂ}
+    {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
+    (hAs : D.As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
+    (hlam : ∀ i, (lam i).re ≠ 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
+    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
+    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
+    harmK D 4 = resFifthK D.ν (jordanRes D.ν lam N q) (stab W V D.C) (stab W V D.Ap)
+      (stab W V D.Am) := by
+  obtain ⟨e2, e3, e4, e5⟩ := res_stab (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  obtain ⟨e6, e7⟩ := res_stab4 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  obtain ⟨e8, e9⟩ := res_stab5 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
+  rw [res_conj_jordan D hWV hAs hlam hc hN] at e2 e3 e4 e5 e6 e7 e8 e9
+  rw [fifthK_resolvent_form D hC hP, resFifthK, resFifthK, e2, e3, e4, e5, e6, e7, e8, e9,
+    stab_crit, stab_crit]
+
+/-- **The fifth-order quantity of a block core with a stable block in Jordan form.** With
+`A_s = V (diag(λ) + N) W` (`W V = 1`, `N^q = 0`, `diag(λ) N = N diag(λ)`, `Re λᵢ ≠ 0`):
+`harmK 4` of the core is `resFifthK` of `jordanRes (ω/2) λ N q` and `stab W V (coreC s d B)`,
+`stab W V (coreP A)`, `stab W V (coreP Ā)`. -/
+@[tmio T, powerlib_foundation] theorem core_fifth_jordan (s d ω : ℝ) {As : Matrix Y Y ℝ}
+    {V W : Matrix Y Y ℂ} {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
+    (hAs : As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W) (hlam : ∀ i, (lam i).re ≠ 0)
+    (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0)
+    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
+    harmK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) 4 =
+      resFifthK (ω / 2) (jordanRes (ω / 2) lam N q) (stab W V (coreC s d B))
+        (stab W V (coreP A)) (stab W V (coreP (A.map star))) := by
+  rw [coreData_eq]
+  exact fifthK_jordan _ hWV hAs hlam hc hN (coreC_star s d B) (coreP_star A)
 
 /-- **The fifth-order coefficients for a diagonalizable stable block, as sums over its modes.**
 For real harmonic data `D` with `A_s = V diag(λ) W` (`W V = 1`, complex `λᵢ`, `Re λᵢ ≠ 0`):
 `a₅ = aS D 5`, `b₅ = bS D 5` are `resA5`, `resB5` with the diagonal resolvents `modalRes ν λ` and
 the modal matrices in the eigenbasis `stab W V C`, … (every path word is then a finite sum over
-the modes: `pathW_modalRes_RKRKRKR`, `pathW_modalRes_RKRKRR`, `pathW_modalRes_RKRRKR`,
-`pathW_modalRes_RRKRKR`, `pathW_modalRes_RKRRR`, `pathW_modalRes_RRKRR`, `pathW_modalRes_RRRKR`,
-`pathW_modalRes_RRRR` and the words through at most three resolvents of
-`ModalFourthOrder.coeffs4_modal`). -/
+the modes, `ModalFourthOrder.pathW_modalRes_runWord`); `coeffs5_jordan` with `N = 0`,
+`q = 1`. -/
 @[tmio T, powerlib_foundation] theorem coeffs5_modal (D : HData Y) {V W : Matrix Y Y ℂ}
     {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
     (hlam : ∀ i, (lam i).re ≠ 0) (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     aS D 5 = resA5 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) ∧
       bS D 5 = resB5 D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap) (stab W V D.Am) := by
-  obtain ⟨h1, h2⟩ := coeffs5_resolvent_form D hC hP
-  obtain ⟨e1, e2⟩ := res_stab5 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
-  rw [res_conj_modal D hWV hAs hlam] at e1 e2
-  exact ⟨h1.trans e1.symm, h2.trans e2.symm⟩
+  rw [← jordanRes_zero_one]
+  exact coeffs5_jordan D hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) hC hP
 
 /-- **The fifth-order quantity for a diagonalizable stable block** (hypotheses of
 `coeffs5_modal`): `harmK D 4` is `resFifthK` of the diagonal resolvents and the modal matrices in
@@ -225,12 +245,8 @@ the eigenbasis. -/
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     harmK D 4 = resFifthK D.ν (modalRes D.ν lam) (stab W V D.C) (stab W V D.Ap)
       (stab W V D.Am) := by
-  obtain ⟨e2, e3, e4, e5⟩ := res_stab (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
-  obtain ⟨e6, e7⟩ := res_stab4 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
-  obtain ⟨e8, e9⟩ := res_stab5 (mul_eq_one_comm.mp hWV) D.ν D.res D.C D.Ap D.Am
-  rw [res_conj_modal D hWV hAs hlam] at e2 e3 e4 e5 e6 e7 e8 e9
-  rw [fifthK_resolvent_form D hC hP, resFifthK, resFifthK, e2, e3, e4, e5, e6, e7, e8, e9,
-    stab_crit, stab_crit]
+  rw [← jordanRes_zero_one]
+  exact fifthK_jordan D hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) hC hP
 
 /-- **The fifth-order quantity of a block core with a diagonalizable stable block, as a sum over
 its modes.** With `A_s = V diag(λ) W` (`W V = 1`, `Re λᵢ ≠ 0`): `harmK 4` of the core is
@@ -243,142 +259,8 @@ its modes.** With `A_s = V diag(λ) W` (`W V = 1`, `Re λᵢ ≠ 0`): `harmK 4` 
     harmK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) 4 =
       resFifthK (ω / 2) (modalRes (ω / 2) lam) (stab W V (coreC s d B)) (stab W V (coreP A))
         (stab W V (coreP (A.map star))) := by
-  rw [coreData_eq]
-  exact fifthK_modal _ hWV hAs hlam (coreC_star s d B) (coreP_star A)
-
-/-- **The path word `u R(m) K R(n) K' R(k) K'' R(p) w` through diagonal resolvents**, a
-four-resolvent word of `ModalFifthOrder.resA5`, `resB5`, as a finite sum over the modes: the
-couplings `uᵢ`, the entries of the stable–stable blocks and `wⱼ`, over the poles `(jmν − λᵢ)^r`, one
-for each run `R(m)^r`. -/
-@[tmio T, powerlib_foundation] theorem pathW_modalRes_RKRKRKR (ν : ℝ) (lam : Y → ℂ)
-    (m n k p : ℤ) (u : Y → ℂ) (K K' K'' : Matrix Y Y ℂ) (w : Y → ℂ) :
-    pathW u [modalRes ν lam m, K, modalRes ν lam n, K', modalRes ν lam k, K'', modalRes ν lam p] w =
-      ∑ i, ∑ j, ∑ l, ∑ t, u i * K i j * K' j l * K'' l t * w t / ((I * (m : ℂ) * (ν : ℂ) - lam i) *
-        (I * (n : ℂ) * (ν : ℂ) - lam j) * (I * (k : ℂ) * (ν : ℂ) - lam l) *
-        (I * (p : ℂ) * (ν : ℂ) - lam t)) := by
-  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
-    funext k; exact mulVec_diagonal f v k
-  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
-  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun t _ => ?_
-  simp only [div_eq_mul_inv, mul_inv, ← inv_pow]
-  ring
-
-/-- **The path word `u R(m) K R(n) K' R(k)² w` through diagonal resolvents**, a four-resolvent word
-of `ModalFifthOrder.resA5`, `resB5`, as a finite sum over the modes: the couplings `uᵢ`, the entries
-of the stable–stable blocks and `wⱼ`, over the poles `(jmν − λᵢ)^r`, one for each run `R(m)^r`. -/
-@[tmio T, powerlib_foundation] theorem pathW_modalRes_RKRKRR (ν : ℝ) (lam : Y → ℂ)
-    (m n k : ℤ) (u : Y → ℂ) (K K' : Matrix Y Y ℂ) (w : Y → ℂ) :
-    pathW u [modalRes ν lam m, K, modalRes ν lam n, K', modalRes ν lam k, modalRes ν lam k] w =
-      ∑ i, ∑ j, ∑ l, u i * K i j * K' j l * w l / ((I * (m : ℂ) * (ν : ℂ) - lam i) *
-        (I * (n : ℂ) * (ν : ℂ) - lam j) * (I * (k : ℂ) * (ν : ℂ) - lam l) ^ 2) := by
-  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
-    funext k; exact mulVec_diagonal f v k
-  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
-  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun l _ => ?_
-  simp only [div_eq_mul_inv, mul_inv, ← inv_pow]
-  ring
-
-/-- **The path word `u R(m) K R(n)² K' R(k) w` through diagonal resolvents**, a four-resolvent word
-of `ModalFifthOrder.resA5`, `resB5`, as a finite sum over the modes: the couplings `uᵢ`, the entries
-of the stable–stable blocks and `wⱼ`, over the poles `(jmν − λᵢ)^r`, one for each run `R(m)^r`. -/
-@[tmio T, powerlib_foundation] theorem pathW_modalRes_RKRRKR (ν : ℝ) (lam : Y → ℂ)
-    (m n k : ℤ) (u : Y → ℂ) (K K' : Matrix Y Y ℂ) (w : Y → ℂ) :
-    pathW u [modalRes ν lam m, K, modalRes ν lam n, modalRes ν lam n, K', modalRes ν lam k] w =
-      ∑ i, ∑ j, ∑ l, u i * K i j * K' j l * w l / ((I * (m : ℂ) * (ν : ℂ) - lam i) *
-        (I * (n : ℂ) * (ν : ℂ) - lam j) ^ 2 * (I * (k : ℂ) * (ν : ℂ) - lam l)) := by
-  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
-    funext k; exact mulVec_diagonal f v k
-  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
-  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun l _ => ?_
-  simp only [div_eq_mul_inv, mul_inv, ← inv_pow]
-  ring
-
-/-- **The path word `u R(m)² K R(n) K' R(k) w` through diagonal resolvents**, a four-resolvent word
-of `ModalFifthOrder.resA5`, `resB5`, as a finite sum over the modes: the couplings `uᵢ`, the entries
-of the stable–stable blocks and `wⱼ`, over the poles `(jmν − λᵢ)^r`, one for each run `R(m)^r`. -/
-@[tmio T, powerlib_foundation] theorem pathW_modalRes_RRKRKR (ν : ℝ) (lam : Y → ℂ)
-    (m n k : ℤ) (u : Y → ℂ) (K K' : Matrix Y Y ℂ) (w : Y → ℂ) :
-    pathW u [modalRes ν lam m, modalRes ν lam m, K, modalRes ν lam n, K', modalRes ν lam k] w =
-      ∑ i, ∑ j, ∑ l, u i * K i j * K' j l * w l / ((I * (m : ℂ) * (ν : ℂ) - lam i) ^ 2 *
-        (I * (n : ℂ) * (ν : ℂ) - lam j) * (I * (k : ℂ) * (ν : ℂ) - lam l)) := by
-  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
-    funext k; exact mulVec_diagonal f v k
-  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
-  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
-      Finset.sum_congr rfl fun l _ => ?_
-  simp only [div_eq_mul_inv, mul_inv, ← inv_pow]
-  ring
-
-/-- **The path word `u R(m) K R(n)³ w` through diagonal resolvents**, a four-resolvent word of
-`ModalFifthOrder.resA5`, `resB5`, as a finite sum over the modes: the couplings `uᵢ`, the entries of
-the stable–stable blocks and `wⱼ`, over the poles `(jmν − λᵢ)^r`, one for each run `R(m)^r`. -/
-@[tmio T, powerlib_foundation] theorem pathW_modalRes_RKRRR (ν : ℝ) (lam : Y → ℂ)
-    (m n : ℤ) (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
-    pathW u [modalRes ν lam m, K, modalRes ν lam n, modalRes ν lam n, modalRes ν lam n] w =
-      ∑ i, ∑ j, u i * K i j * w j / ((I * (m : ℂ) * (ν : ℂ) - lam i) *
-        (I * (n : ℂ) * (ν : ℂ) - lam j) ^ 3) := by
-  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
-    funext k; exact mulVec_diagonal f v k
-  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
-  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  simp only [div_eq_mul_inv, mul_inv, ← inv_pow]
-  ring
-
-/-- **The path word `u R(m)² K R(n)² w` through diagonal resolvents**, a four-resolvent word of
-`ModalFifthOrder.resA5`, `resB5`, as a finite sum over the modes: the couplings `uᵢ`, the entries of
-the stable–stable blocks and `wⱼ`, over the poles `(jmν − λᵢ)^r`, one for each run `R(m)^r`. -/
-@[tmio T, powerlib_foundation] theorem pathW_modalRes_RRKRR (ν : ℝ) (lam : Y → ℂ)
-    (m n : ℤ) (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
-    pathW u [modalRes ν lam m, modalRes ν lam m, K, modalRes ν lam n, modalRes ν lam n] w =
-      ∑ i, ∑ j, u i * K i j * w j / ((I * (m : ℂ) * (ν : ℂ) - lam i) ^ 2 *
-        (I * (n : ℂ) * (ν : ℂ) - lam j) ^ 2) := by
-  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
-    funext k; exact mulVec_diagonal f v k
-  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
-  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  simp only [div_eq_mul_inv, mul_inv, ← inv_pow]
-  ring
-
-/-- **The path word `u R(m)³ K R(n) w` through diagonal resolvents**, a four-resolvent word of
-`ModalFifthOrder.resA5`, `resB5`, as a finite sum over the modes: the couplings `uᵢ`, the entries of
-the stable–stable blocks and `wⱼ`, over the poles `(jmν − λᵢ)^r`, one for each run `R(m)^r`. -/
-@[tmio T, powerlib_foundation] theorem pathW_modalRes_RRRKR (ν : ℝ) (lam : Y → ℂ)
-    (m n : ℤ) (u : Y → ℂ) (K : Matrix Y Y ℂ) (w : Y → ℂ) :
-    pathW u [modalRes ν lam m, modalRes ν lam m, modalRes ν lam m, K, modalRes ν lam n] w =
-      ∑ i, ∑ j, u i * K i j * w j / ((I * (m : ℂ) * (ν : ℂ) - lam i) ^ 3 *
-        (I * (n : ℂ) * (ν : ℂ) - lam j)) := by
-  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
-    funext k; exact mulVec_diagonal f v k
-  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
-  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  simp only [div_eq_mul_inv, mul_inv, ← inv_pow]
-  ring
-
-/-- **The path word `u R(m)⁴ w` through diagonal resolvents**, a four-resolvent word of
-`ModalFifthOrder.resA5`, `resB5`, as a finite sum over the modes: the couplings `uᵢ`, the entries of
-the stable–stable blocks and `wⱼ`, over the poles `(jmν − λᵢ)^r`, one for each run `R(m)^r`. -/
-@[tmio T, powerlib_foundation] theorem pathW_modalRes_RRRR (ν : ℝ) (lam : Y → ℂ)
-    (m : ℤ) (u : Y → ℂ) (w : Y → ℂ) :
-    pathW u [modalRes ν lam m, modalRes ν lam m, modalRes ν lam m, modalRes ν lam m] w =
-      ∑ i, u i * w i / (I * (m : ℂ) * (ν : ℂ) - lam i) ^ 4 := by
-  have hd : ∀ (f v : Y → ℂ), diagonal f *ᵥ v = fun k => f k * v k := fun f v => by
-    funext k; exact mulVec_diagonal f v k
-  simp only [pathW, List.foldr_cons, List.foldr_nil, modalRes, hd]
-  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simp only [div_eq_mul_inv, mul_inv, ← inv_pow]
-  ring
-
+  rw [← jordanRes_zero_one]
+  exact core_fifth_jordan s d ω hWV (by rw [add_zero]; exact hAs) hlam (by simp) (pow_one 0) A B
 
 /-- **A block core with a diagonalizable stable block on its fourth-order boundary, decided by
 sums over the modes.** For `BlockAveraging.fullN s d ω A_s A B 0 ε` with `A_s = V diag(λ) W`

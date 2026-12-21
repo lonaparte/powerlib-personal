@@ -2452,7 +2452,8 @@ harmonic data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `
   rw [resC4p1, c4, rhs4, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
   simp only [cj_c3_m1 D hC hP, cj_c2_m1 D hC hP, cj_c1_m1 D hP, z0m1]
-  simp only [c3_m1 D hC hP, c3_p1 D hC hP, c3_p3 D hC hP, c2_p1 D hP, c1_p1, z0m1, c0_one,
+  simp only [c3_m1 D hC hP, resC3m1, c3_p1 D hC hP, resC3p1, c3_p3 D hC hP, resC3p3, c2_p1 D hP,
+    resC2p1, c1_p1, resC1p1, z0m1, c0_one,
     mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim, solve_elim, h1, h1', h2, h2', h3, h3',
     star_zero, star_one]
   refine elim_ext ?_ ?_ ?_
@@ -2493,7 +2494,8 @@ harmonic data: `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `
   rw [resC4p3, c4, rhs4, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
   simp only [cj_c3_m3 D hC hP, cj_c2_m3 D hP, z1m3, z0p3, z0m3]
-  simp only [c3_p1 D hC hP, c3_p3 D hC hP, c3_p5 D hC hP, c2_p3 D, c1_p3, z1m3, z0p3, z0m3,
+  simp only [c3_p1 D hC hP, resC3p1, c3_p3 D hC hP, resC3p3, c3_p5 D hC hP, c2_p3 D, resC2p3,
+    c1_p3, resC1p3, z1m3, z0p3, z0m3,
     c0_one, mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim, solve_elim, h1, h1', h2, h2', h3,
     h3', star_zero, star_one]
   refine elim_ext ?_ ?_ ?_

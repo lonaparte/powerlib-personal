@@ -16,8 +16,8 @@ order, and decides the block core at sixth order.
   `c5_m1`, `c5_p1`, `c5_p3`): `c₅(m) = solveR ν R m (lin c₄(m) − ∑_{1 ≤ j ≤ 5} (a_j c_{5−j}(m) +
   b_j conj c_{5−j}(−m)))`, `m = −3, −1, 1, 3`, written with the explicit resolvent-form harmonics
   `c₄(m)`, `|m| ≤ 5` (`ModalFifthHarmonicsNeg`, `ModalFifthHarmonicsPos`, `ModalSixthHarmonics`),
-  the lower harmonics `resC1…`, `resC2…`, `resC3…` (the right-hand sides of
-  `ModalThirdOrder.c1_m1`, …, `ModalFourthOrder.c3_p3`) and `a_j`, `b_j` in resolvent form
+  the lower harmonics `ModalThirdOrder.resC1m1`, …, `ModalFourthOrder.resC3p3` (`c1_m1`, …,
+  `c3_p3`) and `a_j`, `b_j` in resolvent form
   (`ModalThirdOrder.resA2`, …, `ModalFifthOrder.resB5`). Every term is explicit in
   `(ν, R, C, A₊, A₋)`; the last solve and the products are not distributed.
 * The coefficients (`resA6`, `resB6`, `coeffs6_resolvent_form`): `a₆ = (C c₅(1) + A₊ c₅(−1) +
@@ -47,7 +47,8 @@ Scope.
 * Not covered: `c₅`, `a₆`, `b₆` as expanded sums of path words (about 10⁴ monomials for each
   `c₅(m)` and 2.6–2.9 · 10⁴ for `a₆`, `b₆`), and orders beyond six. The modal and Jordan forms
   (diagonal or Jordan resolvents, `Γ = W V̄`) are in `ModalSixthModes`; the mode sums of every
-  path word and of `solveR` are in `ModalWordSums`.
+  path word are `ModalFourthOrder.pathW_modalRes_runWord`,
+  `ModalFourthOrder.pathW_jordanRes_runWord`, those of `solveR` are in `ModalWordSums`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the sixth order of block cores with larger stable
@@ -66,13 +67,11 @@ Differential Equations with Periodic Coefficients* (harmonic balance).
 Results.
 * `solveR` — the harmonic solve in terms of `ν` and the resolvents (definition).
 * `cjS`, `cjS_one` — the conjugation in stable coordinates `Γ`; `Γ = 1` gives `cj`.
-* `resC1m1`, `resC1p1`, `resC1p3`, `resC2m3`, `resC2m1`, `resC2p1`, `resC2p3`, `resC3m3`,
-  `resC3m1`, `resC3p1`, `resC3p3` — the lower harmonics as functions of `(ν, R, C, A₊, A₋)`.
 * `resC5m3`, `resC5m1`, `resC5p1`, `resC5p3`, `c5_m3`, `c5_m1`, `c5_p1`, `c5_p3` — the
   fifth-order harmonics in resolvent form.
 * `resA6`, `resB6`, `coeffs6_resolvent_form` — the sixth-order coefficients in resolvent form.
 * `resSixthK`, `sixthK_resolvent_form`, `core_sixth_resolvent_form` — the sixth-order quantity.
-* `resolvent_sixth_order` — the verdict.
+* `resolvent_sixth_order` — the verdict (from `ModalFifthOrder.fourth_boundary`).
 * `resolvent_sixth_kappa`, `resolvent_sixth_multiplier` — the critical exponent and multiplier.
 * `physical_resolvent_sixth_order` — the verdict and the multiplier in physical coordinates.
 
@@ -124,476 +123,6 @@ def cjS (Γ : Matrix Y Y ℂ) (v : Fin 2 ⊕ Y → ℂ) : Fin 2 ⊕ Y → ℂ :=
   funext i; rcases i with a | y
   · rfl
   · simp only [cjS, Sum.elim_inr, Matrix.one_mulVec]; rfl
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The first-order harmonic `c₁(-1)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalThirdOrder.c1_m1`). -/
-def resC1m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![-(M ip ip * ci ν / 2), 0] (R (-1) *ᵥ colS M 0)
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The first-order harmonic `c₁(1)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalThirdOrder.c1_p1`). -/
-def resC1p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![0, C iq ip * ci ν / 2] (R 1 *ᵥ (colS C 0))
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The first-order harmonic `c₁(3)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalThirdOrder.c1_p3`). -/
-def resC1p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![P ip ip * ci ν / 2, P iq ip * ci ν / 4] (R 3 *ᵥ (colS P 0))
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The second-order harmonic `c₂(-3)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalThirdOrder.c2_m3`). -/
-def resC2m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![-(path1 R (-1) (rowS M 0) (colS M 0) * ci ν / 4) + M ip ip ^ (2 : ℕ) *
-      ci ν ^ (2 : ℕ) / 8 - M ip iq * M iq ip * ci ν ^ (2 : ℕ) / 16,
-      -(path1 R (-1) (rowS M 1) (colS M 0) * ci ν / 2) - M iq ip * M iq iq * ci ν ^ (2 : ℕ) / 4 +
-      M ip ip * M iq ip * ci ν ^ (2 : ℕ) / 4] (R (-3) *ᵥ (-(M ip ip * ci ν / 2) • (colS M 0) +
-      M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)) - (M iq ip) • (R (-3) *ᵥ (colS M 1))))
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The second-order harmonic `c₂(-1)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalThirdOrder.c2_m1`). -/
-def resC2m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![-(path1 R (-1) (rowS C 0) (colS M 0) * ci ν / 2) - path1 R 1 (rowS M 0) (colS C 0) *
-      ci ν / 2 - C ip iq * M iq ip * ci ν ^ (2 : ℕ) / 4 - C iq ip * M ip iq * ci ν ^ (2 : ℕ) / 4,
-      0] (R (-1) *ᵥ (-(M ip ip * ci ν / 2) • (colS C 0) +
-      C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)) + (C iq ip * ci ν / 2) • (colS M 1) +
-      M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)) - (C ip ip) • (R (-1) *ᵥ (colS M 0)) - (M iq ip) •
-      (R (-1) *ᵥ (colS C 1))))
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The second-order harmonic `c₂(1)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalThirdOrder.c2_p1`). -/
-def resC2p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![0, path1 R (-1) (rowS P 1) (colS M 0) * ci ν / 2 + path1 R 1 (rowS C 1) (colS C 0) *
-      ci ν / 2 + path1 R 3 (rowS M 1) (colS P 0) * ci ν / 2 - C ip ip * C iq ip *
-      ci ν ^ (2 : ℕ) / 4 - M ip ip * P iq ip * ci ν ^ (2 : ℕ) / 4 - M iq ip * P iq iq *
-      ci ν ^ (2 : ℕ) / 4 + C iq ip * C iq iq * ci ν ^ (2 : ℕ) / 4 + M iq ip * P ip ip *
-      ci ν ^ (2 : ℕ) / 4 + M iq iq * P iq ip * ci ν ^ (2 : ℕ) / 8] (R 1 *ᵥ ((C iq ip *
-      ci ν / 2) • (colS C 1) + C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)) - (M ip ip * ci ν / 2) •
-      (colS P 0) + P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)) + (P ip ip * ci ν / 2) • (colS M 0) +
-      (P iq ip * ci ν / 4) • (colS M 1) + M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0)) - (C ip ip) •
-      (R 1 *ᵥ (colS C 0)) - (M iq ip) • (R 1 *ᵥ (colS P 1))))
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The second-order harmonic `c₂(3)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalThirdOrder.c2_p3`). -/
-def resC2p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![path1 R 1 (rowS P 0) (colS C 0) * ci ν / 2 + path1 R 3 (rowS C 0) (colS P 0) *
-      ci ν / 2 + C iq ip * P ip iq * ci ν ^ (2 : ℕ) / 4 + C ip iq * P iq ip * ci ν ^ (2 : ℕ) / 8,
-      path1 R 1 (rowS P 1) (colS C 0) * ci ν / 4 + path1 R 3 (rowS C 1) (colS P 0) * ci ν / 4 -
-      C ip ip * P iq ip * ci ν ^ (2 : ℕ) / 16 + C iq ip * P ip ip * ci ν ^ (2 : ℕ) / 8 +
-      C iq ip * P iq iq * ci ν ^ (2 : ℕ) / 8 + C iq iq * P iq ip *
-      ci ν ^ (2 : ℕ) / 16] (R 3 *ᵥ ((P ip ip * ci ν / 2) • (colS C 0) + (P iq ip * ci ν / 4) •
-      (colS C 1) + C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0)) + (C iq ip * ci ν / 2) • (colS P 1) +
-      P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)) - (C ip ip) • (R 3 *ᵥ (colS P 0))))
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The third-order harmonic `c₃(-3)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalFourthOrder.c3_m3`). -/
-def resC3m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![-path2 R (-3) (-1) (rowS C 0) M.toBlocks₂₂ (colS M 0) * ci ν / 4 -
-      path2 R (-1) (-1) (rowS M 0) C.toBlocks₂₂ (colS M 0) * ci ν / 4 -
-      path2 R (-1) 1 (rowS M 0) M.toBlocks₂₂ (colS C 0) * ci ν / 4 + C ip ip *
-      pathSq R (-1) (rowS M 0) (colS M 0) * ci ν / 4 + C ip iq *
-      path1 R (-1) (rowS M 1) (colS M 0) * ci ν ^ (2 : ℕ) / 8 - C iq ip *
-      path1 R (-1) (rowS M 0) (colS M 1) * ci ν ^ (2 : ℕ) / 8 + M ip ip *
-      path1 R (-1) (rowS C 0) (colS M 0) * ci ν ^ (2 : ℕ) / 8 + M ip ip *
-      path1 R (-3) (rowS C 0) (colS M 0) * ci ν ^ (2 : ℕ) / 8 + M ip ip *
-      path1 R 1 (rowS M 0) (colS C 0) * ci ν ^ (2 : ℕ) / 8 + M ip ip *
-      path1 R (-1) (rowS M 0) (colS C 0) * ci ν ^ (2 : ℕ) / 8 - M ip iq *
-      path1 R (-1) (rowS C 1) (colS M 0) * ci ν ^ (2 : ℕ) / 16 - M ip iq *
-      path1 R 1 (rowS M 1) (colS C 0) * ci ν ^ (2 : ℕ) / 16 - M iq ip *
-      path1 R (-3) (rowS C 0) (colS M 1) * ci ν ^ (2 : ℕ) / 16 - M iq ip *
-      path1 R (-1) (rowS M 0) (colS C 1) * ci ν ^ (2 : ℕ) / 16 + M iq ip *
-      pathSq R (-3) (rowS C 0) (colS M 1) * ci ν / 4 + M iq ip *
-      pathSq R (-1) (rowS M 0) (colS C 1) * ci ν / 4 + C ip ip * M ip iq * M iq ip *
-      ci ν ^ (3 : ℕ) / 64 + C ip iq * M ip ip * M iq ip * ci ν ^ (3 : ℕ) / 32 + 3 * C ip iq *
-      M iq ip * M iq iq * ci ν ^ (3 : ℕ) / 32 + 3 * C iq ip * M ip ip * M ip iq *
-      ci ν ^ (3 : ℕ) / 32 - C iq ip * M ip iq * M iq iq * ci ν ^ (3 : ℕ) / 32 - C iq iq *
-      M ip iq * M iq ip * ci ν ^ (3 : ℕ) / 64,
-      -path2 R (-3) (-1) (rowS C 1) M.toBlocks₂₂ (colS M 0) * ci ν / 2 -
-      path2 R (-1) (-1) (rowS M 1) C.toBlocks₂₂ (colS M 0) * ci ν / 2 -
-      path2 R (-1) 1 (rowS M 1) M.toBlocks₂₂ (colS C 0) * ci ν / 2 - C ip ip *
-      path1 R (-1) (rowS M 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + C ip ip *
-      pathSq R (-1) (rowS M 1) (colS M 0) * ci ν / 2 + C ip iq * M iq ip ^ (2 : ℕ) *
-      ci ν ^ (3 : ℕ) / 4 - C iq ip * M ip ip ^ (2 : ℕ) * ci ν ^ (3 : ℕ) / 16 - C iq ip *
-      M iq iq ^ (2 : ℕ) * ci ν ^ (3 : ℕ) / 8 + C iq ip * path1 R (-1) (rowS M 0) (colS M 0) *
-      ci ν ^ (2 : ℕ) / 8 - C iq ip * path1 R (-1) (rowS M 1) (colS M 1) * ci ν ^ (2 : ℕ) / 4 +
-      C iq iq * path1 R (-1) (rowS M 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + M ip ip *
-      path1 R (-3) (rowS C 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + M ip ip *
-      path1 R (-1) (rowS M 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + M iq ip *
-      path1 R (-1) (rowS C 0) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - M iq ip *
-      path1 R (-3) (rowS C 1) (colS M 1) * ci ν ^ (2 : ℕ) / 4 + M iq ip *
-      path1 R 1 (rowS M 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 - M iq ip *
-      path1 R (-1) (rowS M 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 + M iq ip *
-      pathSq R (-3) (rowS C 1) (colS M 1) * ci ν / 2 + M iq ip *
-      pathSq R (-1) (rowS M 1) (colS C 1) * ci ν / 2 - M iq iq *
-      path1 R (-1) (rowS C 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - M iq iq *
-      path1 R 1 (rowS M 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + C ip ip * M ip ip * M iq ip *
-      ci ν ^ (3 : ℕ) / 8 - C ip ip * M iq ip * M iq iq * ci ν ^ (3 : ℕ) / 8 + C iq ip * M ip ip *
-      M iq iq * ci ν ^ (3 : ℕ) / 8 + 7 * C iq ip * M ip iq * M iq ip * ci ν ^ (3 : ℕ) / 32 -
-      C iq iq * M ip ip * M iq ip * ci ν ^ (3 : ℕ) / 8 + C iq iq * M iq ip * M iq iq *
-      ci ν ^ (3 : ℕ) / 8] (R (-3) *ᵥ ((-path1 R (-1) (rowS C 0) (colS M 0) * ci ν / 2 -
-      path1 R 1 (rowS M 0) (colS C 0) * ci ν / 2 - C ip iq * M iq ip * ci ν ^ (2 : ℕ) / 4 -
-      C iq ip * M ip iq * ci ν ^ (2 : ℕ) / 4) • (colS M 0) + (M ip ip ^ (2 : ℕ) *
-      ci ν ^ (2 : ℕ) / 8 - path1 R (-1) (rowS M 0) (colS M 0) * ci ν / 4 - M ip iq * M iq ip *
-      ci ν ^ (2 : ℕ) / 16) • (colS C 0) + (-path1 R (-1) (rowS M 1) (colS M 0) * ci ν / 2 +
-      M ip ip * M iq ip * ci ν ^ (2 : ℕ) / 4 - M iq ip * M iq iq * ci ν ^ (2 : ℕ) / 4) •
-      (colS C 1) + (C ip ip * M ip ip * ci ν / 2 + C ip iq * M iq ip * ci ν / 2) •
-      (R (-3) *ᵥ (colS M 0)) + (-path1 R (-1) (rowS C 1) (colS M 0) -
-      path1 R 1 (rowS M 1) (colS C 0) + C iq ip * M ip ip * ci ν / 2 - C iq ip * M iq iq *
-      ci ν / 2) • (R (-3) *ᵥ (colS M 1)) + (M ip iq * M iq ip * ci ν / 4) •
-      (R (-3) *ᵥ (colS C 0)) + (M iq ip * M iq iq * ci ν / 2) • (R (-3) *ᵥ (colS C 1)) +
-      (C iq ip * ci ν / 2) • (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 1))) + (-M ip ip * ci ν / 2) •
-      (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 0))) + (-M ip ip * ci ν / 2) •
-      (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 0))) + (C ip ip * M iq ip + C iq iq * M iq ip) •
-      (R (-3) *ᵥ (R (-3) *ᵥ (colS M 1))) + (-C ip ip) •
-      (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ (colS M 0)))) + (-M iq ip) •
-      (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-M iq ip) •
-      (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (R (-3) *ᵥ (colS M 1)))) + (-C ip ip) •
-      (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)))) + (-M iq ip) •
-      (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-M iq ip) •
-      (R (-3) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1)))) +
-      (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0))))) +
-      (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0))))) +
-      (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)))))))
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The third-order harmonic `c₃(-1)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalFourthOrder.c3_m1`). -/
-def resC3m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![-path2 R (-1) (-1) (rowS C 0) C.toBlocks₂₂ (colS M 0) * ci ν / 2 -
-      path2 R (-1) 1 (rowS C 0) M.toBlocks₂₂ (colS C 0) * ci ν / 2 -
-      path2 R 1 1 (rowS M 0) C.toBlocks₂₂ (colS C 0) * ci ν / 2 -
-      path2 R 1 3 (rowS M 0) M.toBlocks₂₂ (colS P 0) * ci ν / 2 -
-      path2 R 1 (-1) (rowS M 0) P.toBlocks₂₂ (colS M 0) * ci ν / 2 -
-      path2 R (-3) (-1) (rowS P 0) M.toBlocks₂₂ (colS M 0) * ci ν / 2 + C ip ip *
-      pathSq R (-1) (rowS C 0) (colS M 0) * ci ν / 2 + C ip ip *
-      pathSq R 1 (rowS M 0) (colS C 0) * ci ν / 2 - C ip iq *
-      path1 R (-1) (rowS C 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - C ip iq *
-      path1 R 1 (rowS M 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 - C iq ip *
-      path1 R (-1) (rowS C 0) (colS M 1) * ci ν ^ (2 : ℕ) / 4 - C iq ip *
-      path1 R 1 (rowS M 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - P ip ip * M ip ip ^ (2 : ℕ) *
-      ci ν ^ (3 : ℕ) / 16 - P ip ip * path1 R 1 (rowS M 0) (colS M 0) * ci ν ^ (2 : ℕ) / 4 +
-      P ip ip * path1 R (-1) (rowS M 0) (colS M 0) * ci ν ^ (2 : ℕ) / 8 + P ip iq *
-      path1 R (-1) (rowS M 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - P iq ip *
-      path1 R 1 (rowS M 0) (colS M 1) * ci ν ^ (2 : ℕ) / 8 - M ip ip *
-      path1 R 1 (rowS C 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + M ip ip *
-      path1 R (-1) (rowS C 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + M ip ip *
-      path1 R 1 (rowS M 0) (colS P 0) * ci ν ^ (2 : ℕ) / 4 - M ip ip *
-      path1 R 3 (rowS M 0) (colS P 0) * ci ν ^ (2 : ℕ) / 4 - M ip ip *
-      path1 R (-1) (rowS P 0) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + M ip ip *
-      path1 R (-3) (rowS P 0) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - M ip iq *
-      path1 R 1 (rowS C 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 - M ip iq *
-      path1 R 3 (rowS M 1) (colS P 0) * ci ν ^ (2 : ℕ) / 4 - M ip iq *
-      path1 R (-1) (rowS P 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - M iq ip *
-      path1 R (-1) (rowS C 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - M iq ip *
-      path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 - M iq ip *
-      path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ (2 : ℕ) / 4 + M iq ip *
-      pathSq R (-1) (rowS C 0) (colS C 1) * ci ν / 2 + M iq ip *
-      pathSq R 1 (rowS M 0) (colS P 1) * ci ν / 2 + M iq ip *
-      pathSq R (-3) (rowS P 0) (colS M 1) * ci ν / 2 + C ip ip * C ip iq * M iq ip *
-      ci ν ^ (3 : ℕ) / 8 + C ip ip * C iq ip * M ip iq * ci ν ^ (3 : ℕ) / 8 - C ip iq * C iq ip *
-      M iq iq * ci ν ^ (3 : ℕ) / 8 - C ip iq * C iq iq * M iq ip * ci ν ^ (3 : ℕ) / 8 - C iq ip *
-      C iq iq * M ip iq * ci ν ^ (3 : ℕ) / 8 - P ip ip * M ip iq * M iq ip *
-      ci ν ^ (3 : ℕ) / 32 - P ip iq * M ip ip * M iq ip * ci ν ^ (3 : ℕ) / 4 + P ip iq *
-      M iq ip * M iq iq * ci ν ^ (3 : ℕ) / 4 + P iq ip * M ip ip * M ip iq *
-      ci ν ^ (3 : ℕ) / 16 - P iq ip * M ip iq * M iq iq * ci ν ^ (3 : ℕ) / 16,
-      0] (R (-1) *ᵥ ((path1 R 1 (rowS C 1) (colS C 0) * ci ν / 2 +
-      path1 R 3 (rowS M 1) (colS P 0) * ci ν / 2 + path1 R (-1) (rowS P 1) (colS M 0) *
-      ci ν / 2 - C ip ip * C iq ip * ci ν ^ (2 : ℕ) / 4 + C iq ip * C iq iq *
-      ci ν ^ (2 : ℕ) / 4 + P ip ip * M iq ip * ci ν ^ (2 : ℕ) / 4 - P iq ip * M ip ip *
-      ci ν ^ (2 : ℕ) / 4 + P iq ip * M iq iq * ci ν ^ (2 : ℕ) / 8 - P iq iq * M iq ip *
-      ci ν ^ (2 : ℕ) / 4) • (colS M 1) + (M ip ip ^ (2 : ℕ) * ci ν ^ (2 : ℕ) / 8 -
-      path1 R (-1) (rowS M 0) (colS M 0) * ci ν / 4 - M ip iq * M iq ip * ci ν ^ (2 : ℕ) / 16) •
-      (colS P 0) + (-path1 R (-1) (rowS M 1) (colS M 0) * ci ν / 2 + M ip ip * M iq ip *
-      ci ν ^ (2 : ℕ) / 4 - M iq ip * M iq iq * ci ν ^ (2 : ℕ) / 4) • (colS P 1) +
-      (-path1 R (-1) (rowS C 0) (colS M 0) * ci ν / 2 - path1 R 1 (rowS M 0) (colS C 0) *
-      ci ν / 2 - C ip iq * M iq ip * ci ν ^ (2 : ℕ) / 4 - C iq ip * M ip iq *
-      ci ν ^ (2 : ℕ) / 4) • (colS C 0) + (-path1 R 1 (rowS C 0) (colS C 0) -
-      path1 R 3 (rowS M 0) (colS P 0) - path1 R (-1) (rowS P 0) (colS M 0) - C ip iq * C iq ip *
-      ci ν / 2 - P iq ip * M ip iq * ci ν / 4) • (R (-1) *ᵥ (colS M 0)) + (-C ip ip * C iq ip *
-      ci ν / 2 - P iq iq * M iq ip * ci ν / 2) • (R (-1) *ᵥ (colS M 1)) + (M ip iq * M iq ip *
-      ci ν / 4) • (R (-1) *ᵥ (colS P 0)) + (M iq ip * M iq iq * ci ν / 2) •
-      (R (-1) *ᵥ (colS P 1)) + (C ip ip * M ip ip * ci ν / 2 + C ip iq * M iq ip * ci ν / 2) •
-      (R (-1) *ᵥ (colS C 0)) + (-path1 R (-1) (rowS C 1) (colS M 0) -
-      path1 R 1 (rowS M 1) (colS C 0) + C iq ip * M ip ip * ci ν / 2 - C iq ip * M iq iq *
-      ci ν / 2) • (R (-1) *ᵥ (colS C 1)) + (P ip ip * ci ν / 2) •
-      (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS M 0))) + (P iq ip * ci ν / 4) •
-      (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS M 1))) + (-M ip ip * ci ν / 2) •
-      (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 0))) + (C iq ip * ci ν / 2) •
-      (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 1))) + (-M ip ip * ci ν / 2) •
-      (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 0))) + (C iq ip * ci ν / 2) •
-      (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 1))) + (-M ip ip * ci ν / 2) •
-      (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 0))) + (C ip ip ^ (2 : ℕ) + P ip iq * M iq ip) •
-      (R (-1) *ᵥ (R (-1) *ᵥ (colS M 0))) + (C ip ip * M iq ip + C iq iq * M iq ip) •
-      (R (-1) *ᵥ (R (-1) *ᵥ (colS C 1))) + (-M iq ip) •
-      (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS P 1)))) + (-C ip ip) •
-      (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS C 0)))) + (-M iq ip) •
-      (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (R (-3) *ᵥ (colS M 1)))) + (-C ip ip) •
-      (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ (colS M 0)))) + (-M iq ip) •
-      (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-M iq ip) •
-      (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1)))) + (-C ip ip) •
-      (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)))) + (-M iq ip) •
-      (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1)))) + (-C ip ip) •
-      (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)))) + (-M iq ip) •
-      (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1)))) +
-      (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0))))) +
-      (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0))))) +
-      (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0))))) +
-      (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0))))) +
-      (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0))))) +
-      (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)))))))
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The third-order harmonic `c₃(1)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalFourthOrder.c3_p1`). -/
-def resC3p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![0, path2 R 1 1 (rowS C 1) C.toBlocks₂₂ (colS C 0) * ci ν / 2 +
-      path2 R 1 3 (rowS C 1) M.toBlocks₂₂ (colS P 0) * ci ν / 2 +
-      path2 R 1 (-1) (rowS C 1) P.toBlocks₂₂ (colS M 0) * ci ν / 2 +
-      path2 R 3 3 (rowS M 1) C.toBlocks₂₂ (colS P 0) * ci ν / 2 +
-      path2 R 3 1 (rowS M 1) P.toBlocks₂₂ (colS C 0) * ci ν / 2 +
-      path2 R (-1) (-1) (rowS P 1) C.toBlocks₂₂ (colS M 0) * ci ν / 2 +
-      path2 R (-1) 1 (rowS P 1) M.toBlocks₂₂ (colS C 0) * ci ν / 2 + C ip ip ^ (2 : ℕ) *
-      C iq ip * ci ν ^ (3 : ℕ) / 8 - C ip ip * path1 R 1 (rowS C 1) (colS C 0) *
-      ci ν ^ (2 : ℕ) / 4 - C ip ip * path1 R 3 (rowS M 1) (colS P 0) * ci ν ^ (2 : ℕ) / 4 -
-      C ip ip * path1 R (-1) (rowS P 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - C ip ip *
-      pathSq R 1 (rowS C 1) (colS C 0) * ci ν / 2 - C ip ip * pathSq R 3 (rowS M 1) (colS P 0) *
-      ci ν / 2 - C ip ip * pathSq R (-1) (rowS P 1) (colS M 0) * ci ν / 2 - C ip iq *
-      C iq ip ^ (2 : ℕ) * ci ν ^ (3 : ℕ) / 8 + C iq ip * C iq iq ^ (2 : ℕ) * ci ν ^ (3 : ℕ) / 8 -
-      C iq ip * path1 R 1 (rowS C 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + C iq ip *
-      path1 R 1 (rowS C 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - C iq ip *
-      path1 R 3 (rowS M 0) (colS P 0) * ci ν ^ (2 : ℕ) / 4 + C iq ip *
-      path1 R 3 (rowS M 1) (colS P 1) * ci ν ^ (2 : ℕ) / 4 - C iq ip *
-      path1 R (-1) (rowS P 0) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + C iq ip *
-      path1 R (-1) (rowS P 1) (colS M 1) * ci ν ^ (2 : ℕ) / 4 + C iq iq *
-      path1 R 1 (rowS C 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + C iq iq *
-      path1 R 3 (rowS M 1) (colS P 0) * ci ν ^ (2 : ℕ) / 4 + C iq iq *
-      path1 R (-1) (rowS P 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + P ip ip *
-      path1 R 1 (rowS C 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + P ip ip *
-      path1 R 3 (rowS M 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 - P iq ip *
-      path1 R (-1) (rowS C 0) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + P iq ip *
-      path1 R 1 (rowS C 1) (colS M 1) * ci ν ^ (2 : ℕ) / 8 - P iq ip *
-      path1 R 1 (rowS M 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + P iq ip *
-      path1 R 3 (rowS M 1) (colS C 1) * ci ν ^ (2 : ℕ) / 8 - P iq iq *
-      path1 R (-1) (rowS C 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - P iq iq *
-      path1 R 1 (rowS M 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 - M ip ip *
-      path1 R 1 (rowS C 1) (colS P 0) * ci ν ^ (2 : ℕ) / 4 - M ip ip *
-      path1 R (-1) (rowS P 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + M iq ip *
-      path1 R 3 (rowS C 0) (colS P 0) * ci ν ^ (2 : ℕ) / 4 - M iq ip *
-      path1 R 1 (rowS C 1) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + M iq ip *
-      path1 R 1 (rowS P 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 - M iq ip *
-      path1 R (-1) (rowS P 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - M iq ip *
-      pathSq R 1 (rowS C 1) (colS P 1) * ci ν / 2 - M iq ip *
-      pathSq R (-1) (rowS P 1) (colS C 1) * ci ν / 2 + M iq iq *
-      path1 R 3 (rowS C 1) (colS P 0) * ci ν ^ (2 : ℕ) / 8 + M iq iq *
-      path1 R 1 (rowS P 1) (colS C 0) * ci ν ^ (2 : ℕ) / 8 - C ip ip * C iq ip * C iq iq *
-      ci ν ^ (3 : ℕ) / 4 - C ip ip * P ip ip * M iq ip * ci ν ^ (3 : ℕ) / 8 + C ip ip * P iq ip *
-      M ip ip * ci ν ^ (3 : ℕ) / 8 - 3 * C ip ip * P iq ip * M iq iq * ci ν ^ (3 : ℕ) / 32 +
-      C ip ip * P iq iq * M iq ip * ci ν ^ (3 : ℕ) / 8 + C ip iq * P iq ip * M iq ip *
-      ci ν ^ (3 : ℕ) / 16 + C iq ip * P ip ip * M iq iq * ci ν ^ (3 : ℕ) / 16 + C iq ip *
-      P ip iq * M iq ip * ci ν ^ (3 : ℕ) / 4 - 3 * C iq ip * P iq ip * M ip iq *
-      ci ν ^ (3 : ℕ) / 16 + C iq ip * P iq iq * M ip ip * ci ν ^ (3 : ℕ) / 8 - C iq ip *
-      P iq iq * M iq iq * ci ν ^ (3 : ℕ) / 16 + C iq iq * P ip ip * M iq ip *
-      ci ν ^ (3 : ℕ) / 8 - C iq iq * P iq ip * M ip ip * ci ν ^ (3 : ℕ) / 8 + 3 * C iq iq *
-      P iq ip * M iq iq * ci ν ^ (3 : ℕ) / 32 - C iq iq * P iq iq * M iq ip *
-      ci ν ^ (3 : ℕ) / 8] (R 1 *ᵥ ((path1 R 3 (rowS C 0) (colS P 0) * ci ν / 2 +
-      path1 R 1 (rowS P 0) (colS C 0) * ci ν / 2 + C ip iq * P iq ip * ci ν ^ (2 : ℕ) / 8 +
-      C iq ip * P ip iq * ci ν ^ (2 : ℕ) / 4) • (colS M 0) + (path1 R 3 (rowS C 1) (colS P 0) *
-      ci ν / 4 + path1 R 1 (rowS P 1) (colS C 0) * ci ν / 4 - C ip ip * P iq ip *
-      ci ν ^ (2 : ℕ) / 16 + C iq ip * P ip ip * ci ν ^ (2 : ℕ) / 8 + C iq ip * P iq iq *
-      ci ν ^ (2 : ℕ) / 8 + C iq iq * P iq ip * ci ν ^ (2 : ℕ) / 16) • (colS M 1) +
-      (-path1 R (-1) (rowS C 0) (colS M 0) * ci ν / 2 - path1 R 1 (rowS M 0) (colS C 0) *
-      ci ν / 2 - C ip iq * M iq ip * ci ν ^ (2 : ℕ) / 4 - C iq ip * M ip iq *
-      ci ν ^ (2 : ℕ) / 4) • (colS P 0) + (path1 R 1 (rowS C 1) (colS C 0) * ci ν / 2 +
-      path1 R 3 (rowS M 1) (colS P 0) * ci ν / 2 + path1 R (-1) (rowS P 1) (colS M 0) *
-      ci ν / 2 - C ip ip * C iq ip * ci ν ^ (2 : ℕ) / 4 + C iq ip * C iq iq *
-      ci ν ^ (2 : ℕ) / 4 + P ip ip * M iq ip * ci ν ^ (2 : ℕ) / 4 - P iq ip * M ip ip *
-      ci ν ^ (2 : ℕ) / 4 + P iq ip * M iq iq * ci ν ^ (2 : ℕ) / 8 - P iq iq * M iq ip *
-      ci ν ^ (2 : ℕ) / 4) • (colS C 1) + (-C ip ip * P ip ip * ci ν / 2) • (R 1 *ᵥ (colS M 0)) +
-      (-C ip ip * P iq ip * ci ν / 4) • (R 1 *ᵥ (colS M 1)) + (C ip ip * M ip ip * ci ν / 2 +
-      C ip iq * M iq ip * ci ν / 2) • (R 1 *ᵥ (colS P 0)) +
-      (-path1 R (-1) (rowS C 1) (colS M 0) - path1 R 1 (rowS M 1) (colS C 0) + C iq ip *
-      M ip ip * ci ν / 2 - C iq ip * M iq iq * ci ν / 2) • (R 1 *ᵥ (colS P 1)) +
-      (-path1 R 1 (rowS C 0) (colS C 0) - path1 R 3 (rowS M 0) (colS P 0) -
-      path1 R (-1) (rowS P 0) (colS M 0) - C ip iq * C iq ip * ci ν / 2 - P iq ip * M ip iq *
-      ci ν / 4) • (R 1 *ᵥ (colS C 0)) + (-C ip ip * C iq ip * ci ν / 2 - P iq iq * M iq ip *
-      ci ν / 2) • (R 1 *ᵥ (colS C 1)) + (C iq ip * ci ν / 2) •
-      (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 1))) + (P ip ip * ci ν / 2) •
-      (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS C 0))) + (P iq ip * ci ν / 4) •
-      (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS C 1))) + (C iq ip * ci ν / 2) •
-      (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 1))) + (-M ip ip * ci ν / 2) •
-      (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 0))) + (P ip ip * ci ν / 2) •
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS M 0))) + (P iq ip * ci ν / 4) •
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS M 1))) + (-M ip ip * ci ν / 2) •
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 0))) + (C iq ip * ci ν / 2) •
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 1))) + (C ip ip * M iq ip + C iq iq * M iq ip) •
-      (R 1 *ᵥ (R 1 *ᵥ (colS P 1))) + (C ip ip ^ (2 : ℕ) + P ip iq * M iq ip) •
-      (R 1 *ᵥ (R 1 *ᵥ (colS C 0))) + (-C ip ip) •
-      (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (R 3 *ᵥ (colS P 0)))) + (-C ip ip) •
-      (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ (colS M 0)))) + (-M iq ip) •
-      (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-M iq ip) •
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS P 1)))) + (-C ip ip) •
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS C 0)))) + (-C ip ip) •
-      (R 1 *ᵥ (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0)))) + (-C ip ip) •
-      (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)))) + (-M iq ip) •
-      (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-M iq ip) •
-      (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1)))) + (-C ip ip) •
-      (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)))) +
-      (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0))))) +
-      (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0))))) +
-      (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0))))) +
-      (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0))))) +
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0))))) +
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0))))) +
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)))))))
-
-set_option maxRecDepth 20000 in
-set_option linter.unusedVariables false in
-/-- The third-order harmonic `c₃(3)` in resolvent form, as a function of `(ν, R, C, P, M)` (the
-right-hand side of `ModalFourthOrder.c3_p3`). -/
-def resC3p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) :
-    Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![path2 R 3 3 (rowS C 0) C.toBlocks₂₂ (colS P 0) * ci ν / 2 +
-      path2 R 3 1 (rowS C 0) P.toBlocks₂₂ (colS C 0) * ci ν / 2 +
-      path2 R 5 3 (rowS M 0) P.toBlocks₂₂ (colS P 0) * ci ν / 2 +
-      path2 R 1 1 (rowS P 0) C.toBlocks₂₂ (colS C 0) * ci ν / 2 +
-      path2 R 1 3 (rowS P 0) M.toBlocks₂₂ (colS P 0) * ci ν / 2 +
-      path2 R 1 (-1) (rowS P 0) P.toBlocks₂₂ (colS M 0) * ci ν / 2 - C ip ip *
-      pathSq R 3 (rowS C 0) (colS P 0) * ci ν / 2 - C ip ip * pathSq R 1 (rowS P 0) (colS C 0) *
-      ci ν / 2 + C ip iq * path1 R 3 (rowS C 1) (colS P 0) * ci ν ^ (2 : ℕ) / 8 + C ip iq *
-      path1 R 1 (rowS P 1) (colS C 0) * ci ν ^ (2 : ℕ) / 8 + C iq ip *
-      path1 R 3 (rowS C 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + C iq ip *
-      path1 R 1 (rowS P 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 + P ip ip ^ (2 : ℕ) * M ip ip *
-      ci ν ^ (3 : ℕ) / 16 - P ip ip * path1 R 1 (rowS C 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 +
-      P ip ip * path1 R 3 (rowS C 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 - P ip ip *
-      path1 R 3 (rowS M 0) (colS P 0) * ci ν ^ (2 : ℕ) / 4 + P ip ip *
-      path1 R 5 (rowS M 0) (colS P 0) * ci ν ^ (2 : ℕ) / 4 + P ip ip *
-      path1 R 1 (rowS P 0) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - P ip ip *
-      path1 R (-1) (rowS P 0) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + P ip iq *
-      path1 R 1 (rowS C 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + P ip iq *
-      path1 R 3 (rowS M 1) (colS P 0) * ci ν ^ (2 : ℕ) / 4 + P ip iq *
-      path1 R (-1) (rowS P 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + P iq ip *
-      path1 R 3 (rowS C 0) (colS C 1) * ci ν ^ (2 : ℕ) / 8 + P iq ip *
-      path1 R 5 (rowS M 0) (colS P 1) * ci ν ^ (2 : ℕ) / 8 + P iq ip *
-      path1 R 1 (rowS P 0) (colS M 1) * ci ν ^ (2 : ℕ) / 8 - M ip ip *
-      path1 R 1 (rowS P 0) (colS P 0) * ci ν ^ (2 : ℕ) / 4 + M ip ip *
-      path1 R 3 (rowS P 0) (colS P 0) * ci ν ^ (2 : ℕ) / 8 + M ip iq *
-      path1 R 3 (rowS P 1) (colS P 0) * ci ν ^ (2 : ℕ) / 12 - M iq ip *
-      path1 R 1 (rowS P 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 - M iq ip *
-      pathSq R 1 (rowS P 0) (colS P 1) * ci ν / 2 - C ip ip * C ip iq * P iq ip *
-      ci ν ^ (3 : ℕ) / 32 - C ip ip * C iq ip * P ip iq * ci ν ^ (3 : ℕ) / 8 - C ip iq *
-      C iq ip * P ip ip * ci ν ^ (3 : ℕ) / 16 + C ip iq * C iq ip * P iq iq *
-      ci ν ^ (3 : ℕ) / 16 + C ip iq * C iq iq * P iq ip * ci ν ^ (3 : ℕ) / 32 + C iq ip *
-      C iq iq * P ip iq * ci ν ^ (3 : ℕ) / 8 + P ip ip * P ip iq * M iq ip * ci ν ^ (3 : ℕ) / 4 -
-      P ip ip * P iq ip * M ip iq * ci ν ^ (3 : ℕ) / 48 - 3 * P ip iq * P iq ip * M ip ip *
-      ci ν ^ (3 : ℕ) / 32 + P ip iq * P iq ip * M iq iq * ci ν ^ (3 : ℕ) / 16 - P ip iq *
-      P iq iq * M iq ip * ci ν ^ (3 : ℕ) / 4 + P iq ip * P iq iq * M ip iq * ci ν ^ (3 : ℕ) / 48,
-      path2 R 3 3 (rowS C 1) C.toBlocks₂₂ (colS P 0) * ci ν / 4 +
-      path2 R 3 1 (rowS C 1) P.toBlocks₂₂ (colS C 0) * ci ν / 4 +
-      path2 R 5 3 (rowS M 1) P.toBlocks₂₂ (colS P 0) * ci ν / 4 +
-      path2 R 1 1 (rowS P 1) C.toBlocks₂₂ (colS C 0) * ci ν / 4 +
-      path2 R 1 3 (rowS P 1) M.toBlocks₂₂ (colS P 0) * ci ν / 4 +
-      path2 R 1 (-1) (rowS P 1) P.toBlocks₂₂ (colS M 0) * ci ν / 4 + C ip ip ^ (2 : ℕ) *
-      P iq ip * ci ν ^ (3 : ℕ) / 64 - C ip ip * path1 R 3 (rowS C 1) (colS P 0) *
-      ci ν ^ (2 : ℕ) / 16 - C ip ip * path1 R 1 (rowS P 1) (colS C 0) * ci ν ^ (2 : ℕ) / 16 -
-      C ip ip * pathSq R 3 (rowS C 1) (colS P 0) * ci ν / 4 - C ip ip *
-      pathSq R 1 (rowS P 1) (colS C 0) * ci ν / 4 + C iq ip ^ (2 : ℕ) * P ip iq *
-      ci ν ^ (3 : ℕ) / 16 + C iq ip * path1 R 3 (rowS C 0) (colS P 0) * ci ν ^ (2 : ℕ) / 8 +
-      C iq ip * path1 R 3 (rowS C 1) (colS P 1) * ci ν ^ (2 : ℕ) / 8 + C iq ip *
-      path1 R 1 (rowS P 0) (colS C 0) * ci ν ^ (2 : ℕ) / 8 + C iq ip *
-      path1 R 1 (rowS P 1) (colS C 1) * ci ν ^ (2 : ℕ) / 8 + C iq iq ^ (2 : ℕ) * P iq ip *
-      ci ν ^ (3 : ℕ) / 64 + C iq iq * path1 R 3 (rowS C 1) (colS P 0) * ci ν ^ (2 : ℕ) / 16 +
-      C iq iq * path1 R 1 (rowS P 1) (colS C 0) * ci ν ^ (2 : ℕ) / 16 + P ip ip ^ (2 : ℕ) *
-      M iq ip * ci ν ^ (3 : ℕ) / 32 + P ip ip * path1 R 3 (rowS C 1) (colS C 0) *
-      ci ν ^ (2 : ℕ) / 8 + P ip ip * path1 R 5 (rowS M 1) (colS P 0) * ci ν ^ (2 : ℕ) / 8 +
-      P ip ip * path1 R 1 (rowS P 1) (colS M 0) * ci ν ^ (2 : ℕ) / 8 - P iq ip ^ (2 : ℕ) *
-      M ip iq * ci ν ^ (3 : ℕ) / 64 - P iq ip * path1 R 1 (rowS C 0) (colS C 0) *
-      ci ν ^ (2 : ℕ) / 16 + P iq ip * path1 R 3 (rowS C 1) (colS C 1) * ci ν ^ (2 : ℕ) / 16 -
-      P iq ip * path1 R 3 (rowS M 0) (colS P 0) * ci ν ^ (2 : ℕ) / 16 + P iq ip *
-      path1 R 5 (rowS M 1) (colS P 1) * ci ν ^ (2 : ℕ) / 16 - P iq ip *
-      path1 R (-1) (rowS P 0) (colS M 0) * ci ν ^ (2 : ℕ) / 16 + P iq ip *
-      path1 R 1 (rowS P 1) (colS M 1) * ci ν ^ (2 : ℕ) / 16 - 3 * P iq iq ^ (2 : ℕ) * M iq ip *
-      ci ν ^ (3 : ℕ) / 32 + P iq iq * path1 R 1 (rowS C 1) (colS C 0) * ci ν ^ (2 : ℕ) / 8 +
-      P iq iq * path1 R 3 (rowS M 1) (colS P 0) * ci ν ^ (2 : ℕ) / 8 + P iq iq *
-      path1 R (-1) (rowS P 1) (colS M 0) * ci ν ^ (2 : ℕ) / 8 - M ip ip *
-      path1 R 1 (rowS P 1) (colS P 0) * ci ν ^ (2 : ℕ) / 8 + M iq ip *
-      path1 R 3 (rowS P 0) (colS P 0) * ci ν ^ (2 : ℕ) / 16 - M iq ip *
-      path1 R 1 (rowS P 1) (colS P 1) * ci ν ^ (2 : ℕ) / 16 - M iq ip *
-      pathSq R 1 (rowS P 1) (colS P 1) * ci ν / 4 + M iq iq * path1 R 3 (rowS P 1) (colS P 0) *
-      ci ν ^ (2 : ℕ) / 24 - C ip ip * C iq ip * P ip ip * ci ν ^ (3 : ℕ) / 32 - 3 * C ip ip *
-      C iq ip * P iq iq * ci ν ^ (3 : ℕ) / 32 - C ip ip * C iq iq * P iq ip *
-      ci ν ^ (3 : ℕ) / 32 + C iq ip * C iq iq * P ip ip * ci ν ^ (3 : ℕ) / 32 + 3 * C iq ip *
-      C iq iq * P iq iq * ci ν ^ (3 : ℕ) / 32 + P ip ip * P iq ip * M iq iq *
-      ci ν ^ (3 : ℕ) / 48 + P ip ip * P iq iq * M iq ip * ci ν ^ (3 : ℕ) / 16 + P ip iq *
-      P iq ip * M iq ip * ci ν ^ (3 : ℕ) / 32 - P iq ip * P iq iq * M ip ip *
-      ci ν ^ (3 : ℕ) / 16 + P iq ip * P iq iq * M iq iq *
-      ci ν ^ (3 : ℕ) / 24] (R 3 *ᵥ ((P ip ip ^ (2 : ℕ) * ci ν ^ (2 : ℕ) / 8 +
-      path1 R 3 (rowS P 0) (colS P 0) * ci ν / 4 + P ip iq * P iq ip * ci ν ^ (2 : ℕ) / 16) •
-      (colS M 0) + (path1 R 3 (rowS P 1) (colS P 0) * ci ν / 6 + P ip ip * P iq ip *
-      ci ν ^ (2 : ℕ) / 12 + P iq ip * P iq iq * ci ν ^ (2 : ℕ) / 24) • (colS M 1) +
-      (path1 R 1 (rowS C 1) (colS C 0) * ci ν / 2 + path1 R 3 (rowS M 1) (colS P 0) * ci ν / 2 +
-      path1 R (-1) (rowS P 1) (colS M 0) * ci ν / 2 - C ip ip * C iq ip * ci ν ^ (2 : ℕ) / 4 +
-      C iq ip * C iq iq * ci ν ^ (2 : ℕ) / 4 + P ip ip * M iq ip * ci ν ^ (2 : ℕ) / 4 - P iq ip *
-      M ip ip * ci ν ^ (2 : ℕ) / 4 + P iq ip * M iq iq * ci ν ^ (2 : ℕ) / 8 - P iq iq * M iq ip *
-      ci ν ^ (2 : ℕ) / 4) • (colS P 1) + (path1 R 3 (rowS C 0) (colS P 0) * ci ν / 2 +
-      path1 R 1 (rowS P 0) (colS C 0) * ci ν / 2 + C ip iq * P iq ip * ci ν ^ (2 : ℕ) / 8 +
-      C iq ip * P ip iq * ci ν ^ (2 : ℕ) / 4) • (colS C 0) + (path1 R 3 (rowS C 1) (colS P 0) *
-      ci ν / 4 + path1 R 1 (rowS P 1) (colS C 0) * ci ν / 4 - C ip ip * P iq ip *
-      ci ν ^ (2 : ℕ) / 16 + C iq ip * P ip ip * ci ν ^ (2 : ℕ) / 8 + C iq ip * P iq iq *
-      ci ν ^ (2 : ℕ) / 8 + C iq iq * P iq ip * ci ν ^ (2 : ℕ) / 16) • (colS C 1) +
-      (-path1 R 1 (rowS C 0) (colS C 0) - path1 R 3 (rowS M 0) (colS P 0) -
-      path1 R (-1) (rowS P 0) (colS M 0) - C ip iq * C iq ip * ci ν / 2 - P iq ip * M ip iq *
-      ci ν / 4) • (R 3 *ᵥ (colS P 0)) + (-C ip ip * C iq ip * ci ν / 2 - P iq iq * M iq ip *
-      ci ν / 2) • (R 3 *ᵥ (colS P 1)) + (-C ip ip * P ip ip * ci ν / 2) • (R 3 *ᵥ (colS C 0)) +
-      (-C ip ip * P iq ip * ci ν / 4) • (R 3 *ᵥ (colS C 1)) + (P ip ip * ci ν / 2) •
-      (M.toBlocks₂₂ *ᵥ (R 5 *ᵥ (colS P 0))) + (P iq ip * ci ν / 4) •
-      (M.toBlocks₂₂ *ᵥ (R 5 *ᵥ (colS P 1))) + (P ip ip * ci ν / 2) •
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS M 0))) + (P iq ip * ci ν / 4) •
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS M 1))) + (-M ip ip * ci ν / 2) •
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 0))) + (C iq ip * ci ν / 2) •
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 1))) + (C iq ip * ci ν / 2) •
-      (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 1))) + (P ip ip * ci ν / 2) •
-      (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS C 0))) + (P iq ip * ci ν / 4) •
-      (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS C 1))) + (C ip ip ^ (2 : ℕ) + P ip iq * M iq ip) •
-      (R 3 *ᵥ (R 3 *ᵥ (colS P 0))) + (-M iq ip) •
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS P 1)))) + (-C ip ip) •
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS C 0)))) + (-C ip ip) •
-      (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (R 3 *ᵥ (colS P 0)))) + (-M iq ip) •
-      (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1)))) + (-C ip ip) •
-      (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)))) + (-C ip ip) •
-      (R 3 *ᵥ (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0)))) +
-      (M.toBlocks₂₂ *ᵥ (R 5 *ᵥ (P.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0))))) +
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0))))) +
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0))))) +
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0))))) +
-      (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0))))) +
-      (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0)))))))
 
 /-- **The fifth-order harmonic `c₅(-3)` in resolvent form**: `solveR ν R (-3)` of the right-hand
 side `lin c₄(-3) − ∑_{1 ≤ j ≤ 5} (a_j c_{5−j}(-3) + b_j conj c_{5−j}(3))` of the harmonic recursion,
@@ -837,8 +366,9 @@ resolvents of `A_s` and the modal matrices `ModalThirdOrder.coreC s d B`, `coreP
 
 /-! ## The verdict on the fifth-order boundary -/
 
-/-- The fifth-order boundary of a block core in harmonic form, from its resolvent form:
-`Re a₁ < 0` and `harmK D i = 0` for `i < 5`. -/
+/-- The fifth-order boundary of a block core in harmonic form, from its resolvent form
+(`ModalFifthOrder.fourth_boundary` and `resFifthK = 0`): `Re a₁ < 0` and `harmK D i = 0` for
+`i < 5`. -/
 @[tmio T, powerlib_foundation] private theorem fifth_boundary {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
@@ -855,17 +385,10 @@ resolvents of `A_s` and the modal matrices `ModalThirdOrder.coreC s d B`, `coreP
       (coreP (A.map star)) = 0) :
     (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)).a1.re < 0 ∧
       ∀ i < 5, harmK (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) i = 0 := by
-  obtain ⟨ha, hb'⟩ := first_order_hyps hω As A B hρ hs hb
-  obtain ⟨h0, h1, h2, h3⟩ :=
-    harmK_low (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))
+  obtain ⟨ha, hK⟩ := ModalFifthOrder.fourth_boundary hω As A B hρ hs hb hm hk hk4
   refine ⟨ha, fun i hi => ?_⟩
-  interval_cases i
-  · rw [h0, hb', sub_self]
-  · rw [h1]
-    have := ThirdOrderIdentification.blockMixed_eq_secondM (s := s) (d := d) hω As A B hρ
-    linarith
-  · rw [h2, (core_resolvent_form s d ω As A B).2]; exact hk
-  · rw [h3, core_fourth_resolvent_form s d ω As A B]; exact hk4
+  obtain hi | rfl : i < 4 ∨ i = 4 := by omega
+  · exact hK i hi
   · rw [core_fifth_resolvent_form s d ω As A B]; exact hk5
 
 /-- **A block core on its fifth-order boundary, decided in resolvent form for every stable
