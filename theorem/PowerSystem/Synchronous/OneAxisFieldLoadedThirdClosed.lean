@@ -1,6 +1,6 @@
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedResponse
 
-/-! # The loaded one-axis machine: the fundamental of the third-order response in closed form
+/-! # The loaded one-axis machine: the third-order response and the harmonics of `A₃` in closed form
 
 `OneAxisFieldLoadedResponse.Loaded.response_closed` writes the second-order response `w₀, w₁, w₂`
 and the constant third-order response `v₀` of the pumped loaded one-axis machine as explicit
@@ -10,32 +10,42 @@ and its forcing `h3f`, in the same reduced variables `w = ω₀`, `c = −K₂/(
 `s = σ`, `ν`, `α = K₁δ/(2H)`, `β = K₁E/(2H)`, `γ = K₄δ/T'_{d0}`, the curvatures
 `α₂ = K₁δδ/(2H)`, `β₂ = K₁δE/(2H)`, `γ₂ = K₄δδ/T'_{d0}`, the damping `k = D̂/(2H)` and the pump
 `V = V̂/T'_{d0}`:
+* the cubic and product amplitudes `cube1 z₀ z₀ z₀`, `cube1 z₀ z₀ z₂`, `kyF z₀ 0`, `kyF z₀ 2`,
+  `kyF z₂ 0` (`r3_pieces_closed`) and the constant products `kyC z₀ 0`, `kyC z₀ 2`, `kyC z₂ 0`
+  (`kyC_closed`);
 * the forcing `h3f` (`h3f_closed`; numerators of up to 52 monomials over
   `s ν⁸ (s² + 4ν²)² (s² + 16ν²)`, up to constants);
 * the fundamental `v₁ = res(2jν) h3f` (`v1_closed`; numerators of up to 169 monomials over
-  `s ν¹⁰ (s² + 4ν²)³ (s² + 16ν²)`).
-Each component of `v₁` is a theorem of its own: the three components in one elaboration exceed
-the memory of a 16 GB machine.
+  `s ν¹⁰ (s² + 4ν²)³ (s² + 16ν²)`). Each component of `v₁` is a theorem of its own: the three
+  components in one elaboration exceed the memory of a 16 GB machine;
+* the constant part `R3c` and the fundamental amplitude `R3f` of `A₃` (`R3c_closed`,
+  `R3f_closed`, with `α₃ = K₁δδδ/(2H)`), written through `v0Closed`, `v1Closed` and the pieces
+  above; these are the amplitudes entering grade `2` of `harmData` (`harmData_grade2`).
 
 Scope.
 * The loaded one-axis machine of `OneAxisFieldLoaded` at its Hopf point, under the hypotheses of
   `response_closed` (`hβ`, `hγ`, `σ > 0`, `ν > 0`, `D₀ ≠ 0`, `H, T'_{d0}, ω₀ > 0`,
   `X'_d + X_e, X_d + X_e > 0`).
-* Not covered: the harmonics `R3c`, `R3f` of `A₃` and the modal composition of
-  `harmG_two_loaded` in closed form, hence `harmG harmData 2` as one rational expression, and its
-  sign.
+* Not covered: the modal composition of `harmG_two_loaded` expanded into one rational
+  expression `harmG harmData 2 = N/D` (a computer-algebra expansion, scratch work outside the
+  library, gives a numerator of 2596 monomials; a `ring` proof of identities of that size exceeds
+  the recursion depth and the memory of the machine), and its sign.
 
 Source: the item "Not covered: the fundamental `v₁`" of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedResponse.lean`; `Loaded.h3f`, `Loaded.v1`,
-`Loaded.kyF`, `cube1` (`OneAxisFieldLoadedThird`), `Loaded.response_closed`,
+`Loaded.kyF`, `Loaded.kyC`, `cube1`, `Loaded.r3Mat`, `Loaded.R3c`, `Loaded.R3f`
+(`OneAxisFieldLoadedThird`), `Loaded.response_closed`,
 `HopfThree.hopfChar_eq`, `HopfThree.hopfRes`; P. Kundur, *Power System Stability and Control*
 (1994) §12.3.
 
 Results.
-* `Loaded.h3fClosed`, `Loaded.v1Closed` — the closed forms.
+* `Loaded.h3fClosed`, `Loaded.v1Closed`, `Loaded.r3PiecesClosed`, `Loaded.kyCClosed`,
+  `Loaded.R3cClosed`, `Loaded.R3fClosed` — the closed forms.
+* `Loaded.r3_pieces_closed`, `Loaded.kyC_closed` — the cubic and product amplitudes.
 * `Loaded.h3f_closed` — `h3f` in closed form.
 * `Loaded.v1_closed` — `v₁` in closed form (components `v1_closed_zero`, `v1_closed_one`,
   `v1_closed_two`, private).
+* `Loaded.R3c_closed`, `Loaded.R3f_closed` — the harmonics `R3c`, `R3f` of `A₃`.
 
 Corrections.
 None: an extension (closed forms of the responses of `OneAxisFieldLoadedThird`).
@@ -770,22 +780,146 @@ def v1Closed (w c e s ν α β γ α₂ β₂ γ₂ k V : ℝ) : Fin 3 → ℂ :
       + 276480*s^(3:ℕ)*ν^(12:ℕ)*k^(2:ℕ)*V) /
       (4860*s*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(3:ℕ)*ν^(9:ℕ)) : ℝ) : ℂ) * I]
 
+/-- The cubic amplitudes `c₀₀₀ = cube1 z₀ z₀ z₀`, `c₀₀₂ = cube1 z₀ z₀ z₂` and the product
+amplitudes `p₀₀ = kyF z₀ 0`, `p₀₂ = kyF z₀ 2`, `p₂₀ = kyF z₂ 0` of `r3Mat` in the reduced
+variables. -/
+def r3PiecesClosed (w c e s ν α β γ V : ℝ) : Fin 5 → ℂ :=
+  ![(((-w^(3:ℕ)*c^(3:ℕ)*s*V^(3:ℕ)) /
+      (36*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(6:ℕ)) : ℝ) : ℂ) +
+    (((w^(3:ℕ)*c^(3:ℕ)*V^(3:ℕ)) /
+      (18*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(5:ℕ)) : ℝ) : ℂ) * I,
+    (((-3*w^(2:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*V^(3:ℕ) - 3*w^(2:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*V^(3:ℕ)
+      - 4*w^(2:ℕ)*c^(2:ℕ)*e*ν^(2:ℕ)*V^(3:ℕ) + 5*w^(2:ℕ)*c^(2:ℕ)*s*ν^(2:ℕ)*V^(3:ℕ)) /
+      (108*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(6:ℕ)) : ℝ) : ℂ) +
+    (((3*w^(2:ℕ)*c^(2:ℕ)*e^(2:ℕ)*V^(3:ℕ) + 2*w^(2:ℕ)*c^(2:ℕ)*e*s*V^(3:ℕ)
+      - w^(2:ℕ)*c^(2:ℕ)*s^(2:ℕ)*V^(3:ℕ) - 9*w^(2:ℕ)*c^(2:ℕ)*ν^(2:ℕ)*V^(3:ℕ)) /
+      (54*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(5:ℕ)) : ℝ) : ℂ) * I,
+    (((29*w^(4:ℕ)*c^(4:ℕ)*s^(2:ℕ)*γ*V^(3:ℕ) + 488*w^(4:ℕ)*c^(4:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ)
+      - 29*w^(4:ℕ)*c^(3:ℕ)*e*s^(2:ℕ)*α*V^(3:ℕ) - 488*w^(4:ℕ)*c^(3:ℕ)*e*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 24*w^(4:ℕ)*c^(3:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ) - 58*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(2:ℕ)*β*V^(3:ℕ)
+      - 976*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 58*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(3:ℕ)*β*V^(3:ℕ)
+      - 1000*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 166*w^(3:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) + 2800*w^(3:ℕ)*c^(2:ℕ)*e*ν^(4:ℕ)*β*V^(3:ℕ)
+      + 16*w^(3:ℕ)*c^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) + 16*w^(3:ℕ)*c^(2:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ)) /
+      (3240*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(8:ℕ)) : ℝ) : ℂ) +
+    (((-27*w^(4:ℕ)*c^(4:ℕ)*s^(2:ℕ)*γ*V^(3:ℕ) - 480*w^(4:ℕ)*c^(4:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ)
+      + 27*w^(4:ℕ)*c^(3:ℕ)*e*s^(2:ℕ)*α*V^(3:ℕ) + 480*w^(4:ℕ)*c^(3:ℕ)*e*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 2*w^(4:ℕ)*c^(3:ℕ)*s^(3:ℕ)*α*V^(3:ℕ) + 16*w^(4:ℕ)*c^(3:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ)
+      + 54*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(2:ℕ)*β*V^(3:ℕ)
+      + 960*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 52*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(3:ℕ)*β*V^(3:ℕ)
+      + 976*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ) - 2*w^(3:ℕ)*c^(2:ℕ)*e*s^(4:ℕ)*β*V^(3:ℕ)
+      - 194*w^(3:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) - 2880*w^(3:ℕ)*c^(2:ℕ)*e*ν^(4:ℕ)*β*V^(3:ℕ)
+      - 36*w^(3:ℕ)*c^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) - 96*w^(3:ℕ)*c^(2:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ)) /
+      (1620*s*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(7:ℕ)) : ℝ) : ℂ) * I,
+    (((29*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*s^(2:ℕ)*γ*V^(3:ℕ) + 488*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ)
+      + 29*w^(3:ℕ)*c^(3:ℕ)*e*s^(3:ℕ)*γ*V^(3:ℕ) + 464*w^(3:ℕ)*c^(3:ℕ)*e*s*ν^(2:ℕ)*γ*V^(3:ℕ)
+      + 21*w^(3:ℕ)*c^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) + 360*w^(3:ℕ)*c^(3:ℕ)*ν^(4:ℕ)*γ*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(2:ℕ)*α*V^(3:ℕ)
+      - 488*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(3:ℕ)*α*V^(3:ℕ)
+      - 488*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) - 488*w^(3:ℕ)*c^(2:ℕ)*e*ν^(4:ℕ)*α*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) - 488*w^(3:ℕ)*c^(2:ℕ)*s*ν^(4:ℕ)*α*V^(3:ℕ)
+      - 58*w^(2:ℕ)*c*e^(5:ℕ)*s^(2:ℕ)*β*V^(3:ℕ) - 976*w^(2:ℕ)*c*e^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 116*w^(2:ℕ)*c*e^(4:ℕ)*s^(3:ℕ)*β*V^(3:ℕ) - 1928*w^(2:ℕ)*c*e^(4:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 58*w^(2:ℕ)*c*e^(3:ℕ)*s^(4:ℕ)*β*V^(3:ℕ) - 812*w^(2:ℕ)*c*e^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 1952*w^(2:ℕ)*c*e^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 82*w^(2:ℕ)*c*e^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 1000*w^(2:ℕ)*c*e^(2:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ) - 58*w^(2:ℕ)*c*e*s^(4:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 754*w^(2:ℕ)*c*e*s^(2:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 2928*w^(2:ℕ)*c*e*ν^(6:ℕ)*β*V^(3:ℕ)
+      + 198*w^(2:ℕ)*c*s^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 2928*w^(2:ℕ)*c*s*ν^(6:ℕ)*β*V^(3:ℕ)) /
+      (3240*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(8:ℕ)) : ℝ) : ℂ) +
+    (((-27*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*s^(2:ℕ)*γ*V^(3:ℕ)
+      - 480*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) - 29*w^(3:ℕ)*c^(3:ℕ)*e*s^(3:ℕ)*γ*V^(3:ℕ)
+      - 464*w^(3:ℕ)*c^(3:ℕ)*e*s*ν^(2:ℕ)*γ*V^(3:ℕ) - 2*w^(3:ℕ)*c^(3:ℕ)*s^(4:ℕ)*γ*V^(3:ℕ)
+      - 59*w^(3:ℕ)*c^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) - 480*w^(3:ℕ)*c^(3:ℕ)*ν^(4:ℕ)*γ*V^(3:ℕ)
+      + 27*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(2:ℕ)*α*V^(3:ℕ)
+      + 480*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ)
+      + 27*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(3:ℕ)*α*V^(3:ℕ)
+      + 480*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ)
+      + 27*w^(3:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) + 480*w^(3:ℕ)*c^(2:ℕ)*e*ν^(4:ℕ)*α*V^(3:ℕ)
+      + 27*w^(3:ℕ)*c^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) + 480*w^(3:ℕ)*c^(2:ℕ)*s*ν^(4:ℕ)*α*V^(3:ℕ)
+      + 54*w^(2:ℕ)*c*e^(5:ℕ)*s^(2:ℕ)*β*V^(3:ℕ) + 960*w^(2:ℕ)*c*e^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 110*w^(2:ℕ)*c*e^(4:ℕ)*s^(3:ℕ)*β*V^(3:ℕ) + 1904*w^(2:ℕ)*c*e^(4:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 58*w^(2:ℕ)*c*e^(3:ℕ)*s^(4:ℕ)*β*V^(3:ℕ) + 820*w^(2:ℕ)*c*e^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 1920*w^(2:ℕ)*c*e^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 2*w^(2:ℕ)*c*e^(2:ℕ)*s^(5:ℕ)*β*V^(3:ℕ)
+      - 68*w^(2:ℕ)*c*e^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) - 976*w^(2:ℕ)*c*e^(2:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ)
+      + 58*w^(2:ℕ)*c*e*s^(4:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) + 766*w^(2:ℕ)*c*e*s^(2:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ)
+      - 2880*w^(2:ℕ)*c*e*ν^(6:ℕ)*β*V^(3:ℕ) + 2*w^(2:ℕ)*c*s^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 178*w^(2:ℕ)*c*s^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) - 2880*w^(2:ℕ)*c*s*ν^(6:ℕ)*β*V^(3:ℕ)) /
+      (1620*s*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(7:ℕ)) : ℝ) : ℂ) * I,
+    (((29*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*s^(3:ℕ)*γ*V^(3:ℕ)
+      + 488*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*γ*V^(3:ℕ) + 29*w^(3:ℕ)*c^(3:ℕ)*e*s^(4:ℕ)*γ*V^(3:ℕ)
+      + 620*w^(3:ℕ)*c^(3:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) + 1920*w^(3:ℕ)*c^(3:ℕ)*e*ν^(4:ℕ)*γ*V^(3:ℕ)
+      + 45*w^(3:ℕ)*c^(3:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) + 456*w^(3:ℕ)*c^(3:ℕ)*s*ν^(4:ℕ)*γ*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(3:ℕ)*α*V^(3:ℕ)
+      - 488*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(4:ℕ)*α*V^(3:ℕ)
+      - 644*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 1920*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*ν^(4:ℕ)*α*V^(3:ℕ)
+      - 77*w^(3:ℕ)*c^(2:ℕ)*e*s^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) - 392*w^(3:ℕ)*c^(2:ℕ)*e*s*ν^(4:ℕ)*α*V^(3:ℕ)
+      - 8*w^(3:ℕ)*c^(2:ℕ)*s^(4:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ)
+      + 136*w^(3:ℕ)*c^(2:ℕ)*s^(2:ℕ)*ν^(4:ℕ)*α*V^(3:ℕ) - 58*w^(2:ℕ)*c*e^(5:ℕ)*s^(3:ℕ)*β*V^(3:ℕ)
+      - 976*w^(2:ℕ)*c*e^(5:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ) - 116*w^(2:ℕ)*c*e^(4:ℕ)*s^(4:ℕ)*β*V^(3:ℕ)
+      - 2240*w^(2:ℕ)*c*e^(4:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 3840*w^(2:ℕ)*c*e^(4:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) - 58*w^(2:ℕ)*c*e^(3:ℕ)*s^(5:ℕ)*β*V^(3:ℕ)
+      - 1196*w^(2:ℕ)*c*e^(3:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 1888*w^(2:ℕ)*c*e^(3:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ)
+      + 76*w^(2:ℕ)*c*e^(2:ℕ)*s^(4:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 2704*w^(2:ℕ)*c*e^(2:ℕ)*s^(2:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ)
+      + 11520*w^(2:ℕ)*c*e^(2:ℕ)*ν^(6:ℕ)*β*V^(3:ℕ) + 8*w^(2:ℕ)*c*e*s^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 38*w^(2:ℕ)*c*e*s^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 2736*w^(2:ℕ)*c*e*s*ν^(6:ℕ)*β*V^(3:ℕ)
+      - 192*w^(2:ℕ)*c*s^(4:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) - 432*w^(2:ℕ)*c*s^(2:ℕ)*ν^(6:ℕ)*β*V^(3:ℕ)) /
+      (3240*s*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(8:ℕ)) : ℝ) : ℂ) +
+    (((-27*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*s^(2:ℕ)*γ*V^(3:ℕ)
+      - 480*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) + 4*w^(3:ℕ)*c^(3:ℕ)*e*s^(3:ℕ)*γ*V^(3:ℕ)
+      - 8*w^(3:ℕ)*c^(3:ℕ)*e*s*ν^(2:ℕ)*γ*V^(3:ℕ) + 31*w^(3:ℕ)*c^(3:ℕ)*s^(4:ℕ)*γ*V^(3:ℕ)
+      + 553*w^(3:ℕ)*c^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) + 1440*w^(3:ℕ)*c^(3:ℕ)*ν^(4:ℕ)*γ*V^(3:ℕ)
+      + 27*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(2:ℕ)*α*V^(3:ℕ)
+      + 480*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 6*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(3:ℕ)*α*V^(3:ℕ)
+      + 24*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ) - 33*w^(3:ℕ)*c^(2:ℕ)*e*s^(4:ℕ)*α*V^(3:ℕ)
+      - 513*w^(3:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) - 1440*w^(3:ℕ)*c^(2:ℕ)*e*ν^(4:ℕ)*α*V^(3:ℕ)
+      + 30*w^(3:ℕ)*c^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) - 48*w^(3:ℕ)*c^(2:ℕ)*s*ν^(4:ℕ)*α*V^(3:ℕ)
+      + 54*w^(2:ℕ)*c*e^(5:ℕ)*s^(2:ℕ)*β*V^(3:ℕ) + 960*w^(2:ℕ)*c*e^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 44*w^(2:ℕ)*c*e^(4:ℕ)*s^(3:ℕ)*β*V^(3:ℕ) + 992*w^(2:ℕ)*c*e^(4:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 74*w^(2:ℕ)*c*e^(3:ℕ)*s^(4:ℕ)*β*V^(3:ℕ) - 1244*w^(2:ℕ)*c*e^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 5760*w^(2:ℕ)*c*e^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) - 64*w^(2:ℕ)*c*e^(2:ℕ)*s^(5:ℕ)*β*V^(3:ℕ)
+      - 1112*w^(2:ℕ)*c*e^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 2944*w^(2:ℕ)*c*e^(2:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ) + 148*w^(2:ℕ)*c*e*s^(4:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 3430*w^(2:ℕ)*c*e*s^(2:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 8640*w^(2:ℕ)*c*e*ν^(6:ℕ)*β*V^(3:ℕ)
+      - 16*w^(2:ℕ)*c*s^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) + 92*w^(2:ℕ)*c*s^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ)
+      + 288*w^(2:ℕ)*c*s*ν^(6:ℕ)*β*V^(3:ℕ)) /
+      (1620*s*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(7:ℕ)) : ℝ) : ℂ) * I]
+
+/-- The constant products `kyC z₀ 0`, `kyC z₀ 2`, `kyC z₂ 0` in the reduced variables. -/
+def kyCClosed (w c e s ν k V : ℝ) : Fin 3 → ℝ :=
+  ![(-2*w^(2:ℕ)*c^(2:ℕ)*e*k*V^(2:ℕ) - 2*w^(2:ℕ)*c^(2:ℕ)*s*k*V^(2:ℕ)) /
+      (27*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(4:ℕ)),
+    (-2*w*c*e^(3:ℕ)*k*V^(2:ℕ) - 2*w*c*e^(2:ℕ)*s*k*V^(2:ℕ) - 2*w*c*e*ν^(2:ℕ)*k*V^(2:ℕ)
+      - 2*w*c*s*ν^(2:ℕ)*k*V^(2:ℕ)) /
+      (27*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(4:ℕ)),
+    (-2*w*c*e^(3:ℕ)*k*V^(2:ℕ) - 6*w*c*e^(2:ℕ)*s*k*V^(2:ℕ) - 4*w*c*e*s^(2:ℕ)*k*V^(2:ℕ)
+      + 14*w*c*e*ν^(2:ℕ)*k*V^(2:ℕ) + 14*w*c*s*ν^(2:ℕ)*k*V^(2:ℕ)) /
+      (27*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(4:ℕ))]
+
 set_option linter.unusedSimpArgs false in
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 20000 in
-/-- **The forcing of the fundamental of the third-order response in closed form.** At the Hopf
-point, in the reduced variables of `response_closed` and the curvatures `α₂ = K₁δδ/(2H)`,
-`β₂ = K₁δE/(2H)`, `γ₂ = K₄δδ/T'_{d0}`: `h3f = h3fClosed` (`Loaded.h3f`, built from `kyF` and
-`cube1` of the first- and second-order responses). -/
-@[tmio M, powerlib_domain] theorem h3f_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
+/-- **The cubic and product amplitudes of `A₃` in closed form**: `cube1 z₀ z₀ z₀`,
+`cube1 z₀ z₀ z₂`, `kyF z₀ 0`, `kyF z₀ 2`, `kyF z₂ 0` are the entries of `r3PiecesClosed`. -/
+@[tmio M, powerlib_domain] theorem r3_pieces_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
     (hD0 : m.D0 ≠ 0)
     (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
     (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
     (hσ : 0 < m.sigma) :
-    m.h3f = h3fClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
-      (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
-      (m.K4δδ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
+    let P := r3PiecesClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
+        (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.Vh / m.Td0)
+    cube1 (m.z 0) (m.z 0) (m.z 0) = P 0 ∧ cube1 (m.z 0) (m.z 0) (m.z 2) = P 1 ∧
+      m.kyF (m.z 0) 0 = P 2 ∧ m.kyF (m.z 0) 2 = P 3 ∧ m.kyF (m.z 2) 0 = P 4 := by
+  intro P
   obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hβ hγ hσ
   have hK : m.K3 ≠ 0 := by
     simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
@@ -912,11 +1046,6 @@ point, in the reduced variables of `response_closed` and the curvatures `α₂ =
       - 6*w*e*ν^(4:ℕ)*β*V^(2:ℕ) - 6*w*s*ν^(4:ℕ)*β*V^(2:ℕ)) /
       (36*s*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(6:ℕ)) := by
     rw [hw0v]; rfl
-  have hw11 : m.w1 1 = (((-4*c*e*s^(2:ℕ)*k*V + 16*c*e*ν^(2:ℕ)*k*V + 32*c*s*ν^(2:ℕ)*k*V) /
-      (9*ν^(2:ℕ)*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)) : ℝ) : ℂ) +
-    (((16*c*e*s*k*V + 8*c*s^(2:ℕ)*k*V - 32*c*ν^(2:ℕ)*k*V) /
-      (9*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)) : ℝ) : ℂ) * I := by
-    rw [hw1v]; rfl
   have hw20 : m.w2 0 = (((w^(3:ℕ)*c^(3:ℕ)*s^(3:ℕ)*γ*V^(2:ℕ) - 20*w^(3:ℕ)*c^(3:ℕ)*s*ν^(2:ℕ)*γ*V^(2:ℕ)
       - w^(3:ℕ)*c^(2:ℕ)*e*s^(3:ℕ)*α*V^(2:ℕ) + 20*w^(3:ℕ)*c^(2:ℕ)*e*s*ν^(2:ℕ)*α*V^(2:ℕ)
       + 32*w^(3:ℕ)*c^(2:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*α*V^(2:ℕ) - 64*w^(3:ℕ)*c^(2:ℕ)*ν^(4:ℕ)*α*V^(2:ℕ)
@@ -1137,6 +1266,261 @@ point, in the reduced variables of `response_closed` and the curvatures `α₂ =
         -Complex.ofReal_sub, -Complex.ofReal_inv, -Complex.ofReal_pow]
     all_goals try field_simp
     all_goals ring
+  exact ⟨hc000, hc002, hkyF00, hkyF02, hkyF20⟩
+
+set_option linter.unusedSimpArgs false in
+set_option maxHeartbeats 400000000 in
+set_option maxRecDepth 20000 in
+/-- **The forcing of the fundamental of the third-order response in closed form.** At the Hopf
+point, in the reduced variables of `response_closed` and the curvatures `α₂ = K₁δδ/(2H)`,
+`β₂ = K₁δE/(2H)`, `γ₂ = K₄δδ/T'_{d0}`: `h3f = h3fClosed` (`Loaded.h3f`, built from `kyF` and
+`cube1` of the first- and second-order responses). -/
+@[tmio M, powerlib_domain] theorem h3f_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
+    (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) :
+    m.h3f = h3fClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
+      (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
+      (m.K4δδ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
+  obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hβ hγ hσ
+  obtain ⟨hp0, hp1, hp2, hp3, hp4⟩ := m.r3_pieces_closed hH hT ha hd hω hν hD0 hβ hγ hσ
+  have hK : m.K3 ≠ 0 := by
+    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  have h1 : m.ν ^ 2 = -m.D0 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) - m.ω₀ * (-m.K1 / (2 * m.H)) := by
+    simp only [tau] at hβ; rw [hβ]; field_simp; ring
+  have h2 : m.ω₀ * (-m.K1 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) -
+        -m.K2 / (2 * m.H) * (-m.K4 / m.Td0)) =
+        -(-m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0)) * m.ν ^ 2 := by
+    simp only [tau, sigma] at hγ
+    rw [show -(-m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0)) = 1 / (m.K3 * m.Td0) + m.D0 / (2 * m.H)
+      by ring, ← hγ]
+    field_simp
+  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
+    simp only [sigma, tau]; ring
+  have hes : -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 := by
+    rw [show -1 / (m.K3 * m.Td0) + m.sigma = m.D0 / (2 * m.H) by simp only [sigma, tau]; ring]
+    exact div_ne_zero hD0 (by positivity)
+  rw [hb] at h1 h2
+  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
+      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
+  have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
+      -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) := by
+    linear_combination (-1 / (m.K3 * m.Td0)) * hA - h2
+  try rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
+  set e := -1 / (m.K3 * m.Td0) with he
+  set c := -m.K2 / (2 * m.H) with hcd
+  set a := -m.K1 / (2 * m.H) with had
+  set d := -m.K4 / m.Td0 with hdd
+  set k := m.Dh / (2 * m.H) with hk
+  set V := m.Vh / m.Td0 with hV
+  set α := m.K1δ / (2 * m.H) with hα
+  set β := m.K1E / (2 * m.H) with hβ'
+  set γ := m.K4δ / m.Td0 with hγ'
+  set α₂ := m.K1δδ / (2 * m.H) with hα₂
+  set β₂ := m.K1δE / (2 * m.H) with hβ₂
+  set γ₂ := m.K4δδ / m.Td0 with hγ₂
+  set α₃ := m.K1δδδ / (2 * m.H) with hα₃
+  set w := m.ω₀ with hw
+  set s := m.sigma with hs
+  set ν := m.ν with hνd
+  have hH2 : (2 * m.H) ≠ 0 := by positivity
+  have hw0 : w ≠ 0 := hω.ne'
+  have hν0 : ν ≠ 0 := hν.ne'
+  have hs0 : s ≠ 0 := hσ.ne'
+  have hn : ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h4 : 4 * ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h4' : s ^ 2 + 4 * ν ^ 2 ≠ 0 := by positivity
+  have h16 : s ^ 2 + 16 * ν ^ 2 ≠ 0 := by positivity
+  have h1' : s ^ 2 + ν ^ 2 ≠ 0 := by positivity
+  have he2 : e ^ 2 + ν ^ 2 ≠ 0 := by positivity
+  have hc : c ≠ 0 := by
+    rintro hc0
+    rw [hc0, mul_zero, zero_mul] at hD
+    exact mul_ne_zero (neg_ne_zero.2 hes) he2 (by linarith)
+  have ha' : a = ((-s - e) * e - ν ^ 2) / w := by rw [eq_div_iff hw0]; linarith
+  have hd' : d = -(e + s) * (e ^ 2 + ν ^ 2) / (w * c) := by
+    rw [eq_div_iff (mul_ne_zero hw0 hc)]; linarith
+  have hK1δ : m.K1δ = 2 * m.H * α := by rw [hα]; field_simp
+  have hK1E : m.K1E = 2 * m.H * β := by rw [hβ']; field_simp
+  have hK4δ : m.K4δ = m.Td0 * γ := by rw [hγ']; field_simp
+  have hK1δδ : m.K1δδ = 2 * m.H * α₂ := by rw [hα₂]; field_simp
+  have hK1δE : m.K1δE = 2 * m.H * β₂ := by rw [hβ₂]; field_simp
+  have hK4δδ : m.K4δδ = m.Td0 * γ₂ := by rw [hγ₂]; field_simp
+  have hK1δδδ : m.K1δδδ = 2 * m.H * α₃ := by rw [hα₃]; field_simp
+  have hDh : m.Dh = 2 * m.H * k := by rw [hk]; field_simp
+  have hVh : m.Vh = m.Td0 * V := by rw [hV]; field_simp
+  -- the resolvent with the Hopf relations
+  have hp : ∀ S : ℂ, HopfThree.hopfChar w a (-s - e) c d e S = (S ^ 2 + (ν : ℂ) ^ 2) * (S + s) := by
+    intro S
+    have q1 : ν ^ 2 = (-s - e) * e - w * a := by linarith
+    have q2 : w * (a * e - c * d) = -((-s - e) + e) * ν ^ 2 := by linear_combination e * hA - hD
+    rw [HopfThree.hopfChar_eq q1 q2]; push_cast; ring
+  have hres : ∀ (S : ℂ) (v : Fin 3 → ℂ), m.res S v = ((S ^ 2 + (ν : ℂ) ^ 2) * (S + s))⁻¹ •
+      ![(S - ((-s - e : ℝ) : ℂ)) * (S - e) * v 0 + (w : ℂ) * (S - e) * v 1 + (w : ℂ) * c * v 2,
+        ((a : ℂ) * (S - e) + (c : ℂ) * d) * v 0 + S * (S - e) * v 1 + S * c * v 2,
+        (d : ℂ) * (S - ((-s - e : ℝ) : ℂ)) * v 0 + (w : ℂ) * d * v 1 +
+          (S * (S - ((-s - e : ℝ) : ℂ)) - (w : ℂ) * a) * v 2] := by
+    intro S v
+    simp only [res]; rw [hb]
+    simp only [HopfThree.hopfRes, ← he, ← hcd, ← had, ← hdd, ← hw, ← hνd]
+    rw [hp]
+  have hz' : m.z = ![(((-w*c*s*V) /
+      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(2:ℕ)) : ℝ) : ℂ) +
+    (((2*w*c*V) /
+      (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I,
+      (((-4*c*V) /
+      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) +
+    (((-2*c*s*V) /
+      (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I,
+      (((-e^(2:ℕ)*s*V - e*s^(2:ℕ)*V - 4*e*ν^(2:ℕ)*V - s*ν^(2:ℕ)*V) /
+      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(2:ℕ)) : ℝ) : ℂ) +
+    (((2*e^(2:ℕ)*V - 2*s^(2:ℕ)*V - 6*ν^(2:ℕ)*V) /
+      (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I] := by
+    simp only [z]; rw [hb]
+    simp only [← he, ← hcd, ← had, ← hdd, ← hw, ← hV, ← hνd]
+    funext j; fin_cases j <;> apply Complex.ext <;>
+      simp [HopfThree.hopfForced, Complex.div_re, Complex.div_im, Complex.normSq, pow_two, ha',
+        hVh] <;> field_simp <;> ring
+  have hS : ((((2 * ν : ℝ) : ℂ) * I) ^ 2 + (ν : ℂ) ^ 2) * (((2 * ν : ℝ) : ℂ) * I + (s : ℂ)) =
+      ((-3 * ν ^ 2 : ℝ) : ℂ) * ((s : ℂ) + ((2 * ν : ℝ) : ℂ) * I) := by
+    push_cast; linear_combination (8 * (ν : ℂ) ^ 3 * I + 4 * (ν : ℂ) ^ 2 * s) * Complex.I_sq
+  have hS4 : ((((2 * (2 * ν) : ℝ) : ℂ) * I) ^ 2 + (ν : ℂ) ^ 2) *
+      (((2 * (2 * ν) : ℝ) : ℂ) * I + (s : ℂ)) =
+      ((-15 * ν ^ 2 : ℝ) : ℂ) * ((s : ℂ) + ((2 * (2 * ν) : ℝ) : ℂ) * I) := by
+    push_cast; linear_combination (64 * (ν : ℂ) ^ 3 * I + 16 * (ν : ℂ) ^ 2 * s) * Complex.I_sq
+  have hS0 : (((0 : ℂ)) ^ 2 + (ν : ℂ) ^ 2) * ((0 : ℂ) + (s : ℂ)) = ((ν ^ 2 * s : ℝ) : ℂ) := by
+    push_cast; ring
+  have hz0 := congrFun hz' 0
+  have hz1 := congrFun hz' 1
+  have hz2 := congrFun hz' 2
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons] at hz0 hz1 hz2
+  have hw11 : m.w1 1 = (((-4*c*e*s^(2:ℕ)*k*V + 16*c*e*ν^(2:ℕ)*k*V + 32*c*s*ν^(2:ℕ)*k*V) /
+      (9*ν^(2:ℕ)*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)) : ℝ) : ℂ) +
+    (((16*c*e*s*k*V + 8*c*s^(2:ℕ)*k*V - 32*c*ν^(2:ℕ)*k*V) /
+      (9*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)) : ℝ) : ℂ) * I := by
+    rw [hw1v]; rfl
+  have hc000 : cube1 (m.z 0) (m.z 0) (m.z 0) =
+      (((-w^(3:ℕ)*c^(3:ℕ)*s*V^(3:ℕ)) /
+      (36*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(6:ℕ)) : ℝ) : ℂ) +
+    (((w^(3:ℕ)*c^(3:ℕ)*V^(3:ℕ)) /
+      (18*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(5:ℕ)) : ℝ) : ℂ) * I := by
+    rw [hp0]; rfl
+  have hc002 : cube1 (m.z 0) (m.z 0) (m.z 2) =
+      (((-3*w^(2:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*V^(3:ℕ) - 3*w^(2:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*V^(3:ℕ)
+      - 4*w^(2:ℕ)*c^(2:ℕ)*e*ν^(2:ℕ)*V^(3:ℕ) + 5*w^(2:ℕ)*c^(2:ℕ)*s*ν^(2:ℕ)*V^(3:ℕ)) /
+      (108*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(6:ℕ)) : ℝ) : ℂ) +
+    (((3*w^(2:ℕ)*c^(2:ℕ)*e^(2:ℕ)*V^(3:ℕ) + 2*w^(2:ℕ)*c^(2:ℕ)*e*s*V^(3:ℕ)
+      - w^(2:ℕ)*c^(2:ℕ)*s^(2:ℕ)*V^(3:ℕ) - 9*w^(2:ℕ)*c^(2:ℕ)*ν^(2:ℕ)*V^(3:ℕ)) /
+      (54*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(5:ℕ)) : ℝ) : ℂ) * I := by
+    rw [hp1]; rfl
+  have hkyF00 : m.kyF (m.z 0) 0 =
+      (((29*w^(4:ℕ)*c^(4:ℕ)*s^(2:ℕ)*γ*V^(3:ℕ) + 488*w^(4:ℕ)*c^(4:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ)
+      - 29*w^(4:ℕ)*c^(3:ℕ)*e*s^(2:ℕ)*α*V^(3:ℕ) - 488*w^(4:ℕ)*c^(3:ℕ)*e*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 24*w^(4:ℕ)*c^(3:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ) - 58*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(2:ℕ)*β*V^(3:ℕ)
+      - 976*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 58*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(3:ℕ)*β*V^(3:ℕ)
+      - 1000*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 166*w^(3:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) + 2800*w^(3:ℕ)*c^(2:ℕ)*e*ν^(4:ℕ)*β*V^(3:ℕ)
+      + 16*w^(3:ℕ)*c^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) + 16*w^(3:ℕ)*c^(2:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ)) /
+      (3240*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(8:ℕ)) : ℝ) : ℂ) +
+    (((-27*w^(4:ℕ)*c^(4:ℕ)*s^(2:ℕ)*γ*V^(3:ℕ) - 480*w^(4:ℕ)*c^(4:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ)
+      + 27*w^(4:ℕ)*c^(3:ℕ)*e*s^(2:ℕ)*α*V^(3:ℕ) + 480*w^(4:ℕ)*c^(3:ℕ)*e*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 2*w^(4:ℕ)*c^(3:ℕ)*s^(3:ℕ)*α*V^(3:ℕ) + 16*w^(4:ℕ)*c^(3:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ)
+      + 54*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(2:ℕ)*β*V^(3:ℕ)
+      + 960*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 52*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(3:ℕ)*β*V^(3:ℕ)
+      + 976*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ) - 2*w^(3:ℕ)*c^(2:ℕ)*e*s^(4:ℕ)*β*V^(3:ℕ)
+      - 194*w^(3:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) - 2880*w^(3:ℕ)*c^(2:ℕ)*e*ν^(4:ℕ)*β*V^(3:ℕ)
+      - 36*w^(3:ℕ)*c^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) - 96*w^(3:ℕ)*c^(2:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ)) /
+      (1620*s*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(7:ℕ)) : ℝ) : ℂ) * I := by
+    rw [hp2]; rfl
+  have hkyF02 : m.kyF (m.z 0) 2 =
+      (((29*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*s^(2:ℕ)*γ*V^(3:ℕ)
+      + 488*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ)
+      + 29*w^(3:ℕ)*c^(3:ℕ)*e*s^(3:ℕ)*γ*V^(3:ℕ) + 464*w^(3:ℕ)*c^(3:ℕ)*e*s*ν^(2:ℕ)*γ*V^(3:ℕ)
+      + 21*w^(3:ℕ)*c^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) + 360*w^(3:ℕ)*c^(3:ℕ)*ν^(4:ℕ)*γ*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(2:ℕ)*α*V^(3:ℕ)
+      - 488*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(3:ℕ)*α*V^(3:ℕ)
+      - 488*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) - 488*w^(3:ℕ)*c^(2:ℕ)*e*ν^(4:ℕ)*α*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) - 488*w^(3:ℕ)*c^(2:ℕ)*s*ν^(4:ℕ)*α*V^(3:ℕ)
+      - 58*w^(2:ℕ)*c*e^(5:ℕ)*s^(2:ℕ)*β*V^(3:ℕ) - 976*w^(2:ℕ)*c*e^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 116*w^(2:ℕ)*c*e^(4:ℕ)*s^(3:ℕ)*β*V^(3:ℕ) - 1928*w^(2:ℕ)*c*e^(4:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 58*w^(2:ℕ)*c*e^(3:ℕ)*s^(4:ℕ)*β*V^(3:ℕ) - 812*w^(2:ℕ)*c*e^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 1952*w^(2:ℕ)*c*e^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 82*w^(2:ℕ)*c*e^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 1000*w^(2:ℕ)*c*e^(2:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ) - 58*w^(2:ℕ)*c*e*s^(4:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 754*w^(2:ℕ)*c*e*s^(2:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 2928*w^(2:ℕ)*c*e*ν^(6:ℕ)*β*V^(3:ℕ)
+      + 198*w^(2:ℕ)*c*s^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 2928*w^(2:ℕ)*c*s*ν^(6:ℕ)*β*V^(3:ℕ)) /
+      (3240*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(8:ℕ)) : ℝ) : ℂ) +
+    (((-27*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*s^(2:ℕ)*γ*V^(3:ℕ)
+      - 480*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) - 29*w^(3:ℕ)*c^(3:ℕ)*e*s^(3:ℕ)*γ*V^(3:ℕ)
+      - 464*w^(3:ℕ)*c^(3:ℕ)*e*s*ν^(2:ℕ)*γ*V^(3:ℕ) - 2*w^(3:ℕ)*c^(3:ℕ)*s^(4:ℕ)*γ*V^(3:ℕ)
+      - 59*w^(3:ℕ)*c^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) - 480*w^(3:ℕ)*c^(3:ℕ)*ν^(4:ℕ)*γ*V^(3:ℕ)
+      + 27*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(2:ℕ)*α*V^(3:ℕ)
+      + 480*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ)
+      + 27*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(3:ℕ)*α*V^(3:ℕ)
+      + 480*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ)
+      + 27*w^(3:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) + 480*w^(3:ℕ)*c^(2:ℕ)*e*ν^(4:ℕ)*α*V^(3:ℕ)
+      + 27*w^(3:ℕ)*c^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) + 480*w^(3:ℕ)*c^(2:ℕ)*s*ν^(4:ℕ)*α*V^(3:ℕ)
+      + 54*w^(2:ℕ)*c*e^(5:ℕ)*s^(2:ℕ)*β*V^(3:ℕ) + 960*w^(2:ℕ)*c*e^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 110*w^(2:ℕ)*c*e^(4:ℕ)*s^(3:ℕ)*β*V^(3:ℕ) + 1904*w^(2:ℕ)*c*e^(4:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 58*w^(2:ℕ)*c*e^(3:ℕ)*s^(4:ℕ)*β*V^(3:ℕ) + 820*w^(2:ℕ)*c*e^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 1920*w^(2:ℕ)*c*e^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 2*w^(2:ℕ)*c*e^(2:ℕ)*s^(5:ℕ)*β*V^(3:ℕ)
+      - 68*w^(2:ℕ)*c*e^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) - 976*w^(2:ℕ)*c*e^(2:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ)
+      + 58*w^(2:ℕ)*c*e*s^(4:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) + 766*w^(2:ℕ)*c*e*s^(2:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ)
+      - 2880*w^(2:ℕ)*c*e*ν^(6:ℕ)*β*V^(3:ℕ) + 2*w^(2:ℕ)*c*s^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 178*w^(2:ℕ)*c*s^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) - 2880*w^(2:ℕ)*c*s*ν^(6:ℕ)*β*V^(3:ℕ)) /
+      (1620*s*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(7:ℕ)) : ℝ) : ℂ) * I := by
+    rw [hp3]; rfl
+  have hkyF20 : m.kyF (m.z 2) 0 =
+      (((29*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*s^(3:ℕ)*γ*V^(3:ℕ)
+      + 488*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*γ*V^(3:ℕ) + 29*w^(3:ℕ)*c^(3:ℕ)*e*s^(4:ℕ)*γ*V^(3:ℕ)
+      + 620*w^(3:ℕ)*c^(3:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) + 1920*w^(3:ℕ)*c^(3:ℕ)*e*ν^(4:ℕ)*γ*V^(3:ℕ)
+      + 45*w^(3:ℕ)*c^(3:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) + 456*w^(3:ℕ)*c^(3:ℕ)*s*ν^(4:ℕ)*γ*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(3:ℕ)*α*V^(3:ℕ)
+      - 488*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 29*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(4:ℕ)*α*V^(3:ℕ)
+      - 644*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 1920*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*ν^(4:ℕ)*α*V^(3:ℕ)
+      - 77*w^(3:ℕ)*c^(2:ℕ)*e*s^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) - 392*w^(3:ℕ)*c^(2:ℕ)*e*s*ν^(4:ℕ)*α*V^(3:ℕ)
+      - 8*w^(3:ℕ)*c^(2:ℕ)*s^(4:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ)
+      + 136*w^(3:ℕ)*c^(2:ℕ)*s^(2:ℕ)*ν^(4:ℕ)*α*V^(3:ℕ) - 58*w^(2:ℕ)*c*e^(5:ℕ)*s^(3:ℕ)*β*V^(3:ℕ)
+      - 976*w^(2:ℕ)*c*e^(5:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ) - 116*w^(2:ℕ)*c*e^(4:ℕ)*s^(4:ℕ)*β*V^(3:ℕ)
+      - 2240*w^(2:ℕ)*c*e^(4:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 3840*w^(2:ℕ)*c*e^(4:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) - 58*w^(2:ℕ)*c*e^(3:ℕ)*s^(5:ℕ)*β*V^(3:ℕ)
+      - 1196*w^(2:ℕ)*c*e^(3:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 1888*w^(2:ℕ)*c*e^(3:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ)
+      + 76*w^(2:ℕ)*c*e^(2:ℕ)*s^(4:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 2704*w^(2:ℕ)*c*e^(2:ℕ)*s^(2:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ)
+      + 11520*w^(2:ℕ)*c*e^(2:ℕ)*ν^(6:ℕ)*β*V^(3:ℕ) + 8*w^(2:ℕ)*c*e*s^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 38*w^(2:ℕ)*c*e*s^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 2736*w^(2:ℕ)*c*e*s*ν^(6:ℕ)*β*V^(3:ℕ)
+      - 192*w^(2:ℕ)*c*s^(4:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) - 432*w^(2:ℕ)*c*s^(2:ℕ)*ν^(6:ℕ)*β*V^(3:ℕ)) /
+      (3240*s*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(8:ℕ)) : ℝ) : ℂ) +
+    (((-27*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*s^(2:ℕ)*γ*V^(3:ℕ)
+      - 480*w^(3:ℕ)*c^(3:ℕ)*e^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) + 4*w^(3:ℕ)*c^(3:ℕ)*e*s^(3:ℕ)*γ*V^(3:ℕ)
+      - 8*w^(3:ℕ)*c^(3:ℕ)*e*s*ν^(2:ℕ)*γ*V^(3:ℕ) + 31*w^(3:ℕ)*c^(3:ℕ)*s^(4:ℕ)*γ*V^(3:ℕ)
+      + 553*w^(3:ℕ)*c^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*γ*V^(3:ℕ) + 1440*w^(3:ℕ)*c^(3:ℕ)*ν^(4:ℕ)*γ*V^(3:ℕ)
+      + 27*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*s^(2:ℕ)*α*V^(3:ℕ)
+      + 480*w^(3:ℕ)*c^(2:ℕ)*e^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ)
+      - 6*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s^(3:ℕ)*α*V^(3:ℕ)
+      + 24*w^(3:ℕ)*c^(2:ℕ)*e^(2:ℕ)*s*ν^(2:ℕ)*α*V^(3:ℕ) - 33*w^(3:ℕ)*c^(2:ℕ)*e*s^(4:ℕ)*α*V^(3:ℕ)
+      - 513*w^(3:ℕ)*c^(2:ℕ)*e*s^(2:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) - 1440*w^(3:ℕ)*c^(2:ℕ)*e*ν^(4:ℕ)*α*V^(3:ℕ)
+      + 30*w^(3:ℕ)*c^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*α*V^(3:ℕ) - 48*w^(3:ℕ)*c^(2:ℕ)*s*ν^(4:ℕ)*α*V^(3:ℕ)
+      + 54*w^(2:ℕ)*c*e^(5:ℕ)*s^(2:ℕ)*β*V^(3:ℕ) + 960*w^(2:ℕ)*c*e^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 44*w^(2:ℕ)*c*e^(4:ℕ)*s^(3:ℕ)*β*V^(3:ℕ) + 992*w^(2:ℕ)*c*e^(4:ℕ)*s*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 74*w^(2:ℕ)*c*e^(3:ℕ)*s^(4:ℕ)*β*V^(3:ℕ) - 1244*w^(2:ℕ)*c*e^(3:ℕ)*s^(2:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 5760*w^(2:ℕ)*c*e^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) - 64*w^(2:ℕ)*c*e^(2:ℕ)*s^(5:ℕ)*β*V^(3:ℕ)
+      - 1112*w^(2:ℕ)*c*e^(2:ℕ)*s^(3:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      - 2944*w^(2:ℕ)*c*e^(2:ℕ)*s*ν^(4:ℕ)*β*V^(3:ℕ) + 148*w^(2:ℕ)*c*e*s^(4:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ)
+      + 3430*w^(2:ℕ)*c*e*s^(2:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ) + 8640*w^(2:ℕ)*c*e*ν^(6:ℕ)*β*V^(3:ℕ)
+      - 16*w^(2:ℕ)*c*s^(5:ℕ)*ν^(2:ℕ)*β*V^(3:ℕ) + 92*w^(2:ℕ)*c*s^(3:ℕ)*ν^(4:ℕ)*β*V^(3:ℕ)
+      + 288*w^(2:ℕ)*c*s*ν^(6:ℕ)*β*V^(3:ℕ)) /
+      (1620*s*(s^(2:ℕ) + 16*ν^(2:ℕ))*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(7:ℕ)) : ℝ) : ℂ) * I := by
+    rw [hp4]; rfl
   have hh3f1 : m.h3f 1 =
       (((-29*w^(4:ℕ)*c^(4:ℕ)*s^(3:ℕ)*α*γ*V^(3:ℕ) - 488*w^(4:ℕ)*c^(4:ℕ)*s*ν^(2:ℕ)*α*γ*V^(3:ℕ)
       + 29*w^(4:ℕ)*c^(3:ℕ)*e*s^(3:ℕ)*α^(2:ℕ)*V^(3:ℕ)
@@ -2659,6 +3043,240 @@ at `2jν` applied to `h3f`). -/
   · exact m.v1_closed_zero hH hT ha hd hω hν hD0 hβ hγ hσ
   · exact m.v1_closed_one hH hT ha hd hω hν hD0 hβ hγ hσ
   · exact m.v1_closed_two hH hT ha hd hω hν hD0 hβ hγ hσ
+
+set_option linter.unusedSimpArgs false in
+set_option maxHeartbeats 400000000 in
+set_option maxRecDepth 20000 in
+/-- **The constant products of `A₃` in closed form**: `kyC z₀ 0`, `kyC z₀ 2`, `kyC z₂ 0` are the
+entries of `kyCClosed`. -/
+@[tmio M, powerlib_domain] theorem kyC_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
+    (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) :
+    let P := kyCClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.Dh / (2 * m.H))
+        (m.Vh / m.Td0)
+    m.kyC (m.z 0) 0 = P 0 ∧ m.kyC (m.z 0) 2 = P 1 ∧ m.kyC (m.z 2) 0 = P 2 := by
+  intro P
+  obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hβ hγ hσ
+  have hK : m.K3 ≠ 0 := by
+    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  have h1 : m.ν ^ 2 = -m.D0 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) - m.ω₀ * (-m.K1 / (2 * m.H)) := by
+    simp only [tau] at hβ; rw [hβ]; field_simp; ring
+  have h2 : m.ω₀ * (-m.K1 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) -
+        -m.K2 / (2 * m.H) * (-m.K4 / m.Td0)) =
+        -(-m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0)) * m.ν ^ 2 := by
+    simp only [tau, sigma] at hγ
+    rw [show -(-m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0)) = 1 / (m.K3 * m.Td0) + m.D0 / (2 * m.H)
+      by ring, ← hγ]
+    field_simp
+  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
+    simp only [sigma, tau]; ring
+  have hes : -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 := by
+    rw [show -1 / (m.K3 * m.Td0) + m.sigma = m.D0 / (2 * m.H) by simp only [sigma, tau]; ring]
+    exact div_ne_zero hD0 (by positivity)
+  rw [hb] at h1 h2
+  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
+      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
+  have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
+      -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) := by
+    linear_combination (-1 / (m.K3 * m.Td0)) * hA - h2
+  try rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
+  set e := -1 / (m.K3 * m.Td0) with he
+  set c := -m.K2 / (2 * m.H) with hcd
+  set a := -m.K1 / (2 * m.H) with had
+  set d := -m.K4 / m.Td0 with hdd
+  set k := m.Dh / (2 * m.H) with hk
+  set V := m.Vh / m.Td0 with hV
+  set α := m.K1δ / (2 * m.H) with hα
+  set β := m.K1E / (2 * m.H) with hβ'
+  set γ := m.K4δ / m.Td0 with hγ'
+  set α₂ := m.K1δδ / (2 * m.H) with hα₂
+  set β₂ := m.K1δE / (2 * m.H) with hβ₂
+  set γ₂ := m.K4δδ / m.Td0 with hγ₂
+  set α₃ := m.K1δδδ / (2 * m.H) with hα₃
+  set w := m.ω₀ with hw
+  set s := m.sigma with hs
+  set ν := m.ν with hνd
+  have hH2 : (2 * m.H) ≠ 0 := by positivity
+  have hw0 : w ≠ 0 := hω.ne'
+  have hν0 : ν ≠ 0 := hν.ne'
+  have hs0 : s ≠ 0 := hσ.ne'
+  have hn : ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h4 : 4 * ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h4' : s ^ 2 + 4 * ν ^ 2 ≠ 0 := by positivity
+  have h16 : s ^ 2 + 16 * ν ^ 2 ≠ 0 := by positivity
+  have h1' : s ^ 2 + ν ^ 2 ≠ 0 := by positivity
+  have he2 : e ^ 2 + ν ^ 2 ≠ 0 := by positivity
+  have hc : c ≠ 0 := by
+    rintro hc0
+    rw [hc0, mul_zero, zero_mul] at hD
+    exact mul_ne_zero (neg_ne_zero.2 hes) he2 (by linarith)
+  have ha' : a = ((-s - e) * e - ν ^ 2) / w := by rw [eq_div_iff hw0]; linarith
+  have hd' : d = -(e + s) * (e ^ 2 + ν ^ 2) / (w * c) := by
+    rw [eq_div_iff (mul_ne_zero hw0 hc)]; linarith
+  have hK1δ : m.K1δ = 2 * m.H * α := by rw [hα]; field_simp
+  have hK1E : m.K1E = 2 * m.H * β := by rw [hβ']; field_simp
+  have hK4δ : m.K4δ = m.Td0 * γ := by rw [hγ']; field_simp
+  have hK1δδ : m.K1δδ = 2 * m.H * α₂ := by rw [hα₂]; field_simp
+  have hK1δE : m.K1δE = 2 * m.H * β₂ := by rw [hβ₂]; field_simp
+  have hK4δδ : m.K4δδ = m.Td0 * γ₂ := by rw [hγ₂]; field_simp
+  have hK1δδδ : m.K1δδδ = 2 * m.H * α₃ := by rw [hα₃]; field_simp
+  have hDh : m.Dh = 2 * m.H * k := by rw [hk]; field_simp
+  have hVh : m.Vh = m.Td0 * V := by rw [hV]; field_simp
+  -- the resolvent with the Hopf relations
+  have hp : ∀ S : ℂ, HopfThree.hopfChar w a (-s - e) c d e S = (S ^ 2 + (ν : ℂ) ^ 2) * (S + s) := by
+    intro S
+    have q1 : ν ^ 2 = (-s - e) * e - w * a := by linarith
+    have q2 : w * (a * e - c * d) = -((-s - e) + e) * ν ^ 2 := by linear_combination e * hA - hD
+    rw [HopfThree.hopfChar_eq q1 q2]; push_cast; ring
+  have hres : ∀ (S : ℂ) (v : Fin 3 → ℂ), m.res S v = ((S ^ 2 + (ν : ℂ) ^ 2) * (S + s))⁻¹ •
+      ![(S - ((-s - e : ℝ) : ℂ)) * (S - e) * v 0 + (w : ℂ) * (S - e) * v 1 + (w : ℂ) * c * v 2,
+        ((a : ℂ) * (S - e) + (c : ℂ) * d) * v 0 + S * (S - e) * v 1 + S * c * v 2,
+        (d : ℂ) * (S - ((-s - e : ℝ) : ℂ)) * v 0 + (w : ℂ) * d * v 1 +
+          (S * (S - ((-s - e : ℝ) : ℂ)) - (w : ℂ) * a) * v 2] := by
+    intro S v
+    simp only [res]; rw [hb]
+    simp only [HopfThree.hopfRes, ← he, ← hcd, ← had, ← hdd, ← hw, ← hνd]
+    rw [hp]
+  have hz' : m.z = ![(((-w*c*s*V) /
+      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(2:ℕ)) : ℝ) : ℂ) +
+    (((2*w*c*V) /
+      (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I,
+      (((-4*c*V) /
+      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) +
+    (((-2*c*s*V) /
+      (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I,
+      (((-e^(2:ℕ)*s*V - e*s^(2:ℕ)*V - 4*e*ν^(2:ℕ)*V - s*ν^(2:ℕ)*V) /
+      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(2:ℕ)) : ℝ) : ℂ) +
+    (((2*e^(2:ℕ)*V - 2*s^(2:ℕ)*V - 6*ν^(2:ℕ)*V) /
+      (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I] := by
+    simp only [z]; rw [hb]
+    simp only [← he, ← hcd, ← had, ← hdd, ← hw, ← hV, ← hνd]
+    funext j; fin_cases j <;> apply Complex.ext <;>
+      simp [HopfThree.hopfForced, Complex.div_re, Complex.div_im, Complex.normSq, pow_two, ha',
+        hVh] <;> field_simp <;> ring
+  have hS : ((((2 * ν : ℝ) : ℂ) * I) ^ 2 + (ν : ℂ) ^ 2) * (((2 * ν : ℝ) : ℂ) * I + (s : ℂ)) =
+      ((-3 * ν ^ 2 : ℝ) : ℂ) * ((s : ℂ) + ((2 * ν : ℝ) : ℂ) * I) := by
+    push_cast; linear_combination (8 * (ν : ℂ) ^ 3 * I + 4 * (ν : ℂ) ^ 2 * s) * Complex.I_sq
+  have hS4 : ((((2 * (2 * ν) : ℝ) : ℂ) * I) ^ 2 + (ν : ℂ) ^ 2) *
+      (((2 * (2 * ν) : ℝ) : ℂ) * I + (s : ℂ)) =
+      ((-15 * ν ^ 2 : ℝ) : ℂ) * ((s : ℂ) + ((2 * (2 * ν) : ℝ) : ℂ) * I) := by
+    push_cast; linear_combination (64 * (ν : ℂ) ^ 3 * I + 16 * (ν : ℂ) ^ 2 * s) * Complex.I_sq
+  have hS0 : (((0 : ℂ)) ^ 2 + (ν : ℂ) ^ 2) * ((0 : ℂ) + (s : ℂ)) = ((ν ^ 2 * s : ℝ) : ℂ) := by
+    push_cast; ring
+  have hz0 := congrFun hz' 0
+  have hz1 := congrFun hz' 1
+  have hz2 := congrFun hz' 2
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons] at hz0 hz1 hz2
+  have hw10 : m.w1 0 = (((8*w*c*e*s*k*V + 4*w*c*s^(2:ℕ)*k*V - 16*w*c*ν^(2:ℕ)*k*V) /
+      (9*ν^(2:ℕ)*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)) : ℝ) : ℂ) +
+    (((2*w*c*e*s^(2:ℕ)*k*V - 8*w*c*e*ν^(2:ℕ)*k*V - 16*w*c*s*ν^(2:ℕ)*k*V) /
+      (9*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(3:ℕ)) : ℝ) : ℂ) * I := by
+    rw [hw1v]; rfl
+  have hw12 : m.w1 2 =
+      (((8*e^(3:ℕ)*s*k*V + 8*e^(2:ℕ)*s^(2:ℕ)*k*V + 8*e*s*ν^(2:ℕ)*k*V + 8*s^(2:ℕ)*ν^(2:ℕ)*k*V) /
+      (9*ν^(2:ℕ)*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)) : ℝ) : ℂ) +
+    (((2*e^(3:ℕ)*s^(2:ℕ)*k*V - 8*e^(3:ℕ)*ν^(2:ℕ)*k*V + 2*e^(2:ℕ)*s^(3:ℕ)*k*V
+      - 8*e^(2:ℕ)*s*ν^(2:ℕ)*k*V + 2*e*s^(2:ℕ)*ν^(2:ℕ)*k*V - 8*e*ν^(4:ℕ)*k*V
+      + 2*s^(3:ℕ)*ν^(2:ℕ)*k*V - 8*s*ν^(4:ℕ)*k*V) /
+      (9*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(3:ℕ)) : ℝ) : ℂ) * I := by
+    rw [hw1v]; rfl
+  have hkyC00 : m.kyC (m.z 0) 0 = (-2*w^(2:ℕ)*c^(2:ℕ)*e*k*V^(2:ℕ) - 2*w^(2:ℕ)*c^(2:ℕ)*s*k*V^(2:ℕ)) /
+      (27*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(4:ℕ)) := by
+    simp only [kyC]; rw [hz0, hw10]
+    try simp only [← he, ← hcd, ← had, ← hdd, ← hw, ← hV, ← hνd, ← hs, ← hk, ← hα, ← hβ', ← hγ',
+      ← hα₂, ← hβ₂, ← hγ₂, ← hα₃]
+    simp [hz0, Complex.inv_re, Complex.inv_im, Complex.normSq_apply, Complex.div_re,
+          Complex.div_im, pow_two,
+        ha', hd', Complex.real_smul, hK1δ, hK1E, hK4δ, hK1δδ, hK1δE, hK4δδ, hK1δδδ, hDh,
+        -Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
+        -Complex.ofReal_sub, -Complex.ofReal_inv, -Complex.ofReal_pow]
+    all_goals try field_simp
+    all_goals ring
+  have hkyC02 : m.kyC (m.z 0) 2 =
+      (-2*w*c*e^(3:ℕ)*k*V^(2:ℕ) - 2*w*c*e^(2:ℕ)*s*k*V^(2:ℕ) - 2*w*c*e*ν^(2:ℕ)*k*V^(2:ℕ)
+      - 2*w*c*s*ν^(2:ℕ)*k*V^(2:ℕ)) /
+      (27*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(4:ℕ)) := by
+    simp only [kyC]; rw [hz0, hw12]
+    try simp only [← he, ← hcd, ← had, ← hdd, ← hw, ← hV, ← hνd, ← hs, ← hk, ← hα, ← hβ', ← hγ',
+      ← hα₂, ← hβ₂, ← hγ₂, ← hα₃]
+    simp [hz0, Complex.inv_re, Complex.inv_im, Complex.normSq_apply, Complex.div_re,
+          Complex.div_im, pow_two,
+        ha', hd', Complex.real_smul, hK1δ, hK1E, hK4δ, hK1δδ, hK1δE, hK4δδ, hK1δδδ, hDh,
+        -Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
+        -Complex.ofReal_sub, -Complex.ofReal_inv, -Complex.ofReal_pow]
+    all_goals try field_simp
+    all_goals ring
+  have hkyC20 : m.kyC (m.z 2) 0 =
+      (-2*w*c*e^(3:ℕ)*k*V^(2:ℕ) - 6*w*c*e^(2:ℕ)*s*k*V^(2:ℕ) - 4*w*c*e*s^(2:ℕ)*k*V^(2:ℕ)
+      + 14*w*c*e*ν^(2:ℕ)*k*V^(2:ℕ) + 14*w*c*s*ν^(2:ℕ)*k*V^(2:ℕ)) /
+      (27*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(4:ℕ)) := by
+    simp only [kyC]; rw [hz2, hw10]
+    try simp only [← he, ← hcd, ← had, ← hdd, ← hw, ← hV, ← hνd, ← hs, ← hk, ← hα, ← hβ', ← hγ',
+      ← hα₂, ← hβ₂, ← hγ₂, ← hα₃]
+    simp [hz2, Complex.inv_re, Complex.inv_im, Complex.normSq_apply, Complex.div_re,
+        Complex.div_im, pow_two,
+        ha', hd', Complex.real_smul, hK1δ, hK1E, hK4δ, hK1δδ, hK1δE, hK4δδ, hK1δδδ, hDh,
+        -Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
+        -Complex.ofReal_sub, -Complex.ofReal_inv, -Complex.ofReal_pow]
+    all_goals try field_simp
+    all_goals ring
+  exact ⟨hkyC00, hkyC02, hkyC20⟩
+
+/-- The constant part `R3c` of `A₃` in the reduced variables, through `v0Closed` and
+`kyCClosed`. -/
+def R3cClosed (w c e s ν α β γ α₂ β₂ γ₂ k V : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+  let v := v0Closed w c e s ν α β γ k V
+  let p := kyCClosed w c e s ν k V
+  !![0, 0, 0;
+    -α * v 0 - β * v 2 - α₂ * p 0 - β₂ * (p 2 + p 1), 0, -β * v 0 - β₂ * p 0;
+    -γ * v 0 - γ₂ * p 0, 0, 0]
+
+/-- The fundamental amplitude `R3f` of `A₃` in the reduced variables and `α₃ = K₁δδδ/(2H)`,
+through `v1Closed` and `r3PiecesClosed` (the entries of `r3Mat`). -/
+def R3fClosed (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : Matrix (Fin 3) (Fin 3) ℂ :=
+  let v := v1Closed w c e s ν α β γ α₂ β₂ γ₂ k V
+  let p := r3PiecesClosed w c e s ν α β γ V
+  !![0, 0, 0;
+    -(α : ℂ) * v 0 - (β : ℂ) * v 2 - (α₃ : ℂ) / 6 * p 0 + (β : ℂ) / 2 * p 1 - (α₂ : ℂ) * p 2 -
+      (β₂ : ℂ) * (p 4 + p 3), 0,
+      -(β : ℂ) * v 0 + (β : ℂ) / 6 * p 0 - (β₂ : ℂ) * p 2;
+    -(γ : ℂ) * v 0 + (γ : ℂ) / 6 * p 0 - (γ₂ : ℂ) * p 2, 0, 0]
+
+/-- **The constant part of `A₃` in closed form.** At the Hopf point, in the reduced variables of
+`response_closed` and the curvatures `α₂ = K₁δδ/(2H)`, `β₂ = K₁δE/(2H)`, `γ₂ = K₄δδ/T'_{d0}`:
+`R3c = R3cClosed` (`Loaded.R3c`). -/
+@[tmio M, powerlib_domain] theorem R3c_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
+    (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) :
+    m.R3c = R3cClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
+      (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
+      (m.K4δδ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
+  obtain ⟨-, -, -, hv0⟩ := m.response_closed hH hT ha hd hω hν hD0 hβ hγ hσ
+  obtain ⟨h0, h1, h2⟩ := m.kyC_closed hH hT ha hd hω hν hD0 hβ hγ hσ
+  simp only [R3c, R3cClosed, hv0, h0, h1, h2]
+
+/-- **The fundamental amplitude of `A₃` in closed form.** At the Hopf point, in the reduced
+variables of `response_closed`, the curvatures `α₂ = K₁δδ/(2H)`, `β₂ = K₁δE/(2H)`,
+`γ₂ = K₄δδ/T'_{d0}` and `α₃ = K₁δδδ/(2H)`: `R3f = R3fClosed` (`Loaded.R3f`). -/
+@[tmio M, powerlib_domain] theorem R3f_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
+    (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) :
+    m.R3f = R3fClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
+      (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
+      (m.K4δδ / m.Td0) (m.K1δδδ / (2 * m.H)) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
+  obtain ⟨h0, h1, h2, h3, h4⟩ := m.r3_pieces_closed hH hT ha hd hω hν hD0 hβ hγ hσ
+  simp only [R3f, r3Mat, R3fClosed, m.v1_closed hH hT ha hd hω hν hD0 hβ hγ hσ, h0, h1, h2, h3, h4]
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Complex.real_smul] <;> ring
 
 end Loaded
 
