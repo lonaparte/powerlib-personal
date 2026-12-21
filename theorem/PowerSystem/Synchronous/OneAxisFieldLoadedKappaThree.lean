@@ -1,5 +1,6 @@
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedFourthResponse
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedAllOrders
+import theorem.ParametricResonance.SmoothForcedOrbitFourthBounds
 
 /-! # The loaded one-axis machine: `κ₃` of the critical exponent in harmonic closed form
 
@@ -15,7 +16,8 @@ This file gives `κ₃` through the graded harmonic recursion of the explicit re
   coordinates;
 * `harmG harmData4 3 = mixedDet(G₁, G₄) + mixedDet(G₂, G₃)`, `G_j = realify2(a_j, b_j)`
   (`harmData4_three`, `CoupledAllOrders.harmG_pairs`);
-* if the third remainder coefficient of the variational series is `A₄` (`R 2 = A₄`):
+* the third remainder coefficient of the variational series is `A₄` (`R 2 = A₄`,
+  `ForcedOrbitFourth.jacobian_coeff_four` with `Loaded.fourth_order_response`), and
   `harmG harmData4 0 = harmG harmData4 1 = harmG harmData4 2 = 0` and
   `κ₃ = −T harmG harmData4 3/(2s)` with `T = π/ν`, `s = (D̂/(4H))(σ/τ + ν²)/(σ² + ν²)`;
   `harmG harmData4 3 > 0`: the forced orbit is locally exponentially stable for all small
@@ -25,17 +27,16 @@ This file gives `κ₃` through the graded harmonic recursion of the explicit re
 Scope.
 * The loaded one-axis machine in the doubly degenerate case of `Loaded.orbit_doubly_degenerate`
   (same hypotheses: the Hopf point, the threshold in closed form, `Q = 0`, `harmG harmData 2 = 0`).
-* Conditional on `R 2 = A₄`: the identification of the third coefficient `R₂` of the
-  variational series with `A₄ = D_x(∂ₓF)(q₀) y₄ + B₄` is not proved. The library identifies
-  `R₀ = A₂`, `R₁ = A₃` (`SmoothAllOrders.jacobian_coeff_low`, used here); `R₂ = A₄` needs the
-  fourth-order versions of `ForcedOrbitThird.smooth_h3_bound`, `ForcedOrbitThird.smooth_B3_bound`
-  (bounds `O(ε⁵)` of the forced orbit and of its Jacobian against `εk + … + ε⁴k₄`) and
-  `JacobianApprox.jacobian_coeff_approx` at the next order, for a generic analytic field.
+* `R₀ = A₂`, `R₁ = A₃` (`SmoothAllOrders.jacobian_coeff_low`) and `R₂ = A₄`
+  (`ForcedOrbitFourth.jacobian_coeff_four`, the fourth-order expansion of the forced orbit and of
+  its Jacobian for a generic analytic field) are identified; `κ₄` would need `R₃` (fifth-order
+  data) and is not reached here.
 * `harmG harmData4 3` is a definition-level closed form in the machine data, not expanded into
   one rational expression.
 
 Source: `Loaded.orbit_doubly_degenerate`, `Loaded.fourth_order_response`, `Loaded.R4_harmonic`,
 `Loaded.R3_harmonic`, `Loaded.R2_harmonic`, `SmoothAllOrders.jacobian_coeff_low`,
+`ForcedOrbitFourth.jacobian_coeff_four`,
 `SmoothAllOrders.jacobian_series_unique`, `CoupledAllOrders.coupled_kappa`,
 `CoupledAllOrders.harmG_pairs`, `CoupledOrbitMixed.first_coeffs`,
 `ForcedOrbitFourth.trig_four`.
@@ -43,7 +44,7 @@ Source: `Loaded.orbit_doubly_degenerate`, `Loaded.fourth_order_response`, `Loade
 Results.
 * `Loaded.Rh4`, `Loaded.harmData4` — the graded harmonic data of `A₂`, `A₃`, `A₄`.
 * `Loaded.harmData4_three` — `harmG harmData4 3 = mixedDet(G₁, G₄) + mixedDet(G₂, G₃)`.
-* `Loaded.kappa3_harmonic` — `κ₃ = −T harmG harmData4 3/(2s)` and its verdict, given `R 2 = A₄`.
+* `Loaded.kappa3_harmonic` — `R₂ = A₄`, `κ₃ = −T harmG harmData4 3/(2s)` and its verdict.
 
 Corrections.
 None: an extension (`κ₃` of `OneAxisFieldLoadedAllOrders`).
@@ -100,9 +101,9 @@ def harmData4 : GradedHarmonic.GData (Fin 1) :=
 `D̂ > 0` on the threshold in closed form with `Q = 0` and `harmG harmData 2 = 0` (the hypotheses
 of `orbit_doubly_degenerate`): the variational series `R` of the forced orbits has
 `κ₀ = κ₁ = κ₂ = 0`, `R₀ = A₂ = R2` and `R₁ = A₃ = D_x(∂ₓF)(q₀) y₃ + B₃`
-(`SmoothAllOrders.jacobian_coeff_low`). If moreover `R₂ = A₄ = D_x(∂ₓF)(q₀) y₄ + B₄`
-(`fourth_order_response`, `R4_harmonic`), then for the graded harmonic recursion
-`G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG G 1 = harmG G 2 = 0`,
+(`SmoothAllOrders.jacobian_coeff_low`), `R₂ = A₄ = D_x(∂ₓF)(q₀) y₄ + B₄`
+(`ForcedOrbitFourth.jacobian_coeff_four` with `fourth_order_response`), and for the graded
+harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG G 1 = harmG G 2 = 0`,
 `κ₃ = −T harmG G 3/(2s)` (`T = π/ν`, `s = (D̂/(4H))(σ/τ + ν²)/(σ² + ν²)`), and
 `harmG G 3 > 0`: the forced orbit is locally exponentially stable for all small `ε > 0`;
 `harmG G 3 < 0`: it is unstable from every initial time (`CoupledAllOrders.coupled_kappa` at
@@ -131,8 +132,8 @@ of `orbit_doubly_degenerate`): the variational series `R` of the forced orbits h
       m.kappa R 0 = 0 ∧ m.kappa R 1 = 0 ∧ m.kappa R 2 = 0 ∧ R 0 = m.R2 ∧
       R 1 = (fun t => smDx m.field m.point (m.y3 t) +
         ForcedOrbitThird.smB3 m.field m.point m.Vh (2 * m.ν) m.z m.y2 t) ∧
-      (R 2 = (fun t => smDx m.field m.point (m.y4 t) +
-          ForcedOrbitFourth.smB4 m.field m.point m.Vh (2 * m.ν) m.z m.y2 m.y3 t) →
+      R 2 = (fun t => smDx m.field m.point (m.y4 t) +
+          ForcedOrbitFourth.smB4 m.field m.point m.Vh (2 * m.ν) m.z m.y2 m.y3 t) ∧
         CoupledThirdOrder.harmG m.harmData4 0 = 0 ∧ CoupledThirdOrder.harmG m.harmData4 1 = 0 ∧
         CoupledThirdOrder.harmG m.harmData4 2 = 0 ∧
         m.kappa R 3 = -(2 * Real.pi / (2 * m.ν) * CoupledThirdOrder.harmG m.harmData4 3 /
@@ -159,7 +160,7 @@ of `orbit_doubly_degenerate`): the variational series `R` of the forced orbits h
               ∀ s, ∃ η, 0 < η ∧ ∀ δ, 0 < δ → ∃ (x : ℝ → Fin 3 → ℝ) (t : ℝ), s ≤ t ∧
                 IsIntegralCurveOn x (fun t v => m.field (m.point.1 + v,
                   m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ v))
-                  (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖)) := by
+                  (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
   obtain ⟨R, hRc, ⟨C, r, hr0, hRb⟩, hRJ, k0, k1, k2, c, hc, hverd, -⟩ :=
     m.orbit_doubly_degenerate hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr' hQ hΔ₃
   -- the modal data of the machine (`eigen_data`, `BlockAveraging.modal_three`)
@@ -184,7 +185,10 @@ of `orbit_doubly_degenerate`): the variational series `R` of the forced orbits h
     hMR hz hyp hyd h3p h3d hr0 hRb hRJ
   have hR0' : R 0 = m.R2 := by
     rw [hR0]; exact funext (m.R2_eq ha.ne' hq.ne' hH.ne' hT.ne')
-  refine ⟨R, hRc, ⟨C, r, hr0, hRb⟩, hRJ, k0, k1, k2, hR0', hR1, fun hR2 => ?_⟩
+  obtain ⟨h4p, h4d⟩ := m.fourth_order_response hH hT ha hq hd hν hβ hγ hσ
+  have hR2 := ForcedOrbitFourth.jacobian_coeff_four hF m.field_point hω2 m.shiftMatrix hML hMR hz
+    hyp hyd h3p h3d h4p h4d hr0 hRb hRJ
+  refine ⟨R, hRc, ⟨C, r, hr0, hRb⟩, hRJ, k0, k1, k2, hR0', hR1, hR2, ?_⟩
   -- the remainders as trigonometric polynomials of degree `4` in `2νt`
   have hm0 : ∀ w t, TwoToOne.modReal (0 : Matrix (Fin 3) (Fin 3) ℂ) w t = 0 :=
     fun w t => by ext i j; simp [TwoToOne.modReal, NormalForm.pumpRe]

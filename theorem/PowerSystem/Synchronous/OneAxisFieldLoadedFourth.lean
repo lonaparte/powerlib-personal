@@ -35,8 +35,8 @@ Scope.
   `H ≠ 0`, `T'_{d0} ≠ 0`); every first-order response `z`, frequency `ω` and responses `y₂`,
   `y₃`.
 * The harmonics of `h₄`, the fourth-order response `y₄` and the harmonics of `A₄` are in
-  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedFourthResponse.lean`; `κ₃` (given
-  `R₂ = A₄`) in `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThree.lean`.
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedFourthResponse.lean`; `κ₃` in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThree.lean`.
 
 Source: the open item "Item 3 (κ₃, κ₄)" of the closed forms of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (`κₖ` for `k ≥ 3` not in closed
