@@ -118,8 +118,10 @@ Scope.
   invariant plane (`y = 0`), where `τ = 2π`, so the lag of the exit read at the returns is
   decided (`< 2π` for every exit index); this is no restriction: for `c > 0` every surface
   through the small full backward orbits, the one of `ns_escape_of_jet` included, is the plane
-  near `p₀` (`plane_backward`). The invariant plane is also treated for `c < 0` in the
-  last clause. For the full deviation in the sup
+  near `p₀` (`plane_backward`); `ns_escape_of_jet` itself is instantiated for `nsField` in
+  `nsField_escape_surface`, with the hypotheses `nsField_rate` builds for `ns_rate_of_jet`
+  (`nsField_setup`), and its surface is shown there to be `0` near `0`. The invariant plane is
+  also treated for `c < 0` in the last clause. For the full deviation in the sup
   norm `ReturnRate` gives two-sided bounds only (the factors `e^{±2pK·2π}` are lost); the exact
   limits are those of the transverse coordinate, `t ‖W X(t)‖^{2p} → 1/(2p|c|)`
   (`nsField_transverse_flow`), and of the full deviation from the re-phased cycle in the
@@ -171,7 +173,9 @@ bounds, `T > 0` and `τ = 2π` stated without a solution `X`, by the two-sided g
 `Dynamics.exists_global_solution`) and 2 (the flight bounds on the plane against `nsCycle u`
 itself, one clause for every return `i < T`) and 3 (the surface of `ns_escape_of_jet` is the
 plane near `p₀` for `c > 0`: the plane points near `p₀` end orbit segments of every length in
-every ball, and that surface contains such ends).
+every ball, and that surface contains such ends); wave-15 brief I3, item 1 (`ns_escape_of_jet`
+instantiated for `nsField`, `nsField_escape_surface`, from the hypotheses shared with
+`nsField_rate`, `nsField_setup`).
 
 Results.
 * `nsV`, `nsW`, `nsSectionMatrix`, `nsDeflated`, `nsCoeffs`.
@@ -180,7 +184,7 @@ Results.
   `radPoly_two_terms`, `radialCoeff_nsCoeffs`, `iterate_eq_flow`, `rate_full_of_surface`,
   `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `planar_polar`,
   `exit_of_returns`, `exists_angle_seq`, `limsup_liminf_of_envelope`, `plane_flow`,
-  `plane_escape`, `plane_backward` (private).
+  `plane_escape`, `le_norm_of_expansion`, `plane_backward`, `nsField_setup` (private).
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
 * **`nsField_transverse_flow`** — the transverse coordinate in continuous time: the exact limit
   (`c < 0`, also for the full deviation in the Euclidean norm; `limsup`/`liminf` in the sup norm
@@ -205,6 +209,9 @@ Results.
   between the returns before the exit (`c > 0`, on the invariant plane); for `c > 0`, every
   surface through the small full backward orbits (that of `ns_escape_of_jet`) is the plane
   near `p₀`.
+* **`nsField_escape_surface`** — `NeimarkSackerRateReduction.ns_escape_of_jet` instantiated for
+  the Poincaré map of `nsField` (`c > 0`): its surface contains the small full backward orbits,
+  is `0` near `0`, and carries the escape-time bounds of the returns.
 
 Corrections.
 None.
@@ -1827,64 +1834,17 @@ length `k` in the ball of radius `ρ` about `p₀`: on the plane, through preima
     exact (hVn _).trans_lt (((hb _).trans_lt hxρ).trans_le (min_le_right _ _))
   · rw [horb k le_rfl, Nat.sub_self, Function.iterate_zero_apply]
 
-/-- **The rate and the escape time at the cycles of `nsField ω c p`**, `p ≥ 1`. Let
-`μ = e^{2πiω}` with `μᵐ ≠ 1` for `1 ≤ m ≤ 2p + 2`. The cut-off field has a Poincaré map `Π`
-(`nsField_poincareMap`) with `Π(p₀) = p₀`, `p₀ = (1, 0, 0, 0)`, Jacobian `nsSectionMatrix ω`,
-equal near `p₀` on the section `{ξ₁ = 0}` to the time-`2π` map of `nsField` (near `p₀` off the
-section, `|τ − 2π| < π`, `Π` maps into the section and `τ(ξ) = 2π − arg Z₁(ξ)`, so
-`|τ(ξ) − 2π| ≤ π ‖ξ − p₀‖`), and leaving the plane `p₀ + V x`
-invariant. Its planar expansion `μ w (1 + 2πc |w|^{2p})` is already in normal
-form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc` (`ℓ₁ = 2πc` for `p = 1`):
-* `c < 0`: there are a surface `y = O(‖x‖^{2p+1})` (`W ∘ y = 0`) and `δ > 0` such that the
-  returns of `p₀ + V x + y x` (`0 < ‖x‖ < δ`) stay on it with
-  `k ‖W(Πᵏ − p₀)‖^{2p} → 1/(4πp|c|)`, and every `‖e‖ < δ` has geometric convergence of
-  `Πᵏ(p₀ + e)` or the same rate; moreover the returns of `p₀ + e` stay in the ball of radius `r`,
-  every solution `X` on `ℝ` of the cut-off field from `p₀ + e` has
-  `Πᵏ⁺¹(p₀ + e) = X(τ(p₀ + e) + 2πk)`, and if the returns have the rate then, for some `A > 0`,
-  `B` and all large `k`, on `[t_k, t_{k+1}]` (`t_k = τ(p₀ + e) + 2πk`):
-  `A ≤ s ‖X(s) − x_*(s − t_k)‖^{2p} ≤ B`, `s dist(X(s), x_*(ℝ))^{2p} ≤ B` — in particular for the
-  starts `e = V x + y x` on the surface (`ns_rate_of_jet`: Lyapunov stability and the geometric
-  attraction to the surface; `flow_rate_of_returns`); if instead the returns converge
-  geometrically, `‖Πᵏ(p₀ + e) − p₀‖ ≤ C ϑᵏ`, then `‖X(s) − x_*(s − t_k)‖ ≤ C' e^{−λ s}` and
-  `dist(X(s), x_*(ℝ)) ≤ C' e^{−λ s}` on `[t_k, t_{k+1}]`, `λ > 0`
-  (`ReturnRate.geom_between_returns`);
-* `c > 0`, **the plane is the surface near `p₀`**: for every `ρ > 0` there is `δ > 0` such
-  that every `p₀ + V x`, `‖x‖ < δ`, ends orbit segments `Πᵏ(p₀ + e) = p₀ + V x` of every length
-  `k` in the ball of radius `ρ` about `p₀` (on the plane: the planar return map is locally onto
-  and does not decrease `‖w‖` near `0`, `plane_backward`); so every surface `y` that contains
-  such ends, as that of `NeimarkSackerRateReduction.ns_escape_of_jet` does, is the plane near
-  `p₀`: `y x = 0` for `‖x‖ < δ`;
-* `c > 0`, **the escape on the invariant plane** `p₀ + V x`, an admissible surface (`y = 0`,
-  on which `τ = 2π`): for every `0 < ε < 1` there is `r₀` such that for `0 < s ≤ r₀`,
-  `0 < ‖x‖ < s`, the transverse coordinate of the returns of `ξ = p₀ + V x` leaves the punctured
-  disc of radius `s`, and at every exit time `T` the returns up to `T` are on the plane and
-  `‖x‖^{−2p} − (4/s²)^p ≤ (1 + ε) 4πpc T`, `(1 − ε) 4πpc (T − 1) ≤ ‖x‖^{−2p}`
-  (`Map.NeimarkSackerEscape.escape_bounds` for the planar return map); moreover `T > 0`,
-  `τ(ξ) = 2π`, and the **exact discrete escape-time bounds**, without `ε`,
-  `‖x‖^{−2p} − s^{−2p} ≤ 4πpc T`, `4πpc (1 − s²)(T − 1) < ‖x‖^{−2p} − s^{−2p}` (read off the
-  solution on `ℝ` from `ξ`, which exists, `Dynamics.exists_global_solution`); in continuous
-  time, every solution `X` on `ℝ` of the cut-off field from `ξ` has
-  `Πⁱ ξ = X(2πi)` for `i ≤ T`; **the first exit time** `t* = inf {t ≥ 0 | ‖W X(t)‖ = s}` from
-  the disc of radius `s` is attained, `‖W X‖ < s` on `[0, t*)`,
-  `(‖x‖^{−2p} − s^{−2p})/(2pc) ≤ t* ≤ (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))`
-  (`nsField_transverse_flow`), and `t* ≤ 2πT < t* + 2π`: the exit read at the returns lags `t*`
-  by less than `2π` for every `T`, also `T = 1`, so `T = ⌈t*/(2π)⌉` (`plane_escape`; the exact
-  discrete bounds are the bounds of `t*` read at `T`); before the exit the solution
-  stays near the cycle: with one `G > 0`, `‖w_i‖ ≤ G ‖X(u) − x_*(u)‖ ≤ G² ‖w_i‖` on
-  `[2πi, 2π(i + 1)]`, `i < T`, `w_i = W(Πⁱ ξ − p₀)` (`w₀ = x`, `‖w_i‖ < s`; the re-phased
-  cycle `x_*(u − 2πi)` is `x_*(u)` by `2π`-periodicity) (`flight_bounds`);
-* `c < 0`, **on the invariant plane and in continuous time**: there is `δ > 0` such that for
-  `0 < ‖x‖ < δ` the returns of `p₀ + V x` stay on the plane with the same rate, and every
-  solution `X` on `ℝ` of the cut-off field from `p₀ + V x` has `Πᵏ(p₀ + V x) = X(2πk)` and, for
-  some `A > 0`, `B` and all large `k`, every `s ∈ [2πk, 2π(k + 1)]`:
-  `A ≤ s ‖X(s) − x_*(s − 2πk)‖^{2p} ≤ B` and `s dist(X(s), x_*(ℝ))^{2p} ≤ B` (`x_* = nsCycle`;
-  `ReturnRate.rate_between_returns`, the planar return map being Lyapunov stable by
-  `Map.NeimarkSackerHigher.neimarkSacker_of_normalForm`). -/
-@[tmio T, powerlib_foundation] theorem nsField_rate (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
-    (hres : ∀ m : ℕ, 1 ≤ m → m ≤ 2 * p + 2 →
-      Complex.exp (2 * Real.pi * ω * Complex.I) ^ m ≠ 1) :
-    ∃ K : NNReal, ∃ hK : LipschitzWith K (LocalField.localField (fun _ => nsField ω c p) 6 0),
-    ∃ τ : (Fin 4 → ℝ) → ℝ, ∃ r : ℝ, 0 < r ∧
+/-- **The data of the Poincaré map of `nsField ω c p`** (`p ≥ 1`), shared by `nsField_rate`
+and `nsField_escape_surface`: `nsField_poincareMap` (order `N = 2p + 1`) with the Jacobian
+`nsSectionMatrix ω`, on a radius `r ≤ 1/2`; the invariant plane `p₀ + V x`; the candidate
+`φ = 0`, with the defect `O(‖x‖^N)` of the jet and its planar expansion
+`μ z (1 + 2πc |z|^{2p}) + O(|z|^{N+1})` (`nsCoeffs`), which is also that of the planar return
+map `w ↦ W(Π(p₀ + V w) − p₀)`; for `c > 0`, the plane points near `p₀` end orbit segments of
+every length in every ball about `p₀` (`plane_backward`). -/
+@[tmio T, powerlib_foundation] private theorem nsField_setup (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ K : NNReal,
+    ∃ hK : LipschitzWith K (LocalField.localField (fun _ => nsField ω c p) 6 0),
+    ∃ τ : (Fin 4 → ℝ) → ℝ, ∃ r : ℝ, 0 < r ∧ r ≤ 1 / 2 ∧
       poincareMap hK τ (nsCycle 0) = nsCycle 0 ∧
       HasStrictFDerivAt (poincareMap hK τ)
         (Matrix.toLin' (nsSectionMatrix ω)).toContinuousLinearMap (nsCycle 0) ∧
@@ -1894,106 +1854,40 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
         τ ξ = 2 * Real.pi - Complex.arg (toComplex (pr1 ξ)) ∧
           |τ ξ - 2 * Real.pi| ≤ Real.pi * ‖ξ - nsCycle 0‖) ∧
       (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 →
-        ∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0) →
+        (∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0) →
           poincareMap hK τ ξ = x (2 * Real.pi)) ∧
-      (∀ x : ℝ², ‖x‖ < r → poincareMap hK τ (nsCycle 0 + nsV x) =
+        ‖toComplex (pr2 (poincareMap hK τ ξ)) - Complex.exp (2 * Real.pi * ω * Complex.I) *
+            (toComplex (pr2 ξ) + (2 * Real.pi * c * ‖toComplex (pr2 ξ)‖ ^ (2 * p) : ℝ) *
+              toComplex (pr2 ξ))‖ ≤ C * ‖toComplex (pr2 ξ)‖ ^ (2 * p + 3) ∧
+        τ ξ = 2 * Real.pi) ∧
+      (∀ x : ℝ², ‖nsV x‖ < r → poincareMap hK τ (nsCycle 0 + nsV x) =
         nsCycle 0 + nsV (nsW (poincareMap hK τ (nsCycle 0 + nsV x)))) ∧
-      (c < 0 → ∃ y : ℝ² → (Fin 4 → ℝ), y =O[𝓝 0] (fun x => ‖x‖ ^ (2 * p + 1)) ∧
-        (∀ x, nsW (y x) = 0) ∧ ∃ δ > 0,
-          (∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
-            (∀ k, (poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + y x)) - nsCycle 0 =
-              nsV (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)) +
-              y (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + y x)) - nsCycle 0))) ∧
-            Tendsto (fun k : ℕ => (k : ℝ) *
-              ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)‖ ^ (2 * p))
-              atTop (𝓝 (1 / (p * -(4 * Real.pi * c))))) ∧
-          (∀ e : Fin 4 → ℝ, ‖e‖ < δ →
-            (∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧
-              ∀ k, ‖(poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0‖ ≤ C * ϑ ^ k) ∨
-            Tendsto (fun k : ℕ => (k : ℝ) *
-              ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0)‖ ^ (2 * p)) atTop
-              (𝓝 (1 / (p * -(4 * Real.pi * c))))) ∧
-          ∀ e : Fin 4 → ℝ, ‖e‖ < δ → ∀ X : ℝ → Fin 4 → ℝ,
-            (∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t) →
-            X 0 = nsCycle 0 + e →
-            (∀ k : ℕ, ‖(poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0‖ < r) ∧
-            (∀ k : ℕ, (poincareMap hK τ)^[k + 1] (nsCycle 0 + e) =
-              X (τ (nsCycle 0 + e) + 2 * Real.pi * k)) ∧
-            (∀ Cg ϑg : ℝ, 0 ≤ ϑg → ϑg < 1 →
-              (∀ k, ‖(poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0‖ ≤ Cg * ϑg ^ k) →
-              ∃ C' l : ℝ, 0 < l ∧ ∀ k : ℕ, ∀ s ∈ Icc (τ (nsCycle 0 + e) + 2 * Real.pi * k)
-                  (τ (nsCycle 0 + e) + 2 * Real.pi * (k + 1)),
-                ‖X s - nsCycle (s - (τ (nsCycle 0 + e) + 2 * Real.pi * k))‖ ≤
-                  C' * Real.exp (-(l * s)) ∧
-                Metric.infDist (X s) (range nsCycle) ≤ C' * Real.exp (-(l * s))) ∧
-            (Tendsto (fun k : ℕ => (k : ℝ) *
-              ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0)‖ ^ (2 * p)) atTop
-              (𝓝 (1 / (p * -(4 * Real.pi * c)))) →
-            ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
-              ∀ s ∈ Icc (τ (nsCycle 0 + e) + 2 * Real.pi * k)
-                  (τ (nsCycle 0 + e) + 2 * Real.pi * (k + 1)),
-                A ≤ s * ‖X s - nsCycle (s - (τ (nsCycle 0 + e) + 2 * Real.pi * k))‖ ^ (2 * p) ∧
-                s * ‖X s - nsCycle (s - (τ (nsCycle 0 + e) + 2 * Real.pi * k))‖ ^ (2 * p) ≤ B ∧
-                s * Metric.infDist (X s) (range nsCycle) ^ (2 * p) ≤ B)) ∧
-      (0 < c →
-        (∀ ρ > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ, ∃ e : Fin 4 → ℝ,
-          (∀ j < k, ‖(poincareMap hK τ)^[j] (nsCycle 0 + e) - nsCycle 0‖ < ρ) ∧
-          (poincareMap hK τ)^[k] (nsCycle 0 + e) = nsCycle 0 + nsV x) ∧
-        (∀ (y : ℝ² → Fin 4 → ℝ) (ρ : ℝ), 0 < ρ →
-          (∀ q : Fin 4 → ℝ, (∀ k : ℕ, ∃ e : Fin 4 → ℝ,
-              (∀ j < k, ‖(poincareMap hK τ)^[j] (nsCycle 0 + e) - nsCycle 0‖ < ρ) ∧
-              (poincareMap hK τ)^[k] (nsCycle 0 + e) = q) →
-            q - nsCycle 0 = nsV (nsW (q - nsCycle 0)) + y (nsW (q - nsCycle 0))) →
-          ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ → y x = 0) ∧
-        ∃ G : ℝ, 0 < G ∧
-        ∀ ε : ℝ, 0 < ε → ε < 1 → ∃ r₀ > 0, ∀ s, 0 < s → s ≤ r₀ → ∀ x : ℝ², x ≠ 0 → ‖x‖ < s →
-          (∃ T : ℕ,
-            (∀ i < T, nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0) ≠ 0 ∧
-              ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖ < s) ∧
-            ¬ (nsW ((poincareMap hK τ)^[T] (nsCycle 0 + nsV x) - nsCycle 0) ≠ 0 ∧
-              ‖nsW ((poincareMap hK τ)^[T] (nsCycle 0 + nsV x) - nsCycle 0)‖ < s)) ∧
-          ∀ T : ℕ,
-            (∀ i < T, nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0) ≠ 0 ∧
-              ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖ < s) →
-            ¬ (nsW ((poincareMap hK τ)^[T] (nsCycle 0 + nsV x) - nsCycle 0) ≠ 0 ∧
-              ‖nsW ((poincareMap hK τ)^[T] (nsCycle 0 + nsV x) - nsCycle 0)‖ < s) →
-            (∀ i ≤ T, (poincareMap hK τ)^[i] (nsCycle 0 + nsV x) =
-              nsCycle 0 + nsV (nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0))) ∧
-            (‖x‖ ^ (2 * p))⁻¹ - (4 / s ^ 2) ^ p ≤ (1 + ε) * (p * (4 * Real.pi * c)) * T ∧
-            (1 - ε) * (p * (4 * Real.pi * c)) * (T - 1) ≤ (‖x‖ ^ (2 * p))⁻¹ ∧
-            0 < T ∧ τ (nsCycle 0 + nsV x) = 2 * Real.pi ∧
-            (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (4 * Real.pi * c) * T ∧
-            p * (4 * Real.pi * c) * (1 - s ^ 2) * (T - 1) < (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
-            ∀ X : ℝ → Fin 4 → ℝ,
-              (∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t) →
-              X 0 = nsCycle 0 + nsV x →
-              (∀ i ≤ T, (poincareMap hK τ)^[i] (nsCycle 0 + nsV x) = X (2 * Real.pi * i)) ∧
-              (∃ tₑ, tₑ = sInf {t | 0 ≤ t ∧ ‖nsW (X t)‖ = s} ∧ 0 < tₑ ∧ ‖nsW (X tₑ)‖ = s ∧
-                (∀ t ∈ Ico 0 tₑ, ‖nsW (X t)‖ < s) ∧
-                (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (2 * c) * tₑ ∧
-                p * (2 * c) * (1 - s ^ 2) * tₑ ≤ (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
-                tₑ ≤ 2 * Real.pi * T ∧ 2 * Real.pi * T < tₑ + 2 * Real.pi ∧
-                T = ⌈tₑ / (2 * Real.pi)⌉₊) ∧
-              ∀ i < T, ∀ u ∈ Icc (2 * Real.pi * i) (2 * Real.pi * (i + 1)),
-                ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖ ≤
-                  G * ‖X u - nsCycle u‖ ∧
-                ‖X u - nsCycle u‖ ≤
-                  G * ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖) ∧
-      (c < 0 → ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
-        (∀ k, (poincareMap hK τ)^[k] (nsCycle 0 + nsV x) =
-          nsCycle 0 + nsV (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + nsV x) - nsCycle 0))) ∧
-        Tendsto (fun k : ℕ => (k : ℝ) *
-          ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + nsV x) - nsCycle 0)‖ ^ (2 * p))
-          atTop (𝓝 (1 / (p * -(4 * Real.pi * c)))) ∧
-        ∀ X : ℝ → Fin 4 → ℝ,
-          (∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t) →
-          X 0 = nsCycle 0 + nsV x →
-          (∀ k : ℕ, (poincareMap hK τ)^[k] (nsCycle 0 + nsV x) = X (2 * Real.pi * k)) ∧
-          ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
-            ∀ s ∈ Icc (2 * Real.pi * k) (2 * Real.pi * (k + 1)),
-              A ≤ s * ‖X s - nsCycle (s - 2 * Real.pi * k)‖ ^ (2 * p) ∧
-              s * ‖X s - nsCycle (s - 2 * Real.pi * k)‖ ^ (2 * p) ≤ B ∧
-              s * Metric.infDist (X s) (range nsCycle) ^ (2 * p) ≤ B) := by
+      (∃ C' ρ : ℝ, 0 < ρ ∧ ∀ e : Fin 4 → ℝ, ‖e‖ ≤ ρ →
+        ‖poincareMap hK τ (nsCycle 0 + e) - nsCycle 0 - nsSectionMatrix ω *ᵥ e -
+          ∑ j ∈ Finset.Icc 2 (2 * p + 1),
+            poincareJet (LocalField.localField (fun _ => nsField ω c p) 6 0) nsCycle
+              (2 * Real.pi) j (fun _ => e)‖ ≤ C' * ‖e‖ ^ (2 * p + 1 + 1)) ∧
+      (fun x : ℝ² => jetPoly (nsSectionMatrix ω)
+          (poincareJet (LocalField.localField (fun _ => nsField ω c p) 6 0) nsCycle
+            (2 * Real.pi)) (2 * p + 1) (nsV x + (fun _ => 0) x) -
+        nsV (nsW (jetPoly (nsSectionMatrix ω)
+          (poincareJet (LocalField.localField (fun _ => nsField ω c p) 6 0) nsCycle
+            (2 * Real.pi)) (2 * p + 1) (nsV x + (fun _ => 0) x))) -
+        (fun _ => (0 : Fin 4 → ℝ)) (nsW (jetPoly (nsSectionMatrix ω)
+          (poincareJet (LocalField.localField (fun _ => nsField ω c p) 6 0) nsCycle
+            (2 * Real.pi)) (2 * p + 1) (nsV x + (fun _ => 0) x)))) =O[𝓝 0]
+        (fun x => ‖x‖ ^ (2 * p + 1)) ∧
+      (fun x : ℝ² => Map.cplx (nsW (jetPoly (nsSectionMatrix ω)
+          (poincareJet (LocalField.localField (fun _ => nsField ω c p) 6 0) nsCycle
+            (2 * Real.pi)) (2 * p + 1) (nsV x + (fun _ => 0) x))) -
+        ev (nfPoly (nsCoeffs ω c p) (2 * p + 1)) (Map.cplx x)) =O[𝓝 0]
+        (fun x => ‖x‖ ^ (2 * p + 1 + 1)) ∧
+      (fun x : ℝ² => Map.cplx (nsW (poincareMap hK τ (nsCycle 0 + nsV x) - nsCycle 0)) -
+        ev (nfPoly (nsCoeffs ω c p) (2 * p + 1)) (Map.cplx x)) =O[𝓝 0]
+        (fun x => ‖x‖ ^ (2 * p + 1 + 1)) ∧
+      (0 < c → ∀ ρ' > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ, ∃ e : Fin 4 → ℝ,
+        (∀ j < k, ‖(poincareMap hK τ)^[j] (nsCycle 0 + e) - nsCycle 0‖ < ρ') ∧
+        (poincareMap hK τ)^[k] (nsCycle 0 + e) = nsCycle 0 + nsV x) := by
   set μ := Complex.exp (2 * Real.pi * ω * Complex.I) with hμdef
   set N := 2 * p + 1 with hNdef
   obtain ⟨C, hC, hPm⟩ := nsField_poincareMap c hp (N := N) (by omega)
@@ -2134,6 +2028,249 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
           rw [hwn]; exact add_le_add hE hret
       _ ≤ ‖nsW‖ * (|C'| * ‖x‖ ^ (N + 1)) + C * ‖x‖ ^ (N + 1) := by gcongr
       _ = (‖nsW‖ * |C'| + C) * ‖x‖ ^ (N + 1) := by ring
+  set Fp : ℝ² → ℝ² := fun x => nsW (F (nsCycle 0 + nsV x) - nsCycle 0) with hFpdef
+  have hWp : nsW (nsCycle 0) = 0 := by ext i; fin_cases i <;> simp [nsW, hp0]
+  have hFp : (fun x : ℝ² => Map.cplx (Fp x) - ev (nfPoly a N) (Map.cplx x)) =O[𝓝 0]
+      fun x => ‖x‖ ^ (N + 1) := by
+    refine IsBigO.of_bound C ?_
+    filter_upwards [hev] with x hx
+    set ξ := nsCycle 0 + nsV x with hξ
+    have hξr : ‖ξ - nsCycle 0‖ < r := by
+      rw [hξ, add_sub_cancel_left]
+      exact ((hVn x).trans_lt (hx.1.trans_le (min_le_left _ _))).trans_le (min_le_left _ _)
+    have hξ1 : ξ 1 = 0 := by simp [hξ, hp0, nsV_apply]
+    have hw : toComplex (pr2 ξ) = Map.cplx x := by
+      apply Complex.ext <;> simp [hξ, hp0, nsV_apply, toComplex, Map.cplx]
+    have hret := (hsec ξ hξr hξ1).2.1
+    rw [hw, Map.norm_cplx] at hret
+    have hx5 : ‖x‖ ^ (2 * p + 3) ≤ ‖x‖ ^ (N + 1) :=
+      pow_le_pow_of_le_one (norm_nonneg _) hx.2.le (by omega)
+    have e : Map.cplx (Fp x) - ev (nfPoly a N) (Map.cplx x) = toComplex (pr2 (F ξ)) -
+        μ * (Map.cplx x + ((2 * Real.pi * c * ‖x‖ ^ (2 * p) : ℝ) : ℂ) * Map.cplx x) := by
+      show Map.cplx (nsW (F ξ - nsCycle 0)) - ev (nfPoly a N) (Map.cplx x) = _
+      rw [map_sub, hWp, sub_zero, cplx_nsW, hadef, ev_nsCoeffs ω c hp, Map.norm_cplx]
+    rw [e, norm_pow, norm_norm]
+    exact hret.trans (mul_le_mul_of_nonneg_left hx5 hC)
+  refine ⟨C, hC, K, hK, τ, r₁, hr₁0, min_le_right _ _, hPp, hPD,
+    fun ξ hξ => hoff ξ (hξ.trans_le (min_le_left _ _)),
+    fun ξ hξ => harg ξ (hξ.trans_le (min_le_left _ _)),
+    fun ξ hξ hξ1 => hsec ξ (hξ.trans_le (min_le_left _ _)) hξ1, hplane, ⟨C', ρ, hρ, hb⟩,
+    hD, hs, hFp, fun hc => ?_⟩
+  -- `c > 0`: the planar return map does not decrease the norm near `0`
+  have hmono : ∀ x : ℝ², ‖x‖ < min (min r₁ ρ) (min 1 (2 * Real.pi * c / (C + 1))) →
+      ‖x‖ ≤ ‖Fp x‖ := by
+    intro x hx
+    have hx1 : ‖x‖ < min r₁ ρ := hx.trans_le (min_le_left _ _)
+    have hx2 : ‖x‖ < 1 := hx.trans_le ((min_le_right _ _).trans (min_le_left _ _))
+    have hx3 : ‖x‖ < 2 * Real.pi * c / (C + 1) :=
+      hx.trans_le ((min_le_right _ _).trans (min_le_right _ _))
+    set ξ := nsCycle 0 + nsV x with hξ
+    have hξr : ‖ξ - nsCycle 0‖ < r := by
+      rw [hξ, add_sub_cancel_left]
+      exact ((hVn x).trans_lt (hx1.trans_le (min_le_left _ _))).trans_le (min_le_left _ _)
+    have hξ1 : ξ 1 = 0 := by simp [hξ, hp0, nsV_apply]
+    have hw : toComplex (pr2 ξ) = Map.cplx x := by
+      apply Complex.ext <;> simp [hξ, hp0, nsV_apply, toComplex, Map.cplx]
+    have hret := (hsec ξ hξr hξ1).2.1
+    rw [hw, Map.norm_cplx] at hret
+    have e : ‖Fp x‖ = ‖toComplex (pr2 (F ξ))‖ := by
+      rw [← Map.norm_cplx (Fp x)]
+      show ‖Map.cplx (nsW (F ξ - nsCycle 0))‖ = _
+      rw [map_sub, hWp, sub_zero, cplx_nsW]
+    rw [e]
+    exact le_norm_of_expansion hμ hc hC hx2 hx3 hret
+  have hsurj : ∀ z : ℝ², ∃ x, nsW ((Matrix.toLin' (nsSectionMatrix ω)).toContinuousLinearMap
+      (nsV x)) = z := fun z => by
+    obtain ⟨x, hx⟩ := (NeimarkSackerReduction.rotCLM_spec hμ).2 z
+    refine ⟨x, ?_⟩
+    rw [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply, nsSectionMatrix_nsV,
+      nsW_nsV, hx]
+  have hback : ∀ ρ' > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ, ∃ e : Fin 4 → ℝ,
+      (∀ j < k, ‖F^[j] (nsCycle 0 + e) - nsCycle 0‖ < ρ') ∧
+      F^[k] (nsCycle 0 + e) = nsCycle 0 + nsV x := fun ρ' hρ' =>
+    plane_backward hPp hPD hsurj hr₁0 hplane
+      (lt_min (lt_min hr₁0 hρ) (lt_min one_pos (div_pos (mul_pos Real.two_pi_pos hc)
+        (by linarith)))) hmono hρ'
+  exact hback
+
+/-- **The rate and the escape time at the cycles of `nsField ω c p`**, `p ≥ 1`. Let
+`μ = e^{2πiω}` with `μᵐ ≠ 1` for `1 ≤ m ≤ 2p + 2`. The cut-off field has a Poincaré map `Π`
+(`nsField_poincareMap`) with `Π(p₀) = p₀`, `p₀ = (1, 0, 0, 0)`, Jacobian `nsSectionMatrix ω`,
+equal near `p₀` on the section `{ξ₁ = 0}` to the time-`2π` map of `nsField` (near `p₀` off the
+section, `|τ − 2π| < π`, `Π` maps into the section and `τ(ξ) = 2π − arg Z₁(ξ)`, so
+`|τ(ξ) − 2π| ≤ π ‖ξ − p₀‖`), and leaving the plane `p₀ + V x`
+invariant. Its planar expansion `μ w (1 + 2πc |w|^{2p})` is already in normal
+form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc` (`ℓ₁ = 2πc` for `p = 1`):
+* `c < 0`: there are a surface `y = O(‖x‖^{2p+1})` (`W ∘ y = 0`) and `δ > 0` such that the
+  returns of `p₀ + V x + y x` (`0 < ‖x‖ < δ`) stay on it with
+  `k ‖W(Πᵏ − p₀)‖^{2p} → 1/(4πp|c|)`, and every `‖e‖ < δ` has geometric convergence of
+  `Πᵏ(p₀ + e)` or the same rate; moreover the returns of `p₀ + e` stay in the ball of radius `r`,
+  every solution `X` on `ℝ` of the cut-off field from `p₀ + e` has
+  `Πᵏ⁺¹(p₀ + e) = X(τ(p₀ + e) + 2πk)`, and if the returns have the rate then, for some `A > 0`,
+  `B` and all large `k`, on `[t_k, t_{k+1}]` (`t_k = τ(p₀ + e) + 2πk`):
+  `A ≤ s ‖X(s) − x_*(s − t_k)‖^{2p} ≤ B`, `s dist(X(s), x_*(ℝ))^{2p} ≤ B` — in particular for the
+  starts `e = V x + y x` on the surface (`ns_rate_of_jet`: Lyapunov stability and the geometric
+  attraction to the surface; `flow_rate_of_returns`); if instead the returns converge
+  geometrically, `‖Πᵏ(p₀ + e) − p₀‖ ≤ C ϑᵏ`, then `‖X(s) − x_*(s − t_k)‖ ≤ C' e^{−λ s}` and
+  `dist(X(s), x_*(ℝ)) ≤ C' e^{−λ s}` on `[t_k, t_{k+1}]`, `λ > 0`
+  (`ReturnRate.geom_between_returns`);
+* `c > 0`, **the plane is the surface near `p₀`**: for every `ρ > 0` there is `δ > 0` such
+  that every `p₀ + V x`, `‖x‖ < δ`, ends orbit segments `Πᵏ(p₀ + e) = p₀ + V x` of every length
+  `k` in the ball of radius `ρ` about `p₀` (on the plane: the planar return map is locally onto
+  and does not decrease `‖w‖` near `0`, `plane_backward`); so every surface `y` that contains
+  such ends, as that of `NeimarkSackerRateReduction.ns_escape_of_jet` does
+  (`nsField_escape_surface`), is the plane near `p₀`: `y x = 0` for `‖x‖ < δ`;
+* `c > 0`, **the escape on the invariant plane** `p₀ + V x`, an admissible surface (`y = 0`,
+  on which `τ = 2π`): for every `0 < ε < 1` there is `r₀` such that for `0 < s ≤ r₀`,
+  `0 < ‖x‖ < s`, the transverse coordinate of the returns of `ξ = p₀ + V x` leaves the punctured
+  disc of radius `s`, and at every exit time `T` the returns up to `T` are on the plane and
+  `‖x‖^{−2p} − (4/s²)^p ≤ (1 + ε) 4πpc T`, `(1 − ε) 4πpc (T − 1) ≤ ‖x‖^{−2p}`
+  (`Map.NeimarkSackerEscape.escape_bounds` for the planar return map); moreover `T > 0`,
+  `τ(ξ) = 2π`, and the **exact discrete escape-time bounds**, without `ε`,
+  `‖x‖^{−2p} − s^{−2p} ≤ 4πpc T`, `4πpc (1 − s²)(T − 1) < ‖x‖^{−2p} − s^{−2p}` (read off the
+  solution on `ℝ` from `ξ`, which exists, `Dynamics.exists_global_solution`); in continuous
+  time, every solution `X` on `ℝ` of the cut-off field from `ξ` has
+  `Πⁱ ξ = X(2πi)` for `i ≤ T`; **the first exit time** `t* = inf {t ≥ 0 | ‖W X(t)‖ = s}` from
+  the disc of radius `s` is attained, `‖W X‖ < s` on `[0, t*)`,
+  `(‖x‖^{−2p} − s^{−2p})/(2pc) ≤ t* ≤ (‖x‖^{−2p} − s^{−2p})/(2pc(1 − s²))`
+  (`nsField_transverse_flow`), and `t* ≤ 2πT < t* + 2π`: the exit read at the returns lags `t*`
+  by less than `2π` for every `T`, also `T = 1`, so `T = ⌈t*/(2π)⌉` (`plane_escape`; the exact
+  discrete bounds are the bounds of `t*` read at `T`); before the exit the solution
+  stays near the cycle: with one `G > 0`, `‖w_i‖ ≤ G ‖X(u) − x_*(u)‖ ≤ G² ‖w_i‖` on
+  `[2πi, 2π(i + 1)]`, `i < T`, `w_i = W(Πⁱ ξ − p₀)` (`w₀ = x`, `‖w_i‖ < s`; the re-phased
+  cycle `x_*(u − 2πi)` is `x_*(u)` by `2π`-periodicity) (`flight_bounds`);
+* `c < 0`, **on the invariant plane and in continuous time**: there is `δ > 0` such that for
+  `0 < ‖x‖ < δ` the returns of `p₀ + V x` stay on the plane with the same rate, and every
+  solution `X` on `ℝ` of the cut-off field from `p₀ + V x` has `Πᵏ(p₀ + V x) = X(2πk)` and, for
+  some `A > 0`, `B` and all large `k`, every `s ∈ [2πk, 2π(k + 1)]`:
+  `A ≤ s ‖X(s) − x_*(s − 2πk)‖^{2p} ≤ B` and `s dist(X(s), x_*(ℝ))^{2p} ≤ B` (`x_* = nsCycle`;
+  `ReturnRate.rate_between_returns`, the planar return map being Lyapunov stable by
+  `Map.NeimarkSackerHigher.neimarkSacker_of_normalForm`). -/
+@[tmio T, powerlib_foundation] theorem nsField_rate (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
+    (hres : ∀ m : ℕ, 1 ≤ m → m ≤ 2 * p + 2 →
+      Complex.exp (2 * Real.pi * ω * Complex.I) ^ m ≠ 1) :
+    ∃ K : NNReal, ∃ hK : LipschitzWith K (LocalField.localField (fun _ => nsField ω c p) 6 0),
+    ∃ τ : (Fin 4 → ℝ) → ℝ, ∃ r : ℝ, 0 < r ∧
+      poincareMap hK τ (nsCycle 0) = nsCycle 0 ∧
+      HasStrictFDerivAt (poincareMap hK τ)
+        (Matrix.toLin' (nsSectionMatrix ω)).toContinuousLinearMap (nsCycle 0) ∧
+      (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
+        |τ ξ - 2 * Real.pi| < Real.pi ∧ poincareMap hK τ ξ 1 = 0) ∧
+      (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
+        τ ξ = 2 * Real.pi - Complex.arg (toComplex (pr1 ξ)) ∧
+          |τ ξ - 2 * Real.pi| ≤ Real.pi * ‖ξ - nsCycle 0‖) ∧
+      (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 →
+        ∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0) →
+          poincareMap hK τ ξ = x (2 * Real.pi)) ∧
+      (∀ x : ℝ², ‖x‖ < r → poincareMap hK τ (nsCycle 0 + nsV x) =
+        nsCycle 0 + nsV (nsW (poincareMap hK τ (nsCycle 0 + nsV x)))) ∧
+      (c < 0 → ∃ y : ℝ² → (Fin 4 → ℝ), y =O[𝓝 0] (fun x => ‖x‖ ^ (2 * p + 1)) ∧
+        (∀ x, nsW (y x) = 0) ∧ ∃ δ > 0,
+          (∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+            (∀ k, (poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + y x)) - nsCycle 0 =
+              nsV (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)) +
+              y (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + y x)) - nsCycle 0))) ∧
+            Tendsto (fun k : ℕ => (k : ℝ) *
+              ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)‖ ^ (2 * p))
+              atTop (𝓝 (1 / (p * -(4 * Real.pi * c))))) ∧
+          (∀ e : Fin 4 → ℝ, ‖e‖ < δ →
+            (∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧
+              ∀ k, ‖(poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0‖ ≤ C * ϑ ^ k) ∨
+            Tendsto (fun k : ℕ => (k : ℝ) *
+              ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0)‖ ^ (2 * p)) atTop
+              (𝓝 (1 / (p * -(4 * Real.pi * c))))) ∧
+          ∀ e : Fin 4 → ℝ, ‖e‖ < δ → ∀ X : ℝ → Fin 4 → ℝ,
+            (∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t) →
+            X 0 = nsCycle 0 + e →
+            (∀ k : ℕ, ‖(poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0‖ < r) ∧
+            (∀ k : ℕ, (poincareMap hK τ)^[k + 1] (nsCycle 0 + e) =
+              X (τ (nsCycle 0 + e) + 2 * Real.pi * k)) ∧
+            (∀ Cg ϑg : ℝ, 0 ≤ ϑg → ϑg < 1 →
+              (∀ k, ‖(poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0‖ ≤ Cg * ϑg ^ k) →
+              ∃ C' l : ℝ, 0 < l ∧ ∀ k : ℕ, ∀ s ∈ Icc (τ (nsCycle 0 + e) + 2 * Real.pi * k)
+                  (τ (nsCycle 0 + e) + 2 * Real.pi * (k + 1)),
+                ‖X s - nsCycle (s - (τ (nsCycle 0 + e) + 2 * Real.pi * k))‖ ≤
+                  C' * Real.exp (-(l * s)) ∧
+                Metric.infDist (X s) (range nsCycle) ≤ C' * Real.exp (-(l * s))) ∧
+            (Tendsto (fun k : ℕ => (k : ℝ) *
+              ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + e) - nsCycle 0)‖ ^ (2 * p)) atTop
+              (𝓝 (1 / (p * -(4 * Real.pi * c)))) →
+            ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+              ∀ s ∈ Icc (τ (nsCycle 0 + e) + 2 * Real.pi * k)
+                  (τ (nsCycle 0 + e) + 2 * Real.pi * (k + 1)),
+                A ≤ s * ‖X s - nsCycle (s - (τ (nsCycle 0 + e) + 2 * Real.pi * k))‖ ^ (2 * p) ∧
+                s * ‖X s - nsCycle (s - (τ (nsCycle 0 + e) + 2 * Real.pi * k))‖ ^ (2 * p) ≤ B ∧
+                s * Metric.infDist (X s) (range nsCycle) ^ (2 * p) ≤ B)) ∧
+      (0 < c →
+        (∀ ρ > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ, ∃ e : Fin 4 → ℝ,
+          (∀ j < k, ‖(poincareMap hK τ)^[j] (nsCycle 0 + e) - nsCycle 0‖ < ρ) ∧
+          (poincareMap hK τ)^[k] (nsCycle 0 + e) = nsCycle 0 + nsV x) ∧
+        (∀ (y : ℝ² → Fin 4 → ℝ) (ρ : ℝ), 0 < ρ →
+          (∀ q : Fin 4 → ℝ, (∀ k : ℕ, ∃ e : Fin 4 → ℝ,
+              (∀ j < k, ‖(poincareMap hK τ)^[j] (nsCycle 0 + e) - nsCycle 0‖ < ρ) ∧
+              (poincareMap hK τ)^[k] (nsCycle 0 + e) = q) →
+            q - nsCycle 0 = nsV (nsW (q - nsCycle 0)) + y (nsW (q - nsCycle 0))) →
+          ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ → y x = 0) ∧
+        ∃ G : ℝ, 0 < G ∧
+        ∀ ε : ℝ, 0 < ε → ε < 1 → ∃ r₀ > 0, ∀ s, 0 < s → s ≤ r₀ → ∀ x : ℝ², x ≠ 0 → ‖x‖ < s →
+          (∃ T : ℕ,
+            (∀ i < T, nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0) ≠ 0 ∧
+              ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖ < s) ∧
+            ¬ (nsW ((poincareMap hK τ)^[T] (nsCycle 0 + nsV x) - nsCycle 0) ≠ 0 ∧
+              ‖nsW ((poincareMap hK τ)^[T] (nsCycle 0 + nsV x) - nsCycle 0)‖ < s)) ∧
+          ∀ T : ℕ,
+            (∀ i < T, nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0) ≠ 0 ∧
+              ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖ < s) →
+            ¬ (nsW ((poincareMap hK τ)^[T] (nsCycle 0 + nsV x) - nsCycle 0) ≠ 0 ∧
+              ‖nsW ((poincareMap hK τ)^[T] (nsCycle 0 + nsV x) - nsCycle 0)‖ < s) →
+            (∀ i ≤ T, (poincareMap hK τ)^[i] (nsCycle 0 + nsV x) =
+              nsCycle 0 + nsV (nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0))) ∧
+            (‖x‖ ^ (2 * p))⁻¹ - (4 / s ^ 2) ^ p ≤ (1 + ε) * (p * (4 * Real.pi * c)) * T ∧
+            (1 - ε) * (p * (4 * Real.pi * c)) * (T - 1) ≤ (‖x‖ ^ (2 * p))⁻¹ ∧
+            0 < T ∧ τ (nsCycle 0 + nsV x) = 2 * Real.pi ∧
+            (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (4 * Real.pi * c) * T ∧
+            p * (4 * Real.pi * c) * (1 - s ^ 2) * (T - 1) < (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
+            ∀ X : ℝ → Fin 4 → ℝ,
+              (∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t) →
+              X 0 = nsCycle 0 + nsV x →
+              (∀ i ≤ T, (poincareMap hK τ)^[i] (nsCycle 0 + nsV x) = X (2 * Real.pi * i)) ∧
+              (∃ tₑ, tₑ = sInf {t | 0 ≤ t ∧ ‖nsW (X t)‖ = s} ∧ 0 < tₑ ∧ ‖nsW (X tₑ)‖ = s ∧
+                (∀ t ∈ Ico 0 tₑ, ‖nsW (X t)‖ < s) ∧
+                (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ≤ p * (2 * c) * tₑ ∧
+                p * (2 * c) * (1 - s ^ 2) * tₑ ≤ (‖x‖ ^ (2 * p))⁻¹ - (s ^ (2 * p))⁻¹ ∧
+                tₑ ≤ 2 * Real.pi * T ∧ 2 * Real.pi * T < tₑ + 2 * Real.pi ∧
+                T = ⌈tₑ / (2 * Real.pi)⌉₊) ∧
+              ∀ i < T, ∀ u ∈ Icc (2 * Real.pi * i) (2 * Real.pi * (i + 1)),
+                ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖ ≤
+                  G * ‖X u - nsCycle u‖ ∧
+                ‖X u - nsCycle u‖ ≤
+                  G * ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + nsV x) - nsCycle 0)‖) ∧
+      (c < 0 → ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+        (∀ k, (poincareMap hK τ)^[k] (nsCycle 0 + nsV x) =
+          nsCycle 0 + nsV (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + nsV x) - nsCycle 0))) ∧
+        Tendsto (fun k : ℕ => (k : ℝ) *
+          ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + nsV x) - nsCycle 0)‖ ^ (2 * p))
+          atTop (𝓝 (1 / (p * -(4 * Real.pi * c)))) ∧
+        ∀ X : ℝ → Fin 4 → ℝ,
+          (∀ t, HasDerivAt X (LocalField.localField (fun _ => nsField ω c p) 6 0 (X t)) t) →
+          X 0 = nsCycle 0 + nsV x →
+          (∀ k : ℕ, (poincareMap hK τ)^[k] (nsCycle 0 + nsV x) = X (2 * Real.pi * k)) ∧
+          ∃ A B : ℝ, 0 < A ∧ ∀ᶠ k : ℕ in atTop,
+            ∀ s ∈ Icc (2 * Real.pi * k) (2 * Real.pi * (k + 1)),
+              A ≤ s * ‖X s - nsCycle (s - 2 * Real.pi * k)‖ ^ (2 * p) ∧
+              s * ‖X s - nsCycle (s - 2 * Real.pi * k)‖ ^ (2 * p) ≤ B ∧
+              s * Metric.infDist (X s) (range nsCycle) ^ (2 * p) ≤ B) := by
+  obtain ⟨C, hC, K, hK, τ, r₁, hr₁0, -, hPp, hPD, hoff, harg, hsec, hplane, ⟨C', ρ, hρ, hb⟩,
+    hD, hs, hFp, hback⟩ := nsField_setup ω c hp
+  set μ := Complex.exp (2 * Real.pi * ω * Complex.I) with hμdef
+  set N := 2 * p + 1 with hNdef
+  set F := poincareMap hK τ with hFdef
+  have hp0 : nsCycle 0 = ![1, 0, 0, 0] := by
+    funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join, unitCycle]
+  have hμ : ‖μ‖ = 1 := by
+    rw [hμdef, exp_two_pi_mul_I, Complex.norm_def, Complex.normSq_mk, ← sq, ← sq,
+      Real.cos_sq_add_sin_sq, Real.sqrt_one]
+  set a := nsCoeffs ω c p with hadef
   have ha0 : a 0 = μ := nsCoeffs_zero ω c hp
   have hPf : OrdGE 2 (nfPoly a N - MvPolynomial.C μ * MvPolynomial.X 0) := by
     rw [← ha0]; exact ordGE_nfPoly_sub a N
@@ -2160,69 +2297,20 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
     rw [LocalField.localField_eq (hcyc t)]; exact hasDerivAt_nsCycle ω c p t
   set Fp : ℝ² → ℝ² := fun x => nsW (F (nsCycle 0 + nsV x) - nsCycle 0) with hFpdef
   have hWp : nsW (nsCycle 0) = 0 := by ext i; fin_cases i <;> simp [nsW, hp0]
-  have hFp : (fun x : ℝ² => Map.cplx (Fp x) - ev (nfPoly a N) (Map.cplx x)) =O[𝓝 0]
-      fun x => ‖x‖ ^ (N + 1) := by
-    refine IsBigO.of_bound C ?_
-    filter_upwards [hev] with x hx
-    set ξ := nsCycle 0 + nsV x with hξ
-    have hξr : ‖ξ - nsCycle 0‖ < r := by
-      rw [hξ, add_sub_cancel_left]
-      exact ((hVn x).trans_lt (hx.1.trans_le (min_le_left _ _))).trans_le (min_le_left _ _)
-    have hξ1 : ξ 1 = 0 := by simp [hξ, hp0, nsV_apply]
-    have hw : toComplex (pr2 ξ) = Map.cplx x := by
-      apply Complex.ext <;> simp [hξ, hp0, nsV_apply, toComplex, Map.cplx]
-    have hret := (hsec ξ hξr hξ1).2.1
-    rw [hw, Map.norm_cplx] at hret
-    have hx5 : ‖x‖ ^ (2 * p + 3) ≤ ‖x‖ ^ (N + 1) :=
-      pow_le_pow_of_le_one (norm_nonneg _) hx.2.le (by omega)
-    have e : Map.cplx (Fp x) - ev (nfPoly a N) (Map.cplx x) = toComplex (pr2 (F ξ)) -
-        μ * (Map.cplx x + ((2 * Real.pi * c * ‖x‖ ^ (2 * p) : ℝ) : ℂ) * Map.cplx x) := by
-      show Map.cplx (nsW (F ξ - nsCycle 0)) - ev (nfPoly a N) (Map.cplx x) = _
-      rw [map_sub, hWp, sub_zero, cplx_nsW, hadef, ev_nsCoeffs ω c hp, Map.norm_cplx]
-    rw [e, norm_pow, norm_norm]
-    exact hret.trans (mul_le_mul_of_nonneg_left hx5 hC)
-  obtain ⟨hstep, hconj⟩ := conj_of_expansion hPf hFp hU hconjP
-  refine ⟨K, hK, τ, r₁, hr₁0, hPp, hPD, fun ξ hξ => hoff ξ (hξ.trans_le (min_le_left _ _)),
-    fun ξ hξ => harg ξ (hξ.trans_le (min_le_left _ _)),
-    fun ξ hξ hξ1 => (hsec ξ (hξ.trans_le (min_le_left _ _)) hξ1).1, fun x hx => ?_, fun hc => ?_,
-    fun hc => ?_, fun hc => ?_⟩
+  have hFp' : (fun x : ℝ² => Map.cplx (Fp x) - ev (nfPoly a N) (Map.cplx x)) =O[𝓝 0]
+      fun x => ‖x‖ ^ (N + 1) := hFp
+  obtain ⟨hstep, hconj⟩ := conj_of_expansion hPf hFp' hU hconjP
+  have hVn : ∀ x : ℝ², ‖nsV x‖ ≤ ‖x‖ := fun x => by
+    refine (pi_norm_le_iff_of_nonneg (norm_nonneg x)).2 fun i => ?_
+    have h0 := PiLp.norm_apply_le x 0
+    have h1 := PiLp.norm_apply_le x 1
+    fin_cases i <;> simp [nsV_apply] <;> assumption
+  refine ⟨K, hK, τ, r₁, hr₁0, hPp, hPD, hoff, harg, fun ξ hξ hξ1 => (hsec ξ hξ hξ1).1,
+    fun x hx => ?_, fun hc => ?_, fun hc => ?_, fun hc => ?_⟩
   · exact hplane x ((hVn x).trans_lt hx)
   rotate_left
-  · -- `c > 0`: the planar return map does not decrease the norm near `0`
-    have hmono : ∀ x : ℝ², ‖x‖ < min (min r₁ ρ) (min 1 (2 * Real.pi * c / (C + 1))) →
-        ‖x‖ ≤ ‖Fp x‖ := by
-      intro x hx
-      have hx1 : ‖x‖ < min r₁ ρ := hx.trans_le (min_le_left _ _)
-      have hx2 : ‖x‖ < 1 := hx.trans_le ((min_le_right _ _).trans (min_le_left _ _))
-      have hx3 : ‖x‖ < 2 * Real.pi * c / (C + 1) :=
-        hx.trans_le ((min_le_right _ _).trans (min_le_right _ _))
-      set ξ := nsCycle 0 + nsV x with hξ
-      have hξr : ‖ξ - nsCycle 0‖ < r := by
-        rw [hξ, add_sub_cancel_left]
-        exact ((hVn x).trans_lt (hx1.trans_le (min_le_left _ _))).trans_le (min_le_left _ _)
-      have hξ1 : ξ 1 = 0 := by simp [hξ, hp0, nsV_apply]
-      have hw : toComplex (pr2 ξ) = Map.cplx x := by
-        apply Complex.ext <;> simp [hξ, hp0, nsV_apply, toComplex, Map.cplx]
-      have hret := (hsec ξ hξr hξ1).2.1
-      rw [hw, Map.norm_cplx] at hret
-      have e : ‖Fp x‖ = ‖toComplex (pr2 (F ξ))‖ := by
-        rw [← Map.norm_cplx (Fp x)]
-        show ‖Map.cplx (nsW (F ξ - nsCycle 0))‖ = _
-        rw [map_sub, hWp, sub_zero, cplx_nsW]
-      rw [e]
-      exact le_norm_of_expansion hμ hc hC hx2 hx3 hret
-    have hsurj : ∀ z : ℝ², ∃ x, nsW ((Matrix.toLin' (nsSectionMatrix ω)).toContinuousLinearMap
-        (nsV x)) = z := fun z => by
-      obtain ⟨x, hx⟩ := (NeimarkSackerReduction.rotCLM_spec hμ).2 z
-      refine ⟨x, ?_⟩
-      rw [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply, nsSectionMatrix_nsV,
-        nsW_nsV, hx]
-    have hback : ∀ ρ' > 0, ∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ, ∃ e : Fin 4 → ℝ,
-        (∀ j < k, ‖F^[j] (nsCycle 0 + e) - nsCycle 0‖ < ρ') ∧
-        F^[k] (nsCycle 0 + e) = nsCycle 0 + nsV x := fun ρ' hρ' =>
-      plane_backward hPp hPD hsurj hr₁0 hplane
-        (lt_min (lt_min hr₁0 hρ) (lt_min one_pos (div_pos (mul_pos Real.two_pi_pos hc)
-          (by linarith)))) hmono hρ'
+  · -- `c > 0`: the plane points near `p₀` end long orbit segments (`nsField_setup`)
+    have hback := hback hc
     refine ⟨hback, fun y ρ' hρ' hS => ?_, ?_⟩
     · -- a surface through the small full backward orbits is the plane near `p₀`
       obtain ⟨δ, hδ, hb⟩ := hback ρ' hρ'
@@ -2248,7 +2336,7 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
     have h := hesc s hs0 (hsr.trans (min_le_left _ _)) x hx0 hxS
     rw [hsq, hρp] at h
     exact plane_escape hp hc hK (r := r₁)
-      (fun ξ hξ hξ1 => (hsec ξ (hξ.trans_le (min_le_left _ _)) hξ1).2.2) hplane hxs
+      (fun ξ hξ hξ1 => (hsec ξ hξ hξ1).2.2) hplane hxs
       (hsr.trans ((min_le_right _ _).trans (min_le_left _ _))) hs12 hx0 hxS h
   · -- the plane itself: the planar return map `Fp` and the flow between returns
     have hneg : radialCoeff a N p < 0 := by rw [hρp]; exact mul_neg_of_pos_of_neg h4π hc
@@ -2277,8 +2365,7 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
     have htk := (ht x hx0 (hx.trans_le (min_le_right _ _))).2
     rw [hL] at htk
     refine ⟨fun k => by rw [hWk]; exact horb k, htk.congr fun k => by rw [hWk], fun X hX hX0 =>
-      plane_flow hK (r := r) (fun ξ hξ hξ1 => (hsec ξ hξ hξ1).2.2) hxs horb
-        (fun k => (hsmall k).trans_le (min_le_left _ _))
+      plane_flow hK (r := r₁) (fun ξ hξ hξ1 => (hsec ξ hξ hξ1).2.2) hxs horb hsmall
         (one_div_pos.mpr (mul_pos (by exact_mod_cast hp) (neg_pos.2
           (mul_neg_of_pos_of_neg h4π hc)))) htk hX hX0⟩
   obtain ⟨y, hy, hWy, -, hv⟩ := ns_rate_of_jet hPp hPD hμ (N := N) (by omega) hres
@@ -2299,10 +2386,100 @@ form (`U = z`, `nsCoeffs`), with `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc
   have hL0 : 0 < 1 / ((p : ℝ) * -(4 * Real.pi * c)) := one_div_pos.mpr
     (mul_pos (by exact_mod_cast hp) (neg_pos.2 (mul_neg_of_pos_of_neg h4π hc)))
   obtain ⟨hXk, hgeo, hrate⟩ := flow_rate_of_returns hK (r := r₁)
-    (fun ξ hξ => hoff ξ (hξ.trans_le (min_le_left _ _)))
-    (fun ξ hξ hξ1 => (hsec ξ (hξ.trans_le (min_le_left _ _)) hξ1).2.2) hxs hyw hϑ0 hϑ1 hsm
+    hoff (fun ξ hξ hξ1 => (hsec ξ hξ hξ1).2.2) hxs hyw hϑ0 hϑ1 hsm
     (hS e (he.trans_le (min_le_left _ _))) hX hX0 (by omega : 0 < 2 * p) hL0
   exact ⟨fun k => (hsm k).trans_le (min_le_left _ _), hXk, hgeo, hrate⟩
+
+/-- **`ns_escape_of_jet` for `nsField ω c p`**, `p ≥ 1`, `c > 0`, `μ = e^{2πiω}`,
+`μᵐ ≠ 1` (`1 ≤ m ≤ 2p + 2`). The Poincaré map `Π` of the cut-off field (`nsField_poincareMap`:
+`Π(p₀) = p₀`, Jacobian `nsSectionMatrix ω`, `τ(ξ) = 2π − arg Z₁(ξ)` near `p₀`, and on the
+section near `p₀` the time-`2π` map of `nsField`) satisfies the hypotheses of
+`NeimarkSackerRateReduction.ns_escape_of_jet` with the splitting `nsV`, `nsW`, the candidate
+`φ = 0` and the planar expansion `μ z (1 + 2πc |z|^{2p})` (`nsField_setup`, as for
+`ns_rate_of_jet` in `nsField_rate`); so it has a surface `y = O(‖x‖^{2p+1})`, `W ∘ y = 0`, that
+contains the small full backward orbits (every `q` ending orbit segments of every length in the
+ball of radius `ρ` about `p₀`), and on which the returns from `p₀ + V x + y x` leave every small
+punctured disc with `‖x‖^{−2p} − (4/s²)^p ≤ (1 + ε) 4πpc T`, `(1 − ε) 4πpc (T − 1) ≤ ‖x‖^{−2p}`
+at every exit time `T` (the normal form `U = z`, `ρ_p = 4πc`). This surface is the invariant
+plane near `p₀`: `y x = 0` for `‖x‖ < δ` (the plane points near `p₀` end such orbit segments,
+`plane_backward`), so its escape is that of the plane in `nsField_rate`. -/
+@[tmio T, powerlib_foundation] theorem nsField_escape_surface (ω c : ℝ) {p : ℕ} (hp : 1 ≤ p)
+    (hres : ∀ m : ℕ, 1 ≤ m → m ≤ 2 * p + 2 →
+      Complex.exp (2 * Real.pi * ω * Complex.I) ^ m ≠ 1) (hc : 0 < c) :
+    ∃ K : NNReal, ∃ hK : LipschitzWith K (LocalField.localField (fun _ => nsField ω c p) 6 0),
+    ∃ τ : (Fin 4 → ℝ) → ℝ, ∃ r : ℝ, 0 < r ∧
+      poincareMap hK τ (nsCycle 0) = nsCycle 0 ∧
+      HasStrictFDerivAt (poincareMap hK τ)
+        (Matrix.toLin' (nsSectionMatrix ω)).toContinuousLinearMap (nsCycle 0) ∧
+      (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
+        τ ξ = 2 * Real.pi - Complex.arg (toComplex (pr1 ξ))) ∧
+      (∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 →
+        ∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0) →
+          poincareMap hK τ ξ = x (2 * Real.pi)) ∧
+      ∃ y : ℝ² → (Fin 4 → ℝ), y =O[𝓝 0] (fun x => ‖x‖ ^ (2 * p + 1)) ∧
+        (∀ x, nsW (y x) = 0) ∧ ∃ ρ > 0,
+        (∀ q : Fin 4 → ℝ, (∀ k : ℕ, ∃ e : Fin 4 → ℝ,
+            (∀ j < k, ‖(poincareMap hK τ)^[j] (nsCycle 0 + e) - nsCycle 0‖ < ρ) ∧
+            (poincareMap hK τ)^[k] (nsCycle 0 + e) = q) →
+          q - nsCycle 0 = nsV (nsW (q - nsCycle 0)) + y (nsW (q - nsCycle 0))) ∧
+        (∃ δ > 0, ∀ x : ℝ², ‖x‖ < δ → y x = 0) ∧
+        ∀ ε : ℝ, 0 < ε → ε < 1 → ∃ r₀ > 0, ∀ s, 0 < s → s ≤ r₀ → ∀ x : ℝ², x ≠ 0 → ‖x‖ < s →
+          (∃ T : ℕ,
+            (∀ i < T, nsW ((poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0) ≠ 0 ∧
+              ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)‖ < s) ∧
+            ¬ (nsW ((poincareMap hK τ)^[T] (nsCycle 0 + (nsV x + y x)) - nsCycle 0) ≠ 0 ∧
+              ‖nsW ((poincareMap hK τ)^[T] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)‖ < s)) ∧
+          ∀ T : ℕ,
+            (∀ i < T, nsW ((poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0) ≠ 0 ∧
+              ‖nsW ((poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)‖ < s) →
+            ¬ (nsW ((poincareMap hK τ)^[T] (nsCycle 0 + (nsV x + y x)) - nsCycle 0) ≠ 0 ∧
+              ‖nsW ((poincareMap hK τ)^[T] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)‖ < s) →
+            (∀ i ≤ T, (poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0 =
+              nsV (nsW ((poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0)) +
+              y (nsW ((poincareMap hK τ)^[i] (nsCycle 0 + (nsV x + y x)) - nsCycle 0))) ∧
+            (‖x‖ ^ (2 * p))⁻¹ - (4 / s ^ 2) ^ p ≤ (1 + ε) * (p * (4 * Real.pi * c)) * T ∧
+            (1 - ε) * (p * (4 * Real.pi * c)) * (T - 1) ≤ (‖x‖ ^ (2 * p))⁻¹ := by
+  obtain ⟨C, -, K, hK, τ, r, hr, -, hPp, hPD, -, harg, hsec, -, ⟨C', ρ, hρ, hb⟩,
+    hD, hs, -, hback⟩ := nsField_setup ω c hp
+  set μ := Complex.exp (2 * Real.pi * ω * Complex.I) with hμdef
+  have hμ : ‖μ‖ = 1 := by
+    rw [hμdef, exp_two_pi_mul_I, Complex.norm_def, Complex.normSq_mk, ← sq, ← sq,
+      Real.cos_sq_add_sin_sq, Real.sqrt_one]
+  set a := nsCoeffs ω c p with hadef
+  have ha0 : a 0 = μ := nsCoeffs_zero ω c hp
+  have hPf : OrdGE 2 (nfPoly a (2 * p + 1) - MvPolynomial.C μ * MvPolynomial.X 0) := by
+    rw [← ha0]; exact ordGE_nfPoly_sub a _
+  have hU : OrdGE 2 (MvPolynomial.X 0 - MvPolynomial.X 0 : MvPolynomial (Fin 2) ℂ) := by
+    simpa using ordGE_zero_poly 2
+  have hconjP : (fun z => ev (MvPolynomial.X 0) (ev (nfPoly a (2 * p + 1)) z) -
+      ev (nfPoly a (2 * p + 1)) (ev (MvPolynomial.X 0) z)) =O[𝓝 0]
+      (fun z : ℂ => ‖z‖ ^ (2 * p + 1 + 1)) :=
+    (isBigO_zero _ _).congr_left fun z => by simp
+  have hρ0 : ∀ i, 1 ≤ i → i < p → radialCoeff a (2 * p + 1) i = 0 := fun i hi hip => by
+    rw [hadef, radialCoeff_nsCoeffs ω c hp hi hip.le, ite_eq_right hip.ne]
+  have hρp : radialCoeff a (2 * p + 1) p = 4 * Real.pi * c := by
+    rw [hadef, radialCoeff_nsCoeffs ω c hp hp le_rfl, ite_eq_left rfl]
+  have hφ : HasStrictFDerivAt (fun _ : ℝ² => (0 : Fin 4 → ℝ)) (0 : ℝ² →L[ℝ] (Fin 4 → ℝ)) 0 :=
+    hasStrictFDerivAt_const _ _
+  obtain ⟨y, hy, hWy, ⟨ρy, hρy, hsurf⟩, -, hv⟩ := ns_escape_of_jet hPp hPD hμ
+    (N := 2 * p + 1) (by omega) hres (nsSectionMatrix_nsV ω) (nsW_nsSectionMatrix ω) nsW_nsV
+    (nsDeflated_mulVec ω) schurStable_nsDeflated hρ hb hφ rfl (fun _ => map_zero nsW) hD hPf hs
+  obtain ⟨δ, hδ, hbk⟩ := hback hc ρy hρy
+  refine ⟨K, hK, τ, r, hr, hPp, hPD, fun ξ hξ => (harg ξ hξ).1,
+    fun ξ hξ hξ1 => (hsec ξ hξ hξ1).1, y, hy.congr_left fun x => sub_zero _, hWy, ρy, hρy,
+    hsurf, ⟨δ, hδ, fun x hx => ?_⟩, fun ε hε hε1 => ?_⟩
+  · -- the plane points near `p₀` are on the surface
+    have h := hsurf _ (hbk x hx)
+    rw [add_sub_cancel_left, nsW_nsV] at h
+    simpa using h
+  obtain ⟨r₀, hr₀, hesc⟩ := hv (MvPolynomial.X 0) a (2 * p + 1) hU ha0 hconjP p hp le_rfl hρ0
+    (by rw [hρp]; exact mul_pos (mul_pos (by norm_num) Real.pi_pos) hc) ε hε hε1
+  refine ⟨r₀, hr₀, fun s hs hsr x hx0 hxs => ?_⟩
+  have hsq : nfSq (MvPolynomial.X 0) x ^ p = ‖x‖ ^ (2 * p) := by
+    rw [nfSq, ev_X0, Map.norm_cplx, pow_mul]
+  have h := hesc s hs hsr x hx0 hxs
+  rw [hsq, hρp] at h
+  exact h
 
 /-- **The deviation on the invariant plane**. Let `X` be a solution on `[0, ∞)` of
 `nsField ω c p` from the invariant plane (`z₁(0) = (1, 0)`). Then `arg Z₁(0) = 0`,

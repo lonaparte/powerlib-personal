@@ -44,7 +44,8 @@ Scope.
   a neighbourhood of `p` on a surface (a repelling centre): it contains them. For `nsField`
   (`c > 0`) the points of the invariant plane near `p` are such ends, so every surface with this
   property, that of `ns_escape_of_jet` included, is the plane near `p`
-  (`NeimarkSackerCyclesRate.nsField_rate`).
+  (`NeimarkSackerCyclesRate.nsField_rate`; `ns_escape_of_jet` is instantiated for `nsField` in
+  `NeimarkSackerCyclesRate.nsField_escape_surface`).
 * The normal form is supplied by the caller: the theorems assert that `Pf` has one
   (`Map.NeimarkSackerHigher.exists_normalForm`) and give the rate and the escape time for every
   normal form `U, a, K` of `Pf`, so a caller who knows one in closed form (e.g. `Pf` itself already
