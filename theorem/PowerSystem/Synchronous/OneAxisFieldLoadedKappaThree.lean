@@ -270,7 +270,7 @@ of `orbit_doubly_degenerate`): the variational series `R` of the forced orbits h
   have hk3 : m.kappa R 3 = -(2 * Real.pi / (2 * m.ν) * CoupledThirdOrder.harmG m.harmData4 3 /
       (2 * s)) := by
     rw [hk 3 (by norm_num) le_rfl (fun i hi => by interval_cases i; exacts [hh0, hh1, hh2])]
-    ring
+    rw [mul_neg, div_neg]
   obtain ⟨hneg, hpos⟩ := hverd 3 le_rfl fun j h3 hj => absurd hj (not_lt.2 h3)
   have hT1 : 0 < 2 * Real.pi / (2 * m.ν) := by positivity
   refine ⟨hh0, hh1, hh2, hk3, c, hc, fun h => hneg ?_, fun h => hpos ?_⟩
