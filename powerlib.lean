@@ -1026,6 +1026,7 @@ import theorem.ParametricResonance.CoupledSecondCoeffs
 import theorem.ParametricResonance.CoupledKappaTruncation
 import theorem.ParametricResonance.CoupledUnboundedCoeffs
 import theorem.ParametricResonance.CoupledUnboundedLimits
+import theorem.ParametricResonance.CoupledFourthSeries
 import theorem.ParametricResonance.CoupledOrbitMixed
 import theorem.ParametricResonance.CoupledThirdExplicit
 import theorem.ParametricResonance.DefectiveMultipliers
