@@ -1,5 +1,21 @@
 import theorem.GridTiedConverter.GFM.QVDroopHopfDataNum1
 
+/-! # Q–V droop on the Hopf surface, part `DataNum2`
+
+Part `DataNum2` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+
+Results
+* `hopfNum2` — Part 2 of `hopfNum`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroop
 open Complex Matrix Polynomial

@@ -36,11 +36,12 @@ homogeneous `j`-linear `Πⱼ` (a `FormalMultilinearSeries`).
   strong resonance (`μᵏ ≠ 1`, `k = 1, …, 4`) and the rest of its spectrum inside, split off by
   `V`, `W` with the rotation `A = Map.rotCLM μ`, the first Lyapunov coefficient `Re(μ̄ c₁)` of
   the two-dimensional centre map (`theorem/Periodic/NeimarkSackerReduction.lean`,
-  `theorem/Map/NeimarkSacker.lean`) decides: negative — orbitally stable and attracting
-  (`orbit_stable_of_neimarkSacker`), positive — orbitally unstable
-  (`orbit_unstable_of_neimarkSacker`). The multipliers alone decide nothing and `c₁ = 0` leaves
-  it open (`Map.ns_multipliers_do_not_decide`, `Map.ns_coeff_zero_undecided`, for the planar map
-  that the Poincaré map reduces to). The strong resonances `1:3`, `1:4`:
+  `theorem/Map/NeimarkSacker.lean`) decides: negative — `Π` locally asymptotically stable at `p`
+  and the orbit orbitally stable and attracting (`orbit_stable_of_neimarkSacker`), positive —
+  `Π` unstable at `p` and the orbit orbitally unstable (`orbit_unstable_of_neimarkSacker`). The
+  multipliers alone decide nothing and `c₁ = 0` leaves it open
+  (`Map.ns_multipliers_do_not_decide`, `Map.ns_coeff_zero_undecided`, for the planar map that the
+  Poincaré map reduces to). The strong resonances `1:3`, `1:4`:
   `theorem/Periodic/StrongResonanceReduction.lean`.
 
 Scope.
@@ -609,8 +610,8 @@ stable; the eigenvalue `0` on `f(p)` belongs to it), and the expansion
 candidate `H` (`W H(x, x) = 0`) solve `H(A x, A x) − Lm H(x, x) = Q Π₂(V x, V x)`,
 `Q e = e − V W e`, and let `g` be the complex Taylor coefficients to third order of the planar
 polynomial `A x + W(Π₂(γ, γ) + Π₃(γ, γ, γ))`, `γ = V x + H(x, x)`. If the first Lyapunov
-coefficient `Re(μ̄ c₁)`, `c₁ = Map.nsCoeff μ g`, is negative, the orbit is orbitally stable and
-attracting. -/
+coefficient `Re(μ̄ c₁)`, `c₁ = Map.nsCoeff μ g`, is negative, `Π` is locally asymptotically
+stable at `p` (read on `ℝⁿ` by `euclidMap`) and the orbit is orbitally stable and attracting. -/
 @[tmio T, powerlib_foundation] theorem orbit_stable_of_neimarkSacker (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r) (hsT : s ≤ T / 2)
@@ -632,6 +633,8 @@ attracting. -/
     (hσ : (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (Pj 2 (fun _ => V x + H x x) +
       Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 4)
     (hl : (conj μ * Map.nsCoeff μ g).re < 0) :
+    Map.LocalAsymptoticStable (euclidMap (poincareMap hfK τ))
+      ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
     (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
       Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
         Metric.infDist (x t) (range xs) < ε) ∧
@@ -639,12 +642,13 @@ attracting. -/
       Metric.infDist (x 0) (range xs) < c →
         Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0) := by
   have hmap := (ns_coords hPD hPp hμ hres hMV hWM hWV hL hS hρ₀ hTay hWH hH hσ).1 hl
-  exact ⟨orbit_stable_of_poincareMap hfK hxs hT hper hr hsT hsec hmap.1,
+  exact ⟨hmap, orbit_stable_of_poincareMap hfK hxs hT hper hr hsT hsec hmap.1,
     orbit_attracts_of_poincareMap hfK hxs hT hper hr hsT hsec hmap⟩
 
 /-- **A complex pair of critical multipliers, unstable side.** Under the hypotheses of
 `orbit_stable_of_neimarkSacker` (with `Π` on the section and `f(p) ≠ 0`), a positive first
-Lyapunov coefficient `Re(μ̄ c₁)` makes the orbit orbitally unstable. -/
+Lyapunov coefficient `Re(μ̄ c₁)` makes `Π` unstable at `p` (read on `ℝⁿ` by `euclidMap`) and
+the orbit orbitally unstable. -/
 @[tmio T, powerlib_foundation] theorem orbit_unstable_of_neimarkSacker (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
@@ -668,10 +672,12 @@ Lyapunov coefficient `Re(μ̄ c₁)` makes the orbit orbitally unstable. -/
     (hσ : (fun x : ℝ² => Map.cplx (Map.rotCLM μ x + W (Pj 2 (fun _ => V x + H x x) +
       Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 4)
     (hl : 0 < (conj μ * Map.nsCoeff μ g).re) :
+    Map.Unstable (euclidMap (poincareMap hfK τ))
+      ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
     ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
       ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs) :=
-  orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt
-    ((ns_coords hPD hPp hμ hres hMV hWM hWV hL hS hρ₀ hTay hWH hH hσ).2 hl)
+  have hmap := (ns_coords hPD hPp hμ hres hMV hWM hWV hL hS hρ₀ hTay hWH hH hσ).2 hl
+  ⟨hmap, orbit_unstable_of_poincareMap hfK hxs hT hper hne hr hsT hsec hPp hPD.hasFDerivAt hmap⟩
 
 /-! ## The verdicts with the candidates constructed -/
 
@@ -798,8 +804,9 @@ the hypotheses of `orbit_unstable_of_neimarkSacker` without `H`, `g`: there is a
 (`W H(x, x) = 0`) solving `H(A x, A x) − Lm H(x, x) = Q Π₂(V x, V x)`
 (`NeimarkSackerReduction.exists_bilin_homological`), and for it, with `g` the third-order complex
 Taylor coefficients of the planar polynomial `A x + W(Π₂(γ, γ) + Π₃(γ, γ, γ))`,
-`γ = V x + H(x, x)`: `Re(μ̄ c₁) < 0` ⇒ orbitally stable and attracting, `> 0` ⇒ orbitally
-unstable. -/
+`γ = V x + H(x, x)`: `Re(μ̄ c₁) < 0` ⇒ `Π` locally asymptotically stable at `p` and the orbit
+orbitally stable and attracting, `> 0` ⇒ `Π` unstable at `p` and the orbit orbitally unstable
+(`Π` read on `ℝⁿ` by `euclidMap`). -/
 @[tmio T, powerlib_foundation] theorem orbit_of_neimarkSacker (hfK : LipschitzWith K f)
     {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T)
     (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ} {r s : ℝ} (hr : 0 < r)
@@ -823,6 +830,8 @@ unstable. -/
           Pj 3 (fun _ => V x + H x x))) - Map.nsJet μ g (Map.cplx x)) =O[𝓝 0]
             (fun x => ‖x‖ ^ 4) →
         ((conj μ * Map.nsCoeff μ g).re < 0 →
+          Map.LocalAsymptoticStable (euclidMap (poincareMap hfK τ))
+            ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
           (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
               Metric.infDist (x t) (range xs) < ε) ∧
@@ -830,6 +839,8 @@ unstable. -/
             Metric.infDist (x 0) (range xs) < c →
               Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
         (0 < (conj μ * Map.nsCoeff μ g).re →
+          Map.Unstable (euclidMap (poincareMap hfK τ))
+            ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
           ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
             ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   obtain ⟨hAn, hAs⟩ := NeimarkSackerReduction.rotCLM_spec hμ

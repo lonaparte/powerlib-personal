@@ -14,8 +14,9 @@ is decided by the harmonic recursion at every order
   (`a₀ = b₀ = 0`) and `c_{n+1}(m) = solve m (lin c_n (m) − ∑_{j ≤ n+1} (a_j c_{n+1−j}(m) +
   b_j cj c_{n+1−j}(−m)))` (`cS_succ`); `(jmν − Λ) c_{n+1}(m) = rhs_{n+1}(m)` for every `m`
   (`coeffS`, the solvability at `m = ±1` fixes `a_{n+1}`, `b_{n+1}`); `c_n` has odd harmonics
-  `|m| ≤ 2n + 1` (`cS_eq_zero`); the first orders are those of the third- and fourth-order files
-  (`cS_low`). The stable block enters only through the resolvents `(jmν − A_s)⁻¹`, odd `m`.
+  `|m| ≤ 2n + 1` (`cS_eq_zero`); the first orders (`c₁ … c₄`, `a₁ … a₄`, `b₁ … b₄`) are
+  those of the third- and fourth-order files (`cS_low`). The stable block enters only through
+  the resolvents `(jmν − A_s)⁻¹`, odd `m`.
 * Harmonic sums over `|m| ≤ R` (`hR`, `evR`, `evR_lin`, `evR_cj`, `hasDerivAt_evR_of_coeff`,
   `evR_antiperiodic`) and the equations of each order (`ode_S`, `ode_S_zero`).
 * The approximate Floquet solution of order `N`, `Z = ∑_{k ≤ N} εᵏ Z_k`,
@@ -49,7 +50,8 @@ Coefficients*; Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
 Results.
 * `cS`, `aS`, `bS`, `rhsS`, `cS_zero`, `cS_succ`, `cS_eq_zero`, `coeffS`, `coeffS_zero`,
   `cS_low` — the recursion at every order.
-* `hR`, `evR`, `evR_add`, `evR_sub`, `evR_smul`, `evR_sum`, `evR_mulVec`, `evR_lin`, `evR_cj`,
+* `hR`, `sum_hR_shift`, `evR`, `evR_add`, `evR_sub`, `evR_smul`, `evR_sum`, `evR_mulVec`,
+  `evR_lin`, `evR_cj`,
   `hasDerivAt_evR`, `hasDerivAt_evR_of_coeff`, `norm_evR_le`, `evR_antiperiodic`,
   `continuous_evR`, `ode_S`, `ode_S_zero` — harmonic sums and the equations of each order.
 * `ZS`, `zetaS`, `aES`, `bES`, `zetaS'`, `hasDerivAt_zetaS`, `residualS_eq`, `NZ`, `resConstS`,
@@ -58,6 +60,7 @@ Results.
 * `subXS`, `subXS'`, `subGS`, `hasDerivAt_subXS`, `subXS_residual`, `ypolyS`, `ypolyS'`,
   `hasDerivAt_ypolyS`, `ypolyS'_sub`, `ypolyS_comm`, `norm_ypolyS_le`, `subXS_monodromy`,
   `subXS_zero` — the subbundle of order `N`.
+* `realify2_add'`, `realify2_ofReal_mul`, `realify2_sum` — `realify2` is real-linear.
 * `gS`, `subGS_eq`, `hS`, `QS`, `ypolyS_smul`, `hS_eq_mul`, `QS_zero` — the exponent as a
   polynomial in `ε`.
 
@@ -257,12 +260,13 @@ section Low
 variable (D : HData Y)
 
 /-- **The recursion at every order extends the first four orders**: `c₁, c₂, c₃` are
-`HData.c1`, `HData.c2`, `HData.c3`, and `a_k`, `b_k` (`k ≤ 4`) are `HData.a1` … `HData.b3`,
-`BlockFourthOrderClosedForm.a4`, `b4`. -/
+`HData.c1`, `HData.c2`, `HData.c3`, `a_k`, `b_k` (`k ≤ 4`) are `HData.a1` … `HData.b3`,
+`BlockFourthOrderClosedForm.a4`, `b4`, and `c₄` is `BlockFourthOrderClosedForm.c4`. -/
 @[tmio T, powerlib_foundation] theorem cS_low :
     cS D 1 = D.c1 ∧ cS D 2 = D.c2 ∧ cS D 3 = D.c3 ∧
       aS D 1 = D.a1 ∧ aS D 2 = D.a2 ∧ aS D 3 = D.a3 ∧ aS D 4 = BlockFourthOrderClosedForm.a4 D ∧
-      bS D 1 = D.b1 ∧ bS D 2 = D.b2 ∧ bS D 3 = D.b3 ∧ bS D 4 = BlockFourthOrderClosedForm.b4 D := by
+      bS D 1 = D.b1 ∧ bS D 2 = D.b2 ∧ bS D 3 = D.b3 ∧ bS D 4 = BlockFourthOrderClosedForm.b4 D ∧
+      cS D 4 = BlockFourthOrderClosedForm.c4 D := by
   have e0 := cS_zero D
   have hza : aS D 0 = 0 := rfl
   have hzb : bS D 0 = 0 := rfl
@@ -293,9 +297,18 @@ variable (D : HData Y)
       hb3, e0, e1, e2, hza, hzb, zero_smul, Nat.reduceSub, Nat.reduceAdd]
     congr 1
     abel
-  refine ⟨e1, e2, e3, ha1, ha2, ha3, ?_, hb1, hb2, hb3, ?_⟩
-  · simp [aS, e3, BlockFourthOrderClosedForm.a4]
-  · simp [bS, e3, BlockFourthOrderClosedForm.b4]
+  have ha4 : aS D 4 = BlockFourthOrderClosedForm.a4 D := by
+    simp [aS, e3, BlockFourthOrderClosedForm.a4]
+  have hb4 : bS D 4 = BlockFourthOrderClosedForm.b4 D := by
+    simp [bS, e3, BlockFourthOrderClosedForm.b4]
+  have e4 : cS D 4 = BlockFourthOrderClosedForm.c4 D := by
+    funext m
+    rw [cS_succ, rhsS, BlockFourthOrderClosedForm.c4, BlockFourthOrderClosedForm.rhs4]
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, ha1, hb1, ha2, hb2, ha3,
+      hb3, ha4, hb4, e0, e1, e2, e3, hza, hzb, zero_smul, Nat.reduceSub, Nat.reduceAdd]
+    congr 1
+    abel
+  exact ⟨e1, e2, e3, ha1, ha2, ha3, ha4, hb1, hb2, hb3, hb4, e4⟩
 
 end Low
 
@@ -305,7 +318,8 @@ end Low
 def hR (R : ℕ) : Finset ℤ := Finset.Icc (-(R : ℤ)) R
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem sum_hR_shift {V : Type*} [AddCommMonoid V] (R : ℕ)
+/-- Shifting the index of a sum over `|m| ≤ R` whose terms vanish outside the range. -/
+@[tmio T, powerlib_foundation] theorem sum_hR_shift {V : Type*} [AddCommMonoid V] (R : ℕ)
     (F : ℤ → V) (k : ℤ) (hF : ∀ m, F m ≠ 0 → m ∈ hR R ∧ m - k ∈ hR R) :
     ∑ m ∈ hR R, F (m + k) = ∑ m ∈ hR R, F m := by
   have h1 : ∑ᶠ m, F (m + k) = ∑ m ∈ hR R, F (m + k) := by
@@ -1034,17 +1048,20 @@ variable {ω : ℝ} (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y
 end Basis
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem realify2_add' (a b a' b' : ℂ) :
+/-- `realify2` is additive. -/
+@[tmio T, powerlib_foundation] theorem realify2_add' (a b a' b' : ℂ) :
     realify2 (a + a') (b + b') = realify2 a b + realify2 a' b' := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [realify2] <;> ring
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem realify2_ofReal_mul (r : ℝ) (a b : ℂ) :
+/-- `realify2` commutes with real scalars. -/
+@[tmio T, powerlib_foundation] theorem realify2_ofReal_mul (r : ℝ) (a b : ℂ) :
     realify2 ((r : ℂ) * a) ((r : ℂ) * b) = r • realify2 a b := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [realify2] <;> ring
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem realify2_sum {ι : Type*} (s : Finset ι)
+/-- `realify2` commutes with finite sums. -/
+@[tmio T, powerlib_foundation] theorem realify2_sum {ι : Type*} (s : Finset ι)
     (f g : ι → ℂ) : realify2 (∑ i ∈ s, f i) (∑ i ∈ s, g i) = ∑ i ∈ s, realify2 (f i) (g i) := by
   classical
   induction s using Finset.induction_on with

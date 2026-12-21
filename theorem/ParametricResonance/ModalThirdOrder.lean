@@ -58,11 +58,14 @@ Scope.
 * `Y = Fin 1` is `ThreeStateThirdOrderGeneral.coeffs_closed_form` (`R(m) = rs ν l m`); two stable
   modes (two real modes, one complex pair in real form) are evaluated in
   `theorem/ParametricResonance/FourStateThirdOrder.lean`.
-* Defective stable blocks in complex Jordan form `V (diag(λ) + N) W`, `W V = 1`, `N^q = 0`,
-  `diag(λ) N = N diag(λ)`, `Re λᵢ ≠ 0` (resolvents with poles up to the chain lengths,
-  `coeffs_jordan`); the paths through the square of one resolvent and through two resolvents
-  are the same finite sums with the products of the Jordan resolvents (not expanded here).
-  Not covered: the coefficients beyond third order (decided in Picard form by
+* Defective stable blocks in Jordan form beyond one resolvent (squares, products and
+  three-resolvent words with poles up to the chain lengths, the verdicts at third and fourth
+  order): `theorem/ParametricResonance/JordanStableBlock.lean`
+  (`JordanStableBlock.jordan_third_order`, `JordanStableBlock.jordan_fourth_order`).
+  The fourth order in resolvent form (`a₄`, `b₄`, `fourthK`, the verdict on the fourth-order
+  boundary) is `theorem/ParametricResonance/ModalFourthOrder.lean`
+  (`ModalFourthOrder.coeffs4_resolvent_form`, `ModalFourthOrder.resolvent_fourth_order`).
+  Not covered: the coefficients beyond fourth order (decided in Picard form by
   `BlockAllOrders.core_all_orders`).
 * Generic mathematics; no model family.
 
@@ -80,17 +83,27 @@ Operators*, Ch. I §5, and §5.3 for the resolvent of a Jordan block).
 
 Results.
 * `ip`, `iq`, `swapS`, `rowS`, `colS`, `path1`, `pathSq`, `path2` — couplings and paths.
+* `c1_m1`, `c1_p1`, `c1_p3`, `c2_m3`, `c2_m1`, `c2_p1`, `c2_p3`, `c2_p5` — the first- and
+  second-order harmonics `c₁(m)`, `c₂(m)` in resolvent form (used for the second-order
+  coefficient `W₂` of the critical rows in
+  `theorem/ParametricResonance/EffectiveMatrixSecondCoefficient.lean` and for `c₃(m)` in
+  `theorem/ParametricResonance/ModalFourthOrder.lean`).
+* `elim_ext`, `elim_add`, `elim_sub`, `elim_smul`, `zero_elim`, `mulVec_elim`, `cj_elim`,
+  `solve_elim`, `c0_one`, `star_colS_eq`, `star_mulVec_map`, `res_map_star`, `star_res_mulVec`,
+  `cj_c1_m1`, `cj_c1_p1`, `cj_c1_p3`, `res_conj_modal` — vectors on `Fin 2 ⊕ Y` by parts, their
+  conjugates, the resolvents in the eigenbasis (used by `ModalFourthOrder`).
 * `resA2`, `resB2`, `resA3`, `resB3`, `resSecondM`, `resThirdK`, `coeffs_resolvent_form`,
   `secondM_resolvent_form`, `thirdK_resolvent_form` — the recursion in resolvent form.
-* `jordanRes`, `inv_jordan`, `res_jordan`, `coeffs_jordan`, `path1_jordanRes`,
-  `jordanRes_zero_one` — stable blocks in Jordan form.
+* `jordanRes`, `commute_diagonal_comp`, `inv_jordan`, `res_jordan`, `res_conj_jordan`,
+  `coeffs_jordan`, `path1_jordanRes`, `jordanRes_zero_one` — stable blocks in Jordan form.
 * `stab`, `modalRes`, `stab_crit`, `rowS_stab`, `colS_stab`, `toBlocks₂₂_stab`, `res_stab`,
   `res_modal`, `path1_modalRes`, `pathSq_modalRes`, `path2_modalRes`, `coeffs_modal`,
   `secondM_thirdK_modal` — diagonalizable stable blocks (the case `N = 0`, `q = 1`).
 * `coreC`, `coreP`, `coreData_eq`, `coreC_star`, `coreP_star`, `resolvents`,
   `core_resolvent_form`, `core_modal`, `spectralRadius_expS_modal` — block cores.
 * `resolvent_third_order`, `modal_third_order`, `physical_modal_third_order`,
-  `resolvent_blockMixed`, `modal_blockMixed`, `modal_block_boundary` — the verdicts.
+  `resolvent_blockMixed`, `modal_blockMixed`, `modal_block_boundary`, `first_order_hyps` — the
+  verdicts.
 
 Corrections.
 * The closed forms need no assumption on the stable block: only its resolvents at
@@ -235,13 +248,15 @@ end ResolventForm
 section Recursion
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem elim_ext {x y x' y' : ℂ} {w w' : Y → ℂ}
+/-- Congruence of vectors on `Fin 2 ⊕ Y` given by their critical and stable parts. -/
+@[tmio T, powerlib_foundation] theorem elim_ext {x y x' y' : ℂ} {w w' : Y → ℂ}
     (h1 : x = x') (h2 : y = y') (h3 : w = w') :
     (Sum.elim ![x, y] w : Fin 2 ⊕ Y → ℂ) = Sum.elim ![x', y'] w' := by
   rw [h1, h2, h3]
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem elim_add (x y x' y' : ℂ) (w w' : Y → ℂ) :
+/-- Vectors on `Fin 2 ⊕ Y` add part by part. -/
+@[tmio T, powerlib_foundation] theorem elim_add (x y x' y' : ℂ) (w w' : Y → ℂ) :
     (Sum.elim ![x, y] w : Fin 2 ⊕ Y → ℂ) + Sum.elim ![x', y'] w' =
       Sum.elim ![x + x', y + y'] (w + w') := by
   funext i; rcases i with k | k
@@ -249,7 +264,8 @@ omit [Fintype Y] [DecidableEq Y] in
   · rfl
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem elim_sub (x y x' y' : ℂ) (w w' : Y → ℂ) :
+/-- Vectors on `Fin 2 ⊕ Y` subtract part by part. -/
+@[tmio T, powerlib_foundation] theorem elim_sub (x y x' y' : ℂ) (w w' : Y → ℂ) :
     (Sum.elim ![x, y] w : Fin 2 ⊕ Y → ℂ) - Sum.elim ![x', y'] w' =
       Sum.elim ![x - x', y - y'] (w - w') := by
   funext i; rcases i with k | k
@@ -257,21 +273,25 @@ omit [Fintype Y] [DecidableEq Y] in
   · rfl
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem elim_smul (c x y : ℂ) (w : Y → ℂ) :
+/-- Scalars act on vectors on `Fin 2 ⊕ Y` part by part. -/
+@[tmio T, powerlib_foundation] theorem elim_smul (c x y : ℂ) (w : Y → ℂ) :
     c • (Sum.elim ![x, y] w : Fin 2 ⊕ Y → ℂ) = Sum.elim ![c * x, c * y] (c • w) := by
   funext i; rcases i with k | k
   · fin_cases k <;> rfl
   · rfl
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem zero_elim :
+/-- The zero vector on `Fin 2 ⊕ Y` by parts. -/
+@[tmio T, powerlib_foundation] theorem zero_elim :
     (0 : Fin 2 ⊕ Y → ℂ) = Sum.elim ![0, 0] 0 := by
   funext i; rcases i with k | k
   · fin_cases k <;> rfl
   · rfl
 
 omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem mulVec_elim
+/-- A modal matrix acting on a vector on `Fin 2 ⊕ Y` by parts: the critical rows through
+`rowS`, the stable rows through `colS` and the stable–stable block. -/
+@[tmio T, powerlib_foundation] theorem mulVec_elim
     (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (x y : ℂ) (w : Y → ℂ) :
     X *ᵥ Sum.elim ![x, y] w = Sum.elim ![X ip ip * x + X ip iq * y + rowS X 0 ⬝ᵥ w,
       X iq ip * x + X iq iq * y + rowS X 1 ⬝ᵥ w]
@@ -284,7 +304,8 @@ omit [DecidableEq Y] in
     ring
 
 omit [Fintype Y] [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem cj_elim (x y : ℂ) (w : Y → ℂ) :
+/-- Complex conjugation in modal coordinates by parts: `(p, q, y) ↦ (q̄, p̄, ȳ)`. -/
+@[tmio T, powerlib_foundation] theorem cj_elim (x y : ℂ) (w : Y → ℂ) :
     cj (Sum.elim ![x, y] w : Fin 2 ⊕ Y → ℂ) = Sum.elim ![star y, star x] (star w) := by
   funext i; rcases i with k | k
   · fin_cases k <;> rfl
@@ -292,12 +313,14 @@ omit [Fintype Y] [DecidableEq Y] in
 
 variable (D : HData Y)
 
-@[tmio T, powerlib_foundation] private theorem solve_elim (m : ℤ) (x y : ℂ) (w : Y → ℂ) :
+/-- The harmonic solve by parts: `p/(j(m − 1)ν)`, `q/(j(m + 1)ν)`, `R(m) y`. -/
+@[tmio T, powerlib_foundation] theorem solve_elim (m : ℤ) (x y : ℂ) (w : Y → ℂ) :
     D.solve m (Sum.elim ![x, y] w) = Sum.elim ![x / (I * ((m : ℂ) - 1) * (D.ν : ℂ)),
       y / (I * ((m : ℂ) + 1) * (D.ν : ℂ))] (D.res m *ᵥ w) := rfl
 
 omit [Fintype Y] in
-@[tmio T, powerlib_foundation] private theorem c0_one :
+/-- The leading harmonic `c₀(1) = (1, 0, 0)` by parts. -/
+@[tmio T, powerlib_foundation] theorem c0_one :
     (c0 1 : Fin 2 ⊕ Y → ℂ) = Sum.elim ![1, 0] 0 := by
   funext i; rcases i with k | k
   · fin_cases k <;> simp [c0]
@@ -314,7 +337,9 @@ omit [Fintype Y] in
 @[tmio T, powerlib_foundation] private theorem b1_eq : D.b1 = D.Am iq ip := by
   simp [HData.b1, HData.lin, c0]
 
-@[tmio T, powerlib_foundation] private theorem c1_m1 :
+/-- The first-order harmonic `c₁(−1)` in resolvent form: `p = −(A₋)_pp/(2jν)`, `q = 0`,
+`y = R(−1) (A₋)_{·p}`. -/
+@[tmio T, powerlib_foundation] theorem c1_m1 :
     D.c1 (-1) = Sum.elim ![-(D.Am ip ip * ci D.ν / 2), 0] (D.res (-1) *ᵥ colS D.Am 0) := by
   rw [HData.c1, HData.rhs1, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg, c0_one,
@@ -339,14 +364,16 @@ omit [Fintype Y] [DecidableEq Y] in
   rw [← h, star_star]
 
 omit [Fintype Y] [DecidableEq Y] in
+/-- The conjugate of a coupling column of a real modal matrix pair: `conj X_{·,a} = X'_{·,ā}`. -/
 @[tmio T,
-    powerlib_foundation] private theorem star_colS_eq {X X' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    powerlib_foundation] theorem star_colS_eq {X X' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
     (h : ∀ i j, star (X i j) = X' (swapS i) (swapS j)) (a : Fin 2) :
     star (colS X a) = colS X' (Fin.rev a) := by
   funext y; exact h _ _
 
 omit [DecidableEq Y] in
-@[tmio T, powerlib_foundation] private theorem star_mulVec_map (M : Matrix Y Y ℂ) (w : Y → ℂ) :
+/-- Conjugation of a matrix–vector product, entrywise. -/
+@[tmio T, powerlib_foundation] theorem star_mulVec_map (M : Matrix Y Y ℂ) (w : Y → ℂ) :
     star (M *ᵥ w) = M.map star *ᵥ star w := by
   funext i; simp [Matrix.mulVec, dotProduct, star_sum, star_mul', mul_comm]
 
@@ -355,7 +382,8 @@ omit [DecidableEq Y] in
   have h : ∀ T : Matrix Y Y ℂ, T.map star = Tᴴᵀ := fun T => by ext i j; simp
   rw [h, h, Matrix.conjTranspose_nonsing_inv, Matrix.transpose_nonsing_inv]
 
-@[tmio T, powerlib_foundation] private theorem res_map_star (m : ℤ) :
+/-- The stable resolvents of a real block are conjugate: `conj R(m) = R(−m)` entrywise. -/
+@[tmio T, powerlib_foundation] theorem res_map_star (m : ℤ) :
     (D.res m).map star = D.res (-m) := by
   rw [HData.res, inv_map_star, HData.res]
   congr 1
@@ -364,7 +392,8 @@ omit [DecidableEq Y] in
   · subst h; simp [Matrix.one_apply]
   · simp [Matrix.one_apply, h]
 
-@[tmio T, powerlib_foundation] private theorem star_res_mulVec (m : ℤ) (w : Y → ℂ) :
+/-- Conjugation of a stable resolvent: `conj (R(m) w) = R(−m) w̄`. -/
+@[tmio T, powerlib_foundation] theorem star_res_mulVec (m : ℤ) (w : Y → ℂ) :
     star (D.res m *ᵥ w) = D.res (-m) *ᵥ star w := by
   rw [star_mulVec_map, res_map_star]
 
@@ -378,7 +407,9 @@ omit [Fintype Y] [DecidableEq Y] in
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem swap_iq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
 
-@[tmio T, powerlib_foundation] private theorem c1_p1 :
+/-- The first-order harmonic `c₁(1)` in resolvent form: `p = 0`, `q = C_qp/(2jν)`,
+`y = R(1) C_{·p}`. -/
+@[tmio T, powerlib_foundation] theorem c1_p1 :
     D.c1 1 = Sum.elim ![0, D.C iq ip * ci D.ν / 2] (D.res 1 *ᵥ (colS D.C 0)) := by
   rw [HData.c1, HData.rhs1, HData.lin]
   simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg, c0_one,
@@ -391,7 +422,9 @@ omit [Fintype Y] [DecidableEq Y] in
     ring
   · congr 1; simp
 
-@[tmio T, powerlib_foundation] private theorem c1_p3 :
+/-- The first-order harmonic `c₁(3)` in resolvent form: `p = (A₊)_pp/(2jν)`,
+`q = (A₊)_qp/(4jν)`, `y = R(3) (A₊)_{·p}`. -/
+@[tmio T, powerlib_foundation] theorem c1_p3 :
     D.c1 3 = Sum.elim ![D.Ap ip ip * ci D.ν / 2,
         D.Ap iq ip * ci D.ν / 4] (D.res 3 *ᵥ (colS D.Ap 0)) := by
   rw [HData.c1, HData.rhs1, HData.lin]
@@ -406,7 +439,8 @@ omit [Fintype Y] [DecidableEq Y] in
     ring
   · congr 1; simp
 
-@[tmio T, powerlib_foundation] private theorem cj_c1_m1
+/-- The conjugate of `c₁(−1)` in resolvent form (real harmonic data). -/
+@[tmio T, powerlib_foundation] theorem cj_c1_m1
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     cj (D.c1 (-1)) = Sum.elim ![0, D.Ap iq iq * ci D.ν / 2] (D.res 1 *ᵥ (colS D.Ap 1)) := by
   rw [c1_m1, cj_elim]
@@ -419,7 +453,8 @@ omit [Fintype Y] [DecidableEq Y] in
   · rw [star_res_mulVec]; congr 1
     exact star_colS_eq (star_Am D hP) _
 
-@[tmio T, powerlib_foundation] private theorem cj_c1_p1
+/-- The conjugate of `c₁(1)` in resolvent form (real harmonic data). -/
+@[tmio T, powerlib_foundation] theorem cj_c1_p1
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j)) :
     cj (D.c1 1) = Sum.elim ![-(D.C ip iq * ci D.ν / 2), 0] (D.res (-1) *ᵥ (colS D.C 1)) := by
   rw [c1_p1, cj_elim]
@@ -431,7 +466,8 @@ omit [Fintype Y] [DecidableEq Y] in
       swap_iq]
   · rw [star_res_mulVec]; congr 1; exact star_colS_eq hC _
 
-@[tmio T, powerlib_foundation] private theorem cj_c1_p3
+/-- The conjugate of `c₁(3)` in resolvent form (real harmonic data). -/
+@[tmio T, powerlib_foundation] theorem cj_c1_p3
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     cj (D.c1 3) = Sum.elim ![-(D.Am ip iq * ci D.ν / 4),
         -(D.Am iq iq * ci D.ν / 2)] (D.res (-3) *ᵥ (colS D.Am 1)) := by
@@ -446,7 +482,8 @@ omit [Fintype Y] [DecidableEq Y] in
   · rw [star_res_mulVec]; congr 1
     exact star_colS_eq hP _
 
-@[tmio T, powerlib_foundation] private theorem c2_m3
+/-- The second-order harmonic `c₂(−3)` in resolvent form (real harmonic data). -/
+@[tmio T, powerlib_foundation] theorem c2_m3
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     D.c2 (-3) = Sum.elim ![-(path1 D.res (-1) (rowS D.Am 0) (colS D.Am 0) * ci D.ν / 4) +
         D.Am ip ip ^ 2 * ci D.ν ^ 2 / 8 - D.Am ip iq * D.Am iq ip * ci D.ν ^ 2 / 16,
@@ -477,7 +514,9 @@ omit [Fintype Y] [DecidableEq Y] in
     simp only [Matrix.mulVec_zero, zero_smul, smul_zero, star_zero, star_one, add_zero, zero_add,
       sub_zero, zero_sub, mul_zero, mul_one]
 
-@[tmio T, powerlib_foundation] private theorem c2_m1
+/-- The second-order harmonic `c₂(−1)` in resolvent form (real harmonic data); its `q`
+component vanishes. -/
+@[tmio T, powerlib_foundation] theorem c2_m1
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j)) :
     D.c2 (-1) = Sum.elim ![-(path1 D.res (-1) (rowS D.C 0) (colS D.Am 0) * ci D.ν / 2) -
         path1 D.res 1 (rowS D.Am 0) (colS D.C 0) * ci D.ν / 2 -
@@ -508,7 +547,9 @@ omit [Fintype Y] [DecidableEq Y] in
       sub_zero, zero_sub, mul_zero, mul_one]
     module
 
-@[tmio T, powerlib_foundation] private theorem c2_p1
+/-- The second-order harmonic `c₂(1)` in resolvent form (real harmonic data); its `p`
+component vanishes. -/
+@[tmio T, powerlib_foundation] theorem c2_p1
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     D.c2 1 = Sum.elim ![0, path1 D.res (-1) (rowS D.Ap 1) (colS D.Am 0) * ci D.ν / 2 +
         path1 D.res 1 (rowS D.C 1) (colS D.C 0) * ci D.ν / 2 +
@@ -544,7 +585,8 @@ omit [Fintype Y] [DecidableEq Y] in
       sub_zero, zero_sub, mul_zero, mul_one]
     module
 
-@[tmio T, powerlib_foundation] private theorem c2_p3 :
+/-- The second-order harmonic `c₂(3)` in resolvent form. -/
+@[tmio T, powerlib_foundation] theorem c2_p3 :
     D.c2 3 = Sum.elim ![path1 D.res 1 (rowS D.Ap 0) (colS D.C 0) * ci D.ν / 2 +
         path1 D.res 3 (rowS D.C 0) (colS D.Ap 0) * ci D.ν / 2 +
         D.C iq ip * D.Ap ip iq * ci D.ν ^ 2 / 4 + D.C ip iq * D.Ap iq ip * ci D.ν ^ 2 / 8,
@@ -579,6 +621,34 @@ omit [Fintype Y] [DecidableEq Y] in
     simp only [Matrix.mulVec_zero, zero_smul, smul_zero, star_zero, star_one, add_zero, zero_add,
       sub_zero, zero_sub, mul_zero, mul_one]
     module
+
+/-- The second-order harmonic `c₂(5)` in resolvent form: `c₂(5) = solve 5 (A₊ c₁(3))`. -/
+@[tmio T, powerlib_foundation] theorem c2_p5 :
+    D.c2 5 = Sum.elim ![(D.Ap ip ip ^ 2 * ci D.ν / 2 + D.Ap ip iq * D.Ap iq ip * ci D.ν / 4 +
+        path1 D.res 3 (rowS D.Ap 0) (colS D.Ap 0)) * ci D.ν / 4,
+        (D.Ap iq ip * D.Ap ip ip * ci D.ν / 2 + D.Ap iq iq * D.Ap iq ip * ci D.ν / 4 +
+        path1 D.res 3 (rowS D.Ap 1) (colS D.Ap 0)) * ci D.ν / 6] (D.res 5 *ᵥ
+        ((D.Ap ip ip * ci D.ν / 2) • (colS D.Ap 0) + (D.Ap iq ip * ci D.ν / 4) • (colS D.Ap 1) +
+        D.Ap.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (colS D.Ap 0)))) := by
+  have z5 : D.c1 (-5) = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z5' : D.c1 5 = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  have z7 : D.c1 7 = Sum.elim ![0, 0] 0 := by
+    rw [← zero_elim]; exact HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
+  rw [HData.c2, HData.rhs2, HData.lin]
+  simp only [Int.reduceNeg, Int.reduceAdd, Int.reduceSub, neg_neg]
+  simp only [c1_p3, z5, z5', z7, c0_ne (show (5 : ℤ) ≠ 1 by decide),
+    c0_ne (show (-5 : ℤ) ≠ 1 by decide), mulVec_elim, elim_add, elim_sub, elim_smul, cj_elim,
+    solve_elim, a1_eq, b1_eq]
+  refine elim_ext ?_ ?_ ?_
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · simp [path1, ci, div_eq_mul_inv, mul_inv, Complex.inv_I]
+    ring
+  · congr 1
+    simp only [Matrix.mulVec_zero, zero_smul, smul_zero, star_zero, star_one, add_zero, zero_add,
+      sub_zero, zero_sub, mul_zero, mul_one]
 
 @[tmio T, powerlib_foundation] private theorem a2_eq : D.a2 = resA2 D.ν D.res D.C D.Ap D.Am := by
   rw [HData.a2, HData.lin]
@@ -758,7 +828,7 @@ def jordanRes (ν : ℝ) (lam : Y → ℂ) (N : Matrix Y Y ℂ) (q : ℕ) (m : �
   ∑ k ∈ Finset.range q, N ^ k * modalRes ν lam m ^ (k + 1)
 
 /-- A matrix commuting with `diag(λ)` commutes with `diag(f ∘ λ)` for every `f`. -/
-@[tmio T, powerlib_foundation] private theorem commute_diagonal_comp {lam : Y → ℂ}
+@[tmio T, powerlib_foundation] theorem commute_diagonal_comp {lam : Y → ℂ}
     {N : Matrix Y Y ℂ} (hc : diagonal lam * N = N * diagonal lam) (f : ℂ → ℂ) :
     N * diagonal (fun i => f (lam i)) = diagonal (fun i => f (lam i)) * N := by
   ext i j
@@ -827,7 +897,9 @@ def jordanRes (ν : ℝ) (lam : Y → ℂ) (N : Matrix Y Y ℂ) (q : ℕ) (m : �
         simp only [Matrix.mul_assoc]
     _ = 1 := by rw [hWV, Matrix.mul_one, jordanRes, hJ, Matrix.mul_one, hVW]
 
-@[tmio T, powerlib_foundation] private theorem res_conj_jordan (D : HData Y)
+/-- **The Jordan resolvents in the Jordan basis**: under the hypotheses of `res_jordan`,
+`W (jmν − A_s)⁻¹ V = jordanRes ν λ N q m` for every `m`. -/
+@[tmio T, powerlib_foundation] theorem res_conj_jordan (D : HData Y)
     {V W : Matrix Y Y ℂ} {lam : Y → ℂ} {N : Matrix Y Y ℂ} {q : ℕ} (hWV : W * V = 1)
     (hAs : D.As.map (algebraMap ℝ ℂ) = V * (diagonal lam + N) * W)
     (hlam : ∀ i, (lam i).re ≠ 0) (hc : diagonal lam * N = N * diagonal lam) (hN : N ^ q = 0) :
@@ -917,7 +989,9 @@ no `λᵢ` is purely imaginary, then `(jmν − A_s)⁻¹ = V diag((jmν − λ�
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
   rw [div_eq_mul_inv, mul_inv]; ring
 
-@[tmio T, powerlib_foundation] private theorem res_conj_modal (D : HData Y) {V W : Matrix Y Y ℂ}
+/-- The resolvents of a diagonalizable stable block in its eigenbasis:
+`W R(m) V = diag((jmν − λᵢ)⁻¹)`. -/
+@[tmio T, powerlib_foundation] theorem res_conj_modal (D : HData Y) {V W : Matrix Y Y ℂ}
     {lam : Y → ℂ} (hWV : W * V = 1) (hAs : D.As.map (algebraMap ℝ ℂ) = V * diagonal lam * W)
     (hlam : ∀ i, (lam i).re ≠ 0) : (fun m => W * D.res m * V) = modalRes D.ν lam := by
   rw [← jordanRes_zero_one]
@@ -1162,7 +1236,9 @@ section Verdict
 open BlockAveraging (shiftRe shiftIm)
 open TwoToOne (left right)
 
-@[tmio T, powerlib_foundation] private theorem first_order_hyps {s d ω : ℝ} (hω : 0 < ω)
+/-- On the first-order boundary of a block core (`BlockCoreClosedForm.block_boundary`),
+`Re a₁ < 0` and `|a₁| = |b₁|` for its harmonic data. -/
+@[tmio T, powerlib_foundation] theorem first_order_hyps {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
     (hρ : spectralRadius ℂ ((BlockAveraging.expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1)

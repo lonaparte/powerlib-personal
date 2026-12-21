@@ -1,5 +1,41 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceModelData
 
+/-! # The VSM with a power filter on the zero-current slice, part `ModelLyapunov`
+
+Part `ModelLyapunov` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `Model.isCriticalPair_slice` — **The critical pair of a slice model**: at a Hopf point of its
+  quintic at `ω`, a balanced physical model on the zero-current slice has the critical pair
+  (`Model.sliceQ`, `Model.sliceP`) (the slice pattern in the scaled coordinates,
+  `NormalForm.LyapunovCoefficient.isCriticalPair_conj`).
+* `Model.firstLyapunov_slice` — **The first Lyapunov coefficient on the zero-current slice in closed
+  form**: for a physical model on the slice (`δ* = 0`, `V = E`) with a Hopf point of its quintic at
+  `ω` (`Line.VSMLPF.Model.HopfAt`), at (`Model.sliceQ`, `Model.sliceP`),
+  `ℓ₁ = −9 ω⁷ (ω² + d²) ((σ² + w² − ω²)² + 4σ²ω²) 𝔅 / (|Ĉ|² |χ̂|²)`, `d = D/M`, `σ = R/L`, `w = ω₀`,
+  `𝔅 = Line.VSMLPF.sliceBautin d σ w ω`, `Ĉ = slicePairRe + i slicePairIm`,
+  `χ̂ = sliceShiftRe + i sliceShiftIm` (the pairing `⟨p̃, q⟩` and `χ(2iω)` times
+  `Q_c = d (σ² + w² − ω²) − 2σω²`, the filter bandwidth `ω_c` and the gain `E²/(M L)` eliminated by
+  the two Hopf relations).
+* `Internal.sl_prefactor_pos` — The prefactor of the closed form is positive at a slice Hopf point.
+* `Model.sign_firstLyapunov_slice` — **The sign law on the zero-current slice**: for every critical
+  pair at a Hopf point of a balanced physical slice model, `sign ℓ₁ = −sign 𝔅(D/M, R/L, ω₀, ω)`
+  (`Line.VSMLPF.sliceBautin`).
+* `mem_den_locallyAsymptoticallyStable_of_sliceBautin_pos` — **Supercritical slice Hopf points are
+  locally asymptotically stable**: a balanced physical slice model with a Hopf point at `ω` and
+  `𝔅(D/M, R/L, ω₀, ω) > 0` is locally asymptotically stable.
+* `mem_den_unstable_of_sliceBautin_neg` — **Subcritical slice Hopf points are unstable**: a balanced
+  physical slice model with a Hopf point at `ω` and `𝔅(D/M, R/L, ω₀, ω) < 0` is unstable.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

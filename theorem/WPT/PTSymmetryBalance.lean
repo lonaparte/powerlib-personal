@@ -1,25 +1,21 @@
 import theorem.WPT.PTSymmetryModel
 
-/-! # Parity–time symmetric power transfer: equal amplitudes and the transfer ratio
+/-! # Parity–time symmetric power transfer: balanced gain and loss in a free oscillation
 
-The balance layer of `theorem/WPT/PTSymmetry.lean` (see its header for the model boundary and the
-source). With balanced gain and loss `R₁ = −(R₂ + R_L)` and equal reactances `X₁(ω) = X₂(ω)`,
-every free oscillation (`Oscillates`, `theorem/WPT/PTSymmetryModel.lean`) with `ωM ≠ 0` has two
-currents of equal amplitude, so the gain element delivers exactly the power the secondary
-dissipates and the load receives the fraction `R_L/(R₂ + R_L)` of it — independent of the
-coupling and of the frequency.
+Equal current amplitudes and the power balance of a free oscillation of two coils with equal
+reactances under balanced gain and loss.
 
-Model boundary. That of `theorem/WPT/PTSymmetry.lean`: the balanced linear circuit (`hPT`), equal
-reactances (`hX`), `ωM ≠ 0`; the saturable gain element is not modelled.
+Source: proof split of `theorem/WPT/PTSymmetry.lean` (see its header for the model boundary and
+the literature).
 
-Source: parity–time symmetric robust wireless power transfer (Assawaworrarit, Yu and Fan,
-*Nature* 546 (2017) 387–390).
+Results
+* `normSq_eq` — balanced gain and loss, equal reactances, `ωM ≠ 0`: `|I₁|² = |I₂|²`.
+* `gainPower_eq` — the gain power `(R₂ + R_L)|I₁|²` is the power dissipated in the secondary.
+* `transferRatio_eq` — the load receives `R_L/(R₂ + R_L)` of the gain power, for every coupling
+  and frequency.
 
-Results.
-* `normSq_eq` (balanced gain and loss, equal reactances, `ωM ≠ 0`: `|I₁|² = |I₂|²`),
-  `gainPower_eq` (the gain power `(R₂ + R_L)|I₁|²` is the power dissipated in the secondary),
-  `transferRatio_eq` (the load receives `R_L/(R₂ + R_L)` of the gain power, for every coupling and
-  frequency).
+Scope.
+* One part of `theorem/WPT/PTSymmetry.lean`; the model boundary is stated there.
 -/
 
 noncomputable section

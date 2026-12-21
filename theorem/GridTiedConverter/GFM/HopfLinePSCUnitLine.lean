@@ -1,5 +1,40 @@
 import theorem.GridTiedConverter.GFM.HopfLinePSCBautin
 
+/-! # Hopf and fold points of power synchronization on a dynamic line, part `UnitLine`
+
+Part `UnitLine` of the proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+
+Results
+* `unitLine` — The unit line with grid voltage `V` and gain `K_p`, read at `δ* = 0`.
+* `unitLine_critGain_mem_den_locallyAsymptoticallyStable` — **A supercritical Hopf point at the
+  critical gain**: on the unit line at zero load (`V = 1`, `Q = 0`) the critical gain
+  `K_p = K_p,crit = 4` puts the model on the Hopf boundary (`(s² + 2)(s + 2)`) with `𝔅_P = 64 > 0`:
+  it is locally asymptotically stable (`mem_den_locallyAsymptoticallyStable_of_bautinForm_pos`),
+  although its linearization has the eigenvalues `±i√2`.
+* `unitLine_subcritical_mem_den_unstable` — **A subcritical Hopf point**: on the unit line with
+  `V = 20/17` and `K_p = 34` (`Q = −3/34`, `κ = −3`; the cubic `(s² + 8)(s + 5)`)
+  `𝔅_P = −69440 < 0`: the model is unstable (`mem_den_unstable_of_bautinForm_neg`).
+* `unitLine_bautin_firstLyapunov` — **A degenerate (Bautin-type) point, located**: on the unit line
+  with `V = 6/5` and `K_p = 20` (`Q = −1/10`, `κ = −2`; the cubic `(s² + 6)(s + 4)`) the model is
+  balanced, physical and on the Hopf boundary, it has a critical pair, and every critical pair has
+  `ℓ₁ = 0` (`Line.PSC.Model.sign_firstLyapunov_crit`, `ℌ_P(−2, 1, 1) = 0`).
+* `not_exactUnder_unstable` — **The instability translation is not exact within physical models**:
+  it asks for a strict violation of the cubic Routh conditions, but the subcritical witness lies on
+  the Routh boundary (`a₂ a₁ = a₀`) and is unstable (`unitLine_subcritical_mem_den_unstable`).
+* `not_exactUnder_locallyAsymptoticallyStable` — **The local asymptotic translation is not exact
+  within physical models**: it asks for the strict cubic Routh conditions, but the supercritical
+  witness at the critical gain lies on the Routh boundary and is locally asymptotically stable
+  (`unitLine_critGain_mem_den_locallyAsymptoticallyStable`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace PSC

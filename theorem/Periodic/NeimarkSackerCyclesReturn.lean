@@ -27,13 +27,23 @@ map uncomputed (Scope: "checked numerically"). This module computes it along eve
   cubic coefficient vanishes (`ℓ₁ = 0`) and the quintic one is `2πc μ`, the second radial
   coefficient of `Map.NeimarkSackerHigher.radialCoeff` being `ρ₂ = 4πc` (the radial law
   `|P(w)|² = |w|² + 4πc |w|^{2p+2} + O(|w|^{2p+4})`, `sqr_two_pi`).
+* **The unit circle is not crossed** (`sqr_le_two`, `sqr_lt_one`): along the transverse equation
+  from `|z₂|² < 1`, `|z₂|² ≤ 2` and, for every `c`, `|z₂|² < 1` for all `t ≥ 0` (Grönwall on
+  `(|z₂|² − 1)² e^{2Kt}`).
+* **The transverse law in continuous time** (`inv_sqr_pow_bounds`, `tendsto_mul_sqr_pow`):
+  `d/dt s₂^{−p} = −2pc + 2pc s₂`, so `s₂^{−p}` lies between `s₂(0)^{−p} − 2pct + 2p a t` and
+  `s₂(0)^{−p} − 2pct + 2p b t` while `a ≤ c s₂ ≤ b`; for `c < 0` and `0 < s₂(0) < 1` the exact
+  limit `t |z₂(t)|^{2p} → 1/(2p|c|)` holds (the algebraic rate of the flow, the continuous
+  counterpart of the rate `k |w_k|^{2p} → 1/(4πp|c|)` of the returns).
 
 Scope.
 * `ℝ⁴ = Fin 4 → ℝ`, solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`), the planar coordinate
   `Transform.toComplex`; the return map is described along every solution (by the solution's
-  values at `0` and `2π`), not as a function `ℝ² → ℝ²`: the existence of solutions for every
-  initial point of the section is not shown here (`CriticalCycles.exists_solution_planar`
-  covers the neighbourhood of the cycle in each plane), so the verdict theorems of
+  values at `0` and `2π`), not as a function `ℝ² → ℝ²`: the existence and uniqueness of
+  solutions from every section point with `|z₂|² < 1`, the first return time `2π` and the return
+  map as the time-`2π` solution map are
+  `NeimarkSackerCyclesReturnMap.nsField_exists_unique` and
+  `NeimarkSackerCyclesReturnMap.nsField_returnMap`; the verdict theorems of
   `theorem/Map/NeimarkSackerHigher.lean` are not applied to the return map; the expansion above
   is the hypothesis they take, with `U = z`.
 * Generic mathematics; no model family.
@@ -41,13 +51,16 @@ Scope.
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poincaré map of
 a cycle), §4.7 (the Neimark–Sacker normal form and `ℓ₁`); Hirsch, Smale and Devaney,
 *Differential Equations, Dynamical Systems, and an Introduction to Chaos*, Ch. 8 (planar systems
-in polar coordinates); the former open item of `theorem/Periodic/NeimarkSackerCycles.lean` (the
-Lyapunov coefficient of the return map, now computed here).
+in polar coordinates); the open item of `theorem/Periodic/NeimarkSackerCycles.lean` (Scope: "The
+Lyapunov coefficient of the return map is not computed formally"; "The algebraic rate
+`|z₂(t)|² ~ 1/(2|c| p t)^{1/p}` of the flow is not formalized"); wave-14 brief H5f, item 3, and
+H5j, item 3 (`sqr_lt_one`, the invariance of `|z₂|² < 1` for every `c`, beside `sqr_le_two`).
 
 Results.
 * Planar fields: `toComplex_planarField`, `sq_norm_toComplex`, `sqr_exp_bounds`, `sqr_pos`,
   `hasDerivWithinAt_frame`, **`toComplex_planar_eq`**.
-* The transverse radial law: `sqr_le_two`, **`sqr_two_pi`**.
+* The transverse radial law: `sqr_le_two`, `sqr_lt_one`, **`sqr_two_pi`**, `inv_sqr_pow_bounds`,
+  **`tendsto_mul_sqr_pow`**.
 * The return map: **`nsField_return`**.
 
 Corrections.
@@ -261,6 +274,65 @@ squared radius stays `≤ 2` (for `c ≥ 0` it moves towards `1`, for `c < 0` it
       nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ -c) h2]) h1 t ht
     linarith
 
+/-- **The unit circle is not crossed** along `ż = ω J z + c s^p (1 − s) z` (any `c`): from
+`s(0) < 1`, `s(t) < 1` for all `t ≥ 0` (`s = |z|²`). With `u = 1 − s`, `u̇ = −2c s^{p+1} u`, so
+the Grönwall weight gives `(s − 1)² e^{2Kt}` non-decreasing for `K = 2|c| 2^{p+1}`
+(`s ≤ 2`, `sqr_le_two`), hence `s ≠ 1`. -/
+@[tmio T, powerlib_foundation] theorem sqr_lt_one {c : ℝ} {p : ℕ}
+    (hy : IsIntegralCurveOn y
+      (fun _ => planarField (fun _ => ω) (fun s => c * s ^ p * (1 - s))) (Ici 0))
+    (h1 : sqr (y 0) < 1) {t : ℝ} (ht : 0 ≤ t) : sqr (y t) < 1 := by
+  have hs : ∀ r, 0 ≤ r → HasDerivWithinAt (fun r => sqr (y r))
+      (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) (Ici r) r := fun r hr =>
+    (hasDerivWithinAt_sqr hy hr).mono (Ici_subset_Ici.2 hr)
+  have hcs : ContinuousOn (fun r => sqr (y r)) (Icc 0 t) := fun r hr =>
+    (hasDerivWithinAt_sqr hy hr.1).continuousWithinAt.mono Icc_subset_Ici_self
+  set K := 2 * |c| * 2 ^ (p + 1) with hK
+  -- `(s − 1)² e^{2Kt}` does not decrease (`|2c s^{p+1}| ≤ K` for `0 ≤ s ≤ 2`)
+  have hne : ∀ r ∈ Icc 0 t, (sqr (y 0) - 1) ^ 2 ≤ (sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r) := by
+    intro r hr
+    have h := image_le_of_deriv_right_le_deriv_boundary (a := 0) (b := t)
+      (f := fun r => -((sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r)))
+      (f' := fun r => -(2 * (sqr (y r) - 1) *
+        (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) * Real.exp (2 * K * r) +
+        (sqr (y r) - 1) ^ 2 * (Real.exp (2 * K * r) * (2 * K))))
+      (((hcs.sub continuousOn_const).pow 2).mul
+        (Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn).neg
+      (fun r hr => by
+        have h := ((((hs r hr.1).sub_const 1).pow 2).mul ((Real.hasDerivAt_exp _).comp r
+          ((hasDerivAt_id r).const_mul (2 * K))).hasDerivWithinAt).neg
+        convert h using 1
+        · funext x; simp only [Pi.neg_apply, Pi.mul_apply, Pi.pow_apply, Function.comp, id]
+        · simp only [Function.comp, id, Pi.pow_apply]; push_cast; ring)
+      (B := fun _ => -(sqr (y 0) - 1) ^ 2) (B' := fun _ => 0) (by simp) continuousOn_const
+      (fun _ _ => hasDerivWithinAt_const _ _ _)
+      (fun r hr => by
+        have h0 := sqr_nonneg (y r)
+        have h2 := sqr_le_two hy h1 hr.1
+        have hpw : sqr (y r) ^ (p + 1) ≤ 2 ^ (p + 1) := pow_le_pow_left₀ h0 h2 _
+        have hc2 : 2 * c * sqr (y r) ^ (p + 1) ≤ K := by
+          rw [hK]
+          have := pow_nonneg h0 (p + 1)
+          nlinarith [le_abs_self c, abs_nonneg c, neg_abs_le c]
+        have h3 := Real.exp_pos (2 * K * r)
+        have e : 2 * (sqr (y r) - 1) *
+            (2 * (c * sqr (y r) ^ p * (1 - sqr (y r))) * sqr (y r)) * Real.exp (2 * K * r) +
+            (sqr (y r) - 1) ^ 2 * (Real.exp (2 * K * r) * (2 * K)) =
+            2 * ((sqr (y r) - 1) ^ 2 * Real.exp (2 * K * r)) *
+              (K - 2 * c * sqr (y r) ^ (p + 1)) := by ring
+        rw [e]
+        have := mul_nonneg (mul_nonneg (sq_nonneg (sqr (y r) - 1)) h3.le) (sub_nonneg.2 hc2)
+        linarith) hr
+    simp only [neg_le_neg_iff] at h
+    linarith
+  by_contra hge
+  obtain ⟨r, hr, hr1⟩ := intermediate_value_Icc ht hcs ⟨h1.le, not_lt.1 hge⟩
+  have := hne r hr
+  simp only at hr1
+  rw [hr1, sub_self] at this
+  simp at this
+  nlinarith
+
 /-- **The transverse radial law over one period.** There is `C = C(c, p)` such that every solution
 of `ż₂ = ω J z₂ + c s^p (1 − s) z₂` with `s(0) < 1` satisfies
 `|s(2π) − s(0) − 4πc s(0)^{p+1}| ≤ C s(0)^{p+2}` (`s = |z₂|²`, `p ≥ 1`). -/
@@ -405,6 +477,136 @@ of `ż₂ = ω J z₂ + c s^p (1 − s) z₂` with `s(0) < 1` satisfies
     |L - 1| ≤ |L ^ 2 - 1| := by
   rw [show L ^ 2 - 1 = (L - 1) * (L + 1) by ring, abs_mul, abs_of_pos (by linarith : 0 < L + 1)]
   nlinarith [abs_nonneg (L - 1)]
+
+/-- **The transverse radial law in reciprocal form.** Along a solution of
+`ż = ω J z + c s^p (1 − s) z` (`s = |z|²`, `s(0) > 0`), `d/dt s^{−p} = −2pc + 2p (c s)`; so if
+`a ≤ c s ≤ b` on `[0, t]`, then
+`s(0)^{−p} − 2pc t + 2pa t ≤ s(t)^{−p} ≤ s(0)^{−p} − 2pc t + 2pb t`. -/
+@[tmio T, powerlib_foundation] theorem inv_sqr_pow_bounds {c : ℝ} {p : ℕ}
+    (hy : IsIntegralCurveOn y
+      (fun _ => planarField (fun _ => ω) (fun s => c * s ^ p * (1 - s))) (Ici 0))
+    (h0 : 0 < sqr (y 0)) {t a b : ℝ} (ht : 0 ≤ t)
+    (hab : ∀ σ ∈ Icc 0 t, a ≤ c * sqr (y σ) ∧ c * sqr (y σ) ≤ b) :
+    (sqr (y 0) ^ p)⁻¹ - p * (2 * c) * t + p * (2 * a) * t ≤ (sqr (y t) ^ p)⁻¹ ∧
+      (sqr (y t) ^ p)⁻¹ ≤ (sqr (y 0) ^ p)⁻¹ - p * (2 * c) * t + p * (2 * b) * t := by
+  have hg : Continuous (fun s : ℝ => c * s ^ p * (1 - s)) := by fun_prop
+  have hpos : ∀ σ, 0 ≤ σ → 0 < sqr (y σ) := fun σ hσ => sqr_pos hg hy h0 hσ
+  have hd : ∀ σ, 0 ≤ σ → HasDerivWithinAt (fun r => (sqr (y r) ^ p)⁻¹)
+      (-(p * (2 * c)) + p * (2 * (c * sqr (y σ)))) (Ici 0) σ := by
+    intro σ hσ
+    have hs0 := hpos σ hσ
+    have h := ((hasDerivWithinAt_sqr hy hσ).pow p).inv (pow_ne_zero p hs0.ne')
+    convert h using 1
+    rcases Nat.eq_zero_or_pos p with rfl | hp
+    · simp
+    obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
+    simp only [Nat.add_sub_cancel, Pi.pow_apply]
+    field_simp
+    ring
+  have hcont : ContinuousOn (fun r => (sqr (y r) ^ p)⁻¹) (Icc 0 t) := fun σ hσ =>
+    (hd σ hσ.1).continuousWithinAt.mono Icc_subset_Ici_self
+  have hint : ∀ σ ∈ interior (Icc 0 t), ∀ e : ℝ,
+      HasDerivWithinAt (fun r => (sqr (y r) ^ p)⁻¹ + p * (2 * c) * r - p * (2 * e) * r)
+        (p * (2 * (c * sqr (y σ))) - p * (2 * e)) (interior (Icc 0 t)) σ := by
+    intro σ hσ e
+    rw [interior_Icc] at hσ ⊢
+    have h := (((hd σ hσ.1.le).mono
+      (Ioo_subset_Icc_self.trans Icc_subset_Ici_self : Ioo 0 t ⊆ Ici 0)).fun_add
+      ((hasDerivAt_id' σ).const_mul (p * (2 * c))).hasDerivWithinAt).fun_sub
+      ((hasDerivAt_id' σ).const_mul (p * (2 * e))).hasDerivWithinAt
+    convert h using 1
+    ring
+  have hcont' : ∀ e : ℝ, ContinuousOn
+      (fun r => (sqr (y r) ^ p)⁻¹ + p * (2 * c) * r - p * (2 * e) * r) (Icc 0 t) := fun e =>
+    (hcont.add (by fun_prop)).sub (by fun_prop)
+  have hmono := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 t) (hcont' a) (hint · · a)
+    (fun σ hσ => by
+      rw [interior_Icc] at hσ
+      have := (hab σ (Ioo_subset_Icc_self hσ)).1
+      have hp0 : (0 : ℝ) ≤ p := Nat.cast_nonneg p
+      nlinarith)
+  have hanti := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 t) (hcont' b) (hint · · b)
+    (fun σ hσ => by
+      rw [interior_Icc] at hσ
+      have := (hab σ (Ioo_subset_Icc_self hσ)).2
+      have hp0 : (0 : ℝ) ≤ p := Nat.cast_nonneg p
+      nlinarith)
+  have h1 := hmono ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩ ht
+  have h2 := hanti ⟨le_rfl, ht⟩ ⟨ht, le_rfl⟩ ht
+  simp only [mul_zero, add_zero, sub_zero] at h1 h2
+  constructor <;> linarith
+
+/-- **The exact algebraic rate of the transverse radius, `c < 0`.** Along a solution of
+`ż = ω J z + c s^p (1 − s) z` with `0 < s(0) < 1`, `t s(t)^p → 1/(2p|c|)`:
+`|z(t)|^{2p} ~ 1/(2p|c| t)` (`s^{−p}` grows with the slope `−2pc(1 − s) → 2p|c|`,
+`inv_sqr_pow_bounds`). -/
+@[tmio T, powerlib_foundation] theorem tendsto_mul_sqr_pow {c : ℝ} {p : ℕ} (hp : 1 ≤ p) (hc : c < 0)
+    (hy : IsIntegralCurveOn y
+      (fun _ => planarField (fun _ => ω) (fun s => c * s ^ p * (1 - s))) (Ici 0))
+    (h0 : 0 < sqr (y 0)) (h1 : sqr (y 0) < 1) :
+    Tendsto (fun t => t * sqr (y t) ^ p) atTop (𝓝 (1 / (p * -(2 * c)))) := by
+  set L : ℝ := p * -(2 * c) with hLdef
+  have hL : 0 < L := mul_pos (by exact_mod_cast hp) (by linarith)
+  have hg : Continuous (fun s : ℝ => c * s ^ p * (1 - s)) := by fun_prop
+  have hle := sqr_le_of_nonpos hc.le hy h1
+  have hsq := tendsto_sqr_of_neg hc hy h1
+  set u : ℝ → ℝ := fun t => (sqr (y t) ^ p)⁻¹ with hu
+  have hu0 : ∀ t, 0 ≤ t → 0 < u t := fun t ht => inv_pos.2 (pow_pos (sqr_pos hg hy h0 ht) p)
+  -- `u(t) ≤ u(0) + L t`
+  have hup : ∀ t, 0 ≤ t → u t ≤ u 0 + L * t := fun t ht => by
+    have h := (inv_sqr_pow_bounds hy h0 (a := c * sqr (y 0)) (b := 0) ht fun σ hσ =>
+      ⟨mul_le_mul_of_nonpos_left (hle σ hσ.1) hc.le,
+        mul_nonpos_of_nonpos_of_nonneg hc.le (sqr_nonneg _)⟩).2
+    simp only [hu, hLdef]; linarith
+  -- after `T₀`, `u(t) ≥ L (1 − ε) (t − T₀)` when `|z|² < ε` at `T₀`
+  have hlow : ∀ ε > 0, ∃ T₀ ≥ 0, ∀ t ≥ T₀, L * (1 - ε) * (t - T₀) ≤ u t := by
+    intro ε hε
+    obtain ⟨T₁, hT₁⟩ := eventually_atTop.1 (hsq.eventually (gt_mem_nhds hε))
+    set T₀ := max T₁ 0
+    refine ⟨T₀, le_max_right _ _, fun t ht => ?_⟩
+    have hT₀ : 0 ≤ T₀ := le_max_right _ _
+    have htail := isIntegralCurveOn_tail hy hT₀
+    have hε₀ : sqr (y T₀) < ε := hT₁ T₀ (le_max_left _ _)
+    have h1' : sqr (y (0 + T₀)) < 1 := by rw [zero_add]; exact (hle T₀ hT₀).trans_lt h1
+    have hle' := sqr_le_of_nonpos hc.le htail h1'
+    have h := (inv_sqr_pow_bounds htail (by rw [zero_add]; exact sqr_pos hg hy h0 hT₀)
+      (a := c * ε) (b := 0) (t := t - T₀) (by linarith) fun σ hσ =>
+        ⟨mul_le_mul_of_nonpos_left ((hle' σ hσ.1).trans (by rw [zero_add]; exact hε₀.le)) hc.le,
+          mul_nonpos_of_nonpos_of_nonneg hc.le (sqr_nonneg _)⟩).1
+    simp only [zero_add, sub_add_cancel] at h
+    have := hu0 T₀ hT₀
+    simp only [hu, hLdef] at this ⊢
+    nlinarith
+  have hut : Tendsto (fun t => u t / t) atTop (𝓝 L) := by
+    rw [tendsto_order]
+    refine ⟨fun a' ha' => ?_, fun b' hb' => ?_⟩
+    · rcases le_or_gt a' 0 with ha0 | ha0
+      · filter_upwards [eventually_gt_atTop 0] with t ht
+        exact ha0.trans_lt (div_pos (hu0 t ht.le) ht)
+      set ε := (L - a') / (2 * L) with hε
+      have hε0 : 0 < ε := div_pos (by linarith) (by linarith)
+      set m := L * (1 - ε) with hm
+      have hm' : m = (L + a') / 2 := by rw [hm, hε]; field_simp; ring
+      have hma : a' < m := by rw [hm']; linarith
+      obtain ⟨T₀, hT₀, hT⟩ := hlow ε hε0
+      filter_upwards [eventually_gt_atTop (max 0 (m * T₀ / (m - a')))] with t ht
+      have ht0 : 0 < t := (le_max_left _ _).trans_lt ht
+      have ht1 : m * T₀ / (m - a') < t := (le_max_right _ _).trans_lt ht
+      rw [div_lt_iff₀ (by linarith)] at ht1
+      rw [lt_div_iff₀ ht0]
+      have := hT t (by nlinarith)
+      nlinarith
+    · have h := (tendsto_const_nhds (x := u 0)).div_atTop tendsto_id
+      filter_upwards [h.eventually (gt_mem_nhds (show (0 : ℝ) < b' - L by linarith)),
+        eventually_gt_atTop 0] with t h1 ht
+      rw [div_lt_iff₀ ht]
+      have h2 := hup t ht.le
+      rw [id, div_lt_iff₀ ht] at h1
+      linarith
+  rw [one_div]
+  refine (hut.inv₀ hL.ne').congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  simp only [hu, inv_div, div_inv_eq_mul]
 
 /-- **The return map of `nsField ω c p`** (`p ≥ 1`). There is `C = C(c, p)` such that every
 solution `x` of `nsField ω c p` on `[0, ∞)` with `z₁(0) ≠ 0` and `|w|² < 1`, `w = Z₂(0)`

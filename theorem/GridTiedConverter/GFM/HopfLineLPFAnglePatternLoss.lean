@@ -1,4 +1,26 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAnglePatternPairing
+
+/-! # The rotated pattern of the VSM with a power filter, part `Loss`
+
+Part `Loss` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAnglePattern`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAnglePattern`; the model boundary,
+the literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFAnglePatternCore`.
+
+Results
+* `AnglePattern.loss_trilin_pairing` — Lossless `⟨p̃, C(q, q, q̄)⟩` reduced.
+* `AnglePattern.loss_bilin_pairing` — Lossless `⟨p̃, B(q, r̄)⟩` reduced.
+* `AnglePattern.loss_shift_pairing` — Lossless `⟨p̃, B(q̄, s̄)⟩` reduced.
+* `AnglePattern.loss_pairing_eq` — Lossless pairing `⟨p̃, q⟩` reduced.
+* `AnglePattern.loss_shiftDet_eq` — Lossless `χ(2jO)` reduced.
+* `AnglePattern.loss_det_eq` — Lossless `a₀` reduced.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAnglePattern`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAnglePatternCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

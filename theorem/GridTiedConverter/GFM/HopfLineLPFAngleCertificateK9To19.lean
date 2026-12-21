@@ -1,5 +1,30 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleCertificateK1To8
 
+/-! # The Bautin form of the VSM with a power filter at every angle, part `CertificateK9To19`
+
+Part `CertificateK9To19` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `agKS9` — The coefficient of `σ^9` in `6σO 𝔅`.
+* `agKS10` — The coefficient of `σ^10` in `6σO 𝔅`.
+* `agKS11` — The coefficient of `σ^11` in `6σO 𝔅`.
+* `agKS12` — The coefficient of `σ^12` in `6σO 𝔅`.
+* `agKS13` — The coefficient of `σ^13` in `6σO 𝔅`.
+* `agKS14` — The coefficient of `σ^14` in `6σO 𝔅`.
+* `agKS15` — The coefficient of `σ^15` in `6σO 𝔅`.
+* `agKS16` — The coefficient of `σ^16` in `6σO 𝔅`.
+* `agKS17` — The coefficient of `σ^17` in `6σO 𝔅`.
+* `agKS18` — The coefficient of `σ^18` in `6σO 𝔅`.
+* `agKS19` — The coefficient of `σ^19` in `6σO 𝔅`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

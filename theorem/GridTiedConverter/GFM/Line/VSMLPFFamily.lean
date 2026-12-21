@@ -1,5 +1,50 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFModel
 
+/-! # The VSM with a power filter on a dynamic line: the family
+
+Part `Family` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`. Sections: the
+family.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+
+Results
+* `Requirement` — Static requirements on VSM + power-filter models on the line.
+* `Model.Routh` — The quintic Routh–Hurwitz conditions `Δ₁, …, Δ₅ > 0` at the operating point.
+* `Model.RouthViolation` — Their strict violation: a negative coefficient or a negative Hurwitz
+  determinant `Δ₂`, `Δ₃`, `Δ₄`.
+* `Meets` — Satisfaction of a requirement by a model.
+* `translate` — The translation of the sentences: the local ones into balance, physical parameters
+  and the Routh conditions; instability into balance, physical parameters and a strict violation;
+  passivity into nothing; every other sentence into the whole, inconsistent, language.
+* `family` — The VSM + power-filter-on-line family.
+* `family_isAutonomous` — `family.IsAutonomous Model.field`
+* `mem_den_locallyExponentiallyStable` — Balance, physical parameters and the quintic Routh
+  conditions place a model in local exponential stability (the Jacobian at the operating point is
+  Hurwitz, `Criteria.isHurwitz_iff_of_det_characteristicMatrix_quintic`).
+* `mem_den_unstable` — Balance, physical parameters and a strict quintic Routh violation place a
+  model in instability (a characteristic root in the open right half plane).
+* `realize_univ` — The whole requirement language is inconsistent: the quintic Routh conditions
+  exclude their strict violation (`Criteria.not_quinticRouthViolation_of_quinticRouth`).
+* `chain_le_semantics` — Every translation of the VSM + power-filter-on-line family is sound: the
+  quintic Routh conditions prove the local sentences, a strict violation proves instability, and
+  passivity holds without requirement.
+* `exactUnder_locallyExponentiallyStable` — Within physical parameters the local exponential
+  translation is exact: local exponential stability of the operating point forces an equilibrium (a
+  balanced angle) whose Jacobian is Hurwitz, i.e. meets the quintic Routh conditions (converse
+  linearization).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+
+Family and connection conclusions.
+* `family` is defined here, with its requirements, translation and soundness listed above; the
+  connection conclusions on it are stated in the header of
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

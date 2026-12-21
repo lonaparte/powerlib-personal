@@ -1,5 +1,40 @@
 import theorem.GridTiedConverter.GFM.QVDroopHopfCritical
 
+/-! # Q–V droop on the Hopf surface: the Hopf surface of the Q–V droop model
+
+Part `Surface` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`. Sections: the Hopf
+surface of the Q–V droop model.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+
+Results
+* `Model.hopfFreq` — The frequency `ω = √((P_δ + D ω_q K)/M)` at the selected point.
+* `Model.hopfNumAt` — The numerator `hopfNum` at the data of the selected point.
+* `Model.IsHopf` — A Hopf point of the Routh region: an equilibrium with `A > 0`, `C > 0`, `G = 0`.
+* `Model.hopf_relations` — **The Hopf relations.** At a Hopf point with `M, D, ω_q > 0`:
+  `ω = hopfFreq > 0`, `P_δ = M ω² − D ω_q K`, `Q_δ ≠ 0` and `n_q P_E = −D (ω² + ω_q² K²)/(ω_q Q_δ)`.
+* `Model.hopf_data` — **The Hopf data of the model.** At a Hopf point with `M, D, ω_q > 0` and
+  `E* ≠ 0`, the pair `(hopfQ, hopfP)` (at the data `ω = hopfFreq`, `k = K`, `c = Q_δ`) is critical,
+  `ℓ₁ = hopfNum/hopfDen` and `det(sI − J) = (s² + ω²)(s + A/M)`.
+* `Model.sign_firstLyapunov_hopf` — **The sign law of `ℓ₁`.** At a Hopf point with `M, D, ω_q > 0`,
+  `E* ≠ 0`, the first Lyapunov coefficient of every critical pair has the sign of `hopfNum` at the
+  data of the point (`hopfDen > 0`; `Dynamics.CenterManifold.sign_firstLyapunov_eq_of_charpoly`).
+* `mem_den_unstable_of_hopfNum_pos` — **A subcritical Hopf point is unstable.** For `M, D, ω_q > 0`,
+  `E* ≠ 0`, a Hopf point (`A > 0`, `C > 0`, `G = 0`) with `hopfNum > 0` is unstable
+  (`Dynamics.CenterManifold.unstable_of_firstLyapunov_pos_of_charpoly`).
+* `mem_den_locallyAsymptoticallyStable_of_hopfNum_neg` — **A supercritical Hopf point is locally
+  asymptotically stable.** For `M, D, ω_q > 0`, `E* ≠ 0`, a Hopf point with `hopfNum < 0` is locally
+  asymptotically stable
+  (`Dynamics.CenterManifold.localAsymptoticStable_of_firstLyapunov_neg_of_charpoly`); it is not
+  locally exponentially stable (`G = 0`, `mem_den_locallyExponentiallyStable_iff`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroop
 open Complex Matrix Polynomial

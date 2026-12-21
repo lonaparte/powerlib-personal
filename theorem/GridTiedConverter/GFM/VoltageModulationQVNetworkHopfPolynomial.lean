@@ -1,32 +1,30 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopfLineAlgebra
 
-/-! # Dynamic Q–V loop behind a dynamic line: the components of the sextic and of `u ⬝ r`
+/-! # Dynamic Q–V loop behind a dynamic line: eigen-data, part `Polynomial`
 
-Part of the closed-form spectral data of the dynamic Q–V loop behind a dynamic line, split from
-`VoltageModulationQVNetworkHopf` (the header there gives the derivation and the end-to-end
-statements); the definitions are in `VoltageModulationQVNetworkHopfData`.
+Part `Polynomial` of the proof split of
+`theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; see its
+header for the model boundary and the literature.
+
+Results
+* `nA` — definition
+* `nAd` — definition
+* `nΛd` — definition
+* `nNd` — definition
+* `nlvNrightScalar` — definition
+* `nlvNrightCoeff` — definition
+* `ncharP_components` — identity `c.ncharP … = …`
+* `ncharPd_components` — identity `c.ncharPd … = …`
+* `nN_compact` — identity `c.nN … = …`
+* `nNd_compact` — identity `c.nNd … = …`
+* `nswing_nlv_closed` — identity `c. … = …`
+* `nnetwork_nlv_closed` — identity `c.nu3 … = …`
 
 Scope.
-* The sextic `P = AΛ + ω₀ω_c N` and its derivative at any state `x`; `ω₀, τ ≠ 0`, `Δ(s) ≠ 0`,
-  `Λ(s) ≠ 0` where divided by.
-
-Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2, §5; the dynamic Q–V loop
-with a dynamic line is new.
-
-Results.
-* `nA`, `nAd`, `nΛd`, `nNd` — the swing factor `A(s) = (2Hs + D)s(s + ω_c)` and the
-  `s`-derivatives of `A`, `Λ`, `N`; `ncharP_components`, `ncharPd_components` —
-  `P = AΛ + ω₀ω_c N`, `P' = A'Λ + AΛ' + ω₀ω_c N'`.
-* `nN_compact`, `nNd_compact` — `N`, `N'` through `p_δ = −E q_E`, `q_δ = E p_E`.
-* `nlvNrightScalar`, `nlvNrightCoeff` — `nlv ⬝ r` with the rotation removed, and the coefficient
-  `Λ'/(ω₀Λ²)` of `P` in it; `nswing_nlv_closed`, `nnetwork_nlv_closed` — its swing and network
-  parts in closed form.
-
-Corrections.
-None: an extension.
-
-Family and connection conclusions.
-None: static evidence on the dynamic Q–V core with a dynamic line.
+* One proof step of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; the model
+  boundary is stated in `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
 -/
 
 noncomputable section

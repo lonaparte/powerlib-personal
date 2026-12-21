@@ -1,23 +1,22 @@
 import theorem.WPT.Bifurcation
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
-/-! # Parity–time symmetric power transfer: the free oscillation
+/-! # Parity–time symmetric power transfer: free oscillations
 
-The model layer of `theorem/WPT/PTSymmetry.lean` (see its header for the model boundary and the
-source): a free oscillation of an inductive link is a nonzero current pair solving its phasor
-equations without a source, that is a null vector of the loaded impedance matrix.
+The free oscillations of the loaded coil pair and their determinant criterion.
 
-Model boundary. The coil pair `w : Passive.Coupled` (boundary of `theorem/Passive/Coupled.lean`),
-the secondary terminated by the load `R_L`, one real angular frequency `ω`, RMS phasors in
-sinusoidal steady state; no source, gain element or hypothesis on the resistances yet.
+Source: proof split of `theorem/WPT/PTSymmetry.lean` (see its header for the model boundary and
+the literature); Mathlib `Matrix.exists_mulVec_eq_zero_iff`.
 
-Source: Mathlib `Matrix.exists_mulVec_eq_zero_iff` (a nonzero solution exists iff the determinant
-vanishes).
+Results
+* `Oscillates` — the link `⟨w, R_L, ω⟩` of `theorem/WPT/Link.lean` solves its equations with zero
+  source voltage.
+* `loadedMatrix` — `Z(jω) + diag(0, R_L)`.
+* `oscillates_iff_mulVec` — a free oscillation is a solution of `loadedMatrix · I = 0`.
+* `exists_oscillation_iff_det` — a free oscillation exists iff `det loadedMatrix = 0`.
 
-Results.
-* `Oscillates` (the link `⟨w, R_L, ω⟩` of `theorem/WPT/Link.lean` solving its equations with zero
-  source voltage), `loadedMatrix` (`Z(jω) + diag(0, R_L)`), `oscillates_iff_mulVec`,
-  `exists_oscillation_iff_det` (a free oscillation exists iff `det = 0`).
+Scope.
+* One part of `theorem/WPT/PTSymmetry.lean`; the model boundary is stated there.
 -/
 
 noncomputable section

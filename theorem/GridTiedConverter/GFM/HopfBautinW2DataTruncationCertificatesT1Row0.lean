@@ -1,5 +1,32 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW2DataChartCertificates
 
+/-! # The line `w = 2` of the zero-current Hopf boundary, part `TruncationCertificatesT1Row0`
+
+Part `TruncationCertificatesT1Row0` of the proof split of
+`theorem.GridTiedConverter.GFM.HopfBautinW2Data`. The data are exact rational functions of `s`
+(integer numerators over products of powers of `bases`); the certificate modules prove the
+identities between them from `Dynamics.PolyCertificate.PExpr` certificate expressions whose value
+the kernel evaluates (`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+
+Results
+* `T1_02_val` — `T1_02 s = TV1_02 s`
+* `cT1_03_val` — The certificate expression of `T1_03_val`.
+* `T1_03_val` — `T1_03 s = TV1_03 s`
+* `cT1_04_val` — The certificate expression of `T1_04_val`.
+* `T1_04_val` — `T1_04 s = TV1_04 s`
+* `cT1_05_val` — The certificate expression of `T1_05_val`.
+* `T1_05_val` — `T1_05 s = TV1_05 s`
+* `cT1_11_val` — The certificate expression of `T1_11_val`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW2

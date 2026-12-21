@@ -1,5 +1,24 @@
 import theorem.GridTiedConverter.GFM.QVDroopHopfInternalFinal
 
+/-! # Q–V droop on the Hopf surface, part `Critical`
+
+Part `Critical` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+
+Results
+* `hopf_isCriticalPair_firstLyapunov` — **The Hopf point algebra.** A field whose Jacobian, second
+  and third derivatives at `x₀` are the droop-loop data on the Hopf surface (`a = M ω² − D ω_q k`,
+  `b = −D(ω² + ω_q² k²)/(ω_q c)`, `M, ω_q, ω > 0`, `c ≠ 0`, `L = D + M ω_q k > 0`) and that vanishes
+  at `x₀` has the critical pair `(hopfQ, hopfP)` at the frequency `ω` and `ℓ₁ = hopfNum/hopfDen`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroop
 open Complex Matrix Polynomial

@@ -60,8 +60,9 @@ Scope.
   `theorem/ParametricResonance/FourStateThirdOrder.lean`. The identification of `thirdK` with
   `BlockThirdOrder.frameThird`: `ThirdOrderIdentification.frameThird_eq_thirdK`. The fourth order
   in closed form: `theorem/ParametricResonance/ThreeStateFourthOrder.lean`; every order is decided
-  by `AllOrdersIdentification.core_all_orders_harmonic`. Not covered: fifth and higher orders as
-  explicit polynomials in the model parameters.
+  by `AllOrdersIdentification.core_all_orders_harmonic`; the fifth order in closed form:
+  `theorem/ParametricResonance/ThreeStateFifthOrderGeneral.lean`. Not covered: sixth and higher
+  orders as explicit polynomials in the model parameters.
 * Generic mathematics; no model family.
 
 Source: the wave-10 question of this library (the third order of the general three-state core,
@@ -82,8 +83,9 @@ Results.
 * `closedA2`, `closedB2`, `closedA3`, `closedB3`, `closedSecondM`, `closedThirdK`,
   `coeffs_closed_form`, `secondM_closed_form`, `thirdK_closed_form` — the recursion in closed form.
 * `modalC`, `modalP`, `coreData_modal`, `modalC_star`, `modalP_star`, `core_secondM`,
-  `core_thirdK` — the general three-state core; `modalP_pump`, `coreData_boundary` — its
-  first-order boundary data (the stable mode: `BlockAveraging.spectralRadius_expS_fin_one_lt_one`).
+  `core_thirdK` — the general three-state core; `pair_core_third` — the decoupled pumped pair
+  with a complex pump at zero detuning; `modalP_pump`, `coreData_boundary` — its first-order
+  boundary data (contraction of the pole: `BlockAveraging.spectralRadius_expS_fin_one_lt_one`).
 * `blockMixed_closed_form`, `blockMixed_eq_secondM` — the second-order quantity of
   `BlockCoreClosedForm` for one real stable mode.
 * `three_state_third_order`, `physical_three_state_third_order` — the verdicts.
@@ -647,6 +649,71 @@ def modalP (A : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ) :
       closedThirdK (ω / 2) l (modalC s d B) (modalP A) (modalP (A.map star)) := by
   rw [coreData_modal]
   exact thirdK_closed_form rfl (show ω / 2 ≠ 0 by positivity) (modalC_star s d B) (modalP_star A)
+
+/-- **The decoupled pumped pair at zero detuning.** For the core with one stable mode `l`, the
+damping `s` of the pair (`B₁₁ = [[0, 0], [0, −2s]]`, no detuning, no coupling) and a complex pump
+`a = x + jy` in one equation (`A₁₁ = [[0, 0], [a, 0]]`, no modulated coupling): `secondM = 0`
+and, with `ν = ω/2`,
+`thirdK = ((s²/2 + |a|²/64)² − s²|a|²/16 + 7|a|⁴/2048)/ν²` (`a₂ = (s²/2 + |a|²/64)/(jν)`,
+`b₂ = −s ā/(4ν)`, `a₃ = 0`, `b₃ = 7j|a|²ā/(1024ν²)`); on the boundary `|a|² = 16s²` it is
+`7s⁴/(16ν²) > 0`. The stable mode does not enter. -/
+@[tmio T, powerlib_foundation] theorem pair_core_third {ω : ℝ} (hω : 0 < ω) (l s x y : ℝ) :
+    secondM (coreData ω !![l] (fromBlocks !![0, 0; (⟨x, y⟩ : ℂ), 0] 0 0 0)
+        (fromBlocks !![0, 0; 0, -(2 * s)] 0 0 0 + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0)) = 0 ∧
+      thirdK (coreData ω !![l] (fromBlocks !![0, 0; (⟨x, y⟩ : ℂ), 0] 0 0 0)
+          (fromBlocks !![0, 0; 0, -(2 * s)] 0 0 0 + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0)) =
+        ((s ^ 2 / 2 + (x ^ 2 + y ^ 2) / 64) ^ 2 - s ^ 2 * (x ^ 2 + y ^ 2) / 16 +
+          7 * (x ^ 2 + y ^ 2) ^ 2 / 2048) / (ω / 2) ^ 2 := by
+  rw [core_secondM hω, core_thirdK hω]
+  set ν := ω / 2 with hνd
+  have hν : ν ≠ 0 := by positivity
+  set C := modalC 0 0 (fromBlocks !![0, 0; 0, -(2 * s)] 0 0 0) with hC
+  set P := modalP (fromBlocks !![0, 0; (⟨x, y⟩ : ℂ), 0] 0 0 0) with hP
+  set M := modalP ((fromBlocks !![0, 0; (⟨x, y⟩ : ℂ), 0] 0 0 0 :
+    Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ).map star) with hM
+  have e0 : (⟨0, 0⟩ : ℂ) = 0 := Complex.ext rfl rfl
+  have es : (⟨s, 0⟩ : ℂ) = (s : ℂ) := Complex.ext (by simp) (by simp)
+  have h2 : closedA2 ν l C P M = ⟨0, -((s ^ 2 / 2 + (x ^ 2 + y ^ 2) / 64) / ν)⟩ := by
+    simp only [closedA2, hC, hP, hM]
+    simp [modalC, modalP, e0, es]
+    apply Complex.ext
+    · simp [Complex.mul_re, Complex.mul_im, Complex.div_re]
+      left
+      ring
+    · simp [Complex.mul_re, Complex.mul_im, Complex.div_im]
+      field_simp
+      ring
+  have hb2 : closedB2 ν l C P M = ⟨-(s * x / (4 * ν)), s * y / (4 * ν)⟩ := by
+    simp only [closedB2, hC, hM]
+    simp [modalC, modalP, e0, es]
+    apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im, Complex.div_re, Complex.div_im] <;>
+      field_simp <;> ring
+  have h3 : closedA3 ν l C P M = 0 := by
+    simp only [closedA3, hC, hP, hM]
+    simp [modalC, modalP, e0, es]
+    left
+    ring
+  have hb3 : closedB3 ν l C P M =
+      ⟨7 * (x ^ 2 + y ^ 2) * y / (1024 * ν ^ 2), 7 * (x ^ 2 + y ^ 2) * x / (1024 * ν ^ 2)⟩ := by
+    simp only [closedB3, hC, hP, hM]
+    simp [modalC, modalP, e0, es]
+    apply Complex.ext <;>
+      simp [Complex.mul_re, Complex.mul_im, Complex.div_re, Complex.div_im, pow_two] <;>
+      field_simp <;> ring
+  have hc : C ip ip = ⟨-s, 0⟩ := by
+    simp [hC, modalC]
+    ring
+  have hm : M iq ip = ⟨-(y / 4), -(x / 4)⟩ := by
+    simp [hM, modalP]
+    apply Complex.ext <;> simp <;> ring
+  refine ⟨?_, ?_⟩
+  · rw [closedSecondM, h2, hb2, hc, hm]
+    simp
+    ring
+  · rw [closedThirdK, h2, hb2, h3, hb3, hc, hm]
+    simp [Complex.sq_norm, Complex.normSq_mk]
+    field_simp
+    ring
 
 end Core
 

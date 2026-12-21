@@ -16,10 +16,6 @@ the load enters only that factor, so the shape of the profile is the same for ev
 integral of the profile over a pass along `[a, b]` at constant speed `v > 0` is
 `R_L (ω|V|/(X₁X₂))² (1/v) ∫_a^b M(x)² dx`.
 
-The development is split into proof layers: the track (`theorem/WPT/DynamicTrack.lean`), the SS
-track (`theorem/WPT/DynamicSS.lean`) and the LCC track (`theorem/WPT/DynamicLCC.lean`); this module
-imports them all.
-
 Model boundary.
 * Track: the receiver position `x : ℝ` along the track; a coupling profile `M : ℝ → ℝ` gives the
   mutual inductance `M x` of the coil pair at `x` (`trackCoils`, `trackLCC`). The winding
@@ -50,15 +46,14 @@ Emerg. Sel. Topics Power Electron.* 3 (2015) 18–36); the stationary SS and dou
 of `theorem/WPT/Link.lean` and `theorem/WPT/Compensation.lean`.
 
 Results.
-* `theorem/WPT/DynamicTrack.lean`: `trackCoils` (the coil pair with mutual inductance `M x`),
-  `trackLCC` (the LCC network whose coil pair has mutual inductance `M x`).
-* `theorem/WPT/DynamicSS.lean`: `ssTrack_efficiency_le` (with `|M x| ≤ M̄` for every `x`, every
-  operating point with nonzero primary current at every position has efficiency at most `η_max`
-  at `(ωM̄)²`, from `ssLink_efficiency_le` and `Link.maxEfficiency_strictMono`).
-* `theorem/WPT/DynamicLCC.lean`: `lccPower` (the power profile `R_L (ωM(x))² |V|²/(X₁X₂)²`),
-  `lccTrack_outputPower` (the output power at position `x` is `lccPower` at `x`, from
-  `LCC.outputCurrent_eq`), `lccPower_eq` (`lccPower = R_L (ω|V|/(X₁X₂))² M(x)²`: proportional to
-  `M(x)²` with a factor independent of the position), `lccPower_passEnergy` (the time integral of
-  `lccPower` over a pass along `[a, b]` at speed `v > 0` is
-  `R_L (ω|V|/(X₁X₂))² (1/v) ∫_a^b M(x)² dx`).
+* The track: `trackCoils` (the coil pair with mutual inductance `M x`), `trackLCC` (the LCC
+  network whose coil pair has mutual inductance `M x`).
+* SS track: `ssTrack_efficiency_le` (with `|M x| ≤ M̄` for every `x`, every operating point with
+  nonzero primary current at every position has efficiency at most `η_max` at `(ωM̄)²`, from
+  `ssLink_efficiency_le` and `Link.maxEfficiency_strictMono`).
+* LCC track: `lccTrack_outputPower` (the output power at position `x` is
+  `R_L (ωM(x))² |V|²/(X₁X₂)²`, from `LCC.outputCurrent_eq`), `lccPower` (this power profile),
+  `lccPower_eq` (`lccPower = R_L (ω|V|/(X₁X₂))² M(x)²`: proportional to `M(x)²` with a factor
+  independent of the position), `lccPower_passEnergy` (the time integral of `lccPower` over a pass
+  along `[a, b]` at speed `v > 0` is `R_L (ω|V|/(X₁X₂))² (1/v) ∫_a^b M(x)² dx`).
 -/

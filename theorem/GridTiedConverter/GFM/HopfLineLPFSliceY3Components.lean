@@ -1,5 +1,37 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceY3CoeffHJ
 
+/-! # The VSM with a power filter on the zero-current slice, part `Y3Components`
+
+Part `Y3Components` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `slS0Constant` — definition
+* `slS4Constant` — definition
+* `slS0Linear` — definition
+* `slS4Linear` — definition
+* `slS_zero_affine` — `slS d c g σ w O j 0 = slS0Constant d c σ w O j + g * slS0Linear d c σ w O j`
+* `slS_four_affine` — `slS d c g σ w O j 4 = slS4Constant d c σ w O j + g * slS4Linear d c σ w O j`
+* `slY3RelationH1` — definition
+* `slY3RelationH2Constant` — definition
+* `slY3RelationH2Linear` — definition
+* `slY3RelationHJ` — definition
+* `slY3K1` … `slY3K21` (3 definitions; e.g. `slY3K1`: definition)
+* `slY3KJ2` — definition
+* `slY3KJ1` — definition
+* `slY3K1_constant` — `slY3CoeffH1 d c g σ w O j = slY3K1 d c σ w O j`
+* `slY3K2_affine` — `slY3CoeffH2 d c g σ w O j = slY3K20 d c σ w O j + g * slY3K21 d c σ w O j`
+* `slY3KJ_quadratic` — identity `slY3CoeffHJ … = …`
+* `slY3TargetG0` … `slY3TargetG2` (3 definitions; e.g. `slY3TargetG0`: definition)
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

@@ -1258,13 +1258,13 @@ def Wmap (α₂ ν ε ρc : ℝ) (w : ℂ) (t : ℝ) : ℂ :=
     (DuffingMathieu.norm_clampC_le hρc w) (DuffingMathieu.norm_clampC_le hρc w) t).1
 
 /-- **Global solutions of the clamped amplitude equation** from every time and amplitude
-(`DuffingMathieu.exists_global_solution_from`). -/
+(`Dynamics.exists_global_solution`). -/
 @[tmio M, powerlib_domain] theorem exists_clamped_solution (hp : p.Pos) {δ₀ b d ν ε ρc : ℝ}
     (hν : 0 < ν) (hc : 0 < Real.cos δ₀) (hε : 0 < ε) (hε1 : ε ≤ 1)
     (hd : loadedFreqSq p δ₀ = ν ^ 2 - ε * d) (hρc : 0 ≤ ρc) (τ : ℝ) (w₀ : ℂ) :
     ∃ w : ℝ → ℂ, w τ = w₀ ∧ ∀ t, HasDerivAt w (clampField p δ₀ b d ν ε ρc t (w t)) t :=
-  DuffingMathieu.exists_global_solution_from (continuous_clampField (p := p) δ₀ b d ν ε ρc)
-    (fun t => clampField_lipschitz hp hν hc hε hε1 hd hρc t) τ w₀
+  Dynamics.exists_global_solution (continuous_clampField (p := p) δ₀ b d ν ε ρc)
+    (fun s => clampField_lipschitz hp hν hc hε hε1 hd hρc s) τ w₀
 
 /-- The clamped scaled field is `2π/ν`-periodic in time. -/
 @[tmio M, powerlib_domain] theorem clampField_periodic {δ₀ b d ν ε ρc : ℝ} (hν : 0 < ν)

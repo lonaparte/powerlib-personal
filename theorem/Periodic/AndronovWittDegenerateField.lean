@@ -301,7 +301,11 @@ of `orbit_stable_of_flipJet_field`, `κ < 0` makes the orbit orbitally unstable.
 `A = Map.rotCLM μ`, `|μ| = 1`, `μᵏ ≠ 1` for `k ≤ 4`, `Lm = Mm − V A W` Schur stable) and
 `Πⱼ = poincareJet f x_* T j`: with the quadratic candidate `H` and the complex coefficients `g`
 of the planar polynomial `A x + W(Π₂(γ, γ) + Π₃(γ, γ, γ))`, `γ = V x + H(x, x)`, a negative first
-Lyapunov coefficient `Re(μ̄ c₁)` makes the orbit orbitally stable and attracting. -/
+Lyapunov coefficient `Re(μ̄ c₁)` makes `Π` locally asymptotically stable at `p` and the orbit
+orbitally stable and attracting. The return time `τ`, the section property, `Π p = p`,
+`DΠ(p) = Mm` and the third-order expansion of `Π = poincareMap τ`
+(`exists_jet_poincareMap`) are exposed, so that the verdict on `Π` (read on `ℝⁿ` by
+`euclidMap`) can be stated. -/
 @[tmio T, powerlib_foundation] theorem orbit_stable_of_neimarkSacker_field (hf : ContDiff ℝ 4 f)
     (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
     {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (hne : f (xs 0) ≠ 0)
@@ -322,6 +326,18 @@ Lyapunov coefficient `Re(μ̄ c₁)` makes the orbit orbitally stable and attrac
       (fun _ => V x + H x x) + poincareJet f xs T 3 (fun _ => V x + H x x))) -
         Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 4)
     (hl : (conj μ * Map.nsCoeff μ g).re < 0) :
+    ∃ τ : (Fin n → ℝ) → ℝ, ∃ r s : ℝ, 0 < r ∧ s ≤ T / 2 ∧
+    (∀ ξ, ‖ξ - xs 0‖ < r → |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0) ∧
+    poincareMap hfK τ (xs 0) = xs 0 ∧
+    HasStrictFDerivAt (poincareMap hfK τ)
+      (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs) T 0)
+        (f (xs 0)))).toContinuousLinearMap (xs 0) ∧
+    (∃ Cp ρ : ℝ, 0 < ρ ∧ ∀ e : Fin n → ℝ, ‖e‖ ≤ ρ →
+      ‖poincareMap hfK τ (xs 0 + e) - xs 0 -
+        sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
+        ∑ j ∈ Finset.Icc 2 3, poincareJet f xs T j (fun _ => e)‖ ≤ Cp * ‖e‖ ^ (3 + 1)) ∧
+    Map.LocalAsymptoticStable (euclidMap (poincareMap hfK τ))
+      ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
     (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
       Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
         Metric.infDist (x t) (range xs) < ε) ∧
@@ -330,12 +346,13 @@ Lyapunov coefficient `Re(μ̄ c₁)` makes the orbit orbitally stable and attrac
         Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hρ, hTay⟩ :=
     exists_jet_poincareMap (N := 3) hf hfK hxs hT hper hne (by norm_num)
-  exact orbit_stable_of_neimarkSacker hfK hxs hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1) hPp hPD
-    hμ hres hMV hWM hWV hL hS hρ hTay hWH hH hσ hl
+  exact ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, ⟨C, ρ, hρ, hTay⟩, orbit_stable_of_neimarkSacker hfK hxs
+    hT hper hr hsT (fun ξ hξ => (hsec ξ hξ).1) hPp hPD hμ hres hMV hWM hWV hL hS hρ hTay hWH hH hσ
+    hl⟩
 
 /-- **A complex pair of critical multipliers, from the field, unstable side.** Under the
 hypotheses of `orbit_stable_of_neimarkSacker_field`, a positive first Lyapunov coefficient makes
-the orbit orbitally unstable. -/
+`Π` unstable at `p` and the orbit orbitally unstable (`τ`, `Π` exposed as there). -/
 @[tmio T, powerlib_foundation] theorem orbit_unstable_of_neimarkSacker_field
     (hf : ContDiff ℝ 4 f) (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ}
     (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T) (hper : Periodic xs T)
@@ -356,12 +373,24 @@ the orbit orbitally unstable. -/
       (fun _ => V x + H x x) + poincareJet f xs T 3 (fun _ => V x + H x x))) -
         Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 4)
     (hl : 0 < (conj μ * Map.nsCoeff μ g).re) :
+    ∃ τ : (Fin n → ℝ) → ℝ, ∃ r s : ℝ, 0 < r ∧ s ≤ T / 2 ∧
+    (∀ ξ, ‖ξ - xs 0‖ < r → |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0) ∧
+    poincareMap hfK τ (xs 0) = xs 0 ∧
+    HasStrictFDerivAt (poincareMap hfK τ)
+      (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs) T 0)
+        (f (xs 0)))).toContinuousLinearMap (xs 0) ∧
+    (∃ Cp ρ : ℝ, 0 < ρ ∧ ∀ e : Fin n → ℝ, ‖e‖ ≤ ρ →
+      ‖poincareMap hfK τ (xs 0 + e) - xs 0 -
+        sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
+        ∑ j ∈ Finset.Icc 2 3, poincareJet f xs T j (fun _ => e)‖ ≤ Cp * ‖e‖ ^ (3 + 1)) ∧
+    Map.Unstable (euclidMap (poincareMap hfK τ))
+      ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
     ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
       ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hρ, hTay⟩ :=
     exists_jet_poincareMap (N := 3) hf hfK hxs hT hper hne (by norm_num)
-  exact orbit_unstable_of_neimarkSacker hfK hxs hT hper hne hr hsT hsec hPp hPD hμ hres hMV hWM
-    hWV hL hS hρ hTay hWH hH hσ hl
+  exact ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, ⟨C, ρ, hρ, hTay⟩, orbit_unstable_of_neimarkSacker hfK
+    hxs hT hper hne hr hsT hsec hPp hPD hμ hres hMV hWM hWV hL hS hρ hTay hWH hH hσ hl⟩
 
 /-! ## The verdicts with the candidates constructed, from the field -/
 
@@ -445,8 +474,9 @@ iterate of the scalar polynomial, `t − κ t^{2j+1}`, decides: `κ > 0` stable 
 M f(p)` split by `V`, `W` (`A = Map.rotCLM μ`, `|μ| = 1`, `μᵏ ≠ 1` for `k ≤ 4`, `Mm − V A W` Schur
 stable) and `Πⱼ = poincareJet f x_* T j`: there is a bilinear `H` solving the homological
 equation, and for it the first Lyapunov coefficient `Re(μ̄ c₁)` of the complex Taylor
-coefficients `g` of the planar polynomial decides: negative — orbitally stable and attracting,
-positive — orbitally unstable. -/
+coefficients `g` of the planar polynomial decides: negative — `Π` locally asymptotically stable
+at `p` and the orbit orbitally stable and attracting, positive — `Π` unstable at `p` and the
+orbit orbitally unstable (`τ`, `Π` exposed as in `orbit_stable_of_neimarkSacker_field`). -/
 @[tmio T, powerlib_foundation] theorem orbit_of_neimarkSacker_field (hf : ContDiff ℝ 4 f)
     (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
     {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (hne : f (xs 0) ≠ 0)
@@ -459,6 +489,16 @@ positive — orbitally unstable. -/
     (hWV : ∀ x, W (V x) = x) {Lm : Matrix (Fin n) (Fin n) ℝ}
     (hL : ∀ e, Lm *ᵥ e = sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
       V (Map.rotCLM μ (W e))) (hS : LTI.SchurStable Lm) :
+    ∃ τ : (Fin n → ℝ) → ℝ, ∃ r s : ℝ, 0 < r ∧ s ≤ T / 2 ∧
+    (∀ ξ, ‖ξ - xs 0‖ < r → |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0) ∧
+    poincareMap hfK τ (xs 0) = xs 0 ∧
+    HasStrictFDerivAt (poincareMap hfK τ)
+      (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs) T 0)
+        (f (xs 0)))).toContinuousLinearMap (xs 0) ∧
+    (∃ Cp ρ : ℝ, 0 < ρ ∧ ∀ e : Fin n → ℝ, ‖e‖ ≤ ρ →
+      ‖poincareMap hfK τ (xs 0 + e) - xs 0 -
+        sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
+        ∑ j ∈ Finset.Icc 2 3, poincareJet f xs T j (fun _ => e)‖ ≤ Cp * ‖e‖ ^ (3 + 1)) ∧
     ∃ H : ℝ² →L[ℝ] ℝ² →L[ℝ] (Fin n → ℝ), (∀ x, W (H x x) = 0) ∧
       (∀ x, H (Map.rotCLM μ x) (Map.rotCLM μ x) - Lm *ᵥ H x x =
         poincareJet f xs T 2 (fun _ => V x) - V (W (poincareJet f xs T 2 (fun _ => V x)))) ∧
@@ -466,6 +506,8 @@ positive — orbitally unstable. -/
           (fun _ => V x + H x x) + poincareJet f xs T 3 (fun _ => V x + H x x))) -
             Map.nsJet μ g (Map.cplx x)) =O[𝓝 0] (fun x => ‖x‖ ^ 4) →
         ((conj μ * Map.nsCoeff μ g).re < 0 →
+          Map.LocalAsymptoticStable (euclidMap (poincareMap hfK τ))
+            ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
           (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
             Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
               Metric.infDist (x t) (range xs) < ε) ∧
@@ -473,11 +515,13 @@ positive — orbitally unstable. -/
             Metric.infDist (x 0) (range xs) < c →
               Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
         (0 < (conj μ * Map.nsCoeff μ g).re →
+          Map.Unstable (euclidMap (poincareMap hfK τ))
+            ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
           ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
             ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hρ, hTay⟩ :=
     exists_jet_poincareMap (N := 3) hf hfK hxs hT hper hne (by norm_num)
-  exact orbit_of_neimarkSacker hfK hxs hT hper hne hr hsT hsec hPp hPD hμ hres hMV hWM hWV hL hS
-    hρ hTay
+  exact ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, ⟨C, ρ, hρ, hTay⟩, orbit_of_neimarkSacker hfK hxs hT hper
+    hne hr hsT hsec hPp hPD hμ hres hMV hWM hWV hL hS hρ hTay⟩
 
 end powerlib.Periodic.AndronovWittDegenerateField

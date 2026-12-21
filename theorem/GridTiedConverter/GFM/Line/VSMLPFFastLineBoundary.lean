@@ -1,25 +1,25 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineScale
 
-/-! # VSMLPFFastLineBoundary: a layer of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`
+/-! # The VSM with a power filter on a dynamic line, part `FastLineBoundary`
 
-Part of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`, split into layer modules; the header
-  there gives the model, the
-derivation and the sources.
+Part `FastLineBoundary` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+
+Results
+* `Model.exists_routh_sandwich_two` — **Routh boundary at `D_line(1 + c₂ ε² + O(ε⁴))`, static
+  form.** For `E ≠ 0`, `R, X, M > 0` and `K > 0` there are `C > 0` and `ε₀ > 0` such that on every
+  line of time scale `ε ∈ (0, ε₀)` a positive damping `D ≥ D_line(ε)(1 + c₂ ε² + C ε⁴)` meets the
+  quartic Routh conditions and a positive damping `D ≤ D_line(ε)(1 + c₂ ε² − C ε⁴)` strictly
+  violates them, `c₂ = Model.DcritCoeff = 2 (K/M)(1 − r²)/(1 + r²)²`.
 
 Scope.
-* As in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
-
-Source: as in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
-
-Results.
-* `Model.exists_routh_sandwich_two` — Routh boundary at `D_line(1 + c₂ ε² + O(ε⁴))`, static form.
-
-Corrections.
-None.
-
-Family and connection conclusions.
-None here; see `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
 -/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

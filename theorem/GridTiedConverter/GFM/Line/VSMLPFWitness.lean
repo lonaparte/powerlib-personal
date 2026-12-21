@@ -1,5 +1,41 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFBoundary
 
+/-! # The VSM with a power filter on a dynamic line, part `Witness`
+
+Part `Witness` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`. Sections: the
+phasor model stable, the full model unstable.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+The connection `lowDamping_lossy_stable_full_unstable` (the reduced lossy model and the full
+line model of one design) follows the Agda scaffold
+`theorem/GridTiedConverter/GFM/Line/LineReduction.agda`.
+
+Results
+* `Model.toLossy` — The quasi-static reduction of a model: the lossy three-state model
+  `GFM.VSMLPFLossy` of the same data about the same angle (`VSMLPF.reducedField_eq_lossy`).
+* `lossy_stable_full_unstable_of_violation` — **Phasor model stable, full model unstable**: a
+  balanced model with physical parameters whose quasi-static reduction meets `0 < K < D ω_c + D²/M`
+  and whose quintic Routh conditions are strictly violated has a locally exponentially stable
+  reduction (the lossy three-state model `GFM.VSMLPFLossy`, `VSMLPF.Model.toLossy`) and is itself
+  unstable.
+* `lossyWitness` — The lossy line `E = V = R = L = ω₀ = 1` (`X = 1`, `|Z|² = 2`) with `M = 1`,
+  damping `D`, filter bandwidth `ω_c` and zero set-point, read at `δ* = 0`: the zero-load point,
+  current `i_s(0) = 0`, `Q = 0`, `K = κ = 1/2`, `σ = 1`, `ρ = 2`.
+* `lowDamping` — The witness below the boundary, `D = 1/2`, `ω_c = 1`.
+* `highDamping` — The witness above the boundary, `D = 1`, `ω_c = 1`.
+* `lowDamping_lossy_stable_full_unstable` — **Boundary witness below the boundary**: at `D = 1/2`,
+  `ω_c = 1` the quasi-static reduction (`K = 1/2 < D ω_c + D²/M = 3/4`) is locally exponentially
+  stable while the full model is unstable (`Δ₄ = −233/8`).
+* `highDamping_stable` — **Boundary witness above the boundary**: at `D = 1`, `ω_c = 1` the full
+  model is locally exponentially stable (`Δ₁, …, Δ₅ = 4, 22, 104, 61, 61`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

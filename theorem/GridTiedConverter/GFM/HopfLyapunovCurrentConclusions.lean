@@ -1,5 +1,58 @@
 import theorem.GridTiedConverter.GFM.HopfLyapunovCurrentRotated
 
+/-! # Sub- and supercritical Hopf points of the VSM on a line, part `Conclusions`
+
+Part `Conclusions` of the proof split of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`.
+Sections: connection conclusions at every operating angle; the slice `δ* = 0` as an instance.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel`.
+
+Results
+* `mem_den_locallyAsymptoticallyStable_of_bautinFormAngle_pos` — **Supercritical points at every
+  operating angle**: every balanced physical model on the Hopf boundary with `a₁, a₀ > 0` and
+  `𝔅_δ(D/M, R/L, ω₀, Q/M, t) > 0` is locally asymptotically stable
+  (`mem_den_locallyAsymptoticallyStable_of_firstLyapunov_neg`).
+* `mem_den_unstable_of_bautinFormAngle_neg` — **Subcritical points at every operating angle**: every
+  balanced physical model on the Hopf boundary with `a₁, a₀ > 0` and `𝔅_δ(D/M, R/L, ω₀, Q/M, t) < 0`
+  is unstable (`mem_den_unstable_of_firstLyapunov_pos`).
+* `angleZero_firstLyapunov` — **The first Lyapunov coefficient of the slice in closed form**: for
+  every physical boundary model with `a₀ > 0` and its frequency `ω` (`ω² = a₁/a₃`),
+  `ℓ₁ = −4 a² d σ ω 𝔅_Q(d, σ, ω₀, κ) / ((2σ + d)⁴ |r(iω)|² |r(2iω)|²)` at the critical pair
+  (`angleZeroQ`, `angleZeroP`) (the instance `δ* = 0`, `t = 0` of
+  `Line.VSM.Model.firstLyapunov_crit`).
+* `angleZero_sign_firstLyapunov` — **The symbolic boundary between sub- and supercritical Hopf
+  points of the slice**: for every critical pair of a physical boundary model with `a₁, a₀ > 0`,
+  `sign ℓ₁ = −sign 𝔅_Q(D/M, R/L, ω₀, Q/M)` (the instance `δ* = 0` of
+  `Line.VSM.Model.sign_firstLyapunov_crit`: `t = 0`, `𝔅_δ = 4a₁²(a₃a₂ − a₁)𝔅_Q`).
+* `angleZero_mem_den_locallyAsymptoticallyStable` — **Supercritical points of the slice**: every
+  physical boundary model of the slice with `a₁, a₀ > 0` and `𝔅_Q(D/M, R/L, ω₀, Q/M) > 0` is locally
+  asymptotically stable (the instance `δ* = 0` of
+  `mem_den_locallyAsymptoticallyStable_of_bautinFormAngle_pos`).
+* `angleZero_mem_den_unstable` — **Subcritical points of the slice**: every physical boundary model
+  of the slice with `a₁, a₀ > 0` and `𝔅_Q(D/M, R/L, ω₀, Q/M) < 0` is unstable (the instance `δ* = 0`
+  of `mem_den_unstable_of_bautinFormAngle_neg`).
+* `angleWitness` — **A boundary point at a non-zero angle**: `E = 1`, `V = 25/7`,
+  `R = L = ω₀ = M = 1`, `D = 1/4`, `P_ref = P(δ*) = 6/7`, `δ* = arctan(4/3)` (`cos δ* = 3/5`,
+  `sin δ* = 4/5`); `Q = −2`, `t = 20/7`.
+* `angleWitness_meets` — The witness is physical and balanced, with `Q = −2` and the angle term
+  `t = 20/7`.
+* `angleWitness_coeffs` — **The two models have the same monic quartic**: `a₃ = 9/4`,
+  `a₂ = a₁ = 9/2`, `a₀ = 5` for the witness and for the slice point `angleZero 1 5 1 1 1 1 (1/4)`,
+  both on the Hopf boundary (`(9/4)(9/2)(9/2) = (9/2)² + (9/4)² 5`).
+* `angleWitness_mem_den_locallyAsymptoticallyStable` — **The non-zero angle stabilises**: the
+  witness at `δ* = arctan(4/3)` is locally asymptotically stable (`𝔅_δ(1/4, 1, 1, −2, 20/7) > 0`,
+  `mem_den_locallyAsymptoticallyStable_of_bautinFormAngle_pos`), whereas the slice point with the
+  same quartic is unstable (`angleWitnessTwin_mem_den_unstable`).
+* `angleWitnessTwin_mem_den_unstable` — **The slice point with the same quartic is unstable**
+  (`𝔅_Q(1/4, 1, 1, −2) < 0`, `angleZero_mem_den_unstable`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSM

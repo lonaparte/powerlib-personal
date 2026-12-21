@@ -1,5 +1,28 @@
 import theorem.GridTiedConverter.GFM.QVDroopHopfDataNum2
 
+/-! # Q–V droop on the Hopf surface, part `DataNum3`
+
+Part `DataNum3` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+
+Results
+* `hopfNum3` — Part 3 of `hopfNum`.
+* `hopfNum` — **The numerator of `ℓ₁` on the Hopf surface** (269 monomials in
+  `M, D, ω_q, ω, k, c, μ`, in 3 parts): `ℓ₁ = hopfNum/hopfDen` at the critical pair `hopfQ`,
+  `hopfP`.
+* `hopfDen` — The denominator `4 c² ω³ L ((L² + M² ω²)(L² + 4 M² ω²))`, `L = D + M ω_q k`.
+* `hopfR` — The resolvent vector `r = A⁻¹ B(q, q̄)` (real).
+* `hopfS` — The resolvent vector `s = (2iω − A)⁻¹ B(q, q)`.
+* `hopfJ` — The Jacobian on the Hopf surface.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroop
 open Complex Matrix Polynomial

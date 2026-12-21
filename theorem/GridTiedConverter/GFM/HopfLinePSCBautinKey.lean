@@ -1,6 +1,24 @@
 import theorem.GridTiedConverter.GFM.HopfLinePSCBautinResponseY3
 import theorem.NormalForm.ProjectionCombination
 
+/-! # Hopf and fold points of power synchronization on a dynamic line, part `BautinKey`
+
+Part `BautinKey` of the proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+
+Results
+* `pcZ` — The combination `Z` of the projection formula.
+* `pc_key` — The key identity of the closed form (polynomial certificate modulo the boundary
+  relations).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace PSC

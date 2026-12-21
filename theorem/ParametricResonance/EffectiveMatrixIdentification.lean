@@ -51,9 +51,10 @@ Scope.
   the operator `L∞` norm, `T ≠ 0`, `I + E` invertible, uniform constants, all small `ε > 0`; the
   cores of `theorem/ParametricResonance/BlockThirdOrderClosedForm.lean` on `Fin 2 ⊕ Y` with
   `ρ(e^{TA_s}) < 1`, `ω > 0`; equalities of real `2 × 2` matrices for every such core.
-* `W₂` is given by the harmonic recursion (`HData.c2`), not in closed form: it involves the
-  stable components of `c₁(m)` (the resolvents `(jmν − A_s)⁻¹`, `m = −1, 1, 3`, applied to the
-  stable columns of `C`, `A₊`, `A₋`) through `lin c₁`, a sum with no short closed form.
+* `W₂` is defined here by the harmonic recursion (`HData.c2`); in closed form through the
+  resolvents `(jmν − A_s)⁻¹`, `m = −1, 1, 3`, for real harmonic data:
+  `EffectiveMatrixSecondCoefficient.subW₂_resolvent_form`
+  (`theorem/ParametricResonance/EffectiveMatrixSecondCoefficient.lean`).
 * The third-order invariants are complete (`third_order_invariants_complete`) for `M` not a
   multiple of `I`; for `M = mI` the change is `N ↦ N`, `N₃ ↦ N₃ + [N, W₁]`, the invariants are
   `N`, `tr N₃`, `mixedDet(N, N₃)` (or `N`, `N₃` when `N = nI`), and the four above are not

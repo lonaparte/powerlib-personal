@@ -1,28 +1,21 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopfData
 
-/-! # Dynamic Q–V loop behind a dynamic line: the line part of the normalization
+/-! # Dynamic Q–V loop behind a dynamic line: eigen-data, part `LineAlgebra`
 
-Part of the closed-form spectral data of the dynamic Q–V loop behind a dynamic line, split from
-`VoltageModulationQVNetworkHopf` (the header there gives the derivation and the end-to-end
-statements); the definitions are in `VoltageModulationQVNetworkHopfData`.
+Part `LineAlgebra` of the proof split of
+`theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; see its
+header for the model boundary and the literature.
+
+Results
+* `nrotation_pair` — theorem
+* `nlinePairClosed` — definition
+* `nline_pair_closed` — identity `c.n … = …`
 
 Scope.
-* The current components of the right (`w`, `y`) and left (`ψ`, `φ`) eigenvectors in the EMF
-  frame; `Δ(s) ≠ 0`.
-
-Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2, §5; the dynamic Q–V loop
-with a dynamic line is new.
-
-Results.
-* `nrotation_pair` — the rotation by `δ` drops out of the current part of `u ⬝ r`:
-  `(cos δ ψ − sin δ φ)(cos δ w + sin δ y) + (sin δ ψ + cos δ φ)(sin δ w − cos δ y) = ψw − φy`.
-* `nlinePairClosed`, `nline_pair_closed` — `ψw − φy` in closed form.
-
-Corrections.
-None: an extension.
-
-Family and connection conclusions.
-None: static evidence on the dynamic Q–V core with a dynamic line.
+* One proof step of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; the model
+  boundary is stated in `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
 -/
 
 noncomputable section

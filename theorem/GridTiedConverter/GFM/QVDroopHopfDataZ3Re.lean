@@ -1,5 +1,21 @@
 import theorem.GridTiedConverter.GFM.QVDroopHopfDataZ2
 
+/-! # Q–V droop on the Hopf surface, part `DataZ3Re`
+
+Part `DataZ3Re` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+
+Results
+* `hopfZ3reN` — Numerator of the real part of `⟨ȳ, B(q̄, s)⟩` (over `3 c² ω² Q₄`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroop
 open Complex Matrix Polynomial

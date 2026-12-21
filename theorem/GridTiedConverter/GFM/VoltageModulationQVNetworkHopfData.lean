@@ -1,33 +1,35 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQVNetwork
 
-/-! # Dynamic Q–V loop behind a dynamic line: the sextic and the closed-form eigenvectors
+/-! # Dynamic Q–V loop behind a dynamic line: eigen-data, part `Data`
 
-Definitions of the closed-form spectral data of the six-state Jacobian `njac` of
-`VoltageModulationQVNetwork`, used by `VoltageModulationQVNetworkHopf` (which states and proves
-the results; see its header for the derivation).
+Part `Data` of the proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; see its
+header for the model boundary and the literature.
+
+Results
+* `npδ_eq_neg_mul_nqE` — `npδ x = -x 3 * nqE x`
+* `nqδ_eq_mul_npE` — `nqδ x = x 3 * npE x`
+* `nρ` — definition
+* `nΔ` — definition
+* `nT` — definition
+* `nΛ` — definition
+* `nN` — definition
+* `ncharP` — definition
+* `ncharPd` — definition
+* `nr3` — definition
+* `nw` — definition
+* `ny` — definition
+* `nright` — definition
+* `nu3` — definition
+* `nψ` — definition
+* `nφ` — definition
+* `nlv` — definition
+* `nleft` — definition
 
 Scope.
-* The field `nfield` of `VoltageModulationQVNetwork` at any state `x = (δ, Δω, P_f, E, i_d, i_q)`;
-  line `R + jX` with base frequency `ω_b`, Laplace variable `s`.
-* The current in the EMF frame, `w = cos δ i_d + sin δ i_q`, `y = sin δ i_d − cos δ i_q`.
-
-Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2, §5; the dynamic Q–V loop
-with a dynamic line is new (as `VoltageModulationQVNetworkHopf`).
-
-Results.
-* `npδ_eq_neg_mul_nqE`, `nqδ_eq_mul_npE` — the angle sensitivities at fixed current are the
-  `E`-sensitivities rotated: `p_δ = −E q_E`, `q_δ = E p_E`.
-* `nρ`, `nΔ`, `nT`, `nΛ`, `nN`, `ncharP`, `ncharPd` — the sextic
-  `P(s) = (2Hs + D)s(s + ω_c)Λ(s) + ω₀ω_c N(s)` and its derivative.
-* `nr3`, `nw`, `ny`, `nright` — the right eigenvector of a root of `P`.
-* `nu3`, `nψ`, `nφ`, `nlv`, `nleft` — the left eigenvector (unnormalized, `u₂ = 1`, and normalized
-  by `−ω₀Λ/P'`).
-
-Corrections.
-None: definitions.
-
-Family and connection conclusions.
-None: definitions and static identities of the dynamic Q–V core with a dynamic line.
+* One proof step of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; the model
+  boundary is stated in `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
 -/
 
 noncomputable section

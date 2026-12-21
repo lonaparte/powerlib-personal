@@ -1,6 +1,26 @@
 import theorem.GridTiedConverter.GFM.QVDroopVirtualHopfAlgebra
 import theorem.GridTiedConverter.GFM.QVDroopVirtualHopfResolvent
 
+/-! # Q–V droop with a virtual impedance on the Hopf surface, part `CriticalPair`
+
+Part `CriticalPair` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`; see its header for the
+model boundary and the literature.
+
+Results
+* `hopf_isCriticalPair_firstLyapunov` — **The Hopf point algebra with a virtual impedance.** A field
+  whose Jacobian at `x₀` is the droop-loop pattern on the Hopf surface (`a = M ω² − D ω_q k`,
+  `b = −D(ω² + ω_q² k²)/(ω_q c)`, `M, ω_q, ω > 0`, `c ≠ 0`, `L = D + M ω_q k > 0`), whose second and
+  third derivatives are the forms `bForm`, `cForm` with the angle curvatures `ρ`, `τ`, and that
+  vanishes at `x₀` has the critical pair `(QVDroop.hopfQ, QVDroop.hopfP)` at the frequency `ω` and
+  `ℓ₁ = hopfNum/QVDroop.hopfDen`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.QVDroopVirtualHopf`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroopVirtual
 open Complex Matrix Polynomial

@@ -1,5 +1,20 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleCoefficientK10
 
+/-! # The Bautin form of the VSM with a power filter at every angle, part `CoefficientK11`
+
+Part `CoefficientK11` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `ag_K2s11` — identity `agUrS5 … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

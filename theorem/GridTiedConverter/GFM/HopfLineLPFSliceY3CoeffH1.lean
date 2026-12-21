@@ -1,5 +1,21 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceY3PolynomialData
 
+/-! # The VSM with a power filter on the zero-current slice, part `Y3CoeffH1`
+
+Part `Y3CoeffH1` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `slY3CoeffH1` — definition
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

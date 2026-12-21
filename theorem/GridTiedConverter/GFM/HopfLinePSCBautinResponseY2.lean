@@ -1,5 +1,21 @@
 import theorem.GridTiedConverter.GFM.HopfLinePSCBautinResponseY1
 
+/-! # Hopf and fold points of power synchronization on a dynamic line, part `BautinResponseY2`
+
+Part `BautinResponseY2` of the proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+
+Results
+* `pc_Y2` — theorem
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace PSC

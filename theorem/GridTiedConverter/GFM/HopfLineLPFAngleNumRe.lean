@@ -1,5 +1,21 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleBautinF
 
+/-! # The Bautin form of the VSM with a power filter at every angle, part `NumRe`
+
+Part `NumRe` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`. Sections:
+the key identity of the projection formula.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `AngleKey.numRe` — The reduced numerator `Û`, real part (explicit).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

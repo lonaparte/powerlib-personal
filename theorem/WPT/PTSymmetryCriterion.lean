@@ -1,25 +1,20 @@
 import theorem.WPT.PTSymmetryModel
 
-/-! # Parity–time symmetric power transfer: the determinant and the positive-root criterion
+/-! # Parity–time symmetric power transfer: the determinant and its quadratic
 
-The criterion layer of `theorem/WPT/PTSymmetry.lean` (see its header for the model boundary and
-the source). With balanced gain and loss and equal reactances the loaded impedance matrix of
-`theorem/WPT/PTSymmetryModel.lean` has the real determinant `(ωM)² − (R₂ + R_L)² − X²`; the
-exceptional-point condition of identical tuned coils reduces to a positive root of the quadratic
-`(1 − c) w² − (2 − x) w + 1` of the zero-phase-angle frequencies of the series–series link
-(`theorem/WPT/Bifurcation.lean`).
+The determinant of the loaded coil pair under balanced gain and loss, and the positive roots of
+the quadratic that decides the unbroken phase.
 
-Model boundary. That of `theorem/WPT/PTSymmetry.lean` (balanced gain and loss `hPT`, equal
-reactances `hX`); `exists_pos_root_iff` is real algebra.
+Source: proof split of `theorem/WPT/PTSymmetry.lean` (see its header for the model boundary and
+the literature).
 
-Source: the eigenvalue condition of a pair of coupled resonators with balanced gain and loss
-(Assawaworrarit, Yu and Fan, *Nature* 546 (2017) 387–390); `WPT.exists_root_iff` of
-`theorem/WPT/Bifurcation.lean`.
+Results
+* `det_loadedMatrix` — balanced gain and loss, equal reactances: `det = (ωM)² − (R₂ + R_L)² − X²`.
+* `exists_pos_root_iff` — the quadratic `(1 − c) w² − (2 − x) w + 1`, `0 < c < 1`, has a positive
+  root iff `x < 2` and `x − x²/4 ≤ c`.
 
-Results.
-* `det_loadedMatrix` (balanced gain and loss, equal reactances:
-  `det = (ωM)² − (R₂ + R_L)² − X²`), `exists_pos_root_iff` (the quadratic
-  `(1 − c) w² − (2 − x) w + 1`, `0 < c < 1`, has a positive root iff `x < 2` and `x − x²/4 ≤ c`).
+Scope.
+* One part of `theorem/WPT/PTSymmetry.lean`; the model boundary is stated there.
 -/
 
 noncomputable section

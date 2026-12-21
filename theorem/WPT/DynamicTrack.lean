@@ -2,20 +2,19 @@ import theorem.WPT.Compensation
 
 /-! # Quasi-static dynamic inductive power transfer: the track
 
-The track layer of `theorem/WPT/Dynamic.lean` (see its header for the model boundary and the
-source): a coupling profile `M : ℝ → ℝ` sets the mutual inductance `M x` of the coil pair at the
-receiver position `x`; every other parameter of the link is fixed.
+The coil pair and the double-sided LCC network of a receiver at position `x` along a track with
+coupling profile `M : ℝ → ℝ`: the stationary objects of `theorem/WPT/Link.lean` and
+`theorem/WPT/Compensation.lean` with mutual inductance `M x`.
 
-Model boundary. The coil pair `w : Passive.Coupled` (`theorem/Passive/Coupled.lean`) and the
-double-sided LCC network `c : LCC` (`theorem/WPT/Compensation.lean`) with only their mutual
-inductance replaced; no hypothesis on the profile.
+Source: proof split of `theorem/WPT/Dynamic.lean` (see its header for the model boundary and the
+literature).
 
-Source: in-motion inductive power transfer (Covic and Boys, *IEEE J. Emerg. Sel. Topics Power
-Electron.* 1 (2013) 28–41).
+Results
+* `trackCoils` — the coil pair with mutual inductance `M x`.
+* `trackLCC` — the LCC network whose coil pair has mutual inductance `M x`.
 
-Results.
-* `trackCoils` (the coil pair with mutual inductance `M x`), `trackLCC` (the LCC network whose coil
-  pair has mutual inductance `M x`).
+Scope.
+* Definitions only; the model boundary is stated in `theorem/WPT/Dynamic.lean`.
 -/
 
 noncomputable section

@@ -16,12 +16,6 @@ exceptional point. In normalized frequency its frequencies are the positive root
 quadratic of the zero-phase-angle frequencies of the series–series link
 (`theorem/WPT/Bifurcation.lean`) with `x = γ²`.
 
-The development is split into proof layers: the free oscillation
-(`theorem/WPT/PTSymmetryModel.lean`), equal amplitudes and the transfer ratio
-(`theorem/WPT/PTSymmetryBalance.lean`), the determinant and the positive-root criterion
-(`theorem/WPT/PTSymmetryCriterion.lean`); this module imports them all and proves the unbroken
-phase.
-
 Model boundary.
 * The coil pair `w : Passive.Coupled` (boundary of `theorem/Passive/Coupled.lean`), the secondary
   terminated by the load `R_L`, one real angular frequency `ω`, RMS phasors in sinusoidal steady
@@ -41,18 +35,17 @@ coupled resonators with balanced gain and loss; Mathlib `Matrix.exists_mulVec_eq
 nonzero solution exists iff the determinant vanishes).
 
 Results.
-* `theorem/WPT/PTSymmetryModel.lean`: `Oscillates` (the link `⟨w, R_L, ω⟩` of
-  `theorem/WPT/Link.lean` solving its equations with zero source voltage), `loadedMatrix`
-  (`Z(jω) + diag(0, R_L)`), `oscillates_iff_mulVec`, `exists_oscillation_iff_det` (a free
-  oscillation exists iff `det = 0`).
-* `theorem/WPT/PTSymmetryBalance.lean`: `normSq_eq` (balanced gain and loss, equal reactances,
-  `ωM ≠ 0`: `|I₁|² = |I₂|²`), `gainPower_eq` (the gain power `(R₂ + R_L)|I₁|²` is the power
-  dissipated in the secondary), `transferRatio_eq` (the load receives `R_L/(R₂ + R_L)` of the gain
-  power, for every coupling and frequency).
-* `theorem/WPT/PTSymmetryCriterion.lean`: `det_loadedMatrix` (balanced gain and loss, equal
-  reactances: `det = (ωM)² − (R₂ + R_L)² − X²`), `exists_pos_root_iff` (the quadratic
-  `(1 − c) w² − (2 − x) w + 1`, `0 < c < 1`, has a positive root iff `x < 2` and `x − x²/4 ≤ c`).
-* This module: `exists_oscillation_iff` (the unbroken phase of identical tuned coils).
+* `Oscillates` (the link `⟨w, R_L, ω⟩` of `theorem/WPT/Link.lean` solving its equations with zero
+  source voltage), `loadedMatrix` (`Z(jω) + diag(0, R_L)`), `oscillates_iff_mulVec`,
+  `exists_oscillation_iff_det` (a free oscillation exists iff `det = 0`).
+* `normSq_eq` (balanced gain and loss, equal reactances, `ωM ≠ 0`: `|I₁|² = |I₂|²`),
+  `gainPower_eq` (the gain power `(R₂ + R_L)|I₁|²` is the power dissipated in the secondary),
+  `transferRatio_eq` (the load receives `R_L/(R₂ + R_L)` of the gain power, for every coupling and
+  frequency).
+* `det_loadedMatrix` (balanced gain and loss, equal reactances:
+  `det = (ωM)² − (R₂ + R_L)² − X²`), `exists_pos_root_iff` (the quadratic
+  `(1 − c) w² − (2 − x) w + 1`, `0 < c < 1`, has a positive root iff `x < 2` and `x − x²/4 ≤ c`),
+  `exists_oscillation_iff` (the unbroken phase of identical tuned coils).
 -/
 
 noncomputable section

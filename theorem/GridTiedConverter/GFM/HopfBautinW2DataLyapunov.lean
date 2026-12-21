@@ -1,5 +1,57 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW2DataChart
 
+/-! # The line `w = 2` of the zero-current Hopf boundary, part `Lyapunov`
+
+Part `Lyapunov` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`. Sections:
+the Lyapunov polynomial of the jet (`ω = 1`). The data are exact rational functions of `s` (integer
+numerators over products of powers of `bases`); the certificate modules prove the identities between
+them from `Dynamics.PolyCertificate.PExpr` certificate expressions whose value the kernel evaluates
+(`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+
+Results
+* `nLY_c30` … `nLY_c03` (4 definitions; e.g. `nLY_c30`: Numerator coefficients (constant term first)
+  of `LY_c30`.)
+* `eLY_c30` … `eLY_c03` (4 definitions; e.g. `eLY_c30`: Denominator exponents of `LY_c30` over
+  `bases`.)
+* `LY_c30` … `LY_c03` (4 definitions; e.g. `LY_c30`: The value of `Jet5.c30` (or `Jet.c30`) of the
+  jet at `ω = 1`.)
+* `nLY_d40` … `nLY_d13` (4 definitions; e.g. `nLY_d40`: Numerator coefficients (constant term first)
+  of `LY_d40`.)
+* `eLY_d40` … `eLY_d13` (4 definitions; e.g. `eLY_d40`: Denominator exponents of `LY_d40` over
+  `bases`.)
+* `LY_d40` … `LY_d13` (4 definitions; e.g. `LY_d40`: The value of `Jet5.d40` (or `Jet.d40`) of the
+  jet at `ω = 1`.)
+* `nLY_r50` … `nLY_r06` (10 definitions; e.g. `nLY_r50`: Numerator coefficients (constant term
+  first) of `LY_r50`.)
+* `eLY_r50` … `eLY_r06` (10 definitions; e.g. `eLY_r50`: Denominator exponents of `LY_r50` over
+  `bases`.)
+* `LY_r50` … `LY_r06` (10 definitions; e.g. `LY_r50`: The value of `Jet5.r50` (or `Jet.r50`) of the
+  jet at `ω = 1`.)
+* `nLY_e50` … `nLY_e05` (6 definitions; e.g. `nLY_e50`: Numerator coefficients (constant term first)
+  of `LY_e50`.)
+* `eLY_e50` … `eLY_e05` (6 definitions; e.g. `eLY_e50`: Denominator exponents of `LY_e50` over
+  `bases`.)
+* `LY_e50` … `LY_e05` (6 definitions; e.g. `LY_e50`: The value of `Jet5.e50` (or `Jet.e50`) of the
+  jet at `ω = 1`.)
+* `nLY_k6` — Numerator coefficients (constant term first) of `LY_k6`.
+* `eLY_k6` — Denominator exponents of `LY_k6` over `bases`.
+* `LY_k6` — The value of `Jet5.k6` (or `Jet.k6`) of the jet at `ω = 1`.
+* `nL1V` — Numerator coefficients (constant term first) of `L1V`.
+* `nL2V` — Numerator coefficients (constant term first) of `L2V`.
+* `eL1V` — Denominator exponents of `L1V` over `bases`.
+* `eL2V` — Denominator exponents of `L2V` over `bases`.
+* `L1V` — The value of `Jet.l1` of the jet at `ω = 1`.
+* `L2V` — The value of `Jet5.l2` of the jet at `ω = 1`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW2

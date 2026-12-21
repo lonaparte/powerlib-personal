@@ -1,26 +1,19 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopfPolynomial
 
-/-! # Dynamic Q–V loop behind a dynamic line: the polynomial identity of `u ⬝ r`
+/-! # Dynamic Q–V loop behind a dynamic line: eigen-data, part `PolynomialIdentity`
 
-Part of the closed-form spectral data of the dynamic Q–V loop behind a dynamic line, split from
-`VoltageModulationQVNetworkHopf` (the header there gives the derivation and the end-to-end
-statements); the definitions are in `VoltageModulationQVNetworkHopfData`.
+Part `PolynomialIdentity` of the proof split of
+`theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; see its
+header for the model boundary and the literature.
+
+Results
+* `nlv_nright_polynomial` — identity `c.nlvNrightScalar … = …`
 
 Scope.
-* As `VoltageModulationQVNetworkHopfPolynomial`; `ω₀, τ ≠ 0`, `Δ(s) ≠ 0`, `Λ(s) ≠ 0`.
-
-Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2, §5; the dynamic Q–V loop
-with a dynamic line is new.
-
-Results.
-* `nlv_nright_polynomial` — `nlv ⬝ r = −P'/(ω₀Λ) + (Λ'/(ω₀Λ²)) P` (rotation removed) for every
-  `s`.
-
-Corrections.
-None: an extension.
-
-Family and connection conclusions.
-None: static evidence on the dynamic Q–V core with a dynamic line.
+* One proof step of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; the model
+  boundary is stated in `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
 -/
 
 noncomputable section

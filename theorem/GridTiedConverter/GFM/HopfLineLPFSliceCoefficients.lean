@@ -1,5 +1,27 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceBautinData
 
+/-! # The VSM with a power filter on the zero-current slice, part `Coefficients`
+
+Part `Coefficients` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `Internal.sl_Nr_coeffs` — identity `slNr … = …`
+* `Internal.slNi0` … `Internal.slNi4` (5 definitions; e.g. `Internal.slNi0`: definition)
+* `Internal.sl_Ni_coeffs` — identity `slNi … = …`
+* `Internal.slDr0` … `Internal.slDr4` (5 definitions; e.g. `Internal.slDr0`: definition)
+* `Internal.sl_Dr_coeffs` — identity `slDr … = …`
+* `Internal.slDi0` … `Internal.slDi4` (5 definitions; e.g. `Internal.slDi0`: definition)
+* `Internal.sl_Di_coeffs` — identity `slDi … = …`
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

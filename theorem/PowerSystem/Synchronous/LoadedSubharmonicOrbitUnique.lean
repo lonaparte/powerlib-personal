@@ -352,15 +352,15 @@ oscillator** (the converse of `hasDerivAt_inputAmp`): at a time where `ẇ = inp
     (DuffingMathieu.norm_clampC_le hρc w) t
 
 /-- **Global solutions of the clamped amplitude equation with an input**
-(`DuffingMathieu.exists_global_solution_from`). -/
+(`Dynamics.exists_global_solution`). -/
 @[tmio T, powerlib_foundation] theorem exists_inputClamp_solution (hν : 0 < ν)
     {ρc A2 A3 K0 lu : ℝ} {U : ℂ → ℝ → ℂ} (hε : 0 < ε) (hε1 : ε ≤ 1) (hρc : 0 ≤ ρc)
     (hA2 : |α₂| ≤ A2) (hA3 : |α₃| ≤ A3) (hK0 : |k₁| ≤ K0) (hlu : 0 ≤ lu)
     (hUl : ∀ w w' t, ‖w‖ ≤ 2 * ρc → ‖w'‖ ≤ 2 * ρc → ‖U w t - U w' t‖ ≤ ε ^ 2 * lu * ‖w - w'‖)
     (hUc : Continuous fun q : ℝ × ℂ => U q.2 q.1) (τ : ℝ) (w₀ : ℂ) :
     ∃ w : ℝ → ℂ, w τ = w₀ ∧ ∀ t, HasDerivAt w (inputClamp b d k₁ α₂ α₃ ν ε ρc U t (w t)) t :=
-  DuffingMathieu.exists_global_solution_from (continuous_inputClamp b d k₁ α₂ α₃ ν ε ρc hUc)
-    (fun t => inputClamp_lipschitz hν hε hε1 hρc hA2 hA3 hK0 hlu hUl t) τ w₀
+  Dynamics.exists_global_solution (continuous_inputClamp b d k₁ α₂ α₃ ν ε ρc hUc)
+    (fun s => inputClamp_lipschitz hν hε hε1 hρc hA2 hA3 hK0 hlu hUl s) τ w₀
 
 /-- Clamped solutions with an input are unique. -/
 @[tmio T, powerlib_foundation] theorem inputClamp_unique (hν : 0 < ν) {ρc A2 A3 K0 lu : ℝ}

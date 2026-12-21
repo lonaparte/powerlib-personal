@@ -1,4 +1,5 @@
 import theorem.Map.NeimarkSacker
+import theorem.Map.AlgebraicRate
 
 /-! # Strong resonances `1:3` and `1:4` of a planar map
 
@@ -17,8 +18,9 @@ the Taylor polynomial `F(z) = μ z + ∑_{2 ≤ j + k ≤ 3} g_{jk} zʲ z̄ᵏ` 
 * **`1:3`, `g₀₂ = 0`** (`resonance13_cubic`). Every quadratic term is removable and, among the
   cubic ones, only `w² w̄` is resonant at `1:3` (`μ^{a−b} = μ` with `a + b = 3` only for
   `(a, b) = (2, 1)`): the normal form is `w ↦ μ w + c₁ w² w̄ + O(|w|⁴)` with `c₁ = nsCoeff μ g`
-  (its term `2μ̄|g₀₂|²/(μ − μ̄²)` vanishes), and `ℓ₁ < 0` gives local asymptotic stability,
-  `ℓ₁ > 0` instability.
+  (its term `2μ̄|g₀₂|²/(μ − μ̄²)` vanishes), and `ℓ₁ < 0` gives local asymptotic stability with
+  the two-sided rate `‖Fᵏ y‖ ≍ k^{−1/2}` (as at `1:4` below, with `d = 0`), `ℓ₁ > 0`
+  instability.
 * **`1:4`** (`resonance14`). Every quadratic term is removable; among the cubic terms `w² w̄` and
   `w̄³` are resonant (`μ̄³ = μ`): `w ↦ μ w + c₁ w² w̄ + d w̄³ + O(|w|⁴)`, `c₁ = nsCoeff μ g`,
   `d = r14Coeff μ g = g₀₃ − μ̄ g₁₁ g₀₂/(μμ̄ − μ) − 2μ̄ g₀₂ ḡ₂₀/(μ̄² − μ)`. Arnold's conditions:
@@ -27,7 +29,12 @@ the Taylor polynomial `F(z) = μ z + ∑_{2 ≤ j + k ≤ 3} g_{jk} zʲ z̄ᵏ` 
   `γ = conj(μ̄d)/(μ̄c₁)` (`|γ| = |d|/|c₁| < 1`), whose increment is
   `4|w|⁶ ℓ₁ (1 − |d|²/|c₁|²) + O(|w|⁷)`; the Chetaev function for `|c₁| < |d|` is
   `Re(conj(μ̄d) w⁴)`, increment `≥ 4|w|⁶|d|(|d| − |c₁|) + O(|w|⁷)`. The weaker conditions
-  `ℓ₁ + |d| < 0` (stable) and `ℓ₁ − |d| > 0` (unstable) follow (`resonance14_of_lyapunovCoeff`).
+  `ℓ₁ + |d| < 0` (stable, with the same rate) and `ℓ₁ − |d| > 0` (unstable) follow
+  (`resonance14_of_lyapunovCoeff`).
+  In the stable case the decay is algebraic and two-sided, `‖Fᵏ y‖² ≍ ‖y‖²/(1 + k‖y‖²)` (so
+  `‖Fᵏ y‖ ≍ k^{−1/2}` for each `y ≠ 0`): the square root `V` of the quartic form obeys
+  `V − D V² ≤ V ∘ F ≤ V − c V²`, compared with `t ↦ t − c t²` by
+  `AlgebraicRate.norm_rate_of_lyapunov_pow`.
 * **`1:4`, `ℓ₁ > 0`, every `d`** (`resonance14_unstable_of_pos`): unstable, also on the band
   `|d| = |c₁|`. For `|c₁| ≤ |d|` the Chetaev function `Re(conj(μ̄d) w⁴) + (ℓ₁/2)|w|⁴` grows by at
   least `ℓ₁²|w|⁶ + O(|w|⁷)` where it is positive (the growing invariant ray of the averaged flow
@@ -39,15 +46,18 @@ the Taylor polynomial `F(z) = μ z + ∑_{2 ≤ j + k ≤ 3} g_{jk} zʲ z̄ᵏ` 
   `ℓ₁ = 0` with `|d| < |c₁|` (`ns_lyapunov_zero_undecided`:
   `z ↦ μ z(1 + j|z|² ∓ |z|⁴)`, `c₁ = jμ`, `d = 0`, for every `|μ| = 1`); `c₁ = d = 0`
   (`Map.ns_coeff_zero_undecided`). With `ℓ₁ = 0` and `|c₁| < |d|`, `resonance14` gives
-  instability. Not decided here and without an example: `ℓ₁ = 0`, `|d| = |c₁| > 0`. The band
+  instability. Not decided here: `ℓ₁ = 0`, `|d| = |c₁| > 0` (a stable and an unstable family
+  with the same normal form of order five:
+  `StrongResonanceDegenerate.resonance14_lyapunov_zero_examples`). The band
   `ℓ₁ < 0`, `|d| = |c₁|` is decided at fifth order by `Re(c̄₁(c₂ − e₁c₁/d − e₀c̄₁/d̄))`
   (`theorem/Map/StrongResonanceBoundary.lean`, `StrongResonanceBoundary.resonance14_boundary`).
 
 Scope.
 * Maps `F : ℝ² → ℝ²` read in the complex coordinate `cplx` (an isometry), the expansion an
   explicit hypothesis on a ball (`K ‖x‖³` for `resonance13_unstable`, `K ‖x‖⁴` otherwise), the
-  map semantics of `theorem/Map/Defs.lean`; only the verdicts are proved (no rates, no invariant
-  sets, no bifurcation under a parameter).
+  map semantics of `theorem/Map/Defs.lean`; the verdicts are proved, and the two-sided rate
+  `‖Fᵏ y‖ ≍ k^{−1/2}` in every stable case (`resonance14`, `resonance14_of_lyapunovCoeff`,
+  `resonance13_cubic`); no invariant sets, no bifurcation under a parameter.
 * The reduction of a fixed point of a map on `ℝⁿ` to this planar map is
   `theorem/Periodic/StrongResonanceReduction.lean`.
 * Generic; nothing here describes a physical system (foundation).
@@ -63,7 +73,8 @@ change `Map.nfChange` with its bounds `Map.isBigO_nfChange_sub_self`, `Map.isBig
 
 Results.
 * `resonance13_unstable` — `1:3` with `g₀₂ ≠ 0`: unstable.
-* `resonance13_cubic` — `1:3` with `g₀₂ = 0`: the first Lyapunov coefficient decides.
+* `resonance13_cubic` — `1:3` with `g₀₂ = 0`: the first Lyapunov coefficient decides (with
+  the rate in the stable case).
 * `r14Coeff`, `resonance14` — `1:4`: the coefficient `d` and Arnold's conditions.
 * `resonance14_unstable_of_pos` — `1:4`: `ℓ₁ > 0` ⇒ unstable, for every `d`.
 * `resonance14_of_lyapunovCoeff` — `1:4`: the conditions `ℓ₁ ± |d| ≷ 0`.
@@ -431,7 +442,9 @@ removes every quadratic and every nonresonant cubic term and leaves
 resonant: `μ̄³ = μ`). With `ℓ₁ = Re(μ̄ c₁)`:
 * `|d| < |c₁|` and `ℓ₁ < 0` ⇒ `0` is locally asymptotically stable (the quartic Lyapunov function
   `|w|⁴ − Re(γ w⁴)`, `γ = conj(μ̄d)/(μ̄c₁)`, `|γ| < 1`, decreases by
-  `4|w|⁶ |ℓ₁| (1 − |d|²/|c₁|²) + O(|w|⁷)`);
+  `4|w|⁶ |ℓ₁| (1 − |d|²/|c₁|²) + O(|w|⁷)`), with the two-sided algebraic rate: for `‖y‖ < δ`
+  and every `k`, `‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²` and `‖y‖² ≤ B ‖Fᵏ y‖² (1 + B k ‖y‖²)`, so
+  `‖Fᵏ y‖ ≍ k^{−1/2}` (`AlgebraicRate.norm_rate_of_lyapunov_pow` with `m = 1`);
 * `|d| < |c₁|` and `ℓ₁ > 0` ⇒ unstable (the same function grows);
 * `|c₁| < |d|` ⇒ unstable (`Re(conj(μ̄d) w⁴)` grows by at least `4|w|⁶|d|(|d| − |c₁|)`, and is
   positive on four sectors). -/
@@ -439,7 +452,9 @@ resonant: `μ̄³ = μ`). With `ℓ₁ = Re(μ̄ c₁)`:
     (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1) {g : ℕ → ℕ → ℂ} {K ρ : ℝ} (hρ : 0 < ρ)
     (hF : ∀ x : ℝ², ‖x‖ ≤ ρ → ‖cplx (F x) - nsJet μ g (cplx x)‖ ≤ K * ‖x‖ ^ 4) :
     (‖r14Coeff μ g‖ < ‖nsCoeff μ g‖ → (conj μ * nsCoeff μ g).re < 0 →
-        LocalAsymptoticStable F 0) ∧
+        LocalAsymptoticStable F 0 ∧ ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
+          ‖F^[k] y‖ ^ 2 * (1 + A * k * ‖y‖ ^ 2) ≤ B * ‖y‖ ^ 2 ∧
+            ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) ∧
       (‖r14Coeff μ g‖ < ‖nsCoeff μ g‖ → 0 < (conj μ * nsCoeff μ g).re → Unstable F 0) ∧
       (‖nsCoeff μ g‖ < ‖r14Coeff μ g‖ → Unstable F 0) := by
   have hμc : μ * conj μ = 1 := by
@@ -485,12 +500,17 @@ the Chetaev function `V = Re(conj(μ̄d) w⁴) + (ℓ₁/2) |w|⁴` grows by at 
   · exact e hl (not_lt.mp hdc)
 
 /-- **The strong resonance `1:4`, the conditions on `ℓ₁ ± |d|`.** In the setting of
-`resonance14`: `Re(μ̄ c₁) + |d| < 0` ⇒ locally asymptotically stable, `Re(μ̄ c₁) − |d| > 0` ⇒
-unstable (`|Re(μ̄ c₁)| ≤ |c₁|`, so these imply the conditions of `resonance14`). -/
+`resonance14`: `Re(μ̄ c₁) + |d| < 0` ⇒ locally asymptotically stable, with the two-sided
+algebraic rate of `resonance14` (`‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²` and
+`‖y‖² ≤ B ‖Fᵏ y‖² (1 + B k ‖y‖²)` for `‖y‖ < δ`, so `‖Fᵏ y‖ ≍ k^{−1/2}`); `Re(μ̄ c₁) − |d| > 0`
+⇒ unstable (`|Re(μ̄ c₁)| ≤ |c₁|`, so these imply the conditions of `resonance14`). -/
 @[tmio T, powerlib_foundation] theorem resonance14_of_lyapunovCoeff {F : ℝ² → ℝ²} {μ : ℂ}
     (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1) (h2 : μ ^ 2 ≠ 1) {g : ℕ → ℕ → ℂ} {K ρ : ℝ} (hρ : 0 < ρ)
     (hF : ∀ x : ℝ², ‖x‖ ≤ ρ → ‖cplx (F x) - nsJet μ g (cplx x)‖ ≤ K * ‖x‖ ^ 4) :
-    ((conj μ * nsCoeff μ g).re + ‖r14Coeff μ g‖ < 0 → LocalAsymptoticStable F 0) ∧
+    ((conj μ * nsCoeff μ g).re + ‖r14Coeff μ g‖ < 0 → LocalAsymptoticStable F 0 ∧
+        ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
+          ‖F^[k] y‖ ^ 2 * (1 + A * k * ‖y‖ ^ 2) ≤ B * ‖y‖ ^ 2 ∧
+            ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) ∧
       (0 < (conj μ * nsCoeff μ g).re - ‖r14Coeff μ g‖ → Unstable F 0) := by
   obtain ⟨hs, hu, -⟩ := resonance14 hμ h4 h2 hρ hF
   have hre : |(conj μ * nsCoeff μ g).re| ≤ ‖nsCoeff μ g‖ := by
@@ -506,12 +526,18 @@ unstable (`|Re(μ̄ c₁)| ≤ |c₁|`, so these imply the conditions of `resona
 `g₀₂ = 0` (otherwise `resonance13_unstable`). Then every quadratic and every nonresonant cubic
 term is removable (only `w² w̄` is resonant among the cubic terms at `1:3`), the normal form is
 `w ↦ μ w + c₁ w² w̄ + O(|w|⁴)` with `c₁ = nsCoeff μ g` (its term `2μ̄|g₀₂|²/(μ − μ̄²)` vanishes),
-and `Re(μ̄ c₁) < 0` ⇒ locally asymptotically stable, `> 0` ⇒ unstable. -/
+and `Re(μ̄ c₁) < 0` ⇒ locally asymptotically stable, with the two-sided algebraic rate
+`‖Fᵏ y‖² (1 + A k ‖y‖²) ≤ B ‖y‖²`, `‖y‖² ≤ B ‖Fᵏ y‖² (1 + B k ‖y‖²)` for `‖y‖ < δ` (so
+`‖Fᵏ y‖ ≍ k^{−1/2}`; the quartic form `|w|⁴` with `d = 0`, as in `resonance14`), `> 0` ⇒
+unstable. -/
 @[tmio T, powerlib_foundation] theorem resonance13_cubic {F : ℝ² → ℝ²} {μ : ℂ} (hμ : ‖μ‖ = 1)
     (h3 : μ ^ 3 = 1) (h1 : μ ≠ 1) {g : ℕ → ℕ → ℂ} {K ρ : ℝ} (hρ : 0 < ρ)
     (hF : ∀ x : ℝ², ‖x‖ ≤ ρ → ‖cplx (F x) - nsJet μ g (cplx x)‖ ≤ K * ‖x‖ ^ 4)
     (hb : g 0 2 = 0) :
-    ((conj μ * nsCoeff μ g).re < 0 → LocalAsymptoticStable F 0) ∧
+    ((conj μ * nsCoeff μ g).re < 0 → LocalAsymptoticStable F 0 ∧
+        ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
+          ‖F^[k] y‖ ^ 2 * (1 + A * k * ‖y‖ ^ 2) ≤ B * ‖y‖ ^ 2 ∧
+            ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) ∧
       (0 < (conj μ * nsCoeff μ g).re → Unstable F 0) := by
   have hμc : μ * conj μ = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num

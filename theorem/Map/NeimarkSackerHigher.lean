@@ -29,7 +29,9 @@ and the first nonvanishing **radial coefficient** decides.
   `radialCoeff_two`). With `V = |U(z)|²`, `V(F x) = V + ρ_M V^{M+1} + o(V^{M+1})` when
   `ρ₁ = … = ρ_{M−1} = 0` and `2M + 1 ≤ N`, so `ρ_M < 0` ⇒ locally asymptotically stable,
   `ρ_M > 0` ⇒ unstable (`neimarkSacker_of_normalForm`, `neimarkSacker_higher`; a Lyapunov
-  function with decrease `c V^{M+1}`, `Map.localAsymptoticStable_of_lyapunov_pow`).
+  function with decrease `c V^{M+1}`, `localAsymptoticStable_of_lyapunov_pow`);
+  `neimarkSacker_higher` gives a normal form and the verdict for every normal form `(U, a, K)`
+  supplied by the caller (`U ∘ Pf = nfPoly a K ∘ U + O(|z|^{N+1})`).
 * **The second Lyapunov coefficient** (`neimarkSacker_second`, `N ≥ 5`): when `ℓ₁ = 0` the sign of
   `ℓ₂ = Re(μ̄ c₂) + |c₁|²/2` decides. `Re(μ̄ c₂)` alone does not: `z ↦ μ z (1 + i|z|² − |z|⁴/4)`
   has `ℓ₁ = 0`, `Re(μ̄ c₂) = −1/4 < 0` and is unstable, `ρ₂ = 1/2`
@@ -59,7 +61,8 @@ normal form) and Ch. 9 (the Chenciner bifurcation of fixed points: the normal fo
 resonances); Arnold, *Geometrical Methods in the Theory of Ordinary Differential Equations*,
 §23 (the homological equation); the open items of `theorem/Map/NeimarkSacker.lean`
 (`Map.ns_coeff_zero_undecided`) and `theorem/Periodic/NeimarkSackerReduction.lean` (Scope:
-"`Re(μ̄ c₁) = 0` is not decided").
+"`Re(μ̄ c₁) = 0` is not decided"); wave-14 brief H5f, item 4 (the caller-supplied normal
+form).
 
 Results.
 * Polynomials: `ev`, `cnj`, `comp`, `OrdGE`, `coeffNorm`, `coeffNorm'`, `degree_fin_two`,
@@ -1073,26 +1076,29 @@ coordinate. Let `ρₘ = radialCoeff a K m` vanish for `1 ≤ m < M`, `2M + 1 �
 `cplx (F x) = Pf(cplx x) + O(‖x‖^{N+1})` with a polynomial `Pf(z, z̄) = μ z + O(|z|²)`,
 `|μ| = 1`, `μᵐ ≠ 1` for `1 ≤ m ≤ N + 1`. Then there are a near-identity polynomial change `U`
 and the normal-form coefficients `a₀ = μ, a₁ = c₁, a₂ = c₂, …` (`aₖ = 0` for `2k + 1 > N`) with
-`U ∘ Pf = G ∘ U + O(|z|^{N+1})`, `G(w) = ∑ aₖ w^{k+1} w̄ᵏ` (`exists_normalForm`), and for every
-`M` with `2M + 1 ≤ N` whose lower radial coefficients `ρ₁, …, ρ_{M−1}` vanish: `ρ_M < 0` ⇒
-locally asymptotically stable, `ρ_M > 0` ⇒ unstable. -/
+`U ∘ Pf = G ∘ U + O(|z|^{N+1})`, `G(w) = ∑ aₖ w^{k+1} w̄ᵏ` (`exists_normalForm`); and for every
+normal form supplied by the caller, `U` near the identity, `a₀ = μ`,
+`U ∘ Pf = nfPoly a K ∘ U + O(|z|^{N+1})`, and every `M` with `2M + 1 ≤ N` whose lower radial
+coefficients `ρ₁, …, ρ_{M−1}` (`ρᵢ = radialCoeff a K i`) vanish: `ρ_M < 0` ⇒ locally
+asymptotically stable, `ρ_M > 0` ⇒ unstable (`neimarkSacker_of_normalForm`). -/
 @[tmio T, powerlib_foundation] theorem neimarkSacker_higher {F : ℝ² → ℝ²} {μ : ℂ}
     (hμ : ‖μ‖ = 1) {N : ℕ} (hN : 1 ≤ N) (hres : ∀ m : ℕ, 1 ≤ m → m ≤ N + 1 → μ ^ m ≠ 1)
     {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - C μ * X 0))
     (hF : (fun x : ℝ² => Map.cplx (F x) - ev Pf (Map.cplx x)) =O[𝓝 0]
       fun x => ‖x‖ ^ (N + 1)) :
-    ∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ), OrdGE 2 (U - X 0) ∧ a 0 = μ ∧
+    (∃ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ), OrdGE 2 (U - X 0) ∧ a 0 = μ ∧
       (∀ k, N ≤ 2 * k → a k = 0) ∧
-      (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) ∧
-      ∀ M : ℕ, 1 ≤ M → 2 * M + 1 ≤ N → (∀ m, 1 ≤ m → m < M → radialCoeff a N m = 0) →
-        (radialCoeff a N M < 0 → Map.LocalAsymptoticStable F 0) ∧
-          (0 < radialCoeff a N M → Map.Unstable F 0) := by
-  obtain ⟨U, a, hU, ha0, haz, R, hR, hid⟩ := exists_normalForm hμ hN hres hPf
-  have hz : (fun z : ℂ => z) =O[𝓝 0] fun z => ‖z‖ := (isBigO_refl _ _).norm_right
-  have hRO : (fun z => ev R z) =O[𝓝 0] fun z => ‖z‖ ^ (N + 1) := isBigO_ev hR hz tendsto_id
-  have hconjP : (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0]
-      fun z => ‖z‖ ^ (N + 1) := by simp_rw [hid]; exact hRO
-  refine ⟨U, a, hU, ha0, haz, hconjP, fun M hM hMN hρ => ?_⟩
+      (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1))) ∧
+    ∀ (U : MvPolynomial (Fin 2) ℂ) (a : ℕ → ℂ) (K : ℕ), OrdGE 2 (U - X 0) → a 0 = μ →
+      (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0] (fun z => ‖z‖ ^ (N + 1)) →
+      ∀ M : ℕ, 1 ≤ M → 2 * M + 1 ≤ N → (∀ m, 1 ≤ m → m < M → radialCoeff a K m = 0) →
+        (radialCoeff a K M < 0 → Map.LocalAsymptoticStable F 0) ∧
+          (0 < radialCoeff a K M → Map.Unstable F 0) := by
+  refine ⟨?_, fun U a K hU ha0 hconjP M hM hMN hρ => ?_⟩
+  · obtain ⟨U, a, hU, ha0, haz, R, hR, hid⟩ := exists_normalForm hμ hN hres hPf
+    have hz : (fun z : ℂ => z) =O[𝓝 0] fun z => ‖z‖ := (isBigO_refl _ _).norm_right
+    have hRO : (fun z => ev R z) =O[𝓝 0] fun z => ‖z‖ ^ (N + 1) := isBigO_ev hR hz tendsto_id
+    exact ⟨U, a, hU, ha0, haz, by simp_rw [hid]; exact hRO⟩
   have hPf1 : OrdGE 1 Pf := by
     have := ((ordGE_X 0).C_mul μ).add (hPf.mono one_le_two)
     rwa [add_sub_cancel] at this
@@ -1114,14 +1120,16 @@ locally asymptotically stable, `ρ_M > 0` ⇒ unstable. -/
       hFO'
   have hFc0 : Tendsto (fun x : ℝ² => Map.cplx (F x)) (𝓝 0) (𝓝 0) :=
     hFO'.trans_tendsto (tendsto_norm_zero (E := ℝ²))
-  have hconj : (fun x : ℝ² => ev U (Map.cplx (F x)) - ev (nfPoly a N) (ev U (Map.cplx x)))
+  have hconj : (fun x : ℝ² => ev U (Map.cplx (F x)) - ev (nfPoly a K) (ev U (Map.cplx x)))
       =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) := by
     have h1 := isBigO_ev_sub_pow hU1 le_rfl hFO' hPc hFc0 hPc0 hF
     rw [show 1 - 1 + (N + 1) = N + 1 by omega] at h1
-    have h2 : (fun x : ℝ² => ev R (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) :=
-      isBigO_ev hR hc hc0
+    have h2 : (fun x : ℝ² => ev U (ev Pf (Map.cplx x)) - ev (nfPoly a K) (ev U (Map.cplx x)))
+        =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) :=
+      (hconjP.comp_tendsto hc0).trans (IsBigO.of_bound 1 (Eventually.of_forall fun x => by
+        simp [Map.norm_cplx]))
     refine (h1.add h2).congr_left fun x => ?_
-    rw [← hid]; ring
+    ring
   exact neimarkSacker_of_normalForm hμ hU ha0 hFO hconj hM hMN hρ
 
 /-- **The second Lyapunov coefficient.** Under the hypotheses of `neimarkSacker_higher` with
@@ -1142,7 +1150,8 @@ vanishing first coefficient pushes outwards (`ns_second_coeff_correction`). -/
       ((conj μ * a 1).re = 0 → (conj μ * a 2).re + ‖a 1‖ ^ 2 / 2 < 0 →
         Map.LocalAsymptoticStable F 0) ∧
       ((conj μ * a 1).re = 0 → 0 < (conj μ * a 2).re + ‖a 1‖ ^ 2 / 2 → Map.Unstable F 0) := by
-  obtain ⟨U, a, hU, ha0, -, hconj, hv⟩ := neimarkSacker_higher hμ (by omega) hres hPf hF
+  obtain ⟨⟨U, a, hU, ha0, -, hconj⟩, hv'⟩ := neimarkSacker_higher hμ (by omega) hres hPf hF
+  have hv := hv' U a N hU ha0 hconj
   have h1 : radialCoeff a N 1 = 2 * (conj μ * a 1).re := by
     rw [radialCoeff_one a (by omega), ha0]
   have h2 : radialCoeff a N 2 = 2 * ((conj μ * a 2).re + ‖a 1‖ ^ 2 / 2) := by

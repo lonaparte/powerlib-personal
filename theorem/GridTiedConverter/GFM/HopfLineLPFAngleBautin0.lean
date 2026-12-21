@@ -1,5 +1,26 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleBase
 
+/-! # The Bautin form of the VSM with a power filter at every angle, part `Bautin0`
+
+Part `Bautin0` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`. Sections:
+the Bautin form at every operating angle.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `angleBautin0Coeff` — The coefficients of `d^k` in the Bautin form at zero load power
+  (`Line.VSMLPF.angleBautin0`), polynomials in `c = ω_c`, `σ = R/L`, `w = ω₀` and the Hopf frequency
+  `ω`.
+* `angleBautin0` — **The Bautin form at zero load power**,
+  `𝔅₀(c, d, σ, w, ω) = Σₖ dᵏ 𝔅₀,ₖ(c, σ, w, ω)` (`c = ω_c`, `d = D/M`, `σ = R/L`, `w = ω₀`, `ω` the
+  Hopf frequency): a polynomial of degree 24 with 1208 terms, even in `w` and `ω`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

@@ -1,5 +1,21 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleCertificateSigmaKZero
 
+/-! # Proof part `HopfLineLPFAngleCertificateSigmaKDeltaOne`
+
+Part `CertificateSigmaKDeltaOne` of the proof split of
+`theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `agK_sigma_delta_one` — theorem
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

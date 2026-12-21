@@ -2,21 +2,17 @@ import theorem.WPT.DynamicTrack
 
 /-! # Quasi-static dynamic inductive power transfer: the series–series track
 
-The SS layer of `theorem/WPT/Dynamic.lean` (see its header for the model boundary and the source).
-On a series–series track with lossy windings whose coupling never exceeds `M̄` in magnitude, every
-operating point with a nonzero primary current, at every position, runs at most at the maximum
-efficiency `η_max` of the peak coupling `M̄`.
+The efficiency bound of a series–series track with lossy windings at every position.
 
-Model boundary. The tuned SS link `ssLink (trackCoils w M x) R_L ω` of
-`theorem/WPT/Compensation.lean` at each position (quasi-static); positive winding resistances,
-`ω ≠ 0`, `R_L ≥ 0`, operating points with nonzero primary current.
+Source: proof split of `theorem/WPT/Dynamic.lean` (see its header for the model boundary and the
+literature); `ssLink_efficiency_le`.
 
-Source: in-motion inductive power transfer (Covic and Boys, *IEEE J. Emerg. Sel. Topics Power
-Electron.* 1 (2013) 28–41); `ssLink_efficiency_le` and `Link.maxEfficiency_strictMono`.
+Results
+* `ssTrack_efficiency_le` — with `|M x| ≤ M̄` for every `x`, every operating point with nonzero
+  primary current at every position has efficiency at most `η_max` at `(ωM̄)²`.
 
-Results.
-* `ssTrack_efficiency_le` (with `|M x| ≤ M̄` for every `x`, every operating point with nonzero
-  primary current at every position has efficiency at most `η_max` at `(ωM̄)²`).
+Scope.
+* One part of `theorem/WPT/Dynamic.lean`; the model boundary is stated there.
 -/
 
 noncomputable section

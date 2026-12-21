@@ -1,5 +1,37 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceY3
 
+/-! # The VSM with a power filter on the zero-current slice, part `BautinData`
+
+Part `BautinData` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `Internal.sl_C` — identity `d … = …`
+* `Internal.sl_X` — identity `d … = …`
+* `Internal.sl_chi_cubic` — theorem
+* `sliceBautinCoeff` — The coefficients of `d^k` in the Bautin form of the zero-current slice
+  (`Line.VSMLPF.sliceBautin`), polynomials in `σ = R/L`, `w = ω₀` and the Hopf frequency `ω`.
+* `sliceBautin` — **The Bautin form of the zero-current slice**,
+  `𝔅(d, σ, w, ω) = Σ_k d^k 𝔅_k(σ, w, ω)` (`sliceBautinCoeff`), `d = D/M`, `σ = R/L`, `w = ω₀`, `ω`
+  the Hopf frequency: a polynomial of degree 23 with 336 terms, even in `w`.
+* `Internal.slNr` — The real part of `N̂ = w χ̂ Ŷ₁ − 2 χ̂ Ŷ₂ + Ŷ₃`.
+* `Internal.slNi` — The imaginary part of `N̂`.
+* `Internal.slDr` — The real part of `D̂ = Ĉ χ̂`.
+* `Internal.slDi` — The imaginary part of `D̂`.
+* `Internal.slNr0` — definition
+* `Internal.slNr1` — definition
+* `Internal.slNr2` — definition
+* `Internal.slNr3` — definition
+* `Internal.slNr4` — definition
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

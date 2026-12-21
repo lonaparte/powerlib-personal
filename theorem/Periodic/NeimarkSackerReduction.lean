@@ -1,6 +1,7 @@
 import theorem.Periodic.DegenerateFoldReduction
 import theorem.Periodic.DegenerateFlipOrbit
 import theorem.Map.NeimarkSacker
+import theorem.Periodic.ReducedMapRate
 
 /-! # A pair of critical multipliers `e^{±iθ}` of a map on `ℝⁿ`: the two-dimensional centre map
 
@@ -27,8 +28,11 @@ This module builds the reduction, on the model of the one-dimensional reductions
   surface `x ↦ p + V x + y(x)` (`P(p + V x + y x) = p + V(r x) + y(r x)` near `p`, `y`
   `1`-Lipschitz, `W ∘ y = 0`), and every orbit of `P` that stays near `p` is shadowed at a
   geometric rate by the `r`-orbit on the surface from its asymptotic phase
-  (`Map.CenterManifold.norm_iterate_sub_asymptoticPhase_le`); the algebraic rate and the escape
-  time carried over by it are `theorem/Periodic/NeimarkSackerRateReduction.lean`.
+  (`Map.CenterManifold.norm_iterate_sub_asymptoticPhase_le`). Two-sided algebraic rates of `r`
+  of the form `‖rᵏ x‖^q (1 + A k ‖x‖^q) ≤ B ‖x‖^q` transfer to every orbit of `P` near a Lyapunov
+  stable `p` (upper) and along the surface (lower; `ReducedMapRate.rate_of_reduced`, part of
+  `exists_reduced_map_of_candidate_pair_taylor`); the exact rate `k ‖w_k‖^{2j} → 1/(j |ρ_j|)` and
+  the escape time are `theorem/Periodic/NeimarkSackerRateReduction.lean`.
 * **The decision.** With `q = 3` the planar polynomial of the restricted map decides through
   `Map.neimarkSacker_planar` (`neimarkSacker_of_candidate`). With the quadratic candidate
   `φ(x) = H(x, x)`, `H(A x, A x) − L H(x, x) = Q P₂(V x, V x)`, the defect is `O(‖x‖³)` and the
@@ -539,7 +543,10 @@ its asymptotic phase `ψ(e)` (`‖ψ e‖ ≤ C ‖e‖`):
 `‖P(p + e) − p − M e − ∑_{2 ≤ j ≤ q} Pⱼ(e, …, e)‖ ≤ K ‖e‖^{q+1}` on `‖e‖ ≤ ρ₀`. Then the map
 `r` restricted to the centre manifold satisfies `r(x) = W(P(p + V x + φ(x)) − p) + O(‖x‖^{q+1})`
 (`FoldReduction.isBigO_sub_of_taylor_order`); the surface `y`, the conjugacy on it and the
-asymptotic phase are those of `exists_reduced_map_near_candidate_pair`. -/
+asymptotic phase are those of `exists_reduced_map_near_candidate_pair`. If `p` is Lyapunov
+stable for `P`, the algebraic rates of `r` transfer (`ReducedMapRate.rate_of_reduced`): an upper
+rate `‖rᵏ x‖^q' (1 + A k ‖x‖^q') ≤ B ‖x‖^q'` gives the same form for every orbit of `P` near `p`,
+a lower rate `‖x‖^q' ≤ B ‖rᵏ x‖^q' (1 + B k ‖x‖^q')` the same form along the surface. -/
 @[tmio T, powerlib_foundation] theorem exists_reduced_map_of_candidate_pair_taylor
     {P : ℝⁿ → ℝⁿ} {p : ℝⁿ} (hP : HasStrictFDerivAt P M p) (hPp : P p = p)
     (hMV : ∀ x, M (V x) = V (A x)) (hWM : ∀ e, W (M e) = A (W e)) (hWV : ∀ x, W (V x) = x)
@@ -558,13 +565,31 @@ asymptotic phase are those of `exists_reduced_map_near_candidate_pair`. -/
       (Map.LyapunovStable r 0 ↔ Map.LyapunovStable P p) ∧
       ∃ y : ℝ² → ℝⁿ, (fun x : ℝ² => y x - φ x) =O[𝓝 0] (fun x => ‖x‖ ^ q) ∧
         LipschitzWith 1 y ∧ (∀ x, W (y x) = 0) ∧ y 0 = 0 ∧ r 0 = 0 ∧
+        (Map.LyapunovStable P p → ∀ q' : ℕ, 0 < q' →
+          ((∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖r^[k] x‖ ^ q' * (1 + A * k * ‖x‖ ^ q') ≤ B * ‖x‖ ^ q') →
+            ∃ δ > 0, ∃ A > 0, ∃ B > 0, ∀ e : ℝⁿ, ‖e‖ < δ → ∀ k : ℕ,
+              ‖P^[k] (p + e) - p‖ ^ q' * (1 + A * k * ‖e‖ ^ q') ≤ B * ‖e‖ ^ q') ∧
+          ((∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖x‖ ^ q' ≤ B * ‖r^[k] x‖ ^ q' * (1 + B * k * ‖x‖ ^ q')) →
+            ∃ δ > 0, ∃ B > 0, ∀ x : ℝ², ‖x‖ < δ → ∀ k : ℕ,
+              ‖V x + y x‖ ^ q' ≤
+                B * ‖P^[k] (p + (V x + y x)) - p‖ ^ q' * (1 + B * k * ‖V x + y x‖ ^ q'))) ∧
         ∃ ρ > 0, (∀ x, ‖V x + y x‖ < ρ → P (p + (V x + y x)) = p + (V (r x) + y (r x))) ∧
           ∃ ψ : ℝⁿ → ℝ², ∃ C ϑ : ℝ, 0 ≤ ϑ ∧ ϑ < 1 ∧ (∀ e, ‖ψ e‖ ≤ C * ‖e‖) ∧
             ∀ e k, (∀ j < k, ‖P^[j] (p + e) - p‖ < ρ) →
               ‖P^[k] (p + e) - p - (V (r^[k] (ψ e)) + y (r^[k] (ψ e)))‖ ≤ C * ϑ ^ k * ‖e‖ := by
-  obtain ⟨r, y, hy, hr, hLAS, hLS, hrest⟩ :=
+  obtain ⟨r, y, hy, hr, hLAS, hLS, hyL, hWy, hy0, hr0, ρ, hρ, hcj, ψ, C, ϑ, hϑ0, hϑ1, hψ,
+    hsh⟩ :=
     exists_reduced_map_near_candidate_pair hP hPp hMV hWM hWV hAn hAs hm hLm hφ hφ0 hWφ hq hD
-  refine ⟨r, ?_, hLAS, hLS, y, hy, hrest⟩
+  refine ⟨r, ?_, hLAS, hLS, y, hy, hyL, hWy, hy0, hr0,
+    fun hLS' q' hq' => ?_, ρ, hρ, hcj, ψ, C, ϑ, hϑ0, hϑ1, hψ, hsh⟩
+  rotate_left
+  · have hrr := ReducedMapRate.rate_of_reduced hWV hWy hyL hy0 hρ hcj hϑ0 hϑ1 hψ hsh hLS' hq'
+    refine ⟨hrr.1, fun ⟨δ, hδ, B, hB, hlo⟩ => ?_⟩
+    obtain ⟨δ', hδ', B', hB', h'⟩ :=
+      hrr.2.1 (fun _ => True) ⟨δ, hδ, B, hB, fun x hx _ => hlo x hx⟩
+    exact ⟨δ', hδ', B', hB', fun x hx => h' x hx trivial⟩
   have hTay' : ∀ e, ‖e‖ ≤ ρ₀ → ‖nonlin P p M e - ∑ j ∈ Finset.Icc 2 q, Pj j (fun _ => e)‖ ≤
       K * ‖e‖ ^ (q + 1) := hTay
   have hg : Tendsto (fun x : ℝ² => ‖x‖) (𝓝 0) (𝓝 0) := tendsto_norm_zero

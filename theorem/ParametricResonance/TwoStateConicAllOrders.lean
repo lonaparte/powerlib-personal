@@ -29,16 +29,18 @@ Scope.
   block, zero detuning); generic mathematics, no engineering model. The coefficients `κₖ`
   (`cexKappa`) are those of `SeriesAllOrders.seriesKappa` for the unique coefficient series `R`
   of the field (`SmoothAllOrders.jacobian_series_unique`).
-* `κₖ` for `k ≥ 3` is not reduced to closed form here. Numerically (a research note, not a
+* `κₖ` for `k ≥ 3` is not reduced to closed form here (`κ₃ = 0`: `TwoStateReversible`; `κ₄`:
+  `TwoStateKappaFour.two_state_kappa_four_closed`). Numerically (a research note, not a
   theorem: complex-`ε` shooting of the forced orbit and Cauchy integrals in `ε`, wave 11) the
   critical multiplier at the degenerate point is `μ_c = −1 + 1.25405 ε⁵ + 0.35208 ε⁷ + ⋯`, i.e.
-  `κ₃ = 0` and `κ₄ ≈ −1.254 < 0`: stable (exactly `κ₄ = −1346088576661π/3372171264000` by
-  computer algebra, wave 13; `κ₄ > 0` elsewhere on the conic, for `3b − 4d > 1.203`). The
-  vanishing of `κ₃` is structural: the oscillator is
-  reversible (`F(Sz, w) = −S F(z, w)`, `S = diag(1, −1)`), so the system at `−ε` is the
-  time-reversed system at `ε` shifted by `T/2`, and `μ_c(ε) μ_c(−ε) = 1`; at order `ε⁴` this
-  reads `2κ₃ + κ₁² = 0`, at order `ε⁶` `2κ₅ + 2κ₁κ₃ − κ₂² = 0`. The order `ε⁴` (hence
-  `κ₃ = 0`) is proved in `theorem/ParametricResonance/TwoStateReversible.lean`.
+  `κ₃ = 0` and `κ₄ ≈ −1.254 < 0`: stable (exactly `κ₄ = −1346088576661π/3372171264000`,
+  `TwoStateKappaFour.two_state_degenerate_stable`; on the conic `κ₄ > 0` exactly for
+  `3b − 4d > u₀ ≈ 1.20297`, `TwoStateKappaFour.two_state_conic_kappa_four_region`). The
+  vanishing of `κ₃` is structural: the oscillator is reversible (`F(Sz, w) = −S F(z, w)`,
+  `S = diag(1, −1)`), so the system at `−ε` is the time-reversed system at `ε` shifted by `T/2`,
+  and `μ_c(ε) μ_c(−ε) = 1`; at order `ε⁴` this reads `2κ₃ + κ₁² = 0`, at order `ε⁶`
+  `2κ₅ + 2κ₁κ₃ − κ₂² = 0`. Both orders (hence `κ₃ = 0`, and `κ₅ = 0` on the conic) are proved in
+  `theorem/ParametricResonance/TwoStateReversible.lean`.
 * Conclusions for all sufficiently small `ε > 0`; the constants and radii are existential.
 
 Source: the open item of `theorem/ParametricResonance/TwoStateCounterexampleOrbit.lean` (Scope:
@@ -249,8 +251,8 @@ vanishes, `−1` is an exact Floquet multiplier of the orbit with no multiplier 
 /-- **The degenerate point lies on the conic.** At `b = −5563/4752`, `d = −5563/6336`
 (`TwoStateCounterexample.two_state_family`, `TwoStateCounterexample.cexDelta3`) `Δ₃ = 0`, so
 `two_state_conic_all_orders` applies: `κ₀ = κ₁ = κ₂ = 0` and the first nonvanishing `κₖ`,
-`k ≥ 3`, decides the forced orbit (numerically `κ₃ = 0`, `κ₄ ≈ −1.254`: stable, a research
-note). -/
+`k ≥ 3`, decides the forced orbit (`κ₃ = 0`, `κ₄ < 0`: stable,
+`TwoStateKappaFour.two_state_degenerate_stable`). -/
 @[tmio T, powerlib_foundation] theorem two_state_degenerate_all_orders :
     cexDelta3 (-5563 / 4752) (-5563 / 6336) = 0 ∧
     ∃ R : ℕ → ℝ → Matrix X₂ X₂ ℝ,

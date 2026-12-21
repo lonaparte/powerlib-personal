@@ -1,26 +1,23 @@
 import theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthWitnessSigns
 
-/-! # BoundaryLayerRouthWitnessMonotonicity: a layer of
-  `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`
+/-! # The boundary layer decided symbolically: the witness family, part `Monotonicity`
 
-Part of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`, split into layer modules; the
-  header there gives the model, the
-derivation and the sources.
+Part `Monotonicity` of the proof split of
+`theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`; the model
+boundary, the literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
+
+Results
+* `blThresholdPoly_lt` — `R` is strictly increasing on `[107/20, ∞)` (`blThresholdPoly_taylor`,
+  `blThreshold_diff`).
 
 Scope.
-* As in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
-
-Source: as in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
-
-Results.
-* `blThresholdPoly_lt` — The Taylor form of `R` at `107/20`.
-
-Corrections.
-None.
-
-Family and connection conclusions.
-None here; see `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`.
+* One proof step of `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouth`; the model boundary
+  is stated in `theorem.GridTiedConverter.GFM.FullModel.BoundaryLayerRouthCore`.
 -/
+
 noncomputable section
 namespace powerlib.GFM.FullModel
 open Complex Polynomial

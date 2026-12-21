@@ -1,6 +1,22 @@
 import theorem.Attributes
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
+/-! # The fundamental of a bounded periodic signal: the direction of a planar vector
+
+The trigonometric step of the `4/π` law of `theorem/SpecialFunctions/Fundamental.lean`: the length
+`√(a² + b²)` of a planar vector is its projection `a cos θ + b sin θ` on some direction `θ`.
+
+Source: proof split of `theorem/SpecialFunctions/Fundamental.lean` (see its header for the `4/π`
+law and its source); the proof uses Mathlib's `Real.surjOn_cos`.
+
+Results
+* `exists_sqrt_eq_mul_cos_add_mul_sin` — for all real `a, b` there is `θ` with
+  `√(a² + b²) = a cos θ + b sin θ`.
+
+Scope.
+* Generic real analysis; no model family.
+-/
+
 noncomputable section
 
 namespace powerlib.SpecialFunctions

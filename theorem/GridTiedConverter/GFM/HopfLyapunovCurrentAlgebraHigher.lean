@@ -1,5 +1,22 @@
 import theorem.GridTiedConverter.GFM.HopfLyapunovCurrentAlgebraConstant
 
+/-! # Sub- and supercritical Hopf points of the VSM on a line, part `AlgebraHigher`
+
+Part `AlgebraHigher` of the proof split of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel`.
+
+Results
+* `zk_key1` — theorem
+* `zk_key2` — The key identity of the closed form, the part of degree 2 in `ν`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLyapunovCurrent`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSM

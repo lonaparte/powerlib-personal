@@ -1,5 +1,39 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceModelLyapunov
 
+/-! # The VSM with a power filter on the zero-current slice, part `Membership`
+
+Part `Membership` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`. Sections:
+complete local asymptotic membership on the slice.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+
+Results
+* `Internal.sl_quintic_boundary` — The boundary `Δ₄ = 0` of the quintic Routh region with
+  `a₀, Δ₂, Δ₃ > 0` is a Hopf point: `ω = √(a₀ Δ₂/Δ₃)` solves both frequency equations and the cubic
+  cofactor is Hurwitz.
+* `Model.sliceOmega` — **The Hopf frequency of a slice model read from its coefficients**,
+  `ω = √(a₀ Δ₂/Δ₃)` (`Δ₂`, `Δ₃` the Hurwitz determinants of the quintic at the operating point): on
+  the boundary `Δ₄ = 0` with `Δ₂, Δ₃ > 0` it is the frequency of the critical pair `±iω`.
+* `Model.hopfAt_sliceOmega` — **The Hopf frequency read from the coefficients**: a physical slice
+  model on the boundary `Δ₄ = 0` of the quintic Routh region with `Δ₂, Δ₃ > 0` has a Hopf point at
+  `Line.VSMLPF.Model.sliceOmega` (`a₀ = c g w > 0` on the slice).
+* `Model.SliceDegenerate` — **The degenerate balanced slice models**: a vanishing third Hurwitz
+  determinant `Δ₃ = 0` of the quintic (two critical pairs, a multiple critical pair or worse), or a
+  Hopf point (`Δ₄ = 0`, `Δ₂, Δ₃ > 0`) with a vanishing slice Bautin form `𝔅` at its frequency
+  `Line.VSMLPF.Model.sliceOmega`.
+* `mem_den_locallyAsymptoticallyStable_iff_slice` — **Complete local asymptotic membership on the
+  zero-current slice**: a physical model on the slice (`δ* = 0`, `V = E`) off the degenerate set
+  (`Line.VSMLPF.Model.SliceDegenerate`) is locally asymptotically stable iff it is balanced and
+  either meets the strict quintic Routh conditions or has a Hopf point at some `ω` with
+  `𝔅(D/M, R/L, ω₀, ω) > 0` (supercritical).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFSlice`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfLineLPFSliceCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

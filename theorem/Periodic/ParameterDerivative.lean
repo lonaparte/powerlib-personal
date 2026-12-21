@@ -33,6 +33,7 @@ Results.
 * `transition_sub_eq_integral` — the Duhamel identity for two continuous state matrices.
 * `hasDerivAt_transition_param` — `∂_r Φ_r(t, s) = ∫ₛᵗ Φ_r(t, τ) A'(τ) Φ_r(τ, s) dτ`.
 * `contDiff_transition_param` — `r ↦ Φ_r(t, s)` is `C¹`.
+* `norm_duhamel_sub_le` — the Duhamel compression `∫ Φ F Φ` is Lipschitz in the state matrix.
 
 Family and connection conclusions.
 None: static evidence on linear time-varying systems.
@@ -365,5 +366,75 @@ continuous in `ρ` uniformly in time, then `ρ ↦ Φ_ρ(t, s)` is `C¹` for `s 
         rw [hC]; ring
     _ ≤ c / 4 + c / 4 := add_le_add (k1.trans k2) k3
     _ < c := by linarith
+
+/-- **Continuity of the Duhamel compression in the state matrix.** For continuous state matrices
+`A`, `B` with `‖A‖ ≤ M_A`, `‖B‖ ≤ M_B`, `‖A − B‖ ≤ η`, a continuous `F` with `‖F‖ ≤ M_F` and
+`s ≤ t`, the compressions `∫ₛᵗ Φ(t, τ) F(τ) Φ(τ, s) dτ` along `A` and along `B` differ by at most
+`2 η M_F (t − s)² ‖I‖² e^{2(M_A + M_B)(t − s)}` (`norm_transition_sub_le`, `norm_transition_le`).
+With `F = ∂_rA` these are the parameter derivatives of `hasDerivAt_transition_param`: the
+derivative of the transition matrix is Lipschitz in the state matrix. -/
+@[tmio T, powerlib_foundation] theorem norm_duhamel_sub_le {A B F : ℝ → Matrix X X ℝ}
+    {MA MB MF η : ℝ} (hA : Continuous A) (hB : Continuous B) (hF : Continuous F)
+    (hMA : ∀ τ, ‖A τ‖ ≤ MA) (hMB : ∀ τ, ‖B τ‖ ≤ MB) (hMF : ∀ τ, ‖F τ‖ ≤ MF)
+    (hη : ∀ τ, ‖A τ - B τ‖ ≤ η) {s t : ℝ} (hst : s ≤ t) :
+    ‖(∫ τ in s..t, transition A t τ * F τ * transition A τ s) -
+        ∫ τ in s..t, transition B t τ * F τ * transition B τ s‖ ≤
+      2 * η * MF * (t - s) ^ 2 * ‖(1 : Matrix X X ℝ)‖ ^ 2 *
+        Real.exp (2 * (MA + MB) * (t - s)) := by
+  have hMA0 : 0 ≤ MA := (norm_nonneg _).trans (hMA 0)
+  have hMB0 : 0 ≤ MB := (norm_nonneg _).trans (hMB 0)
+  have hMF0 : 0 ≤ MF := (norm_nonneg _).trans (hMF 0)
+  have hη0 : 0 ≤ η := (norm_nonneg _).trans (hη 0)
+  set L := t - s with hL
+  have hL0 : 0 ≤ L := sub_nonneg.2 hst
+  set I1 := ‖(1 : Matrix X X ℝ)‖ with hI1
+  set G := I1 * Real.exp ((MA + MB) * L) with hG
+  have hG0 : 0 ≤ G := by positivity
+  set D := η * L * G with hD
+  have hD0 : 0 ≤ D := by positivity
+  have hAb : ∀ τ, ‖A τ‖ ≤ MA + MB := fun τ => (hMA τ).trans (by linarith)
+  have hBb : ∀ τ, ‖B τ‖ ≤ MA + MB := fun τ => (hMB τ).trans (by linarith)
+  have hΦ : ∀ {C : ℝ → Matrix X X ℝ}, (∀ τ, ‖C τ‖ ≤ MA + MB) → ∀ σ τ, s ≤ σ → σ ≤ τ → τ ≤ t →
+      ‖transition C τ σ‖ ≤ G := by
+    intro C hC σ τ h1 h2 h3
+    refine (norm_transition_le hC h2).trans ?_
+    rw [Real.coe_toNNReal _ (by positivity), hG]
+    gcongr
+    linarith
+  have hsub : ∀ σ τ, s ≤ σ → σ ≤ τ → τ ≤ t → ‖transition A τ σ - transition B τ σ‖ ≤ D := by
+    intro σ τ h1 h2 h3
+    refine (norm_transition_sub_le hA hB hMA hMB hη h2).trans ?_
+    rw [hD, hG]
+    have h4 : τ - σ ≤ L := by rw [hL]; linarith
+    have h5 : 0 ≤ τ - σ := by linarith
+    calc η * (τ - σ) * I1 * Real.exp ((MA + MB) * (τ - σ))
+        ≤ η * L * I1 * Real.exp ((MA + MB) * L) := by gcongr
+      _ = η * L * (I1 * Real.exp ((MA + MB) * L)) := by ring
+  have hcA : Continuous fun τ => transition A τ s :=
+    continuous_iff_continuousAt.2 fun τ => (Dynamics.stm_hasDerivAt hA τ s).continuousAt
+  have hcB : Continuous fun τ => transition B τ s :=
+    continuous_iff_continuousAt.2 fun τ => (Dynamics.stm_hasDerivAt hB τ s).continuousAt
+  have hcA' : Continuous fun τ => transition A t τ :=
+    continuous_transition_right hA t
+  have hcB' : Continuous fun τ => transition B t τ :=
+    continuous_transition_right hB t
+  rw [← intervalIntegral.integral_sub
+    (f := fun τ => transition A t τ * F τ * transition A τ s)
+    (g := fun τ => transition B t τ * F τ * transition B τ s)
+    (((hcA'.mul hF).mul hcA).intervalIntegrable s t)
+    (((hcB'.mul hF).mul hcB).intervalIntegrable s t)]
+  have hpt : ∀ τ ∈ Ι s t, ‖transition A t τ * F τ * transition A τ s -
+      transition B t τ * F τ * transition B τ s‖ ≤ D * MF * G + G * 0 * G + G * MF * D := by
+    intro τ hτ
+    rw [uIoc_of_le hst] at hτ
+    exact norm_mul_mul_sub_le (hsub τ t hτ.1.le hτ.2 le_rfl) (by rw [sub_self, norm_zero])
+      (hsub s τ le_rfl hτ.1.le hτ.2) (hΦ hBb τ t hτ.1.le hτ.2 le_rfl) (hMF τ) (hMF τ)
+      (hΦ hAb s τ le_rfl hτ.1.le hτ.2)
+  refine (intervalIntegral.norm_integral_le_of_norm_le_const hpt).trans (le_of_eq ?_)
+  rw [abs_of_nonneg hL0, hD, hG, mul_zero, zero_mul, add_zero]
+  have e : Real.exp (2 * (MA + MB) * L) = Real.exp ((MA + MB) * L) * Real.exp ((MA + MB) * L) := by
+    rw [← Real.exp_add]; ring_nf
+  rw [e]
+  ring
 
 end powerlib.Periodic

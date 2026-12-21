@@ -14,10 +14,11 @@ Scope.
 * Generic: complex square matrices on a finite index type with the operator `L∞` norm;
   simplicity is root multiplicity `1` in the characteristic polynomial; a real parameter.
 * The statement is at the point `r₀`: the eigenvalue near `e` is unique and simple for `r` near
-  `r₀`, so the formula applies at every such `r` once eigenvectors at `r` with `w v ≠ 0` are
-  given; their existence for a simple eigenvalue and the continuity of `μ'` are not derived here.
-  The existence of a `C¹` branch for `C¹` entries is `Modal.exists_eigenvalue_branch`;
-  with the formula above: `Modal.hasDerivAt_eigenvalue_branch`
+  `r₀`, so the formula applies at every such `r` with eigenvectors at `r` with `w v ≠ 0`; these
+  exist for every simple eigenvalue (`Modal.exists_eigenvectors_dotProduct_ne_zero`). For a
+  family with `C¹` entries every selection is `C¹` (`Modal.contDiffAt_simple_eigenvalue`, from
+  the implicit-function branch `Modal.exists_eigenvalue_branch`), so `μ'` is continuous; the
+  branch with the formula above is `Modal.hasDerivAt_eigenvalue_branch`
   (`theorem/Modal/Sensitivity.lean`).
 * Generic mathematics; no model family.
 

@@ -25,13 +25,16 @@ Scope.
 * The core `fullN` at one fixed `ε` with a continuous bounded remainder `R_ε`; the simplicity of
   the critical multiplier `μ_c` is a hypothesis here. `BlockMargin.block_margin` places `μ_c`
   within `Kε²` of `−1 − εTλ₁`, the other cluster multiplier near `−1 − εTλ₂`,
-  `λ₁ − λ₂ = 2w(r) > 0`, but that statement does not expose the multiplicity.
-* Not proved: that `m'(ε, r) = −εT w'(r) + O(ε²)` uniformly in `r` (the pointwise form of
-  `MarginRate.averagingN_margin_secant_rate`). By the formula above this needs the
-  eigenvector projection `v w/(w v)` of `μ_c` to be `O(ε)`-close, uniformly in `r`, to the
-  projection on the slow eigenvector of `M_slow(r)` in the critical plane (an eigenvector
-  perturbation bound inside the cluster at `−1`, which has an `O(ε)` gap), together with
-  `S'_ε = ∂_r S₁ + O(ε)`; the first is not in the library.
+  `λ₁ − λ₂ = 2w(r) > 0`; that `μ_c` is simple is `MarginDerivativeUniform.block_margin_simple`.
+* The comparison `m'(ε, r) = −εT w'(r) + O(ε²)` uniformly in `r` (the pointwise form of
+  `MarginRateUniform.averagingN_margin_secant_rate`) is
+  `MarginDerivativeUniform.fullN_margin_derivative_uniform`: the eigenvector projection of
+  `μ_c` is `O(ε)`-close to the slow eigenprojection of `M_slow(r)`
+  (`BlockEigenprojection.block_eigenprojection`), `S'_ε = ∂_r S₁ + O(ε)`
+  (`fullN_duhamel_sub_le`), and `(∂_r S₁)₁₁ = −T ∂_r M_slow(r)`
+  (`MarginDerivativeUniform.duhamel_unperturbed_toBlocks₁₁`), whose projection on the slow
+  eigenvector is `−T w'(r)`; there `μ_c < 0`, its simplicity and eigenvectors `w v ≠ 0`
+  (`Modal.exists_eigenvectors_dotProduct_ne_zero`) are derived.
 
 Source: first-order eigenvalue perturbation (Kato, *Perturbation Theory for Linear Operators*,
 Ch. II §2.2) and the variation-of-constants derivative (Hartman, *Ordinary Differential
@@ -46,11 +49,14 @@ Results.
   system is differentiable, with the Duhamel derivative of the monodromy.
 * `fullN_hasDerivAt_margin` — the same for the `n`-state core at fixed `ε`: `m'(r₀)` is `ε` times
   the Duhamel compression of `Re{A'(r₀) e^{jωt}}`.
+* `fullN_duhamel_sub_le` — that compression is `∂_r S₁ + O(ε)`, uniformly over bounded `A₁`, `A'`.
+* `modReal_sub_sub_smul` — `Re{· e^{jωt}}` is linear (used for `∂_r fullN = ε Re{A' e^{jωt}}`).
 
 Corrections.
 * `MarginRateUniform` ("the pointwise `r`-derivative at fixed `ε` is not proved"): at fixed `ε`
   the exact margin of a simple critical multiplier is differentiable in `r`, with an explicit
-  formula; its `O(ε²)`-uniform comparison with the slow-flow rate remains open.
+  formula; its `O(ε²)`-uniform comparison with the slow-flow rate is
+  `MarginDerivativeUniform.fullN_margin_derivative_uniform`.
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
@@ -137,7 +143,7 @@ selection `μ(r)` of a multiplier in `B(e, ρ)` (for `r` near `r₀`) has
 
 omit [Fintype X] [DecidableEq X] in
 /-- `Re{(X − Y − hZ) e^{jωt}} = Re{X e^{jωt}} − Re{Y e^{jωt}} − h Re{Z e^{jωt}}`. -/
-@[tmio T, powerlib_foundation] private theorem modReal_sub_sub_smul (X₁ Y₁ Z : Matrix X X ℂ)
+@[tmio T, powerlib_foundation] theorem modReal_sub_sub_smul (X₁ Y₁ Z : Matrix X X ℂ)
     (h ω t : ℝ) :
     modReal (X₁ - Y₁ - h • Z) ω t = modReal X₁ ω t - modReal Y₁ ω t - h • modReal Z ω t := by
   ext i j
@@ -237,5 +243,87 @@ multiplier in `B(e, ρ)` the margin `1 − |μ(r)|` is differentiable at `r₀` 
       (ε • N).map (algebraMap ℝ ℂ) = (ε : ℂ) • N.map (algebraMap ℝ ℂ) :=
     Linear.complexify_smul ε
   rw [e3, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul, mul_div_assoc]
+
+/-- **The Duhamel compression of the core is `O(ε)`-close to its unperturbed value, uniformly.**
+For the core `BlockAveraging.fullN` with remainders `R_ε` continuous and `‖R_ε‖ ≤ C_R`
+(`0 < ε ≤ ε₁`), `T = 2π/ω`, and bounds `a`, `a'`: there is `K` such that for all first-order
+matrices `‖A₁‖ ≤ a`, all `‖A'‖ ≤ a'` and all `0 < ε ≤ min(1, ε₁)`,
+`‖S'_ε − S'_0‖ ≤ Kε`, where `S'_ε = ∫₀ᵀ Φ_ε(T, τ) Re{A' e^{jωτ}} Φ_ε(τ, 0) dτ` along the core and
+`S'_0` is the same compression along the unperturbed flow `A₀ = diag(complexSymm(0, ω/2), A_s)`.
+`S'_0 = ∂_r S₁` is the parameter derivative of the first-order term
+`S₁ = ∫₀ᵀ Φ₀(T, τ)(Re{A₁(r) e^{jωτ}} + B)Φ₀(τ, 0) dτ` of `Φ_ε(T) = Φ₀(T) + εS₁ + O(ε²)` when
+`A₁ = A₁(r)`, `A' = ∂_rA₁` (`Periodic.norm_duhamel_sub_le`). -/
+@[tmio T, powerlib_foundation] theorem fullN_duhamel_sub_le (s d : ℝ) {ω : ℝ} (hω : 0 < ω)
+    (As : Matrix Y Y ℝ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε1 CR a a' : ℝ}
+    (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) :
+    ∃ K, 0 ≤ K ∧ ∀ A A' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ, ‖A‖ ≤ a → ‖A'‖ ≤ a' →
+      ∀ ε, 0 < ε → ε ≤ 1 → ε ≤ ε1 →
+      ‖(∫ τ in (0 : ℝ)..2 * Real.pi / ω,
+          transition (fullN s d ω As A B Rm ε) (2 * Real.pi / ω) τ * modReal A' ω τ *
+            transition (fullN s d ω As A B Rm ε) τ 0) -
+        ∫ τ in (0 : ℝ)..2 * Real.pi / ω,
+          transition (fun _ => fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (2 * Real.pi / ω) τ *
+            modReal A' ω τ *
+            transition (fun _ => fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) τ 0‖ ≤ K * ε := by
+  set T := 2 * Real.pi / ω with hTdef
+  have hT : 0 ≤ T := by positivity
+  set A₀ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ := fromBlocks (complexSymm 0 (ω / 2)) 0 0 As
+    with hA₀
+  set c₀ := ‖fromBlocks (complexSymm (-s) (-d)) 0 0 (0 : Matrix Y Y ℝ)‖ with hc₀
+  set k := c₀ + max a 0 + ‖B‖ + max CR 0 with hk
+  have hk0 : 0 ≤ k := by positivity
+  set a'' := max a' 0 with ha''
+  set K := 2 * k * a'' * T ^ 2 * ‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ ^ 2 *
+    Real.exp (2 * (‖A₀‖ + k + ‖A₀‖) * T) with hK
+  refine ⟨K, by positivity, fun A A' hA hA' ε hε hε1 hεε1 => ?_⟩
+  have hsplit : ∀ t, fullN s d ω As A B Rm ε t - A₀ =
+      ε • (fromBlocks (complexSymm (-s) (-d)) 0 0 (0 : Matrix Y Y ℝ) + (modReal A ω t + B)) +
+        ε ^ 2 • Rm ε t := by
+    intro t
+    have e : fromBlocks (complexSymm (-(ε * s)) (ω / 2 - ε * d)) 0 0 As - A₀ =
+        ε • fromBlocks (complexSymm (-s) (-d)) 0 0 (0 : Matrix Y Y ℝ) := by
+      rw [hA₀]
+      ext (i | i) (j | j)
+      · fin_cases i <;> fin_cases j <;> simp [complexSymm]
+      all_goals simp
+    simp only [fullN]
+    rw [smul_add ε (fromBlocks (complexSymm (-s) (-d)) 0 0 (0 : Matrix Y Y ℝ)), ← e]
+    abel
+  have hη : ∀ t, ‖fullN s d ω As A B Rm ε t - A₀‖ ≤ ε * k := by
+    intro t
+    rw [hsplit]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg hε.le, Real.norm_of_nonneg (sq_nonneg ε)]
+    have h1 : ‖fromBlocks (complexSymm (-s) (-d)) 0 0 (0 : Matrix Y Y ℝ) + (modReal A ω t + B)‖ ≤
+        c₀ + max a 0 + ‖B‖ := by
+      refine (norm_add_le _ _).trans ?_
+      have := (norm_add_le (modReal A ω t) B).trans (add_le_add
+        ((BlockThirdOrderClosedForm.norm_modN_le A ω t).trans (hA.trans (le_max_left a 0)))
+        (le_refl ‖B‖))
+      linarith
+    have h2 : ε ^ 2 * ‖Rm ε t‖ ≤ ε * max CR 0 := by
+      have h3 : ‖Rm ε t‖ ≤ max CR 0 := (hRb ε hε hεε1 t).trans (le_max_left _ _)
+      have h4 : ε ^ 2 ≤ ε := by nlinarith
+      calc ε ^ 2 * ‖Rm ε t‖ ≤ ε ^ 2 * max CR 0 := mul_le_mul_of_nonneg_left h3 (sq_nonneg ε)
+        _ ≤ ε * max CR 0 := mul_le_mul_of_nonneg_right h4 (le_max_right _ _)
+    have h5 := mul_le_mul_of_nonneg_left h1 hε.le
+    rw [hk]
+    nlinarith
+  have hMA : ∀ t, ‖fullN s d ω As A B Rm ε t‖ ≤ ‖A₀‖ + k := by
+    intro t
+    calc ‖fullN s d ω As A B Rm ε t‖ = ‖A₀ + (fullN s d ω As A B Rm ε t - A₀)‖ := by
+          rw [add_sub_cancel]
+      _ ≤ ‖A₀‖ + ‖fullN s d ω As A B Rm ε t - A₀‖ := norm_add_le _ _
+      _ ≤ ‖A₀‖ + k := by have := hη t; nlinarith
+  have hMF : ∀ t, ‖modReal A' ω t‖ ≤ a'' :=
+    fun t => (BlockThirdOrderClosedForm.norm_modN_le A' ω t).trans (hA'.trans (le_max_left _ _))
+  have h := Periodic.norm_duhamel_sub_le (BlockAveraging.continuous_fullN s d ω As A B Rm ε
+    (hRc ε hε hεε1)) (continuous_const (y := A₀)) (TwoToOne.continuous_modReal A' ω) hMA
+    (fun _ => le_rfl) hMF hη hT
+  refine h.trans (le_of_eq ?_)
+  rw [hK, sub_zero]
+  ring
 
 end powerlib.ParametricResonance.MarginDerivative

@@ -39,8 +39,10 @@ Scope.
   `theorem/Periodic/NeimarkSackerCyclesReturn.lean` (`NeimarkSackerCyclesReturn.nsField_return`):
   the solution is back on the ray of `z₁(0)` at time `2π`, and
   `z₂ ↦ e^{iθ} z₂ (1 + 2π c |z₂|^{2p}) + O(|z₂|^{2p+3})`, so `ℓ₁ = 2π c` for `p = 1`. The
-  algebraic rate `|z₂(t)|² ~ 1/(2|c| p t)^{1/p}` of the flow is not formalized (for planar maps
-  in normal form, `theorem/Map/NeimarkSackerRate.lean`).
+  algebraic rate `|z₂(t)|² ~ 1/(2|c| p t)^{1/p}` of the flow is
+  `NeimarkSackerCyclesReturn.tendsto_mul_sqr_pow` (for planar maps in normal form,
+  `theorem/Map/NeimarkSackerRate.lean`); along every solution of the field it is
+  `NeimarkSackerCyclesRate.nsField_transverse_flow`.
 * Generic mathematics; no model family.
 
 Source: Kuznetsov, *Elements of Applied Bifurcation Theory* (3rd ed.), §1.5 (the Poincaré map

@@ -36,7 +36,9 @@ Scope.
   spectrum of an arbitrary fixed output `c · x` near the flip (the mode part plus the
   contribution of the other multipliers and the cross terms) is not stated here; its averaged
   autocovariance splits into a part geometric with ratio `μ` and a remainder `O(ρᵏ)`
-  (`AveragedOutput.avgStateCov_split`).
+  (`AveragedOutput.avgStateCov_split`), and its half-frequency density is the mode term plus an
+  explicit remainder (`AveragedOutput.half_frequency_output_spectrum`), dominated by the
+  `1/(1 + μ)²` law as `μ → −1` (`AveragedOutput.half_frequency_output_dominance`).
 * Generic mathematics; no model family, no measured record.
 
 Source: wave-14 brief H3, item 2 (wave-13 report G3b, item 1: "the continuous-time, time-averaged
@@ -49,8 +51,17 @@ ENTSO-E/WindEurope Technical Group on Forced Oscillations Report (2026);
 `ModeMeterSpectrum.half_frequency_spectrum`, `PeriodicCov.pullbackCov_strobe`.
 
 Results.
+* `integral_Ioi_geometric` — a function geometric from period cell to period cell,
+  `f(kT + σ) = cᵏ φ(σ)` with `|c| < 1`, is integrable on `(0, ∞)` with
+  `∫₀^∞ f = (∫₀ᵀ φ)/(1 − c)`.
+* `integral_Ioi_geometric_approx` — the same up to a summable remainder: if
+  `|f(a + kT + σ) − cᵏ φ(σ)| ≤ D_k`, then `|∫_a^∞ f − (∫₀ᵀ φ)/(1 − c)| ≤ T ∑ D_k`.
+* `spectralDensity_abs` — the spectral density of an even extension `r(|·|)` is
+  `2 ∫₀^∞ r(τ) cos(ωτ) dτ`.
 * `modeVec`, `avgModeCov` — the periodic left Floquet vector and the period-averaged
   autocovariance of the mode coordinate.
+* `mode_stein` — the Stein equation of the mode coordinate at phase `t`:
+  `(1 − μ²) uₜᵀ P̄(t) uₜ = uₜᵀ G_t uₜ`, `uₜ = Φ(T, t)ᵀ w`.
 * `half_frequency_avg_spectrum` — `r̄(|·|)` is integrable and
   `S̄(π/T) = (2/(π (1 + μ)²)) ∫₀ᵀ g(t) sin(πt/T) dt`.
 
@@ -126,8 +137,8 @@ variable {T c : ℝ} {f φ : ℝ → ℝ}
 
 /-- **A period-geometric function on the half-line.** If `f(kT + σ) = c^k φ(σ)` for every
 `k ∈ ℕ` and `σ ∈ [0, T)`, with `φ` continuous and `|c| < 1`, then `f` is integrable on `(0, ∞)`
-and `∫₀^∞ f = (∫₀ᵀ φ)/(1 − c)`. -/
-@[tmio T, powerlib_foundation] private theorem integral_Ioi_geometric (hT : 0 < T)
+and `∫₀^∞ f = (∫₀ᵀ φ)/(1 − c)` (the sum over the period cells is geometric). -/
+@[tmio T, powerlib_foundation] theorem integral_Ioi_geometric (hT : 0 < T)
     (hc : |c| < 1) (hφ : Continuous φ)
     (hf : ∀ (k : ℕ) σ, 0 ≤ σ → σ < T → f (k * T + σ) = c ^ k * φ σ) :
     IntegrableOn f (Ioi 0) ∧ ∫ τ in Ioi 0, f τ = (∫ σ in (0 : ℝ)..T, φ σ) / (1 - c) := by
@@ -150,7 +161,138 @@ and `∫₀^∞ f = (∫₀ᵀ φ)/(1 − c)`. -/
   have hg := (hasSum_geometric_of_abs_lt_one hc).mul_right (∫ σ in (0 : ℝ)..T, φ σ)
   rw [hs.unique hg, div_eq_inv_mul]
 
+/-- **A period-geometric function up to a summable remainder.** Let `T > 0`, `|c| < 1`, `φ`
+continuous, `f` integrable on every cell `[a + kT, a + (k + 1)T)` and
+`|f(a + kT + σ) − c^k φ(σ)| ≤ D_k` for every `k ∈ ℕ` and `σ ∈ [0, T)`, with `(D_k)` summable.
+Then `f` is integrable on `(a, ∞)` and
+`|∫_a^∞ f − (∫₀ᵀ φ)/(1 − c)| ≤ T ∑ₖ D_k`: the cell sum of `integral_Ioi_geometric`, with each
+cell integral off its geometric value by at most `T D_k`. -/
+@[tmio T, powerlib_foundation] theorem integral_Ioi_geometric_approx (hT : 0 < T)
+    (hc : |c| < 1) (hφ : Continuous φ) (a : ℝ)
+    (hfi : ∀ k : ℕ, IntegrableOn f (Ico (a + k * T) (a + (k + 1) * T))) {D : ℕ → ℝ}
+    (hD : Summable D)
+    (hf : ∀ (k : ℕ) σ, 0 ≤ σ → σ < T → |f (a + k * T + σ) - c ^ k * φ σ| ≤ D k) :
+    IntegrableOn f (Ioi a) ∧
+      |(∫ τ in Ioi a, f τ) - (∫ σ in (0 : ℝ)..T, φ σ) / (1 - c)| ≤ T * ∑' k, D k := by
+  set S : ℕ → Set ℝ := fun k => Ico (a + k * T) (a + (k + 1) * T) with hSdef
+  have hSi : ∀ k, S k = (fun x => a + x) '' Ico (k * T) ((k + 1) * T) := fun k => by
+    rw [hSdef, Set.image_const_add_Ico]
+  have hU : (⋃ k, S k) = Ici a := by
+    simp only [hSi, ← Set.image_iUnion, iUnion_cells hT, Set.image_const_add_Ici, add_zero]
+  have hdisj : Pairwise (Disjoint on S) := fun i j hij => by
+    simp only [Function.onFun, hSi]
+    exact (Set.disjoint_image_iff (add_right_injective a)).2 (cells_disjoint hT hij)
+  have hvol : ∀ k, volume (S k) = ENNReal.ofReal T := fun k => by
+    rw [hSdef, Real.volume_Ico]; congr 1; ring
+  have hvolr : ∀ k, volume.real (S k) = T := fun k => by
+    rw [measureReal_def, hvol, ENNReal.toReal_ofReal hT.le]
+  have hmem : ∀ k, ∀ τ ∈ S k, 0 ≤ τ - a - k * T ∧ τ - a - k * T < T := fun k τ hτ => by
+    obtain ⟨h1, h2⟩ := hτ
+    constructor <;> nlinarith
+  have hrw : ∀ k τ, a + k * T + (τ - a - k * T) = τ := fun k τ => by ring
+  obtain ⟨Mφ, hMφ⟩ := isCompact_Icc.exists_bound_of_continuousOn (hφ.continuousOn (s := Icc 0 T))
+  have hpt : ∀ k, ∀ τ ∈ S k, ‖f τ‖ ≤ |c| ^ k * Mφ + D k := fun k τ hτ => by
+    obtain ⟨h0, h1⟩ := hmem k τ hτ
+    have h := hf k _ h0 h1
+    rw [hrw] at h
+    have hφb := hMφ _ ⟨h0, h1.le⟩
+    rw [Real.norm_eq_abs] at hφb ⊢
+    calc |f τ| ≤ |c ^ k * φ (τ - a - k * T)| + D k := by
+          have := abs_sub_abs_le_abs_sub (f τ) (c ^ k * φ (τ - a - k * T)); linarith
+      _ ≤ |c| ^ k * Mφ + D k := by
+          rw [abs_mul, abs_pow]; gcongr
+  have hnorm : ∀ k, ∫ τ in S k, ‖f τ‖ ≤ (|c| ^ k * Mφ + D k) * T := fun k => by
+    have h := norm_setIntegral_le_of_norm_le_const (hvol k ▸ ENNReal.ofReal_lt_top)
+      (f := fun τ => ‖f τ‖) (fun τ hτ => by rw [norm_norm]; exact hpt k τ hτ)
+    rw [hvolr] at h
+    exact (le_abs_self _).trans (by rwa [Real.norm_eq_abs] at h)
+  have hsum : Summable fun k => ∫ τ in S k, ‖f τ‖ := by
+    refine Summable.of_nonneg_of_le (fun k => integral_nonneg fun _ => norm_nonneg _) hnorm ?_
+    exact (((summable_geometric_of_lt_one (abs_nonneg c) hc).mul_right Mφ).add hD).mul_right T
+  have hint : IntegrableOn f (⋃ k, S k) := integrableOn_iUnion_of_summable_integral_norm hfi hsum
+  rw [hU] at hint
+  refine ⟨hint.mono_set Ioi_subset_Ici_self, ?_⟩
+  have hs := hasSum_integral_iUnion (fun k => measurableSet_Ico) hdisj (by rwa [hU])
+  rw [hU, integral_Ici_eq_integral_Ioi] at hs
+  have hgeo : ∀ k : ℕ, ∫ τ in S k, c ^ k * φ (τ - a - k * T) =
+      c ^ k * ∫ σ in (0 : ℝ)..T, φ σ := fun k => by
+    have hle : a + k * T ≤ a + (k + 1) * T := by nlinarith
+    rw [hSdef, integral_Ico_eq_integral_Ioc, ← intervalIntegral.integral_of_le hle,
+      intervalIntegral.integral_const_mul]
+    congr 1
+    rw [show (fun τ => φ (τ - a - k * T)) = fun τ => φ (τ - (a + k * T)) from
+      funext fun τ => by ring_nf, intervalIntegral.integral_comp_sub_right]
+    congr 1 <;> ring
+  have hcell : ∀ k : ℕ, |(∫ τ in S k, f τ) - c ^ k * ∫ σ in (0 : ℝ)..T, φ σ| ≤ T * D k :=
+    fun k => by
+    have hgi : IntegrableOn (fun τ => c ^ k * φ (τ - a - k * T)) (S k) :=
+      ((by fun_prop : Continuous fun τ => c ^ k * φ (τ - a - k * T)).integrableOn_Icc
+        (a := a + k * T) (b := a + (k + 1) * T)).mono_set Ico_subset_Icc_self
+    rw [← hgeo, ← integral_sub (hfi k) hgi]
+    have h := norm_setIntegral_le_of_norm_le_const (hvol k ▸ ENNReal.ofReal_lt_top)
+      (f := fun τ => f τ - c ^ k * φ (τ - a - k * T)) (C := D k) (fun τ hτ => by
+        obtain ⟨h0, h1⟩ := hmem k τ hτ
+        have h := hf k _ h0 h1
+        rwa [hrw, ← Real.norm_eq_abs] at h)
+    rw [hvolr, Real.norm_eq_abs] at h
+    linarith
+  have hg := (hasSum_geometric_of_abs_lt_one hc).mul_right (∫ σ in (0 : ℝ)..T, φ σ)
+  have hd := hs.sub hg
+  have hTD := hD.hasSum.mul_left T
+  have hup := hasSum_le (fun k => (le_abs_self _).trans (hcell k)) hd hTD
+  have hlo := hasSum_le (fun k => (neg_le_abs _).trans (hcell k)) hd.neg hTD
+  rw [abs_le]
+  constructor <;> [skip; skip] <;> rw [div_eq_inv_mul] <;> linarith
+
 end Geometric
+
+/-! ## Spectral density of an even extension -/
+
+/-- **The spectral density of an even covariance.** If `r` is integrable on `(0, ∞)`, its even
+extension `τ ↦ r(|τ|)` is integrable and its spectral density is real:
+`S(ω) = 2 ∫₀^∞ r(τ) cos(ωτ) dτ`. -/
+@[tmio T, powerlib_foundation] theorem spectralDensity_abs {r : ℝ → ℝ}
+    (hr : IntegrableOn r (Ioi 0)) (ω : ℝ) :
+    Integrable (fun τ => r |τ|) ∧ Stochastic.Periodogram.spectralDensity (fun τ => r |τ|) ω =
+      ((2 * ∫ x in Ioi 0, r x * Real.cos (ω * x) : ℝ) : ℂ) := by
+  set R : ℝ → ℝ := fun τ => r |τ| with hRdef
+  have hR1 : IntegrableOn R (Ioi 0) :=
+    hr.congr_fun (fun x hx => by simp [hRdef, abs_of_pos (mem_Ioi.1 hx)]) measurableSet_Ioi
+  have hR2 : IntegrableOn R (Iic 0) := by
+    rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
+    let m : MeasurableEmbedding fun x : ℝ => -x := (Homeomorph.neg ℝ).measurableEmbedding
+    rw [m.integrableOn_map_iff]
+    simp_rw [Function.comp_def, hRdef, abs_neg, neg_preimage, neg_Iic, neg_zero]
+    exact Iff.mpr integrableOn_Ici_iff_integrableOn_Ioi hR1
+  have hRi : Integrable R := by
+    have := hR2.union hR1
+    rwa [Iic_union_Ioi, integrableOn_univ] at this
+  refine ⟨hRi, ?_⟩
+  unfold Stochastic.Periodogram.spectralDensity
+  rw [← integral_re_add_im (Stochastic.Periodogram.integrable_spectralIntegrand hRi ω)]
+  have hexp : ∀ τ : ℝ, -(↑ω * ↑τ) * Complex.I = ((-(ω * τ) : ℝ) : ℂ) * Complex.I := fun τ => by
+    push_cast; ring
+  have hre : ∀ τ, RCLike.re ((R τ : ℂ) * Complex.exp (-(↑ω * ↑τ) * Complex.I)) =
+      (fun x => r x * Real.cos (ω * x)) |τ| := fun τ => by
+    rw [hexp, RCLike.re_to_complex, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re,
+      Real.cos_neg, hRdef]
+    simp only
+    rcases abs_choice τ with h | h <;> rw [h]
+    rw [mul_neg, Real.cos_neg]
+  have him : ∀ τ, RCLike.im ((R τ : ℂ) * Complex.exp (-(↑ω * ↑τ) * Complex.I)) =
+      -(R τ * Real.sin (ω * τ)) := fun τ => by
+    rw [hexp, RCLike.im_to_complex, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im,
+      Real.sin_neg, mul_neg]
+  have hodd : ∫ τ, R τ * Real.sin (ω * τ) = 0 := by
+    have h1 := integral_neg_eq_self (fun τ => R τ * Real.sin (ω * τ)) (volume : Measure ℝ)
+    have h2 : (fun τ => R (-τ) * Real.sin (ω * -τ)) = fun τ => -(R τ * Real.sin (ω * τ)) :=
+      funext fun τ => by rw [hRdef]; simp only [abs_neg, mul_neg, Real.sin_neg]
+    simp only [h2, integral_neg] at h1
+    linarith
+  simp only [hre, him, integral_neg, hodd, neg_zero]
+  rw [integral_comp_abs (f := fun y => r y * Real.cos (ω * y)), RCLike.ofReal_zero, zero_mul,
+    add_zero]
+  rfl
 
 /-! ## The cell profile at the half frequency -/
 
@@ -333,7 +475,7 @@ the monodromy at phase `t`. -/
 /-- **Stein equation of the mode coordinate.** For `t ≥ 0`, with `u = wᵀΦ(T, t)` and the
 one-period noise `G_t = ∫_t^{t+T} Φ(t + T, s) K_c Φ(t + T, s)ᵀ ds`:
 `(1 − μ²) uᵀ P̄(t) u = uᵀ G_t u`. -/
-@[tmio T, powerlib_foundation] private theorem mode_stein (hA : Continuous A)
+@[tmio T, powerlib_foundation] theorem mode_stein (hA : Continuous A)
     (hΦ : ∀ t s, HasDerivAt (fun z => Φ z s) (A t * Φ t s) t) (hΦ0 : ∀ s, Φ s s = 1)
     {K β : ℝ} (hβ : 0 < β) (hK : ∀ s t, s ≤ t → ‖Φ t s‖ ≤ K * Real.exp (-(β * (t - s))))
     (hT : 0 < T) (hper : ∀ s t, s ≤ t → Φ (t + T) (s + T) = Φ t s)
@@ -409,46 +551,9 @@ the noise injected into the mode over one period from phase `t`. -/
         field_simp; ring, Real.cos_add_nat_mul_pi, neg_pow]
       ring)
   have hprof := integral_profile_cos hT hv μ
-  -- integrability of the even extension
-  set R : ℝ → ℝ := fun τ => avgModeCov Φ Kc T μ w |τ| with hRdef
-  have hR1 : IntegrableOn R (Ioi 0) :=
-    hint.congr_fun (fun x hx => by simp [hRdef, abs_of_pos (mem_Ioi.1 hx)]) measurableSet_Ioi
-  have hR2 : IntegrableOn R (Iic 0) := by
-    rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
-    let m : MeasurableEmbedding fun x : ℝ => -x := (Homeomorph.neg ℝ).measurableEmbedding
-    rw [m.integrableOn_map_iff]
-    simp_rw [Function.comp_def, hRdef, abs_neg, neg_preimage, neg_Iic, neg_zero]
-    exact Iff.mpr integrableOn_Ici_iff_integrableOn_Ioi hR1
-  have hRi : Integrable R := by
-    have := hR2.union hR1
-    rwa [Iic_union_Ioi, integrableOn_univ] at this
+  obtain ⟨hRi, hS⟩ := spectralDensity_abs hint (Real.pi / T)
   refine ⟨hRi, ?_⟩
   set ω := Real.pi / T with hω
-  have hω0 : 0 < ω := by positivity
-  unfold Stochastic.Periodogram.spectralDensity
-  rw [← integral_re_add_im (Stochastic.Periodogram.integrable_spectralIntegrand hRi ω)]
-  have hexp : ∀ τ : ℝ, -(↑ω * ↑τ) * Complex.I = ((-(ω * τ) : ℝ) : ℂ) * Complex.I := fun τ => by
-    push_cast; ring
-  have hre : ∀ τ, RCLike.re ((R τ : ℂ) * Complex.exp (-(↑ω * ↑τ) * Complex.I)) =
-      (fun x => avgModeCov Φ Kc T μ w x * Real.cos (ω * x)) |τ| := fun τ => by
-    rw [hexp, RCLike.re_to_complex, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re,
-      Real.cos_neg, hRdef]
-    simp only
-    rw [show ω * |τ| = |ω * τ| by rw [abs_mul, abs_of_pos hω0], Real.cos_abs]
-  have him : ∀ τ, RCLike.im ((R τ : ℂ) * Complex.exp (-(↑ω * ↑τ) * Complex.I)) =
-      -(R τ * Real.sin (ω * τ)) := fun τ => by
-    rw [hexp, RCLike.im_to_complex, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im,
-      Real.sin_neg, mul_neg]
-  have hodd : ∫ τ, R τ * Real.sin (ω * τ) = 0 := by
-    have h1 := integral_neg_eq_self (fun τ => R τ * Real.sin (ω * τ)) (volume : Measure ℝ)
-    have h2 : (fun τ => R (-τ) * Real.sin (ω * -τ)) = fun τ => -(R τ * Real.sin (ω * τ)) :=
-      funext fun τ => by rw [hRdef]; simp only [abs_neg, mul_neg, Real.sin_neg]
-    simp only [h2, integral_neg] at h1
-    linarith
-  simp only [hre, him, integral_neg, hodd, neg_zero]
-  have habs : ∫ x, avgModeCov Φ Kc T μ w |x| * Real.cos (ω * |x|) =
-      2 * ∫ x in Ioi 0, avgModeCov Φ Kc T μ w x * Real.cos (ω * x) :=
-    integral_comp_abs (f := fun y => avgModeCov Φ Kc T μ w y * Real.cos (ω * y))
   have hμ2 : 1 - μ ^ 2 ≠ 0 := by
     have : μ ^ 2 < 1 := by rw [← sq_abs]; nlinarith [abs_nonneg μ]
     linarith
@@ -469,8 +574,7 @@ the noise injected into the mode over one period from phase `t`. -/
       2 / (Real.pi * (1 + μ) ^ 2) * X := fun X => by
     rw [show 1 - μ ^ 2 = (1 - μ) * (1 + μ) by ring, sub_neg_eq_add]
     field_simp
-  rw [habs, hcos, hprof, hst, key, RCLike.ofReal_zero, zero_mul, add_zero]
-  rfl
+  rw [hS, hcos, hprof, hst, key]
 
 end Mode
 

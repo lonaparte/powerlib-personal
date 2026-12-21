@@ -25,7 +25,7 @@ Scope.
   in `ParametricResonance.DuffingMathieu.cutField`).
 * `y*` is an equilibrium of `f̄` and the derivative `A = Df̄(y*)` (a hypothesis `HasFDerivAt`) has a
   two-sided continuous linear inverse `B`. Solutions are global `C¹` curves; they exist and are
-  unique (`DuffingMathieu.exists_global_solution`, Mathlib's `ODE_solution_unique_univ`).
+  unique (`Dynamics.exists_global_solution`, Mathlib's `ODE_solution_unique_univ`).
 * Generic mathematics, no model family.
 
 Source: Bogoliubov–Mitropolsky, *Asymptotic Methods in the Theory of Non-Linear Oscillations*
@@ -565,9 +565,9 @@ contraction `y ↦ y − (εT A)⁻¹ (P(y) − y)` on the ball of radius `r₀`
   -- the solutions from time `0`
   have hsol : ∀ y : E, ∃ x : ℝ → E, x 0 = y ∧
       ∀ t, HasDerivAt x (ε • f (x t) t + ε ^ 2 • r (x t) t) t := fun y =>
-    ParametricResonance.DuffingMathieu.exists_global_solution
+    Dynamics.exists_global_solution
       (full_field_continuous hf.2.2.1 hr.2.2.1 ε)
-      (fun t => field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hℓ hℓr hε.le t) y
+      (fun t => field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hℓ hℓr hε.le t) 0 y
   choose X hX0 hX using hsol
   -- the `O(ε²)` part of the period map
   set Ψ : E → E := fun y => X y T - y - (ε * T) • fieldAverage f T y with hΨ

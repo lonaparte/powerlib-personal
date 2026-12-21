@@ -879,9 +879,9 @@ is unstable: arbitrarily close to `z(0)` start solutions that reach the distance
   have hs0 : 0 < s := div_pos (lt_min hδ (by positivity)) (by positivity)
   have hsw : ‖s • w‖ ≤ min δ (r₁ / 2) / 2 := by
     rw [norm_smul, Real.norm_of_nonneg hs0.le, hs]; field_simp; rfl
-  obtain ⟨x, hx0, hx⟩ := ParametricResonance.DuffingMathieu.exists_global_solution
+  obtain ⟨x, hx0, hx⟩ := Dynamics.exists_global_solution
     (full_field_continuous hf.2.2.1 hr.2.2.1 ε)
-    (fun t => field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hℓ hℓr hε.le t) (z 0 + s • w)
+    (fun t => field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hℓ hℓr hε.le t) 0 (z 0 + s • w)
   refine ⟨x, hx, ?_, ?_⟩
   · rw [hx0, add_sub_cancel_left]
     exact hsw.trans (by linarith [min_le_left δ (r₁ / 2), le_min hδ.le (by positivity :

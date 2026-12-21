@@ -1,5 +1,57 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW3DataValues
 
+/-! # The line `w = 3` of the zero-current Hopf boundary, part `Truncations`
+
+Part `Truncations` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`. Sections:
+the weight-five truncations of the nonlinearities in the chart. The data are exact rational
+functions of `s` (integer numerators over products of powers of `bases`); the certificate modules
+prove the identities between them from `Dynamics.PolyCertificate.PExpr` certificate expressions
+whose value the kernel evaluates (`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and
+`ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW3DataManifold`.
+
+Results
+* `Sa2_a2_04` … `Sa2_a3_50` (11 definitions; e.g. `Sa2_a2_04`: Coefficient of `y₀^0 y₁^4` in the
+  product `a2 · a2` of pieces.)
+* `Sa2_a2_l0_05` … `Sa2_a2_l2_50` (12 definitions; e.g. `Sa2_a2_l0_05`: Coefficient of `y₀^0 y₁^5`
+  in the product `a2 · a2 · l0` of pieces.)
+* `Sa2_b2_l0_05` … `Sa2_b2_l0_50` (6 definitions; e.g. `Sa2_b2_l0_05`: Coefficient of `y₀^0 y₁^5` in
+  the product `a2 · b2 · l0` of pieces.)
+* `Sa2_c2_04` … `Sa3_c2_50` (17 definitions; e.g. `Sa2_c2_04`: Coefficient of `y₀^0 y₁^4` in the
+  product `a2 · c2` of pieces.)
+* `Sa2_l0_03` … `Sa4_l3_50` (30 definitions; e.g. `Sa2_l0_03`: Coefficient of `y₀^0 y₁^3` in the
+  product `a2 · l0` of pieces.)
+* `Sa2_l0_l0_04` … `Sa3_l0_l2_50` (22 definitions; e.g. `Sa2_l0_l0_04`: Coefficient of `y₀^0 y₁^4`
+  in the product `a2 · l0 · l0` of pieces.)
+* `Sa2_l0_l0_l0_05` … `Sa2_l0_l0_l3_50` (12 definitions; e.g. `Sa2_l0_l0_l0_05`: Coefficient of
+  `y₀^0 y₁^5` in the product `a2 · l0 · l0 · l0` of pieces.)
+* `Sb2_l0_l0_04` … `Sb3_l0_l0_50` (11 definitions; e.g. `Sb2_l0_l0_04`: Coefficient of `y₀^0 y₁^4`
+  in the product `b2 · l0 · l0` of pieces.)
+* `Sc2_l0_03` … `Sc4_l0_50` (15 definitions; e.g. `Sc2_l0_03`: Coefficient of `y₀^0 y₁^3` in the
+  product `c2 · l0` of pieces.)
+* `Sc2_l0_l0_l0_05` … `Sc2_l0_l0_l0_50` (6 definitions; e.g. `Sc2_l0_l0_l0_05`: Coefficient of
+  `y₀^0 y₁^5` in the product `c2 · l0 · l0 · l0` of pieces.)
+* `Sl0_l0_02` … `Sl0_l3_20` (6 definitions; e.g. `Sl0_l0_02`: Coefficient of `y₀^0 y₁^2` in the
+  product `l0 · l0` of pieces.)
+* `Sl0_l0_l0_03` … `Sl0_l0_l2_30` (8 definitions; e.g. `Sl0_l0_l0_03`: Coefficient of `y₀^0 y₁^3` in
+  the product `l0 · l0 · l0` of pieces.)
+* `Sl0_l0_l0_l0_04` … `Sl0_l0_l0_l3_40` (10 definitions; e.g. `Sl0_l0_l0_l0_04`: Coefficient of
+  `y₀^0 y₁^4` in the product `l0 · l0 · l0 · l0` of pieces.)
+* `Sl0_l0_l0_l0_l0_05` … `Sl0_l0_l0_l0_l2_50` (12 definitions; e.g. `Sl0_l0_l0_l0_l0_05`:
+  Coefficient of `y₀^0 y₁^5` in the product `l0 · l0 · l0 · l0 · l0` of pieces.)
+* `T1_02` … `T3_50` (54 definitions; e.g. `T1_02`: Coefficient of `y₀^0 y₁^2` in the weight-five
+  part of the nonlinearity `f_1`.)
+* `jet` — **The quintic jet** of the chart field of the approximate centre manifold in the critical
+  chart (rotation coordinates of `rotL 1`).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW3Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW3DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW3

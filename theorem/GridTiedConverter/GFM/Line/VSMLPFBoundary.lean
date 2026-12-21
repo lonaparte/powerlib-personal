@@ -1,5 +1,29 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFamily
 
+/-! # The VSM with a power filter on a dynamic line: the exact Routh boundary
+
+Part `Boundary` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`. Sections: the
+exact Routh boundary.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+
+Results
+* `mem_den_locallyExponentiallyStable_iff` — **Exact quintic boundary**: a balanced model with
+  physical parameters is locally exponentially stable iff `K > 0` and the Hurwitz determinants
+  `Δ₂, Δ₃, Δ₄` of the monic characteristic polynomial at the operating point are positive
+  (`Δ₁ = 2σ + D/M + ω_c > 0` always; `Δ₅ = a₀ Δ₄` with `a₀ = ω_c ρ K/M`; exactness
+  `VSMLPF.exactUnder_locallyExponentiallyStable`).
+* `mem_den_unstable_of_K_neg` — **No reverse disagreement on the saddle side**: a negative
+  synchronizing coefficient makes the constant coefficient `ω_c ρ K/M` negative, so a balanced
+  physical model with `K < 0` is unstable (as is its quasi-static reduction).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

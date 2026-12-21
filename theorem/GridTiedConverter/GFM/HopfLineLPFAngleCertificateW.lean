@@ -1,5 +1,32 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleCertificateUi
 
+/-! # The Bautin form of the VSM with a power filter at every angle, part `CertificateW`
+
+Part `CertificateW` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `agWrS1` — The coefficient of `σ^1` in `AngleKey.denRe`.
+* `agWrS2` — The coefficient of `σ^2` in `AngleKey.denRe`.
+* `agWrS3` — The coefficient of `σ^3` in `AngleKey.denRe`.
+* `agWrS4` — The coefficient of `σ^4` in `AngleKey.denRe`.
+* `agWrS5` — The coefficient of `σ^5` in `AngleKey.denRe`.
+* `agWrS6` — The coefficient of `σ^6` in `AngleKey.denRe`.
+* `agWiS0` — The coefficient of `σ^0` in `AngleKey.denIm`.
+* `agWiS1` — The coefficient of `σ^1` in `AngleKey.denIm`.
+* `agWiS2` — The coefficient of `σ^2` in `AngleKey.denIm`.
+* `agWiS3` — The coefficient of `σ^3` in `AngleKey.denIm`.
+* `agWiS4` — The coefficient of `σ^4` in `AngleKey.denIm`.
+* `agWiS5` — The coefficient of `σ^5` in `AngleKey.denIm`.
+* `agWiS6` — The coefficient of `σ^6` in `AngleKey.denIm`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

@@ -3,25 +3,21 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-! # Quasi-static dynamic inductive power transfer: the double-sided LCC track
 
-The LCC layer of `theorem/WPT/Dynamic.lean` (see its header for the model boundary and the
-source). A tuned double-sided LCC track with a lossless secondary winding delivers at position `x`
-the power `R_L (ωM(x))² |V|²/(X₁X₂)²` (`lccPower`): `M(x)²` times a factor that does not depend on
-the position, and the load enters only that factor. The time integral of the profile over a pass
-along `[a, b]` at constant speed `v > 0` is `R_L (ω|V|/(X₁X₂))² (1/v) ∫_a^b M(x)² dx`.
+The output power profile of a tuned double-sided LCC track with a lossless secondary winding and
+its energy over a pass at constant speed.
 
-Model boundary. The double-sided LCC network `trackLCC c M x` of `theorem/WPT/Compensation.lean`
-at each position (quasi-static); tuning `LCC.Tuned X₁ X₂`, lossless secondary winding,
-`ω, X₁, X₂ ≠ 0`. The pass at constant speed `v > 0` is read through Mathlib interval integrals; it
-is a statement about the energy only when `M²` is interval integrable on `[a, b]`.
+Source: proof split of `theorem/WPT/Dynamic.lean` (see its header for the model boundary and the
+literature); `LCC.outputCurrent_eq`.
 
-Source: in-motion inductive power transfer with double-sided LCC compensation (Choi, Gu, Jeong and
-Rim, *IEEE J. Emerg. Sel. Topics Power Electron.* 3 (2015) 18–36); `LCC.outputCurrent_eq`.
+Results
+* `lccTrack_outputPower` — the output power at position `x` is `R_L (ωM(x))² |V|²/(X₁X₂)²`.
+* `lccPower` — this power profile.
+* `lccPower_eq` — `lccPower = R_L (ω|V|/(X₁X₂))² M(x)²`.
+* `lccPower_passEnergy` — the time integral of `lccPower` over a pass along `[a, b]` at speed
+  `v > 0` is `R_L (ω|V|/(X₁X₂))² (1/v) ∫_a^b M(x)² dx`.
 
-Results.
-* `lccPower` (the power profile), `lccTrack_outputPower` (the output power at position `x` is
-  `lccPower` at `x`), `lccPower_eq` (`lccPower = R_L (ω|V|/(X₁X₂))² M(x)²`),
-  `lccPower_passEnergy` (the time integral of `lccPower` over a pass along `[a, b]` at speed
-  `v > 0` is `R_L (ω|V|/(X₁X₂))² (1/v) ∫_a^b M(x)² dx`).
+Scope.
+* One part of `theorem/WPT/Dynamic.lean`; the model boundary is stated there.
 -/
 
 noncomputable section

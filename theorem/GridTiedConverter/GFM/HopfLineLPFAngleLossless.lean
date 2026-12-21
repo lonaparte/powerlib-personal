@@ -1,5 +1,50 @@
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleKeyProof
 
+/-! # The Bautin form of the VSM with a power filter at every angle: the lossless line (`R = 0`)
+
+Part `Lossless` of the proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`. Sections:
+the lossless line (`R = 0`).
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; see its header for the
+model boundary and the literature.
+
+Results
+* `lossBautin` — **The Bautin form of the lossless line** `𝔅_L(c, κ, ν, w, ω)` (`c = ω_c`,
+  `κ = Q/M`, `ν = P_ref/M`, `w = ω₀`, `ω` the Hopf frequency): a polynomial with 96 terms.
+* `AngleKey.lossTrilin` — The real factor `4c²O² + 4O⁴ + 3c²K` of the reduced `⟨p̃, C(q, q, q̄)⟩`
+  (lossless).
+* `AngleKey.lossConstRed` — The reduced `a₀` (lossless): `c² w a₀ = w c O² A`.
+* `AngleKey.lossCubRe` — `c ĉ(jO)` (lossless), real part.
+* `AngleKey.lossCubIm` — `c ĉ(jO)` (lossless), imaginary part.
+* `AngleKey.lossCub2Re` — `c ĉ(2jO)` (lossless), real part.
+* `AngleKey.lossCub2Im` — `c ĉ(2jO)` (lossless), imaginary part.
+* `AngleKey.lossBilinRed` — The reduced `⟨p̃, B(q, r̄)⟩` without its factors `−c² (w² − O²)⁴`
+  (lossless).
+* `AngleKey.lossShiftRe` — The reduced `⟨p̃, B(q̄, s̄)⟩` without `(w² − O²)⁴` (lossless), real part.
+* `AngleKey.lossShiftIm` — Its imaginary part.
+* `AngleKey.lossNumRe` — The reduced numerator `Û₀` (lossless), real part.
+* `AngleKey.lossNumIm` — The reduced numerator `Û₀` (lossless), imaginary part.
+* `AngleKey.lossDenRe` — `W₀ = j ĉ(jO) ĉ(2jO)` (each cubic value times `c`, lossless), real part.
+* `AngleKey.lossDenIm` — `W₀`, imaginary part.
+* `AngleKey.lossNumRe_eq` — The lossless reduced numerator, real part, equals its factored form.
+* `AngleKey.lossNumIm_eq` — The lossless reduced numerator, imaginary part, equals its factored
+  form.
+* `AngleKey.lossKey` — **The key identity of the lossless line**: `Re(Û₀ conj W₀) = −3 O c⁴ 𝔅_L`.
+* `AngleKey.lossConstRed_cast` — The cast of `lossConstRed` from `ℝ` to `ℂ`.
+* `AngleKey.lossTrilin_cast` — The cast of `lossTrilin` from `ℝ` to `ℂ`.
+* `AngleKey.lossCubRe_cast` — The cast of `lossCubRe` from `ℝ` to `ℂ`.
+* `AngleKey.lossCubIm_cast` — The cast of `lossCubIm` from `ℝ` to `ℂ`.
+* `AngleKey.lossCub2Re_cast` — The cast of `lossCub2Re` from `ℝ` to `ℂ`.
+* `AngleKey.lossCub2Im_cast` — The cast of `lossCub2Im` from `ℝ` to `ℂ`.
+* `AngleKey.lossBilinRed_cast` — The cast of `lossBilinRed` from `ℝ` to `ℂ`.
+* `AngleKey.lossShiftRe_cast` — The cast of `lossShiftRe` from `ℝ` to `ℂ`.
+* `AngleKey.lossShiftIm_cast` — The cast of `lossShiftIm` from `ℝ` to `ℂ`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`; the model boundary is
+  stated in `theorem.GridTiedConverter.GFM.HopfLineLPFAngleKey`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace VSMLPF

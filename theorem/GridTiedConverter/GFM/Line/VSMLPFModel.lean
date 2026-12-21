@@ -1,5 +1,39 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial
 
+/-! # The VSM with a power filter on a dynamic line: models at the operating point
+
+Part `Model` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`. Sections: models at
+the operating point; the quintic at the operating point.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+
+Results
+* `toLossy` — The lossy three-state parameters of the quasi-static reduction.
+* `reducedField_eq_lossy` — **Quasi-static reduction**: the slow rows on the quasi-steady set are
+  the lossy three-state field `GFM.VSMLPFLossy ⟨M, D, ω_c, P_ref, c₀, A, α⟩`.
+* `Model.jac` — The Jacobian at the operating point `(δ*, 0, P_ref, i_s(δ*))`.
+* `Model.reducedJac` — The reduced three-state Jacobian: the lossless `GFM.VSMLPF` Jacobian of the
+  reading of the lossy model at `δ* − α`.
+* `Model.trace_jac` — **Sum rule**: `tr J = tr J_reduced + tr J_line`.
+* `Model.det_jac` — **Product rule**: `det J = det J_reduced · det J_line` (`L ≠ 0`, `|Z|² > 0`).
+* `coeff4` … `coeff0` (5 definitions; e.g. `coeff4`: Monic coefficient of `s⁴`:
+  `a₄ = 2σ + D/M + ω_c`.)
+* `det_characteristicMatrix_quintic` — The monic characteristic polynomial of the Jacobian at any
+  state, expanded: `s⁵ + a₄ s⁴ + a₃ s³ + a₂(Q_e) s² + a₁(Q_e) s + a₀(Q_e)`.
+* `Model.Q` — Reactive power `Q = Q(δ*)` at the operating point.
+* `Model.K` — Synchronizing coefficient `K = P'(δ*) = A cos(δ* − α)` at the operating point.
+* `Model.fderiv_point` — `fderiv ℝ m.g.field m.point = Matrix.toEuclideanCLM (n`
+* `Model.det_characteristicMatrix` — The monic characteristic polynomial at the operating point.
+* `Model.coeff0_eq` — At the operating point the constant coefficient is `ω_c ρ K/M`
+  (`VSM.Model.coeff0_eq` of the four-state model with the same data).
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

@@ -1180,8 +1180,7 @@ the swing model whose phase-plane deviation `‖vdp ν τ (δ − δ_ε) (δ̇ �
   have hex : ∀ τ (y₀ : ℝ²), ∃ x : ℝ → ℝ², x τ = y₀ ∧
       ∀ t, HasDerivAt x (ε • realField (limitCut b d ν ρc) (x t) t +
         ε ^ 2 • realField (rCut (natFreq p) ν d ε ρc) (x t) t) t := fun τ y₀ =>
-    DuffingMathieu.exists_global_solution_from
-      (Averaging.full_field_continuous hf.2.2.1 hr.2.2.1 ε)
+    Dynamics.exists_global_solution (Averaging.full_field_continuous hf.2.2.1 hr.2.2.1 ε)
       (fun t => Averaging.field_lipschitzWith hf.2.2.2.2.1 hr.2.2.2.2.1 hf.2.1 hr.2.1 hε.le t) τ y₀
   exact transfer_stable hp hν hε hb hd hK'.le hβ.le hin hex
     (fun x hx τ hτ => hstab' x x₂ hx hx₂ hz τ (hτ.trans (min_le_left _ _))) hδ hδ' hτ ht

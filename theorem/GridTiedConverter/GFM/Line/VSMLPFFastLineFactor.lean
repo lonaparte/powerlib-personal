@@ -1,25 +1,21 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineIncrement
 
-/-! # VSMLPFFastLineFactor: a layer of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`
+/-! # The VSM with a power filter on a dynamic line, part `FastLineFactor`
 
-Part of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`, split into layer modules; the header
-  there gives the model, the
-derivation and the sources.
+Part `FastLineFactor` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`.
 
-Scope.
-* As in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
 
-Source: as in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
-
-Results.
+Results
 * `sandwich_factor` — The increment factor is at least `α/2` on `[−1, ∞)` for small `e`.
 
-Corrections.
-None.
-
-Family and connection conclusions.
-None here; see `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
 -/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

@@ -36,9 +36,11 @@ over the six orders of its arguments: the second and third differentials of
   `|g₁₁|²`, `|g₀₂|²` of `nsCoeff` cancel against those that the candidate contributes to `g₂₁`.
 * **The verdicts**, read directly from `P₂`, `P₃`, `M`, `q`, `ℓ`: `Re(μ̄ c₁) < 0` ⇒ locally
   asymptotically stable, `> 0` ⇒ unstable, for the map (`neimarkSacker_resolvent`), for a
-  periodic orbit from its Poincaré map (`orbit_of_neimarkSacker_resolvent`), and from a field of
-  class `C⁴` with `Πⱼ = PoincareMapJet.poincareJet` and the resolvents constructed
-  (`orbit_of_neimarkSacker_resolvent_field`; `resolvent_injective`, `exists_resolvent`).
+  periodic orbit from its Poincaré map (`orbit_of_neimarkSacker_resolvent`: the verdict on `Π`
+  and orbital stability / instability), and from a field of class `C⁴` with
+  `Πⱼ = PoincareMapJet.poincareJet` and the resolvents constructed
+  (`orbit_of_neimarkSacker_resolvent_field`, with the return time `τ` and `Π` exposed;
+  `resolvent_injective`, `exists_resolvent`).
 
 Scope.
 * Real normed spaces for the algebra; the map semantics on `ℝⁿ = EuclideanSpace ℝ (Fin n)`;
@@ -700,6 +702,7 @@ end MapLevel
 section OrbitLevel
 
 open Set Matrix Function PoincareSection AndronovWittCritical PoincareMapJet FlowDerivative
+  FlipOrbit
 open scoped Matrix.Norms.Operator
 
 variable {n : ℕ} {f : (Fin n → ℝ) → Fin n → ℝ} {K : NNReal}
@@ -713,7 +716,9 @@ the deflated matrix `Lm = Mm − V A W` (`V = kzV q`, `W = kzW ℓ`, `A = rotCLM
 `Lm e = Mm e − 2 Re(μ ℓ(e) q)`) Schur stable, and the expansion of order three of `Π` (a
 **hypothesis**). For solutions `r₁₁`, `r₂₀` of the resolvent equations `(I − Mm) r₁₁ = B(q, q̄)`,
 `(μ² I − Mm) r₂₀ = B(q, q)`, Kuznetsov's coefficient `c₁ = kzCoeff Π₂ Π₃ ℓ q r₁₁ r₂₀` decides:
-`Re(μ̄ c₁) < 0` ⇒ orbitally stable and attracting; `> 0` ⇒ orbitally unstable. -/
+`Re(μ̄ c₁) < 0` ⇒ `Π` locally asymptotically stable at `p` and the orbit orbitally stable and
+attracting; `> 0` ⇒ `Π` unstable at `p` and the orbit orbitally unstable (`Π` read on `ℝⁿ` by
+`euclidMap`). -/
 @[tmio T, powerlib_foundation] theorem orbit_of_neimarkSacker_resolvent
     (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ} (hxs : ∀ t, HasDerivAt xs (f (xs t)) t)
     {T : ℝ} (hT : 0 < T) (hper : Periodic xs T) (hne : f (xs 0) ≠ 0) {τ : (Fin n → ℝ) → ℝ}
@@ -735,6 +740,8 @@ the deflated matrix `Lm = Mm − V A W` (`V = kzV q`, `W = kzW ℓ`, `A = rotCLM
       kzB (Pj 2) q (star q))
     (hr₂₀ : μ ^ 2 • r₂₀ - Cx.cxLin (Matrix.toLin' Mm) r₂₀ = kzB (Pj 2) q q) :
     ((conj μ * kzCoeff (Pj 2) (Pj 3) ℓ q r₁₁ r₂₀).re < 0 →
+      Map.LocalAsymptoticStable (euclidMap (poincareMap hfK τ))
+        ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
       (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
         Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
           Metric.infDist (x t) (range xs) < ε) ∧
@@ -742,6 +749,8 @@ the deflated matrix `Lm = Mm − V A W` (`V = kzV q`, `W = kzW ℓ`, `A = rotCLM
         Metric.infDist (x 0) (range xs) < c →
           Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
     (0 < (conj μ * kzCoeff (Pj 2) (Pj 3) ℓ q r₁₁ r₂₀).re →
+      Map.Unstable (euclidMap (poincareMap hfK τ))
+        ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
       ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
         ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   set M : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) := (Matrix.toLin' Mm).toContinuousLinearMap with hMdef
@@ -878,8 +887,12 @@ coefficient.** For `f` of class `C⁴`, globally `K`-Lipschitz, a nonconstant `T
 `Lm = Mm − V A W` Schur stable: the resolvent vectors `r₁₁ = (I − Mm)⁻¹ B(q, q̄)` and
 `r₂₀ = (μ² I − Mm)⁻¹ B(q, q)` exist, `B`, `C` the second and third differentials of the
 Poincaré map (`Πⱼ = poincareJet f x_* T j`), and Kuznetsov's coefficient
-`c₁ = ½ ⟨p, C(q, q, q̄) + 2 B(q, r₁₁) + B(q̄, r₂₀)⟩` decides: `Re(μ̄ c₁) < 0` ⇒ orbitally stable and
-attracting, `> 0` ⇒ orbitally unstable. -/
+`c₁ = ½ ⟨p, C(q, q, q̄) + 2 B(q, r₁₁) + B(q̄, r₂₀)⟩` decides: `Re(μ̄ c₁) < 0` ⇒ `Π` locally
+asymptotically stable at `p` and the orbit orbitally stable and attracting, `> 0` ⇒ `Π` unstable
+at `p` and the orbit orbitally unstable. The return time `τ`, the section property, `Π p = p`,
+`DΠ(p) = Mm` and the third-order expansion of `Π = poincareMap τ`
+(`AndronovWittDegenerateField.exists_jet_poincareMap`) are exposed, so that the verdicts on `Π`
+(read on `ℝⁿ` by `euclidMap`) can be stated. -/
 @[tmio T, powerlib_foundation] theorem orbit_of_neimarkSacker_resolvent_field
     (hf : ContDiff ℝ 4 f) (hfK : LipschitzWith K f) {xs : ℝ → Fin n → ℝ}
     (hxs : ∀ t, HasDerivAt xs (f (xs t)) t) {T : ℝ} (hT : 0 < T) (hper : Periodic xs T)
@@ -891,12 +904,24 @@ attracting, `> 0` ⇒ orbitally unstable. -/
       μ * ℓ e) (hℓq : Cx.cxFun ℓ.toLinearMap q = 1) {Lm : Matrix (Fin n) (Fin n) ℝ}
     (hL : ∀ e, Lm *ᵥ e = sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
       kzV q (Map.rotCLM μ (kzW ℓ e))) (hS : LTI.SchurStable Lm) :
+    ∃ τ : (Fin n → ℝ) → ℝ, ∃ r s : ℝ, 0 < r ∧ s ≤ T / 2 ∧
+    (∀ ξ, ‖ξ - xs 0‖ < r → |τ ξ - T| < s ∧ f (xs 0) ⬝ᵥ (poincareMap hfK τ ξ - xs 0) = 0) ∧
+    poincareMap hfK τ (xs 0) = xs 0 ∧
+    HasStrictFDerivAt (poincareMap hfK τ)
+      (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs) T 0)
+        (f (xs 0)))).toContinuousLinearMap (xs 0) ∧
+    (∃ Cp ρ : ℝ, 0 < ρ ∧ ∀ e : Fin n → ℝ, ‖e‖ ≤ ρ →
+      ‖poincareMap hfK τ (xs 0 + e) - xs 0 -
+        sectionMatrix (monodromy (variationalMatrix f xs) T 0) (f (xs 0)) *ᵥ e -
+        ∑ j ∈ Finset.Icc 2 3, poincareJet f xs T j (fun _ => e)‖ ≤ Cp * ‖e‖ ^ (3 + 1)) ∧
     ∃ r₁₁ : Fin n → ℝ, ∃ r₂₀ : Cx (Fin n → ℝ),
       Cx.ofReal r₁₁ - Cx.cxLin (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs)
         T 0) (f (xs 0)))) (Cx.ofReal r₁₁) = kzB (poincareJet f xs T 2) q (star q) ∧
       μ ^ 2 • r₂₀ - Cx.cxLin (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs)
         T 0) (f (xs 0)))) r₂₀ = kzB (poincareJet f xs T 2) q q ∧
       ((conj μ * kzCoeff (poincareJet f xs T 2) (poincareJet f xs T 3) ℓ q r₁₁ r₂₀).re < 0 →
+        Map.LocalAsymptoticStable (euclidMap (poincareMap hfK τ))
+          ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
         (∀ ε > 0, ∃ δ > 0, ∀ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) →
           Metric.infDist (x 0) (range xs) < δ → ∀ t, 0 ≤ t →
             Metric.infDist (x t) (range xs) < ε) ∧
@@ -904,6 +929,8 @@ attracting, `> 0` ⇒ orbitally unstable. -/
           Metric.infDist (x 0) (range xs) < c →
             Tendsto (fun t => Metric.infDist (x t) (range xs)) atTop (𝓝 0)) ∧
       (0 < (conj μ * kzCoeff (poincareJet f xs T 2) (poincareJet f xs T 3) ℓ q r₁₁ r₂₀).re →
+        Map.Unstable (euclidMap (poincareMap hfK τ))
+          ((EuclideanSpace.equiv (Fin n) ℝ).symm (xs 0)) ∧
         ∃ ε > 0, ∀ δ > 0, ∃ x : ℝ → Fin n → ℝ, IsIntegralCurveOn x (fun _ => f) (Ici 0) ∧
           ‖x 0 - xs 0‖ < δ ∧ ∃ t, 0 ≤ t ∧ ε ≤ Metric.infDist (x t) (range xs)) := by
   obtain ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, C, ρ, hρ, hTay⟩ :=
@@ -913,8 +940,9 @@ attracting, `> 0` ⇒ orbitally unstable. -/
   obtain ⟨r₁₁, r₂₀, hr₁₁, hr₂₀⟩ := exists_resolvent
     (M := (Matrix.toLin' (sectionMatrix (monodromy (variationalMatrix f xs) T 0)
       (f (xs 0)))).toContinuousLinearMap) (μ := μ) (poincareJet f xs T 2) q hinj₁ hinj₂
-  exact ⟨r₁₁, r₂₀, hr₁₁, hr₂₀, orbit_of_neimarkSacker_resolvent hfK hxs hT hper hne hr hsT hsec
-    hPp hPD hμ hres hq hℓ hℓq hL hS hρ hTay hr₁₁ hr₂₀⟩
+  exact ⟨τ, r, s, hr, hsT, hsec, hPp, hPD, ⟨C, ρ, hρ, hTay⟩, r₁₁, r₂₀, hr₁₁, hr₂₀,
+    orbit_of_neimarkSacker_resolvent hfK hxs hT hper hne hr hsT hsec hPp hPD hμ hres hq hℓ hℓq hL
+      hS hρ hTay hr₁₁ hr₂₀⟩
 
 end OrbitLevel
 

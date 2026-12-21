@@ -1,5 +1,33 @@
 import theorem.GridTiedConverter.GFM.HopfBautinW2DataTruncationCertificates
 
+/-! # The line `w = 2` of the zero-current Hopf boundary, part `JetCertificates`
+
+Part `JetCertificates` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`. The
+data are exact rational functions of `s` (integer numerators over products of powers of `bases`);
+the certificate modules prove the identities between them from `Dynamics.PolyCertificate.PExpr`
+certificate expressions whose value the kernel evaluates (`PExpr.val_eq_zero`, `decide +kernel`), or
+by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+
+Results
+* `JA_20_eq` … `JA_05_eq` (18 theorems; e.g. `JA_20_eq`:
+  `JA_20 s = PV0_1 s * T1_20 s + PV0_2 s * T2_20 s + PV0_3 s * T3_20 s`)
+* `cJB_20_eq` … `cJB_05_eq` (18 definitions; e.g. `cJB_20_eq`: The certificate expression of
+  `JB_20_eq`.)
+* `JB_20_eq` … `JB_05_eq` (18 theorems; e.g. `JB_20_eq`:
+  `JB_20 s = PV1_1 s * T1_20 s + PV1_2 s * T2_20 s + PV1_3 s * T3_20 s`)
+* `cJA_11_eq` … `cJA_05_eq` (17 definitions; e.g. `cJA_11_eq`: The certificate expression of
+  `JA_11_eq`.)
+* `cHom2_02_eq` — The certificate expression of `Hom2_02_eq`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinW2Data`; the model boundary is stated
+  in `theorem.GridTiedConverter.GFM.HopfBautinW2DataManifold`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace BautinW2

@@ -1,26 +1,24 @@
 import theorem.GridTiedConverter.GFM.Line.VSMLPFFastLineValue
 
-/-! # VSMLPFFastLineQuadratic: a layer of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`
+/-! # The VSM with a power filter on a dynamic line, part `FastLineQuadratic`
 
-Part of `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`, split into layer modules; the header
-  there gives the model, the
-derivation and the sources.
+Part `FastLineQuadratic` of the proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
+
+Results
+* `quadratic_sandwich` — A polynomial `α t + e (b₀ + b₁ t + b₂ t²) + e² (g₀ + g₁ t + g₂ t² + g₃ t³)`
+  with `α, b₂ > 0`, `g₃ ≥ 0` changes sign on `[−1, ∞)` within `C e²` of `c e`, `c = −b₀/α`: for one
+  `C > 0` and every small `e > 0` it is positive for `t ≥ c e + C e²` and negative for
+  `−1 ≤ t ≤ c e − C e²`.
 
 Scope.
-* As in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
-
-Source: as in `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
-
-Results.
-* `quadratic_sandwich` — A polynomial `α t + e (b₀ + b₁ t + b₂ t²) + e² (g₀ + g₁ t + g₂ t² + g₃
-  t³)` ….
-
-Corrections.
-None.
-
-Family and connection conclusions.
-None here; see `theorem.GridTiedConverter.GFM.Line.VSMLPFFastLine`.
+* One proof step of `theorem.GridTiedConverter.GFM.Line.VSMLPF`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.Line.VSMLPFPolynomial`.
 -/
+
 noncomputable section
 namespace powerlib.GFM.Line
 open powerlib.Dynamics (State)

@@ -56,6 +56,8 @@ Existence of branches:
   `A − λ I + r k` of a geometrically simple eigenvalue (`k A = λ k`, `k r = 1`) is invertible;
   a left eigenvector with `u r = 1` is `u = k (A − λ I + r k)⁻¹`, so left eigenvectors
   normalized against `r(t) → r₀` converge to `k` when `A(t) → A₀`, `λ(t) → λ₀`.
+* `exists_eigenvectors_dotProduct_ne_zero` — a simple eigenvalue has right and left eigenvectors
+  `M v = λ₀ v`, `wᵀ M = λ₀ wᵀ` with `wᵀ v ≠ 0` (`v` is not in the range of `M − λ₀`).
 * `exists_eigenvector_branch` — **differentiable eigenvector branch**: for a parameter `p` in a
   real Banach space `E`, entries of `A(p)` `C¹` at `p₀`, `λ₀` a simple eigenvalue of `A(p₀)`
   (root multiplicity one in `charpoly`), `A(p₀) v₀ = λ₀ v₀` and any `w` with `wᵀ v₀ ≠ 0`, there
@@ -75,6 +77,8 @@ Existence of branches:
 * `hasDerivAt_eigenvalue_branch` — for `A` differentiable at `α₀` with `C¹` entries, the `C¹`
   eigenvalue branch through a simple `λ₀` has `λ' = (wᵀ A' v)/(wᵀ v)` for right and left
   eigenvectors `v`, `w` (`LinearAlgebra.Semisimple.hasDerivAt_simple_eigenvalue`).
+* `contDiffAt_simple_eigenvalue` — for `C¹` entries every eigenvalue selection in a small ball
+  around a simple eigenvalue is `C¹` (it agrees with the branch of `exists_eigenvalue_branch`).
 * `eigenpair_deriv_of_simple`, `eigenvalue_deriv_of_simple` — **unconditional** versions of
   `eigenvalue_deriv_of_eventually` / `eigenvector_deriv_of_eventually`: for `A(α)` with `C¹`
   entries, a modal basis at `α₀` and a simple `λᵢ`, there is a branch with `ψᵢᵀ v(α) ≡ 1`,
@@ -393,6 +397,45 @@ multiple of `r₀`, then `u(t) → k`. -/
   filter_upwards [hu, hdet] with t ht hdt
   exact (left_eq_bordered ht.1 ht.2 k hdt).symm
 
+/-- **A simple eigenvalue has right and left eigenvectors with `wᵀ v ≠ 0`.** If `λ₀` is a root
+of `charpoly M` of multiplicity one, there are `v`, `w` with `M v = λ₀ v`, `wᵀ M = λ₀ wᵀ` and
+`wᵀ v ≠ 0`. A right eigenvector `v ≠ 0` exists since `det(λ₀ I − M) = 0`; it is not in the range
+of `M − λ₀` (no Jordan chain of length two, `eq_smul_of_mulVec_sub_eq_smul`), so a linear
+functional `w` vanishing on that range with `w v ≠ 0` exists (Mathlib
+`Submodule.exists_le_ker_of_notMem`), and vanishing on the range is `wᵀ M = λ₀ wᵀ`. -/
+@[tmio T, powerlib_foundation] theorem exists_eigenvectors_dotProduct_ne_zero
+    {M : Matrix n n ℂ} {lam₀ : ℂ} (hsimple : M.charpoly.rootMultiplicity lam₀ = 1) :
+    ∃ v w : n → ℂ, M *ᵥ v = lam₀ • v ∧ w ᵥ* M = lam₀ • w ∧ w ⬝ᵥ v ≠ 0 := by
+  have hχ0 : M.charpoly ≠ 0 := (Matrix.charpoly_monic _).ne_zero
+  have hz : M.charpoly.eval lam₀ = 0 :=
+    (rootMultiplicity_pos hχ0).mp (by rw [hsimple]; exact one_pos)
+  rw [Matrix.eval_charpoly] at hz
+  obtain ⟨v, hv, hAv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hz
+  have hMv : M *ᵥ v = lam₀ • v := by
+    rw [Matrix.sub_mulVec, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal,
+      Matrix.smul_mulVec, Matrix.one_mulVec, sub_eq_zero] at hAv
+    exact hAv.symm
+  set N : (n → ℂ) →ₗ[ℂ] (n → ℂ) := Matrix.toLin' M - lam₀ • LinearMap.id with hNdef
+  have hN : ∀ x, N x = M *ᵥ x - lam₀ • x := fun x => by simp [N, Matrix.toLin'_apply]
+  have hnot : v ∉ LinearMap.range N := by
+    rintro ⟨x, hx⟩
+    rw [hN] at hx
+    obtain ⟨a, rfl⟩ := eq_smul_of_mulVec_sub_eq_smul hsimple hv hMv (c := 1)
+      (by rw [hx, one_smul])
+    apply hv
+    rw [← hx, mulVec_smul, hMv, smul_comm, sub_self]
+  obtain ⟨f, hfv, hker⟩ := Submodule.exists_le_ker_of_notMem hnot
+  set w : n → ℂ := fun i => f fun j => if i = j then 1 else 0 with hwdef
+  have hwf : ∀ x, w ⬝ᵥ x = f x := fun x => by
+    rw [LinearMap.pi_apply_eq_sum_univ f x, dotProduct]
+    exact Finset.sum_congr rfl fun i _ => by rw [smul_eq_mul, mul_comm]
+  refine ⟨v, w, hMv, ?_, by rwa [hwf]⟩
+  funext j
+  have h := hker (LinearMap.mem_range_self N (Pi.single j 1))
+  rw [LinearMap.mem_ker, hN, map_sub, map_smul, ← hwf, ← hwf, dotProduct_mulVec,
+    dotProduct_single, dotProduct_single, mul_one, mul_one, smul_eq_mul, sub_eq_zero] at h
+  rw [h, Pi.smul_apply, smul_eq_mul]
+
 section Branch
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -612,6 +655,25 @@ a `C¹` eigenvalue branch through `λ₀`, and it has `λ'(α₀) = (wᵀ A' v)/
     rw [← h0]
     exact hC.continuousAt (Metric.ball_mem_nhds _ hρ)
   exact ⟨lam, h0, hC, hspec, (hder lam (hspec.and hball)).2⟩
+
+/-- **A simple eigenvalue of a `C¹` family is `C¹`.** If the entries of `M` are `C¹` at `r₀` and
+`e` is a simple root of `charpoly M(r₀)`, there is `ρ > 0` such that every function `μ` with
+`μ(r)` an eigenvalue of `M(r)` in `B(e, ρ)` for `r` near `r₀` is `C¹` at `r₀` (it agrees near `r₀`
+with the branch of `exists_eigenvalue_branch`); in particular `μ'` exists near `r₀` and is
+continuous at `r₀`. -/
+@[tmio T, powerlib_foundation] theorem contDiffAt_simple_eigenvalue {M : ℝ → Matrix n n ℂ}
+    {r₀ : ℝ} (hM : ∀ i j, ContDiffAt ℝ 1 (fun r => M r i j) r₀) {e : ℂ}
+    (hsimple : (M r₀).charpoly.rootMultiplicity e = 1) :
+    ∃ ρ > 0, ∀ μ : ℝ → ℂ, (∀ᶠ r in 𝓝 r₀, μ r ∈ spectrum ℂ (M r) ∧ μ r ∈ Metric.ball e ρ) →
+      ContDiffAt ℝ 1 μ r₀ := by
+  obtain ⟨lam, -, hC, -, huniq⟩ := exists_eigenvalue_branch hM hsimple
+  rw [nhds_prod_eq] at huniq
+  obtain ⟨pa, hpa, pb, hpb, hab⟩ := Filter.eventually_prod_iff.1 huniq
+  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff.1 hpb
+  refine ⟨ρ, hρ, fun μ hμ => hC.congr_of_eventuallyEq ?_⟩
+  filter_upwards [hμ, hpa] with r hr hra
+  exact ((hab hra (hball (Metric.mem_ball.1 hr.2))).1
+    (Matrix.mem_spectrum_iff_isRoot_charpoly.1 hr.1)).symm
 
 end OneParameter
 

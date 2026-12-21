@@ -7,13 +7,12 @@ import theorem.ParametricResonance.CombinationTongue
 
 /-! # Difference-type combinations do not resonate when the energy is definite
 
-## Title
 The Krein dichotomy of combination resonance at first order in the pump depth: a slow flow that
 preserves a positive-definite energy form keeps its exponents on the imaginary axis (multipliers
 on the unit circle); the difference-type slow flow preserves the definite form
 `ω₁|a₁|² + ω₂|a₂|²`, the sum-type one only the indefinite form `ω₁|a₁|² − ω₂|a₂|²` and resonates.
 
-## Scope
+Scope.
 * Generic part: complex matrices `S`, `U`, `H` on `ℂ^X` (finite `X`), `H` Hermitian positive
   definite (Mathlib `Matrix.PosDef`). `Sᴴ H + H S = 0` says that `a ↦ aᴴ H a` is conserved by
   `ȧ = S a`; `Uᴴ H U = H` that it is preserved by the map `U` (for example a monodromy matrix).
@@ -26,16 +25,15 @@ on the unit circle); the difference-type slow flow preserves the definite form
   flows, linear in `ε` through `β`. At `σ = 0` it is formalized in `CombinationOscillators`.
 * Generic linear-systems mathematics; no model family, no measured record (Rules §2a).
 
-## Source
-V. A. Yakubovich and V. M. Starzhinskii, *Linear Differential Equations with Periodic
-Coefficients* (1975), Ch. III (strong stability, Krein's theorem on combination resonance:
-`ω₁ + ω₂` resonates, `ω₁ − ω₂` does not, for definite Hamiltonian energy); A. H. Nayfeh and
-D. T. Mook, *Nonlinear Oscillations* (1979), §5.4 (combination resonances of the sum and
-difference types); IEEE PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.5;
-ENTSO-E/WindEurope Technical Group on Forced Oscillations Report (2026) (frequency coupling
-`f ± f_pump` in converter-dominated systems); `ParametricResonance.CombinationSignature`.
+Source: V. A. Yakubovich and V. M. Starzhinskii, *Linear Differential Equations with Periodic
+Coefficients* (1975), Ch. III (strong stability, Krein's theorem on combination resonance: `ω₁ + ω₂`
+resonates, `ω₁ − ω₂` does not, for definite Hamiltonian energy); A. H. Nayfeh and D. T. Mook,
+*Nonlinear Oscillations* (1979), §5.4 (combination resonances of the sum and difference types); IEEE
+PES TR-110 "Forced Oscillations in Power Systems" (2023) §3.5; ENTSO-E/WindEurope Technical Group on
+Forced Oscillations Report (2026) (frequency coupling `f ± f_pump` in converter-dominated systems);
+`ParametricResonance.CombinationSignature`.
 
-## Results
+Results
 * `re_eq_zero_of_eig` — `H > 0`, `Sᴴ H + H S = 0`: every eigenvalue of `S` is imaginary.
 * The map version (`Uᴴ H U = H`: every eigenvalue of `U` has modulus one) is
   `KreinStrongStability.norm_eq_one_of_form`, which needs only `vᴴ H v ≠ 0`.
@@ -55,7 +53,7 @@ ENTSO-E/WindEurope Technical Group on Forced Oscillations Report (2026) (frequen
   `ν = √(β²/(ω₁ω₂) − σ²/4) > 0` with an explicit eigenvector, hence the growing solution
   `e^{νt} v` and the slow multiplier `e^{νT} > 1`.
 
-## Corrections
+Corrections.
 * Closes the "Open" bullet of `CombinationSignature` at the level of the first-order slow flow:
   the definite energy form forbids difference-type resonance (`difference_no_resonance`,
   `difference_energy`), while the sum type resonates inside `|σ| < 2|β|/√(ω₁ω₂)`

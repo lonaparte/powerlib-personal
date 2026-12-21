@@ -1,5 +1,36 @@
 import theorem.GridTiedConverter.GFM.HopfLinePSCCore
 
+/-! # Hopf and fold points of power synchronization on a dynamic line: the Bautin form
+
+Part `BautinData` of the proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`. Sections: the
+Bautin form.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+
+Results
+* `bautinG` — The coefficient `𝔊_P(κ, σ, w)` of the angle term in the PSC Bautin form.
+* `bautinH` — The angle-free part `ℌ_P(κ, σ, w)` of the PSC Bautin form.
+* `bautinForm` — **The Bautin form of power synchronization on the line**:
+  `𝔅_P(κ, σ, w, t) = 𝔊_P t (t − 2a₁) + a₂ a₁² ℌ_P` with `a₁ = σ² + w² − 2σκ`, `a₂ = 2σ − κ`
+  (`κ = K_p Q`, `σ = R/L`, `w = ω₀`, `t` the angle term `K_p (ω₀ P_ref − σ Q)`).
+* `pcJ` — The Jacobian pattern of the rotated frame.
+* `pcBil` — The second-derivative pattern.
+* `pcTri` — The third-derivative pattern.
+* `pcQC` — The right eigenvector.
+* `pcLC` — The unnormalised left eigenvector.
+* `pcCC` — The pairing `⟨p̃, q⟩ = 2BWO(j(2S − K) − O)`.
+* `pcDC` — `det(2iω − J) = −3O²(2S − K + 2Oj)`.
+* `pcRC` — `det J` times the solution of `J r = B(q, q̄)` (the adjugate applied to `B(q, q̄)`,
+  reduced modulo the boundary relations).
+* `pcSC` — `pcDC` times the solution of `(2iω − J) s = B(q, q)`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace PSC

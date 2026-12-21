@@ -862,8 +862,10 @@ quadratic form in `(1, b, d)` (the closed form `π²σ⁴(5563a⁴ − 1728a²b 
     rw [l1, l2]
     simp [cexL1, cexL2, mixedDet, Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two] <;>
       ring
-  obtain ⟨b1, b2⟩ := two_state_boundary_avg hF hG hH Real.pi_ne_zero E hdet
-  obtain ⟨a1, -, -⟩ := frameThirdR_avg hF hG hH Real.pi_ne_zero E
+  have h12 : ∀ t, (F t).toBlocks₁₂ = 0 := fun t => by ext i j; exact j.elim
+  have h21 : ∀ t, (F t).toBlocks₂₁ = 0 := fun t => by ext i j; exact i.elim
+  obtain ⟨b1, b2⟩ := two_state_boundary_avg hF hG hH h12 h21 Real.pi_ne_zero E hdet
+  obtain ⟨a1, -, -⟩ := frameThirdR_avg hF hG hH h12 h21 Real.pi_ne_zero E
   refine ⟨hlam, hg, ?_, ?_⟩
   · have hM : slowFlowMatrix (-(physLeft (1 : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) ⬝ᵥ
           (cexA0'.map (algebraMap ℝ ℂ) *ᵥ

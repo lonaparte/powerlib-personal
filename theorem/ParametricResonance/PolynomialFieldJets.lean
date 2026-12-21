@@ -20,12 +20,17 @@ all of them for the polynomial field `F(x, w) = A x + Q(x, x) + C(x, x, x) + w e
   `D_w(∂ₓF) = 0`, `h₂ = Q(y₁, y₁) + A₀' y₁`, `B₂ = C(y₁, y₁, ·) + C(y₁, ·, y₁) + C(·, y₁, y₁)`,
   `h₃ = C(y₁, y₁, y₁) + Q(y₁, y₂) + Q(y₂, y₁) + A₀' y₂`, `B₃ = symC C y₁ y₂ ·`
   (`y₁ = Re{z e^{jωt}}` the first-order forced response, `y₂` the second-order one).
+For any field whose input direction `∂_wF` is the same at every point, the second derivatives
+reduce to `D_x(∂ₓF)` and `D_w(∂ₓF)`: `D²F(q₀)[a, c] = (D_x(∂ₓF)(q₀) a_x + a_w D_w(∂ₓF)(q₀)) c_x`
+(`fderiv2_of_input_const`), and with `D_w(∂ₓF) = 0` the matrix of `D²(∂ₓF)(q₀)[h, h]` is the
+derivative of `s ↦ D_x(∂ₓF)(q₀ + s h) h_x` at `0` (`toMatrix_fderiv2_jacX_of_line`).
 The derivatives are identified along lines (`fderiv_line`: `Λ(G'(q)h)` is the derivative of
 `s ↦ Λ(G(q + s h))` at `0` for every continuous linear `Λ`), one order at a time from the closed
 form of the previous one at every point.
 
 Scope.
-* Generic: `F : E × ℝ → E` on a real normed space `E` for the derivatives; `E = ℝ^X` (finite `X`,
+* Generic: `F : E × ℝ → E` on a real normed space `E` for the derivatives (`ℝ^X × ℝ → ℝ^X` for
+  fields with a constant input direction); `E = ℝ^X` (finite `X`,
   sup norm) for the data of the smooth forced-orbit theorems, at `q₀ = (0, w₀)` (the
   equilibrium `F(q₀) = 0` needs `w₀ e = 0`, `polyField_zero`).
 * Not covered: polynomial fields of degree `≥ 4` or with input-dependent Jacobian (`D_w(∂ₓF) ≠ 0`,
@@ -39,7 +44,11 @@ Analysis*, Ch. VIII); `ForcedOrbit.matX_mulVec`, `HasFDerivAt.hasLineDerivAt`,
 
 Results.
 * `polyField`, `symC`, `contDiff_polyField`, `polyField_zero`.
-* `fderiv_line` — derivatives along lines, after a continuous linear map.
+* `fderiv_line` — derivatives along lines, after a continuous linear map;
+  `fderiv_of_affine_line` — the second and third derivatives along a line on which the map is
+  affine vanish.
+* `toMatrix_fderiv_jacX`, `fderiv2_of_input_const`, `toMatrix_fderiv2_jacX_of_line` — the second
+  derivatives of fields with a constant input direction.
 * `fderiv_polyField`, `fderiv2_polyField`, `fderiv3_polyField`, `fderiv4_polyField` — the
   derivatives of `F` at every point; `fderiv_jacX_polyField`, `fderiv2_jacX_polyField`,
   `fderiv3_jacX_polyField` — those of `∂ₓF`.
@@ -86,7 +95,108 @@ derivative `w` at `0` (`Λ` continuous linear), then `Λ(G'(q) h) = w`. -/
     HasDerivAt (fun s : ℝ => a + s • b) b 0 := by
   simpa using ((hasDerivAt_id (0 : ℝ)).smul_const b).const_add a
 
+/-- **Higher derivatives along an affine line vanish.** If `G` is `C³` and affine on the line
+`q + s h` (`G(q + s h) = a + s b` for all `s`), then `G'(q + s h) h = b`,
+`G''(q + s h)[h, h] = 0` and `G'''(q + s h)[h, h, h] = 0` at every point of the line. -/
+@[tmio T, powerlib_foundation] theorem fderiv_of_affine_line {G : P → U} (hG : ContDiff ℝ 3 G)
+    {q h : P} {a b : U} (hl : ∀ s : ℝ, G (q + s • h) = a + s • b) (s : ℝ) :
+    fderiv ℝ G (q + s • h) h = b ∧ fderiv ℝ (fderiv ℝ G) (q + s • h) h h = 0 ∧
+      fderiv ℝ (fderiv ℝ (fderiv ℝ G)) (q + s • h) h h h = 0 := by
+  have hd1 : ContDiff ℝ 2 (fderiv ℝ G) := hG.fderiv_right (by norm_num)
+  have hd2 : ContDiff ℝ 1 (fderiv ℝ (fderiv ℝ G)) := hd1.fderiv_right (by norm_num)
+  have e : ∀ r u : ℝ, q + r • h + u • h = q + (r + u) • h := fun r u => by
+    rw [add_smul, add_assoc]
+  have h1 : ∀ r : ℝ, fderiv ℝ G (q + r • h) h = b := fun r => by
+    refine (fderiv_line ((hG.differentiable (by norm_num)) _) (ContinuousLinearMap.id ℝ U) h
+      ?_).trans rfl
+    have hc : HasDerivAt (fun u : ℝ => a + (r + u) • b) b 0 := by
+      simpa using (((hasDerivAt_id (0 : ℝ)).const_add r).smul_const b).const_add a
+    simpa only [ContinuousLinearMap.id_apply, e, hl] using hc
+  have h2 : ∀ r : ℝ, fderiv ℝ (fderiv ℝ G) (q + r • h) h h = 0 := fun r => by
+    refine fderiv_line ((hd1.differentiable (by norm_num)) _)
+      (ContinuousLinearMap.apply ℝ U h) h ?_
+    simpa only [ContinuousLinearMap.apply_apply, e, h1] using hasDerivAt_const (0 : ℝ) b
+  refine ⟨h1 s, h2 s, ?_⟩
+  refine fderiv_line ((hd2.differentiable (by norm_num)) _)
+    ((ContinuousLinearMap.apply ℝ U h).comp (ContinuousLinearMap.apply ℝ (P →L[ℝ] U) h)) h ?_
+  simpa only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.apply_apply, e, h2] using hasDerivAt_const (0 : ℝ) (0 : U)
+
 end Line
+
+/-! ## Fields with a constant input direction -/
+
+section InputConst
+
+variable {X : Type*} [Fintype X] [DecidableEq X]
+
+/-- **The derivative of `∂ₓF` splits into its state and input parts**: the matrix of
+`D(∂ₓF)(q) h` is `D_x(∂ₓF)(q) h_x + h_w D_w(∂ₓF)(q)`. -/
+@[tmio T, powerlib_foundation] theorem toMatrix_fderiv_jacX (F : (X → ℝ) × ℝ → X → ℝ)
+    (q h : (X → ℝ) × ℝ) :
+    LinearMap.toMatrix' ((fderiv ℝ (jacX F) q h : (X → ℝ) →L[ℝ] (X → ℝ)) :
+      (X → ℝ) →ₗ[ℝ] (X → ℝ)) = smDx F q h.1 + h.2 • smM1 F q := by
+  have e : h = (h.1, 0) + h.2 • ((0 : X → ℝ), (1 : ℝ)) := by ext <;> simp
+  conv_lhs => rw [e]
+  rw [map_add, map_smul, ContinuousLinearMap.toLinearMap_add,
+    ContinuousLinearMap.toLinearMap_smul, map_add, map_smul]
+  rfl
+
+/-- **The second derivative of a field with a constant input direction.** If `∂_wF(q) = b` at
+every point and `F` is `C²` at `q₀`, then
+`D²F(q₀)[a, c] = (D_x(∂ₓF)(q₀) a_x + a_w D_w(∂ₓF)(q₀)) c_x`. -/
+@[tmio T, powerlib_foundation] theorem fderiv2_of_input_const {F : (X → ℝ) × ℝ → X → ℝ}
+    {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 2 F q0) {b : X → ℝ}
+    (hb : ∀ q, fderiv ℝ F q (0, 1) = b) (a c : (X → ℝ) × ℝ) :
+    fderiv ℝ (fderiv ℝ F) q0 a c = (smDx F q0 a.1 + a.2 • smM1 F q0) *ᵥ c.1 := by
+  have hF1 : DifferentiableAt ℝ (fderiv ℝ F) q0 :=
+    (hF.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  have hJ : DifferentiableAt ℝ (jacX F) q0 :=
+    ((hF.fderiv_right (m := 1) (by norm_num)).clm_comp contDiffAt_const).differentiableAt
+      (by norm_num)
+  have e : (fun q => fderiv ℝ F q c) = fun q => jacX F q c.1 + c.2 • b := by
+    funext q
+    have ec : c = (c.1, 0) + c.2 • ((0 : X → ℝ), (1 : ℝ)) := by ext <;> simp
+    conv_lhs => rw [ec]
+    rw [map_add, map_smul, hb]
+    rfl
+  have h1 := hF1.hasFDerivAt.clm_apply (hasFDerivAt_const c q0)
+  have h2 := (hJ.hasFDerivAt.clm_apply (hasFDerivAt_const c.1 q0)).add_const (c.2 • b)
+  rw [e] at h1
+  have h3 := congrArg (fun L => L a) (h1.unique h2)
+  simp only [ContinuousLinearMap.comp_zero, ContinuousLinearMap.flip_apply, zero_add] at h3
+  rw [h3, ← toMatrix_fderiv_jacX, LinearMap.toMatrix'_mulVec]
+  rfl
+
+/-- **The second derivative of `∂ₓF` along a line.** If `F` is `C³`, `D_w(∂ₓF) = 0` at every
+point, `D_x(∂ₓF)(q₀ + s h) h_x = D(s)` for all `s` and the entries of `D` have the derivatives
+`M` at `0`, then the matrix of `D²(∂ₓF)(q₀)[h, h]` is `M`. -/
+@[tmio T, powerlib_foundation] theorem toMatrix_fderiv2_jacX_of_line
+    {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} (hF : ContDiff ℝ 3 F)
+    (hM1 : ∀ q, smM1 F q = 0) (h : (X → ℝ) × ℝ) {Dr : ℝ → Matrix X X ℝ}
+    (hDr : ∀ s : ℝ, smDx F (q0 + s • h) h.1 = Dr s) {M : Matrix X X ℝ}
+    (hM : ∀ i j, HasDerivAt (fun s => Dr s i j) (M i j) 0) :
+    LinearMap.toMatrix' ((fderiv ℝ (fderiv ℝ (jacX F)) q0 h h : (X → ℝ) →L[ℝ] (X → ℝ)) :
+      (X → ℝ) →ₗ[ℝ] (X → ℝ)) = M := by
+  have hJ2 : ContDiff ℝ 1 (fderiv ℝ (jacX F)) :=
+    ((hF.fderiv_right (m := 2) (by norm_num)).clm_comp contDiff_const).fderiv_right
+      (by norm_num)
+  ext i j
+  set Λ : ((X → ℝ) × ℝ →L[ℝ] ((X → ℝ) →L[ℝ] (X → ℝ))) →L[ℝ] ℝ :=
+    (ContinuousLinearMap.proj i).comp ((ContinuousLinearMap.apply ℝ (X → ℝ) (Pi.single j 1)).comp
+      (ContinuousLinearMap.apply ℝ ((X → ℝ) →L[ℝ] (X → ℝ)) h)) with hΛ
+  have e : ∀ s : ℝ, Λ (fderiv ℝ (jacX F) (q0 + s • h)) = Dr s i j := fun s => by
+    rw [← hDr s]
+    have := congrFun (congrFun (toMatrix_fderiv_jacX F (q0 + s • h) h) i) j
+    rw [hM1, smul_zero, add_zero, LinearMap.toMatrix'_apply] at this
+    rw [← this]
+    rfl
+  have h1 := fderiv_line (hJ2.differentiable one_ne_zero q0) Λ h (w := M i j) (by
+    simpa only [e] using hM i j)
+  rw [LinearMap.toMatrix'_apply, ← h1]
+  rfl
+
+end InputConst
 
 /-! ## The polynomial field and its derivatives -/
 

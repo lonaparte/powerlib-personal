@@ -1,5 +1,33 @@
 import theorem.GridTiedConverter.GFM.HopfBautinDataDefinitions
 
+/-! # The Bautin path of the four-state VSM: certificates `ChartCertificates`
+
+Part `ChartCertificates` of the proof split of `theorem.GridTiedConverter.GFM.HopfBautinData`.
+Sections: certificates. The data are exact rational functions of `s` (integer numerators over
+products of powers of `bases`); the certificate modules prove the identities between them from
+`Dynamics.PolyCertificate.PExpr` certificate expressions whose value the kernel evaluates
+(`PExpr.val_eq_zero`, `decide +kernel`), or by `field_simp` and `ring`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfBautinData`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfBautinDataDefinitions`.
+
+Results
+* `PV0_0_eq` … `PV1_3_eq` (8 theorems; e.g. `PV0_0_eq`: `PV0_0` is `Re p_0 + Im p_0`.)
+* `cDETV_eq` — The certificate expression of `DETV_eq`.
+* `DETV_eq` — `PV0_0 s * PV1_1 s - PV0_1 s * PV1_0 s = DETV s`
+* `cpiw1_0` … `cpiw2_1` (4 definitions; e.g. `cpiw1_0`: The certificate expression of `piw1_0`.)
+* `piw1_0` … `piw2_1` (4 theorems; e.g. `piw1_0`:
+  `PV0_2 s - PV0_0 s + PV0_1 s * s + (4 * PV0_1 s) / (s) = 0`)
+* `cCA_20_eq` … `cCA_04_eq` (12 definitions; e.g. `cCA_20_eq`: The certificate expression of
+  `CA_20_eq`.)
+* `CA_20_eq` … `CA_04_eq` (12 theorems; e.g. `CA_20_eq`: `CA_20 s = -CM1_20 s - 2 / s * CM2_20 s`)
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfBautinData`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.HopfBautinDataDefinitions`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line.VSM
 namespace Bautin

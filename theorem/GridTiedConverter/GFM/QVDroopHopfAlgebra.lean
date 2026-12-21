@@ -1,5 +1,29 @@
 import theorem.GridTiedConverter.GFM.QVDroopHopfDataNum3
 
+/-! # Q–V droop on the Hopf surface, part `Algebra`
+
+Part `Algebra` of the proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+
+Results
+* `hopf_right` — The critical right eigenvector of the droop Jacobian on the Hopf surface:
+  `J hopfQ = iω hopfQ` (`M, ω_q, c ≠ 0`).
+* `hopf_leftY` — The unnormalised conjugate left eigenvector of the droop Jacobian on the Hopf
+  surface: `Jᵀ hopfY = iω hopfY` (`M, ω_q, c ≠ 0`).
+* `hopf_dotYQ` — The pairing of the critical eigenvectors: `hopfY · hopfQ = hopfN0`.
+* `hopfN0_ne` — The normalisation `hopfN0 = 2iω (ω_q k + iω)(D + M ω_q k + iMω)` is nonzero for
+  `ω > 0`, `L = D + M ω_q k > 0`.
+* `hopf_det` — The determinant of the droop Jacobian on the Hopf surface: `det J = −ω² L/M`.
+* `hopf_det2` — The determinant of `2iω − J` on the Hopf surface: `−3ω² L/M − 6ω³ i`.
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.QVDroopHopf`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.QVDroopHopfDataBase`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.QVDroop
 open Complex Matrix Polynomial

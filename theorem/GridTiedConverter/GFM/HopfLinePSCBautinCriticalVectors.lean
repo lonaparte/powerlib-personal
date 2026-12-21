@@ -1,5 +1,24 @@
 import theorem.GridTiedConverter.GFM.HopfLinePSCBautinData
 
+/-! # Hopf and fold points of power synchronization on a dynamic line, part `BautinCriticalVectors`
+
+Part `BautinCriticalVectors` of the proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary, the
+literature and the complete results are stated in the header of
+`theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+
+Results
+* `pc_right` — `pcJ G B K S W *ᵥ pcQC B S W O j = (O * j) • pcQC B S W O j`
+* `pc_left` — `(pcJ G B K S W)ᵀ *ᵥ pcLC B K S W O j = (-(O * j)) • pcLC B K S W O j`
+* `pc_r` — identity `pcJ … = …`
+* `pc_S` — theorem
+
+Scope.
+* One proof step of `theorem.GridTiedConverter.GFM.HopfLinePSC`; the model boundary is stated in
+  `theorem.GridTiedConverter.GFM.HopfLinePSCCore`.
+-/
+
 noncomputable section
 namespace powerlib.GFM.Line
 namespace PSC

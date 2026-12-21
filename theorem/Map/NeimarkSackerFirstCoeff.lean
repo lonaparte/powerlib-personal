@@ -1,4 +1,5 @@
 import theorem.Map.NeimarkSackerRate
+import theorem.Map.StrongResonance
 
 /-! # A pair of critical multipliers `e^{±iθ}`: the first normal-form coefficient is `nsCoeff`
 
@@ -13,7 +14,7 @@ numerically there). This module proves both, for every normal form.
   `p₂₀ z² + p₁₁ z z̄ + p₀₂ z̄² + (cubic part) + O(|z|⁴)` with its own coefficients `pⱼₖ` of
   `zʲ z̄ᵏ` (`mono j k`).
 * **Homogeneous parts that are small vanish** (`homog_eq_zero`), and a vanishing quadratic form
-  has zero coefficients, a vanishing cubic form a zero resonant coefficient `c₂₁`
+  has zero coefficients, and so has a vanishing cubic form
   (`quad_coeffs_eq_zero`, `cubic_resonant_eq_zero`: evaluation at `1`, `i`, `1 ± i`).
 * **`a₁ = nsCoeff μ g` for every normal form** (`normalForm_coeff_one`): if `U = z + O(|z|²)`
   conjugates `Pf` to `nfPoly a K` (`a₀ = μ`, `K ≥ 1`) up to `O(|z|⁴)` and `μ ≠ 1`, `μ³ ≠ 1`, the
@@ -21,7 +22,10 @@ numerically there). This module proves both, for every normal form.
   `= ∑ (gⱼₖ + uⱼₖ (μʲ μ̄ᵏ − μ)) zʲ z̄ᵏ` and `A₃` (degree three) whose resonant coefficient is
   `g₂₁ + 2 μ u₂₀ g₁₁ + μ u₁₁ ḡ₁₁ + μ̄ u₁₁ g₂₀ + 2 μ̄ u₀₂ ḡ₀₂ − a₁` (the bilinear term `quadBil` of
   the quadratic part of `U`); both vanish, which forces the `uⱼₖ` and gives
-  `a₁ = g₂₁ + (μ̄ − 2) g₂₀ g₁₁/(μ − 1) + μ |g₁₁|²/(μ − 1) + 2 μ̄ |g₀₂|²/(μ − μ̄²)`.
+  `a₁ = g₂₁ + (μ̄ − 2) g₂₀ g₁₁/(μ − 1) + μ |g₁₁|²/(μ − 1) + 2 μ̄ |g₀₂|²/(μ − μ̄²)`. The same
+  computation for any cubic normal form `μ w + c w² w̄ + d w̄³` (`cubic_normalForm_coeffs`) gives
+  `c = nsCoeff μ g` and, at the resonance `μ⁴ = 1` (`w̄³` resonant), `d = Map.r14Coeff μ g`: the
+  coefficients of the cubic `1:4` normal form of `Map.resonance14` are unique.
 * **Consequences.** `a₁` is the same for every normal form (`normalForm_coeff_one_unique`); the
   normal form of `exists_normalForm` has `a₁ = nsCoeff μ g` and `ρ₁ = 2 Re(μ̄ nsCoeff μ g)`
   (`exists_normalForm_nsCoeff`), so the every-order theory starts with the classical first
@@ -53,8 +57,8 @@ Results.
   `ev_homogeneousComponent_two`, `ev_homogeneousComponent_three`, `exists_expansion_three`.
 * Vanishing: `homog_eq_zero`, `quad_coeffs_eq_zero`, `cubic_resonant_eq_zero`.
 * The coefficient: `coeff_sub_C_mul_X`, `ordGE_nfPoly_rest`, `quadBil`, `isBigO_quadBil`,
-  **`normalForm_coeff_one`**, **`normalForm_coeff_one_unique`**, **`exists_normalForm_nsCoeff`**,
-  **`ns_rate_nsCoeff`**.
+  **`cubic_normalForm_coeffs`**, **`normalForm_coeff_one`**, **`normalForm_coeff_one_unique`**,
+  **`exists_normalForm_nsCoeff`**, **`ns_rate_nsCoeff`**.
 * Non-uniqueness: `twoCoeff`, **`normalForm_coeff_two_not_unique`**.
 
 Corrections.
@@ -269,21 +273,34 @@ homogeneous of degrees `2, 3` under real scaling and `A₂ + A₃ = O(|z|⁴)`, 
   · linear_combination (1 / 4 - Complex.I / 4) * h1 + (-1 / 4 - Complex.I / 4) * h2 +
       (Complex.I / 4) * h3 + (-c₀ / 4 - c₁ / 4 + 3 * c₂ / 4) * hI
 
-/-- A cubic form in `z, z̄` that vanishes identically has zero resonant coefficient `c₂₁`
-(evaluate at `1`, `i`, `1 + i`, `1 − i`). -/
+/-- A cubic form in `z, z̄` that vanishes identically has zero coefficients, in particular the
+resonant coefficient `c₂₁` (evaluate at `1`, `i`, `1 + i`, `1 − i`). -/
 @[tmio T, powerlib_foundation] theorem cubic_resonant_eq_zero {c₀ c₁ c₂ c₃ : ℂ}
     (h : ∀ z : ℂ, c₀ * z ^ 3 + c₁ * z ^ 2 * conj z + c₂ * z * conj z ^ 2 + c₃ * conj z ^ 3 = 0) :
-    c₁ = 0 := by
+    c₀ = 0 ∧ c₁ = 0 ∧ c₂ = 0 ∧ c₃ = 0 := by
   have h1 := h 1
   have h2 := h Complex.I
   have h3 := h (1 + Complex.I)
   have h4 := h (1 - Complex.I)
   simp only [map_one, Complex.conj_I, map_add, map_sub] at h1 h2 h3 h4
   have hI : Complex.I ^ 2 = -1 := Complex.I_sq
-  linear_combination (1 / 4) * h1 + (-Complex.I / 4) * h2 + (1 / 16 - Complex.I / 16) * h3 +
-    (1 / 16 + Complex.I / 16) * h4 + (3 * Complex.I ^ 2 * c₀ / 8 - 3 * Complex.I ^ 2 * c₁ / 8 +
-      3 * Complex.I ^ 2 * c₂ / 8 - 3 * Complex.I ^ 2 * c₃ / 8 - 3 * c₀ / 8 + 5 * c₁ / 8 -
-      3 * c₂ / 8 - 3 * c₃ / 8) * hI
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · linear_combination (1 / 4) * h1 + (Complex.I / 4) * h2 + (-1 / 16 - Complex.I / 16) * h3 +
+      (-1 / 16 + Complex.I / 16) * h4 + (-Complex.I ^ 2 * c₀ / 8 + Complex.I ^ 2 * c₁ / 8 -
+        Complex.I ^ 2 * c₂ / 8 + Complex.I ^ 2 * c₃ / 8 + 7 * c₀ / 8 - c₁ / 8 - c₂ / 8 -
+        c₃ / 8) * hI
+  · linear_combination (1 / 4) * h1 + (-Complex.I / 4) * h2 + (1 / 16 - Complex.I / 16) * h3 +
+      (1 / 16 + Complex.I / 16) * h4 + (3 * Complex.I ^ 2 * c₀ / 8 - 3 * Complex.I ^ 2 * c₁ / 8 +
+        3 * Complex.I ^ 2 * c₂ / 8 - 3 * Complex.I ^ 2 * c₃ / 8 - 3 * c₀ / 8 + 5 * c₁ / 8 -
+        3 * c₂ / 8 - 3 * c₃ / 8) * hI
+  · linear_combination (1 / 4) * h1 + (Complex.I / 4) * h2 + (1 / 16 + Complex.I / 16) * h3 +
+      (1 / 16 - Complex.I / 16) * h4 + (-3 * Complex.I ^ 2 * c₀ / 8 + 3 * Complex.I ^ 2 * c₁ / 8 -
+        3 * Complex.I ^ 2 * c₂ / 8 + 3 * Complex.I ^ 2 * c₃ / 8 - 3 * c₀ / 8 - 3 * c₁ / 8 +
+        5 * c₂ / 8 - 3 * c₃ / 8) * hI
+  · linear_combination (1 / 4) * h1 + (-Complex.I / 4) * h2 + (-1 / 16 + Complex.I / 16) * h3 +
+      (-1 / 16 - Complex.I / 16) * h4 + (Complex.I ^ 2 * c₀ / 8 - Complex.I ^ 2 * c₁ / 8 +
+        Complex.I ^ 2 * c₂ / 8 - Complex.I ^ 2 * c₃ / 8 - c₀ / 8 - c₁ / 8 - c₂ / 8 +
+        7 * c₃ / 8) * hI
 
 end Homogeneous
 
@@ -334,21 +351,22 @@ def quadBil (q₂₀ q₁₁ q₀₂ a b : ℂ) : ℂ :=
   refine ((h1.add h2).add h3).congr_left fun z => ?_
   simp only [quadBil]
 
-/-- **The first coefficient of every normal form is Kuznetsov's `c₁`.** Let `|μ| = 1`, `μ ≠ 1`,
-`μ³ ≠ 1`, `Pf = μ z + O(|z|²)` a polynomial in `z, z̄` with coefficients `gⱼₖ` of `zʲ z̄ᵏ`, and let
-`U` (`U − z` of order two) conjugate `Pf` to a normal form `nfPoly a K` (`a₀ = μ`, `K ≥ 1`) up to
-`O(|z|⁴)`. Then `a₁ = Map.nsCoeff μ g`
-`= g₂₁ + (μ̄ − 2) g₂₀ g₁₁/(μ − 1) + μ |g₁₁|²/(μ − 1) + 2 μ̄ |g₀₂|²/(μ − μ̄²)`: the quadratic
-terms of `U` are forced (`u_{jk} (μʲ μ̄ᵏ − μ) = −g_{jk}`, the degree-two part of the conjugacy),
-and the resonant coefficient of the degree-three part gives `a₁`. In particular `a₁` is the same
-for every normal form. -/
-@[tmio T, powerlib_foundation] theorem normalForm_coeff_one {μ : ℂ} (hμ : ‖μ‖ = 1) (h1 : μ ≠ 1)
-    (h3 : μ ^ 3 ≠ 1) {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - C μ * X 0))
-    {U : MvPolynomial (Fin 2) ℂ} (hU : OrdGE 2 (U - X 0)) {a : ℕ → ℂ} {K : ℕ} (ha0 : a 0 = μ)
-    (hK : 1 ≤ K)
-    (hconj : (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0]
-      fun z => ‖z‖ ^ 4) :
-    a 1 = Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) := by
+/-- **The cubic coefficients of every cubic normal form.** Let `|μ| = 1`, `μ ≠ 1`, `μ³ ≠ 1`,
+`Pf = μ z + O(|z|²)` a polynomial in `z, z̄` with coefficients `gⱼₖ` of `zʲ z̄ᵏ`, and let `U`
+(`U − z` of order two) conjugate `Pf` to `w ↦ μ w + c w² w̄ + d w̄³` up to `O(|z|⁴)`. Then
+`c = Map.nsCoeff μ g = g₂₁ + (μ̄ − 2) g₂₀ g₁₁/(μ − 1) + μ |g₁₁|²/(μ − 1) + 2 μ̄ |g₀₂|²/(μ − μ̄²)`
+and, at `μ⁴ = 1` (where `w̄³` is resonant), `d = Map.r14Coeff μ g`
+`= g₀₃ − μ̄ g₁₁ g₀₂/(μ μ̄ − μ) − 2 μ̄ g₀₂ ḡ₂₀/(μ̄² − μ)`: the quadratic terms of `U` are forced
+(`u_{jk} (μʲ μ̄ᵏ − μ) = −g_{jk}`, the degree-two part of the conjugacy), and the coefficients of
+`z² z̄` and `z̄³` of the degree-three part give `c` and `d` (the cubic term `u₀₃ z̄³` of `U`
+contributes `u₀₃ (μ̄³ − μ)`, which vanishes at `μ⁴ = 1`). -/
+@[tmio T, powerlib_foundation] theorem cubic_normalForm_coeffs {μ : ℂ} (hμ : ‖μ‖ = 1)
+    (h1 : μ ≠ 1) (h3 : μ ^ 3 ≠ 1) {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - C μ * X 0))
+    {U : MvPolynomial (Fin 2) ℂ} (hU : OrdGE 2 (U - X 0)) {c d : ℂ}
+    (hconj : (fun z => ev U (ev Pf z) - (μ * ev U z + c * ev U z ^ 2 * conj (ev U z) +
+      d * conj (ev U z) ^ 3)) =O[𝓝 0] fun z => ‖z‖ ^ 4) :
+    c = Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) ∧
+      (μ ^ 4 = 1 → d = Map.r14Coeff μ (fun j k => Pf.coeff (mono j k))) := by
   have hμc : μ * conj μ = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
   have hμ0 : μ ≠ 0 := by rintro rfl; simp at hμ
@@ -425,12 +443,16 @@ for every normal form. -/
       fun z => (pow_succ' _ 3).symm
     have h2 := isBigO_ev hU₂ hδ hδ0
     exact h1.add (h2.congr_right fun z => by rw [← pow_mul])
-  have e4 : (fun z => ev (nfPoly a K - C (a 0) * X 0 - monomial (resMono 1) (a 1)) (ev U z))
-      =O[𝓝 0] fun z => ‖z‖ ^ 4 := isBigO_ev (ordGE_nfPoly_rest a hK) hwO hw0
-  have e5 : (fun z => ev (monomial (resMono 1) (a 1)) (ev U z) -
-      ev (monomial (resMono 1) (a 1)) z) =O[𝓝 0] fun z => ‖z‖ ^ 4 := by
+  have e4 : (fun z => ev (monomial (mono 0 3) d) (ev U z) -
+      ev (monomial (mono 0 3) d) z) =O[𝓝 0] fun z => ‖z‖ ^ 4 := by
     have := isBigO_ev_sub_pow
-      (ordGE_monomial (s := resMono 1) (m := 3) (a 1) (by rw [degree_resMono]))
+      (ordGE_monomial (s := mono 0 3) (m := 3) d (by rw [degree_mono]))
+      (by norm_num) hwO hz hw0 hz0 hwz
+    rwa [show 3 - 1 + 2 = 4 by norm_num] at this
+  have e5 : (fun z => ev (monomial (mono 2 1) c) (ev U z) -
+      ev (monomial (mono 2 1) c) z) =O[𝓝 0] fun z => ‖z‖ ^ 4 := by
+    have := isBigO_ev_sub_pow
+      (ordGE_monomial (s := mono 2 1) (m := 3) c (by rw [degree_mono]))
       (by norm_num) hwO hz hw0 hz0 hwz
     rwa [show 3 - 1 + 2 = 4 by norm_num] at this
   have e6 : (fun z => μ * ev RU z) =O[𝓝 0] fun z => ‖z‖ ^ 4 :=
@@ -443,21 +465,22 @@ for every normal form. -/
   set A₃ : ℂ → ℂ := fun z =>
     (p 3 0 + 2 * u 2 0 * μ * p 2 0 + u 1 1 * μ * conj (p 0 2) + u 3 0 * (μ ^ 3 - μ)) * z ^ 3 +
     (p 2 1 + 2 * u 2 0 * μ * p 1 1 + u 1 1 * μ * conj (p 1 1) + u 1 1 * conj μ * p 2 0 +
-      2 * u 0 2 * conj μ * conj (p 0 2) + u 2 1 * (μ ^ 2 * conj μ - μ) - a 1) * z ^ 2 * conj z +
+      2 * u 0 2 * conj μ * conj (p 0 2) + u 2 1 * (μ ^ 2 * conj μ - μ) - c) * z ^ 2 * conj z +
     (p 1 2 + 2 * u 2 0 * μ * p 0 2 + u 1 1 * μ * conj (p 2 0) + u 1 1 * conj μ * p 1 1 +
       2 * u 0 2 * conj μ * conj (p 1 1) + u 1 2 * (μ * conj μ ^ 2 - μ)) * z * conj z ^ 2 +
     (p 0 3 + u 1 1 * conj μ * p 0 2 + 2 * u 0 2 * conj μ * conj (p 2 0) +
-      u 0 3 * (conj μ ^ 3 - μ)) * conj z ^ 3 with hA₃
-  have hsplit : ∀ z, ev U (ev Pf z) - ev (nfPoly a K) (ev U z) = A₂ z + A₃ z +
+      u 0 3 * (conj μ ^ 3 - μ) - d) * conj z ^ 3 with hA₃
+  have hsplit : ∀ z, ev U (ev Pf z) - (μ * ev U z + c * ev U z ^ 2 * conj (ev U z) +
+      d * conj (ev U z) ^ 3) = A₂ z + A₃ z +
       (ev RP z + (quadBil (u 2 0) (u 1 1) (u 0 2) (μ * z) (ev Pf z - μ * z - ev P₂ z) +
         ev U₂ (ev Pf z - μ * z)) + (ev U₃ (ev Pf z) - ev U₃ (μ * z)) + ev RU (ev Pf z) -
-        μ * ev RU z - (ev (monomial (resMono 1) (a 1)) (ev U z) -
-          ev (monomial (resMono 1) (a 1)) z) -
-        ev (nfPoly a K - C (a 0) * X 0 - monomial (resMono 1) (a 1)) (ev U z)) := by
+        μ * ev RU z - (ev (monomial (mono 2 1) c) (ev U z) - ev (monomial (mono 2 1) c) z) -
+        (ev (monomial (mono 0 3) d) (ev U z) - ev (monomial (mono 0 3) d) z)) := by
     intro z
-    have hG : ev (nfPoly a K) (ev U z) = μ * ev U z + ev (monomial (resMono 1) (a 1)) (ev U z) +
-        ev (nfPoly a K - C (a 0) * X 0 - monomial (resMono 1) (a 1)) (ev U z) := by
-      simp only [ev_sub, ev_mul, ev_C, ev_X0, ha0]; ring
+    have hG : μ * ev U z + c * ev U z ^ 2 * conj (ev U z) + d * conj (ev U z) ^ 3 =
+        μ * ev U z + ev (monomial (mono 2 1) c) (ev U z) +
+          ev (monomial (mono 0 3) d) (ev U z) := by
+      simp only [ev_monomial, mono_zero, mono_one]; ring
     have hq : ∀ y δ : ℂ, ev U₂ (y + δ) = ev U₂ y + quadBil (u 2 0) (u 1 1) (u 0 2) y δ +
         ev U₂ δ := fun y δ => by
       rw [hU₂f, hU₂f, hU₂f, quadBil, map_add]; ring
@@ -467,20 +490,22 @@ for every normal form. -/
         quadBil (u 2 0) (u 1 1) (u 0 2) (μ * z) (ev Pf z - μ * z - ev P₂ z) +
           quadBil (u 2 0) (u 1 1) (u 0 2) (μ * z) (ev P₂ z) := by
       simp only [quadBil, map_sub]; ring
-    have hmono : ev (monomial (resMono 1) (a 1)) z = a 1 * (z ^ 2 * conj z) := by
-      rw [ev_monomial, resMono_zero, resMono_one, pow_one]
+    have hmono : ev (monomial (mono 2 1) c) z = c * (z ^ 2 * conj z) := by
+      rw [ev_monomial, mono_zero, mono_one, pow_one]
+    have hmono' : ev (monomial (mono 0 3) d) z = d * conj z ^ 3 := by
+      rw [ev_monomial, mono_zero, mono_one, pow_zero, one_mul]
     have hA₂' : A₂ z = ev P₂ z + ev U₂ (μ * z) - μ * ev U₂ z := by
       rw [hP₂f, hU₂f, hU₂f]; simp only [hA₂, map_mul]; ring
     have hcP : conj (ev P₂ z) = conj (p 2 0) * conj z ^ 2 + conj (p 1 1) * conj z * z +
         conj (p 0 2) * z ^ 2 := by
       rw [hP₂f]; simp only [map_add, map_mul, map_pow, Complex.conj_conj]
     have hA₃' : A₃ z = ev P₃ z + quadBil (u 2 0) (u 1 1) (u 0 2) (μ * z) (ev P₂ z) +
-        ev U₃ (μ * z) - μ * ev U₃ z - a 1 * (z ^ 2 * conj z) := by
+        ev U₃ (μ * z) - μ * ev U₃ z - c * (z ^ 2 * conj z) - d * conj z ^ 3 := by
       rw [quadBil, hcP, hP₃f, hU₃f, hU₃f, hP₂f, map_mul]
       simp only [hA₃]
       ring
     rw [hA₂', hA₃', hw (ev Pf z), hG]
-    linear_combination hq' + hqb + hf z - μ * hw z - hmono
+    linear_combination hq' + hqb + hf z - μ * hw z - hmono - hmono'
   have hO : (fun z => A₂ z + A₃ z) =O[𝓝 0] fun z => ‖z‖ ^ 4 := by
     have hE := (((((e7.add e3).add e2).add e1).sub e6).sub e5).sub e4
     refine (hconj.sub hE).congr_left fun z => ?_
@@ -489,7 +514,7 @@ for every normal form. -/
     (fun t z => by simp only [hA₂, map_mul, Complex.conj_ofReal]; ring)
     (fun t z => by simp only [hA₃, map_mul, Complex.conj_ofReal]; ring) hO
   obtain ⟨d20, d11, d02⟩ := quad_coeffs_eq_zero fun z => (hh z).1
-  have e21 := cubic_resonant_eq_zero fun z => (hh z).2
+  obtain ⟨-, e21, -, e03⟩ := cubic_resonant_eq_zero fun z => (hh z).2
   -- solve for the quadratic coefficients of `U`
   have hm1 : μ - 1 ≠ 0 := sub_ne_zero.mpr h1
   have hμμ : μ ^ 2 - μ ≠ 0 := by
@@ -511,11 +536,50 @@ for every normal form. -/
   have hres : u 2 1 * (μ ^ 2 * conj μ - μ) = 0 := by
     rw [show μ ^ 2 * conj μ - μ = μ * (μ * conj μ - 1) by ring, hμc, sub_self, mul_zero,
       mul_zero]
-  have ha1 : a 1 = p 2 1 + 2 * u 2 0 * μ * p 1 1 + u 1 1 * μ * conj (p 1 1) +
+  have ha1 : c = p 2 1 + 2 * u 2 0 * μ * p 1 1 + u 1 1 * μ * conj (p 1 1) +
       u 1 1 * conj μ * p 2 0 + 2 * u 0 2 * conj μ * conj (p 0 2) := by
     linear_combination -e21 + hres
-  rw [ha1, hu20, hu11, hu02, Map.nsCoeff, show μ ^ 2 - μ = μ * (μ - 1) by ring]
-  field_simp
+  refine ⟨?_, fun h4 => ?_⟩
+  · rw [ha1, hu20, hu11, hu02, Map.nsCoeff, show μ ^ 2 - μ = μ * (μ - 1) by ring]
+    field_simp
+    ring
+  · -- `μ̄³ = μ` at `μ⁴ = 1`, so `u₀₃` drops out
+    have hres3 : u 0 3 * (conj μ ^ 3 - μ) = 0 := by
+      have hc : conj μ = μ ^ 3 := by linear_combination (-conj μ) * h4 + μ ^ 3 * hμc
+      have : conj μ ^ 3 - μ = 0 := by rw [hc]; linear_combination (μ ^ 5 + μ) * h4
+      rw [this, mul_zero]
+    have hd : d = p 0 3 + u 1 1 * conj μ * p 0 2 + 2 * u 0 2 * conj μ * conj (p 2 0) := by
+      linear_combination -e03 + hres3
+    have e1 : μ * conj μ - μ = -(μ - 1) := by rw [hμc]; ring
+    have e2 : conj μ ^ 2 - μ = -(μ - conj μ ^ 2) := by ring
+    rw [hd, hu11, hu02, Map.r14Coeff, e1, e2]
+    field_simp
+    ring
+
+/-- **The first coefficient of every normal form is Kuznetsov's `c₁`.** Let `|μ| = 1`, `μ ≠ 1`,
+`μ³ ≠ 1`, `Pf = μ z + O(|z|²)` a polynomial in `z, z̄` with coefficients `gⱼₖ` of `zʲ z̄ᵏ`, and let
+`U` (`U − z` of order two) conjugate `Pf` to a normal form `nfPoly a K` (`a₀ = μ`, `K ≥ 1`) up to
+`O(|z|⁴)`. Then `a₁ = Map.nsCoeff μ g`
+`= g₂₁ + (μ̄ − 2) g₂₀ g₁₁/(μ − 1) + μ |g₁₁|²/(μ − 1) + 2 μ̄ |g₀₂|²/(μ − μ̄²)`
+(`cubic_normalForm_coeffs` with `c = a₁`, `d = 0`: the terms of `nfPoly a K` beyond `a₁ w² w̄`
+are `O(|w|⁵)`). In particular `a₁` is the same for every normal form. -/
+@[tmio T, powerlib_foundation] theorem normalForm_coeff_one {μ : ℂ} (hμ : ‖μ‖ = 1) (h1 : μ ≠ 1)
+    (h3 : μ ^ 3 ≠ 1) {Pf : MvPolynomial (Fin 2) ℂ} (hPf : OrdGE 2 (Pf - C μ * X 0))
+    {U : MvPolynomial (Fin 2) ℂ} (hU : OrdGE 2 (U - X 0)) {a : ℕ → ℂ} {K : ℕ} (ha0 : a 0 = μ)
+    (hK : 1 ≤ K)
+    (hconj : (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0]
+      fun z => ‖z‖ ^ 4) :
+    a 1 = Map.nsCoeff μ (fun j k => Pf.coeff (mono j k)) := by
+  have hz : (fun z : ℂ => z) =O[𝓝 0] fun z => ‖z‖ := (isBigO_refl _ _).norm_right
+  have hU1 : OrdGE 1 U := by
+    have := (ordGE_X 0).add (hU.mono one_le_two)
+    rwa [add_sub_cancel] at this
+  have e4 : (fun z => ev (nfPoly a K - C (a 0) * X 0 - monomial (resMono 1) (a 1)) (ev U z))
+      =O[𝓝 0] fun z => ‖z‖ ^ 4 := isBigO_ev (ordGE_nfPoly_rest a hK)
+        ((isBigO_ev hU1 hz tendsto_id).congr_right fun z => pow_one _) (tendsto_ev hU1 tendsto_id)
+  refine (cubic_normalForm_coeffs (d := 0) hμ h1 h3 hPf hU ((hconj.add e4).congr_left
+    fun z => ?_)).1
+  simp only [ev_sub, ev_mul, ev_C, ev_X0, ev_monomial, resMono_zero, resMono_one, ha0]
   ring
 
 /-- **The first normal-form coefficient is unique.** Two normal forms `U, a, K` and `U', a', K'`

@@ -1,29 +1,23 @@
 import theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopfData
 
-/-! # Dynamic Q–V loop behind a dynamic line: the right and left eigenvectors
+/-! # Dynamic Q–V loop behind a dynamic line: eigen-data, part `Eigen`
 
-Part of the closed-form spectral data of the dynamic Q–V loop behind a dynamic line, split from
-`VoltageModulationQVNetworkHopf` (the header there gives the derivation and the end-to-end
-statements); the definitions are in `VoltageModulationQVNetworkHopfData`.
+Part `Eigen` of the proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
+
+Source: proof split of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; see its
+header for the model boundary and the literature.
+
+Results
+* `nright_res` — identity `c.njac … = …`
+* `nright_eig` — identity `c.njac … = …`
+* `nlv_eig` — identity `c.nlv … = …`
+* `nleft_eig` — identity `c.nleft … = …`
 
 Scope.
-* The six-state Jacobian `njac` at any state `x` and any grid voltage `V`; `X, ω₀, H, τ ≠ 0`,
-  `Δ(s) ≠ 0`, `Λ(s) ≠ 0`.
-
-Source: technical report `GFM_five_unified_A0A1_Gamma` (2026-11-07) §2, §5; the dynamic Q–V loop
-with a dynamic line is new.
-
-Results.
-* `nright_res` — `J r(s) = s r(s) + (P(s)/(ω₀Λ(s))) e_{P_f}` for every `s` (row by row);
-  `nright_eig` — at a root of the sextic `P`, `r(s)` is a right eigenvector.
-* `nlv_eig`, `nleft_eig` — at a root of `P`, `nlv` and `nleft` are left eigenvectors.
-
-Corrections.
-None: an extension.
-
-Family and connection conclusions.
-None: static evidence on the dynamic Q–V core with a dynamic line.
+* One proof step of `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`; the model
+  boundary is stated in `theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopf`.
 -/
+
 noncomputable section
 namespace powerlib.GFM
 namespace VoltageModulation
