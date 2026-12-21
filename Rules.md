@@ -20,8 +20,12 @@ them or filters what they admit, and says which.
 
 The checks are the library structure test (`dependencies/tests/lean/Library/Structure.lean`) and
 the admission tests (`dependencies/tests/lean/Architecture/`). The meta-rules fix the form of the
-library, not its content: which models and conclusions it contains is chosen from the formal
-sources and registered metadata.
+library, not its content: which models and conclusions it contains is chosen from the sources each
+module header cites and from registered metadata. The structure test also checks the module
+headers (`HEADERS`): every module docstring starts with a `# ` title and contains `Source:`,
+`Results` and `Scope.` or `Model boundary.`, and a module defining a family also contains
+`Family and connection conclusions`; a module split off another for its proof names that module
+in `Source:`.
 
 ## 1. Agda scaffolding and the Lean 4 theorem layer
 
@@ -427,8 +431,10 @@ does not authorize unconditional acceptance by Lean. A restricted versioned wire
 interface is the institutional pattern.
 
 The exported modules in `theorem/generated/` keep their provenance comments (the
-Agda source and its SHA-256) as the first lines. Regenerating one must preserve those
-machine-audited identities; the generator emits the data and Lean checks the endpoint contract.
+Agda source and its SHA-256) as the first lines and carry a library module docstring
+after their imports, like every other module. Regenerating one must keep both and preserve
+those machine-audited identities: the generator emits the data, the docstring is maintained
+with the module, and Lean checks the endpoint contract.
 
 ## 12. Exact acceptance
 
