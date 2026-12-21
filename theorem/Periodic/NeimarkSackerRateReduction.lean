@@ -46,7 +46,7 @@ Scope.
   property, that of `ns_escape_of_jet` included, is the plane near `p`
   (`NeimarkSackerCyclesRate.nsField_rate`; `ns_escape_of_jet` is instantiated for `nsField` in
   `NeimarkSackerCyclesRate.nsField_escape_surface`). For an attracting centre (`c < 0`) the
-  property selects nothing: for `nsField` (`p = 1`) only `p` ends such segments, and the
+  property selects nothing: for `nsField` (every `p ≥ 1`) only `p` ends such segments, and the
   invariant graphs `y_κ` are distinct surfaces with the rate
   (`NeimarkSackerCyclesRate.nsField_centre_graphs`).
 * The normal form is supplied by the caller: the theorems assert that `Pf` has one
