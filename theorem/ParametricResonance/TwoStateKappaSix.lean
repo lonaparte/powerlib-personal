@@ -14,7 +14,7 @@ that point:
   `TwoStatePicardSeventh.cexFr6` on `[0, π]` (the coefficients `R₄`, `R₅` of its variational matrix
   are `TwoStateJacobianEighth.cexS`, `TwoStateJacobianEighth.two_state_jacobian_coeffs_eighth`), so
   its Picard coefficients `Z₆`, `Z₇` are `cexW6`, `cexW7` on `[0, π]` (uniqueness of primitives,
-  `TwoStateKappaFour.picard_entry`);
+  `SeriesAllOrders.picard_entry`);
 * `two_state_kappa_six_closed` — `κ₆ = π Q₆(b, d)/728314675200000` with the sextic
   `Q₆ = cexQ6 b d = −259248729600000 b⁶ + ⋯ − 450718072172389`;
 * `two_state_conic_kappa_six` — on the conic `341545248 Q₆(b, d) = q₆(3b − 4d)` for the octic
@@ -32,9 +32,8 @@ Scope.
   sign of the critical exponent, hence local exponential stability or instability of the small
   forced orbits, is decided at every `(b, d)`.
 
-Source: the open steps (c)–(e) of `theorem/ParametricResonance/TwoStateOrbitEighth.lean` (Scope)
-and the open point `u = u₀` of `theorem/ParametricResonance/TwoStateKappaFour.lean` (Scope: "`κ₆`
-is not in closed form here"); `SeriesAllOrders.seriesKappa`, `CriticalBranch.kappaCoeff`,
+Source: the open point `u = u₀` of `theorem/ParametricResonance/TwoStateKappaFour.lean` (Scope:
+"`κ₆` is not in closed form here"); `SeriesAllOrders.seriesKappa`, `CriticalBranch.kappaCoeff`,
 `TwoStateConicAllOrders.two_state_conic_all_orders`, `TwoStateReversible.two_state_reversible`;
 the closed forms by exact computer algebra (iterated integration of trigonometric polynomials).
 
@@ -66,7 +65,8 @@ open TwoStateCounterexample TwoStateCounterexampleOrbit TwoStateOrbitSixth TwoSt
 open TwoStatePicardFifth TwoStatePicardSixth TwoStatePicardSeventh TwoStateKappaFour
 open TwoStateJacobianEighth (cexS cexYk two_state_jacobian_coeffs_eighth)
 open ForcedOrbit (matX)
-open SeriesAllOrders (seriesKappa physSeries seriesFrameCoeff seriesCoeff seriesDeriv)
+open SeriesAllOrders (seriesKappa physSeries seriesFrameCoeff seriesCoeff picard_entry eff_empty
+  seriesDeriv_empty)
 open CriticalBranch (kappaCoeff detCoeff effCoeff)
 open BlockAveraging (physJ expS)
 open Transform (complexSymm)
@@ -599,18 +599,6 @@ set_option maxHeartbeats 8000000 in
       25837694854846875 : ℝ) * b + (-8074679610157454912 / 232539253693621875 : ℝ) * d +
       (-5261995972567381888 / 3488088805404328125 : ℝ)) * (Real.cos s ^ (2 : ℕ))) *
       Real.sin_sq_add_cos_sq s
-/-- Steps five and six of the recursion `CriticalBranch.kappaCoeff`. -/
-@[tmio T, powerlib_foundation] private theorem kappa_five_six (τ δ : ℕ → ℝ) :
-    kappaCoeff τ δ 5 = (δ 5 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 4 - τ 4 * kappaCoeff τ δ 1 +
-      (kappaCoeff τ δ 2 * kappaCoeff τ δ 3 - τ 3 * kappaCoeff τ δ 2) +
-      (kappaCoeff τ δ 3 * kappaCoeff τ δ 2 - τ 2 * kappaCoeff τ δ 3) +
-      (kappaCoeff τ δ 4 * kappaCoeff τ δ 1 - τ 1 * kappaCoeff τ δ 4))) / τ 0 ∧
-    kappaCoeff τ δ 6 = (δ 6 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 5 - τ 5 * kappaCoeff τ δ 1 +
-      (kappaCoeff τ δ 2 * kappaCoeff τ δ 4 - τ 4 * kappaCoeff τ δ 2) +
-      (kappaCoeff τ δ 3 * kappaCoeff τ δ 3 - τ 3 * kappaCoeff τ δ 3) +
-      (kappaCoeff τ δ 4 * kappaCoeff τ δ 2 - τ 2 * kappaCoeff τ δ 4) +
-      (kappaCoeff τ δ 5 * kappaCoeff τ δ 1 - τ 1 * kappaCoeff τ δ 5))) / τ 0 := by
-  refine ⟨?_, ?_⟩ <;> rw [kappaCoeff] <;> simp [Fin.sum_univ_succ, add_assoc] <;> ring
 
 set_option maxHeartbeats 4000000 in
 /-- The recursion of `CriticalBranch.kappaCoeff` to order six on the effective coefficients
@@ -630,8 +618,7 @@ set_option maxHeartbeats 4000000 in
   rw [(cex_picard_seven_ends b d).2] at f6
   set τ : ℕ → ℝ := fun k => (M k).trace with hτ
   set δ := detCoeff M with hδ
-  obtain ⟨k1, k2, k3, k4⟩ := kappa_low τ δ
-  obtain ⟨k5, k6⟩ := kappa_five_six τ δ
+  obtain ⟨k1, k2, k3, k4, k5, k6⟩ := CriticalBranch.kappaCoeff_unfold_six τ δ
   have hπ : -Real.pi ≠ 0 := neg_ne_zero.2 Real.pi_ne_zero
   have t0 : τ 0 = -Real.pi := by
     simp only [hτ, f0, Matrix.trace_fin_two]
@@ -761,12 +748,13 @@ set_option maxHeartbeats 8000000 in
 critical block, once `R₀, …, R₅` are known. -/
 @[tmio T, powerlib_foundation] private theorem picard_seven (b d : ℝ)
     {R : ℕ → ℝ → Matrix X₂ X₂ ℝ} (hRc : ∀ n, Continuous (R n)) {C r : ℝ} (hr : 0 ≤ r)
-    (hRb : ∀ n t, ‖R n t‖ ≤ C * r ^ n) (hR : ∀ n ≤ 3, R n = TwoStateJacobianSixth.cexS b d n)
-    (hR8 : ∀ n ≤ 6, R n = cexS b d n) {t : ℝ} (ht : t ∈ Icc 0 Real.pi) (i j : Fin 2) :
+    (hRb : ∀ n t, ‖R n t‖ ≤ C * r ^ n) (hR8 : ∀ n ≤ 6, R n = cexS b d n) {t : ℝ}
+    (ht : t ∈ Icc 0 Real.pi) (i j : Fin 2) :
     seriesCoeff (physSeries (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c R) 6
         t (Sum.inl i) (Sum.inl j) = cexW6 b d t i j ∧
     seriesCoeff (physSeries (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c R) 7
         t (Sum.inl i) (Sum.inl j) = cexW7 b d t i j := by
+  have hR : ∀ n ≤ 3, R n = cexS b d n := fun n hn => hR8 n (by omega)
   set F := physSeries (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c R
     with hFdef
   have hF : ∀ n, Continuous (F n) := (SeriesAllOrders.physSeries_regular (by norm_num) 1 1
@@ -807,17 +795,12 @@ critical block, once `R₀, …, R₅` are known. -/
   have z5 : ∀ s ∈ Icc 0 Real.pi, ∀ i j : Fin 2,
       seriesCoeff F 5 s (Sum.inl i) (Sum.inl j) = cexW5 b d s i j :=
     fun s hs i j => (picard_all b d hRc hr hRb hR hs i j).2.2.2.2
-  have hD : ∀ n s (i j : Fin 2), seriesDeriv F (n + 1) s (Sum.inl i) (Sum.inl j) =
-      ∑ k : Fin (n + 1), ∑ l : Fin 2,
-        F k s (Sum.inl i) (Sum.inl l) * seriesCoeff F (n - k) s (Sum.inl l) (Sum.inl j) :=
-    fun n s i j => by
-      simp [SeriesAllOrders.seriesDeriv, Matrix.sum_apply, Matrix.mul_apply, Fintype.sum_sum_type]
   have z6 : ∀ s ∈ Icc 0 Real.pi, ∀ i j : Fin 2,
       seriesCoeff F 6 s (Sum.inl i) (Sum.inl j) = cexW6 b d s i j := fun s hs i j =>
     picard_entry hF 5 (Sum.inl i) (Sum.inl j) (g := fun t => cexW6 b d t i j)
       (fun s => cex_picard_deriv_six b d i j s) (by simp [(cex_picard_six_ends b d).1])
       (fun s hs => by
-        rw [hD]
+        rw [seriesDeriv_empty]
         fin_cases i <;> fin_cases j <;>
           simp [Fin.sum_univ_succ, hF0 s hs, hF1 s hs, hF2 s hs, hF3 s hs, hF4 s hs, hF5 s hs,
             z1 s hs, z2 s hs, z3 s hs, z4 s hs, z5 s hs, SeriesAllOrders.seriesCoeff_zero,
@@ -828,7 +811,7 @@ critical block, once `R₀, …, R₅` are known. -/
     picard_entry hF 6 (Sum.inl i) (Sum.inl j) (g := fun t => cexW7 b d t i j)
       (fun s => cex_picard_deriv_seven b d i j s) (by simp [(cex_picard_seven_ends b d).1])
       (fun s hs => by
-        rw [hD]
+        rw [seriesDeriv_empty]
         fin_cases i <;> fin_cases j <;>
           simp [Fin.sum_univ_succ, hF0 s hs, hF1 s hs, hF2 s hs, hF3 s hs, hF4 s hs, hF5 s hs,
             hF6 s hs, z1 s hs, z2 s hs, z3 s hs, z4 s hs, z5 s hs, z6 s hs,
@@ -856,11 +839,10 @@ the recursion of `CriticalBranch.kappaCoeff` on `Zₘ₊₁(π)` gives `κ₁ = 
         physJ (fromBlocks (complexSymm 0 1) 0 0 0) cexA0' cexA1c
           (fun ε t => ∑' n, ε ^ n • R n t) 2 ε t) :
     cexKappa R 6 = Real.pi * cexQ6 b d / 728314675200000 := by
-  have hR := TwoStateJacobianSixth.two_state_jacobian_coeffs b d hr hRb hRJ
   have hR8 := two_state_jacobian_coeffs_eighth b d hr hRb hRJ
   have hπ : Real.pi ∈ Icc 0 Real.pi := ⟨Real.pi_pos.le, le_rfl⟩
-  have hZ := fun i j => picard_all b d hRc hr hRb (fun n hn => hR n (by omega)) hπ i j
-  have hZ' := fun i j => picard_seven b d hRc hr hRb (fun n hn => hR n (by omega)) hR8 hπ i j
+  have hZ := fun i j => picard_all b d hRc hr hRb (fun n hn => hR8 n (by omega)) hπ i j
+  have hZ' := fun i j => picard_seven b d hRc hr hRb hR8 hπ i j
   set φ := seriesFrameCoeff
     (physSeries (1 : Matrix X₂ X₂ ℝ) 1 (0 : Matrix Empty Empty ℝ) 2 cexA0' cexA1c R) Real.pi
     (expS (0 : Matrix Empty Empty ℝ) Real.pi) with hφ
@@ -949,20 +931,9 @@ sufficiently small `ε > 0`. -/
   obtain ⟨u₀, l1, -, -, hreg⟩ := two_state_conic_kappa_four_region
   have hu : 3 * b - 4 * d = u₀ := ((hreg b d h).2.2.1).1 hQ
   have hneg : cexQ6 b d < 0 := (two_state_conic_kappa_six h).2 (by linarith)
-  obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, -, k1, k2, c, hc, hverd, -⟩ :=
-    two_state_conic_all_orders h
-  obtain ⟨h3, h5⟩ := TwoStateReversible.two_state_reversible b d hRc hr hRb hRJ
-  rw [k1] at h3 h5
-  rw [k2] at h5
-  have k3 : cexKappa R 3 = 0 := by linear_combination h3 / 2
-  have k5 : cexKappa R 5 = 0 := by linear_combination h5 / 2
-  have k4 : cexKappa R 4 = 0 := by
-    rw [two_state_kappa_four_closed b d hRc hr hRb hRJ, hQ, mul_zero, zero_div]
-  obtain ⟨hs, -⟩ := hverd 6 (by norm_num) fun j hj3 hj => by
-    rcases (show j = 3 ∨ j = 4 ∨ j = 5 by omega) with rfl | rfl | rfl
-    · exact k3
-    · exact k4
-    · exact k5
+  obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, -, -, -, -, -, -, c, hc, hverd⟩ :=
+    two_state_conic_kappa_four_zero h hQ
+  obtain ⟨hs, -⟩ := hverd 6 le_rfl fun j h6 hj => absurd hj (by omega)
   refine ⟨c, hc, hs ?_⟩
   rw [two_state_kappa_six_closed b d hRc hr hRb hRJ]
   exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg Real.pi_pos hneg) (by norm_num)

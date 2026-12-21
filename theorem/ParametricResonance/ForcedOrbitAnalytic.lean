@@ -694,10 +694,8 @@ omit [DecidableEq X] in
     fderiv ℝ (matX F) q0 (v, s) = smDx F q0 v + s • smM1 F q0 := by
   have h : HasFDerivAt (matX F) (toMatrixCLM.comp (fderiv ℝ (jacX F) q0)) q0 := by
     rw [matX_eq]; exact toMatrixCLM.hasFDerivAt.comp q0 hd.hasFDerivAt
-  rw [h.fderiv, ContinuousLinearMap.comp_apply,
-    show ((v, s) : (X → ℝ) × ℝ) = (v, 0) + s • (0, 1) by ext <;> simp, map_add, map_smul,
-    map_add, map_smul]
-  rfl
+  rw [h.fderiv, ContinuousLinearMap.comp_apply]
+  exact ForcedOrbit.toMatrix_fderiv_jacX F q0 (v, s)
 
 set_option maxHeartbeats 2000000 in
 /-- **The variational matrix along the forced orbit is a power series in `ε`.** Under the

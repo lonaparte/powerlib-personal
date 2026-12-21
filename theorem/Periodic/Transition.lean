@@ -15,7 +15,8 @@ Scope.
   `A : ℝ → Matrix X X ℝ` that is uniformly bounded, `‖A t‖ ≤ M` (operator `L∞` norm,
   `Matrix.Norms.Operator`; vectors carry the sup norm). Every `T`-periodic continuous `A`, like
   every continuous periodic function into a normed group, is uniformly bounded
-  (`exists_bound_of_periodic`).
+  (`exists_bound_of_periodic`; uniformly for a parameter in a compact interval:
+  `exists_bound_of_periodic_param`).
 * No model family; every statement is generic in the state matrix `A`.
 * One transition matrix. `transition A t s` is an abbreviation of LeanForControl's Peano–Baker
   state-transition matrix `LinearSystems.stateTransitionMatrix A t s`
@@ -96,6 +97,19 @@ matrix, is uniformly bounded (Mathlib's `Function.Periodic.isBounded_of_continuo
     (hT : 0 < T) : ∃ M, ∀ t, ‖f t‖ ≤ M := by
   obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 (hP.isBounded_of_continuous hT.ne' hf)
   exact ⟨M, fun t => hM _ (mem_range_self t)⟩
+
+/-- A continuous function of a parameter and of time, `T`-periodic in time (`T > 0`), is bounded
+uniformly for the parameter in a compact interval `[a, b]`. -/
+@[tmio T, powerlib_foundation] theorem exists_bound_of_periodic_param {E : Type*}
+    [SeminormedAddCommGroup E] {f : ℝ → ℝ → E} {T : ℝ} (a b : ℝ)
+    (hf : Continuous fun p : ℝ × ℝ => f p.1 p.2) (hP : ∀ ε t, f ε (t + T) = f ε t)
+    (hT : 0 < T) : ∃ K, ∀ ε ∈ Icc a b, ∀ t, ‖f ε t‖ ≤ K := by
+  obtain ⟨K, hK⟩ := ((isCompact_Icc (a := a) (b := b)).prod (isCompact_Icc (a := (0 : ℝ))
+    (b := T))).exists_bound_of_continuousOn hf.continuousOn
+  refine ⟨K, fun ε hε t => ?_⟩
+  obtain ⟨s, hs, hts⟩ := Function.Periodic.exists_mem_Ico₀ (f := f ε) (hP ε) hT t
+  rw [hts]
+  exact hK (ε, s) ⟨hε, Ico_subset_Icc_self hs⟩
 
 /-! ## Uniqueness and growth -/
 

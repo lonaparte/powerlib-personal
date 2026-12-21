@@ -62,14 +62,15 @@ Coefficients*), the reduction process (Kato, *Perturbation Theory for Linear Ope
 `CriticalBranch.effCoeff_one`, `CriticalBranch.effCoeff_two`, `BlockAllOrders.frame_family`,
 `BlockAveraging.transition_fullN`, `BlockAveraging.transition_conj`, Mathlib
 `hasDerivAt_tsum_of_isPreconnected`, `tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm`,
-`FormalMultilinearSeries.hasFPowerSeriesOnBall`.
+`FormalMultilinearSeries.hasFPowerSeriesOnBall`, `eq_of_has_deriv_right_eq`.
 
 Results.
 * `seriesCoeff`, `seriesDeriv`, `seriesCoeff_zero`, `seriesCoeff_succ`, `seriesCoeff_regular`,
-  `geom_sum_le`, `norm_seriesCoeff_le`, `transition_series`, `tc_of_tsum_local`,
+  `picard_entry`, `geom_sum_le`, `norm_seriesCoeff_le`, `transition_series`, `tc_of_tsum_local`,
   `monodromy_series_analytic` — the transition matrix of a power series in `ε`.
 * `seriesFrameCoeff`, `seriesKappa`, `series_frame_family`, `seriesKappa_low`,
-  `frame_series_all_orders`, `frame_series_flat` — frame monodromies at every order.
+  `frame_series_all_orders`, `frame_series_flat` — frame monodromies at every order;
+  `eff_empty`, `seriesDeriv_empty` — without a stable block (`Fₘ = Zₘ₊₁(T)`, `Zₙ₊₁'` entrywise).
 * `physSeries`, `physSeries_regular`, `physical_series_frame`, `physical_series_all_orders`,
   `physSeries_kappa_low`, `orbit_all_orders` — physical coordinates and the forced orbit (level L1).
 
@@ -141,6 +142,28 @@ def seriesDeriv (F : ℕ → ℝ → Matrix X X ℝ) : ℕ → ℝ → Matrix X 
         rw [e, seriesDeriv]
         exact HasDerivAt.fun_sum fun k _ => ((hc k).integral_hasStrictDerivAt 0 t).hasDerivAt
       exact ⟨continuous_iff_continuousAt.2 fun t => (hd t).continuousAt, hd⟩
+
+/-- One step of the Picard recursion, entrywise: a function with the derivative of the entry of
+`Zₙ₊₁` on `[0, T]` that vanishes at `0` is that entry on `[0, T]`. -/
+@[tmio T, powerlib_foundation] theorem picard_entry {F : ℕ → ℝ → Matrix X X ℝ}
+    (hF : ∀ n, Continuous (F n)) (n : ℕ) {T : ℝ}
+    (i j : X) {g g' : ℝ → ℝ} (hg : ∀ s, HasDerivAt g (g' s) s) (h0 : g 0 = 0)
+    (hg' : ∀ s ∈ Icc 0 T, seriesDeriv F (n + 1) s i j = g' s) :
+    ∀ t ∈ Icc 0 T, seriesCoeff F (n + 1) t i j = g t := by
+  set φ : Matrix X X ℝ →L[ℝ] ℝ :=
+    LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ ℝ i j) with hφ
+  obtain ⟨-, hd⟩ := seriesCoeff_regular hF (n + 1)
+  have hf : ∀ s, HasDerivAt (fun t => seriesCoeff F (n + 1) t i j)
+      (seriesDeriv F (n + 1) s i j) s := fun s => φ.hasFDerivAt.comp_hasDerivAt s (hd s)
+  have hf0 : seriesCoeff F (n + 1) 0 i j = 0 := by
+    rw [seriesCoeff_succ]
+    simp
+  have hfc : Continuous fun t => seriesCoeff F (n + 1) t i j :=
+    continuous_iff_continuousAt.2 fun s => (hf s).continuousAt
+  have hgc : Continuous g := continuous_iff_continuousAt.2 fun s => (hg s).continuousAt
+  exact eq_of_has_deriv_right_eq (fun s _ => (hf s).hasDerivWithinAt)
+    (fun s hs => by rw [hg' s (Ico_subset_Icc_self hs)]; exact (hg s).hasDerivWithinAt)
+    hfc.continuousOn hgc.continuousOn (by rw [hf0, h0])
 
 /-- `Σ_{k ≤ n} r^k q^{n−k} ≤ q^{n+1}` for `0 ≤ r`, `r + 1 ≤ q`. -/
 @[tmio T, powerlib_foundation] theorem geom_sum_le {r q : ℝ} (hr : 0 ≤ r) (hq : r + 1 ≤ q)
@@ -670,6 +693,25 @@ for the analytic family, `series_frame_family`). -/
   filter_upwards [hv, Ioo_mem_nhdsGT hε₁] with ε hε ⟨h0, h1⟩
   rw [hmono ε h0 h1.le, ← BlockAveraging.fromBlocks_neg_one_mul]
   exact hε
+
+/-- Without a stable block the effective coefficients of a frame monodromy are the Picard
+coefficients: `Fₘ = Zₘ₊₁(T)`. -/
+@[tmio T, powerlib_foundation] theorem eff_empty
+    (F : ℕ → ℝ → Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) (T : ℝ) (E : Matrix Empty Empty ℝ)
+    (m : ℕ) : effCoeff (seriesFrameCoeff F T E) m = (seriesCoeff F (m + 1) T).toBlocks₁₁ := by
+  have h0 : ∀ (A : Matrix (Fin 2) Empty ℝ) (B : Matrix Empty (Fin 2) ℝ), A * B = 0 := fun A B => by
+    ext i j; simp [Matrix.mul_apply]
+  rw [effCoeff, CriticalBranch.critCoeff, seriesFrameCoeff, BlockAveraging.fromBlocks_neg_one_mul]
+  simp [h0]
+
+/-- Without a stable block the derivative of `Zₙ₊₁` on the critical block, entrywise:
+`(Zₙ₊₁')ᵢⱼ = ∑_{k ≤ n} ∑ₗ (F_k)ᵢₗ (Z_{n−k})ₗⱼ`. -/
+@[tmio T, powerlib_foundation] theorem seriesDeriv_empty
+    (F : ℕ → ℝ → Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) (n : ℕ) (s : ℝ) (i j : Fin 2) :
+    seriesDeriv F (n + 1) s (Sum.inl i) (Sum.inl j) =
+      ∑ k : Fin (n + 1), ∑ l : Fin 2,
+        F k s (Sum.inl i) (Sum.inl l) * seriesCoeff F (n - k) s (Sum.inl l) (Sum.inl j) := by
+  simp [seriesDeriv, Matrix.sum_apply, Matrix.mul_apply, Fintype.sum_sum_type]
 
 end Frame
 

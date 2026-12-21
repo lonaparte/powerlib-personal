@@ -10,7 +10,7 @@ The critical exponent of the family `ẍ + x + x² + b x³ − d x ẋ² = 3ε c
 coefficients needed for `κ₄` in closed form, on the critical block:
 
 * `cexFr0`, …, `cexFr4` — `F₀ = R(−t)(A₀' + Re{A₁ e^{2jt}})R(t)` and `Fₖ = R(−t) Sₖ₋₁(t) R(t)` with
-  the coefficients `Sₙ = TwoStateJacobianSixth.cexS b d n` of the variational matrix, as
+  the coefficients `Sₙ = TwoStateJacobianEighth.cexS b d n` of the variational matrix, as
   trigonometric polynomials (in `cos t`, `sin t`) with coefficients polynomial in `(b, d)`;
 * `cexW1`, …, `cexW5` — `Z₁, …, Z₅` as polynomials in `t`, `cos t`, `sin t` (secular terms up to
   `t⁵`), with `cex_picard_deriv` (`Zₙ' = ∑ₖ Fₖ Zₙ₋₁₋ₖ`), `cex_picard_zero` (`Zₙ(0) = 0`) and their
@@ -23,8 +23,8 @@ Scope.
   `theorem/ParametricResonance/TwoStateKappaFour.lean`.
 * Only the orders needed for `κ₄` (`Z₁, …, Z₅`, `F₀, …, F₄`).
 
-Source: the open item of `theorem/ParametricResonance/TwoStateOrbitSixth.lean` (Scope: "the
-Picard coefficients of `SeriesAllOrders.seriesKappa` up to `κ₄` are not derived here");
+Source: the open item of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "`κₖ`
+for `k ≥ 3` is not reduced to closed form here");
 `SeriesAllOrders.seriesCoeff`; Picard iteration of linear periodic systems (Yakubovich–Starzhinskii,
 *Linear Differential Equations with Periodic Coefficients*, Ch. VI); the closed forms by exact
 computer algebra (iterated integration of trigonometric polynomials).

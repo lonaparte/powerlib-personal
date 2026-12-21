@@ -47,8 +47,8 @@ Results.
 * `fderiv_line` — derivatives along lines, after a continuous linear map;
   `fderiv_of_affine_line` — the second and third derivatives along a line on which the map is
   affine vanish.
-* `toMatrix_fderiv_jacX`, `fderiv2_of_input_const`, `toMatrix_fderiv2_jacX_of_line` — the second
-  derivatives of fields with a constant input direction.
+* `fderiv2_of_input_const`, `toMatrix_fderiv2_jacX_of_line` — the second derivatives of fields
+  with a constant input direction (from `ForcedOrbit.toMatrix_fderiv_jacX`).
 * `fderiv_polyField`, `fderiv2_polyField`, `fderiv3_polyField`, `fderiv4_polyField` — the
   derivatives of `F` at every point; `fderiv_jacX_polyField`, `fderiv2_jacX_polyField`,
   `fderiv3_jacX_polyField` — those of `∂ₓF`.
@@ -70,7 +70,7 @@ namespace powerlib.ParametricResonance.PolynomialField
 set_option maxSynthPendingDepth 3
 
 open Matrix Filter Topology
-open ForcedOrbit (jacX matX matX_mulVec smDx smM1 smA1 harm DxC)
+open ForcedOrbit (jacX matX matX_mulVec smDx smM1 smA1 harm DxC toMatrix_fderiv_jacX)
 open ForcedOrbitSecond (smK smH2 smB2)
 open ForcedOrbitThird (smH3 smB3)
 
@@ -129,18 +129,6 @@ end Line
 section InputConst
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
-
-/-- **The derivative of `∂ₓF` splits into its state and input parts**: the matrix of
-`D(∂ₓF)(q) h` is `D_x(∂ₓF)(q) h_x + h_w D_w(∂ₓF)(q)`. -/
-@[tmio T, powerlib_foundation] theorem toMatrix_fderiv_jacX (F : (X → ℝ) × ℝ → X → ℝ)
-    (q h : (X → ℝ) × ℝ) :
-    LinearMap.toMatrix' ((fderiv ℝ (jacX F) q h : (X → ℝ) →L[ℝ] (X → ℝ)) :
-      (X → ℝ) →ₗ[ℝ] (X → ℝ)) = smDx F q h.1 + h.2 • smM1 F q := by
-  have e : h = (h.1, 0) + h.2 • ((0 : X → ℝ), (1 : ℝ)) := by ext <;> simp
-  conv_lhs => rw [e]
-  rw [map_add, map_smul, ContinuousLinearMap.toLinearMap_add,
-    ContinuousLinearMap.toLinearMap_smul, map_add, map_smul]
-  rfl
 
 /-- **The second derivative of a field with a constant input direction.** If `∂_wF(q) = b` at
 every point and `F` is `C²` at `q₀`, then

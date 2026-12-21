@@ -65,6 +65,7 @@ two states; the forced Duffing oscillator has `Δ₃ > 0` on both branches of `�
 Results.
 * `cexY1`, `cexY2`, `cexY3`, `cexA1`, `cexA2`, `cexA3`, `cexF`, `cexG`, `cexH`, `cexP1`, `cexP2`,
   `cexP3`, `cexL1`, `cexL2`, `cexL3`, `cexA0'`, `cexA1c`, `cexR2`, `cexR3` — the data.
+* `cexY1_zero` — `(y₁)₀ = −cos 2t`.
 * `cex_responses`, `cex_primitives`, `cex_averages` — the forced responses and the averaged
   matrices.
 * `cexDelta3`, `two_state_family` — `Δ = 0` and `Δ₃` in closed form on the family.
@@ -131,6 +132,11 @@ open BlockAveraging (physLeft physRight)
 def cexY1 (t : ℝ) : Fin 2 → ℝ :=
   ![(-2 : ℝ) * Real.cos t ^ 2 + (1 : ℝ),
     (-4 : ℝ) * (Real.cos t ^ 1 * Real.sin t ^ 1)]
+
+/-- The first component of the first-order response: `(y₁)₀ = −cos 2t`. -/
+@[tmio T, powerlib_foundation] theorem cexY1_zero (t : ℝ) :
+    cexY1 t 0 = -Real.cos (2 * t) := by
+  simp [cexY1, Real.cos_two_mul]; ring
 
 /-- The second-order forced response `y₂` (it does not depend on the cubic coefficients). -/
 def cexY2 (t : ℝ) : Fin 2 → ℝ :=

@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.TwoStatePicardFifth
-import theorem.ParametricResonance.TwoStateJacobianSixth
+import theorem.ParametricResonance.TwoStateReversible
+import theorem.ParametricResonance.TwoStateJacobianEighth
 
 /-! # The two-state family: `κ₄` in closed form
 
@@ -9,10 +10,10 @@ first nonvanishing `κₖ`, `k ≥ 4`, of its critical exponent (`TwoStateConicA
 This file computes `κ₄` in closed form, for every `(b, d)`:
 
 * the frame coefficients of the family are `cexFr0`, …, `cexFr4` on `[0, π]` (the coefficients
-  `R₀, …, R₃` of its variational matrix are `TwoStateJacobianSixth.cexS`,
-  `TwoStateJacobianSixth.two_state_jacobian_coeffs`), so its Picard coefficients `Z₁, …, Z₅` are
-  `cexW1`, …, `cexW5` on `[0, π]` (`TwoStatePicardFifth.cex_picard_deriv`, uniqueness of
-  primitives); the effective coefficients of the frame monodromy are `Zₘ₊₁(π)`
+  `R₀, …, R₃` of its variational matrix are `TwoStateJacobianEighth.cexS`,
+  `TwoStateJacobianEighth.two_state_jacobian_coeffs_eighth`), so its Picard coefficients
+  `Z₁, …, Z₅` are `cexW1`, …, `cexW5` on `[0, π]` (`TwoStatePicardFifth.cex_picard_deriv`,
+  uniqueness of primitives); the effective coefficients of the frame monodromy are `Zₘ₊₁(π)`
   (`TwoStatePicardFifth.cex_picard_pi`);
 * `two_state_kappa_four_closed` — `κ₄ = π Q(b, d)/4644864000` with the quartic
   `Q = cexQ4 b d = −18144000 (3b − 4d)⁴ − 195955200 b³ − 2090188800 b² d + 2185639200 b² + …`;
@@ -44,9 +45,9 @@ Scope.
 Source: the open items of `theorem/ParametricResonance/TwoStateReversible.lean` (Scope: "`κ₄` is not
 in closed form here") and of `theorem/ParametricResonance/TwoStateConicAllOrders.lean` (Scope: "`κₖ`
 for `k ≥ 3` is not reduced to closed form here"); `SeriesAllOrders.seriesKappa`,
-`SeriesAllOrders.seriesCoeff_regular`, `CriticalBranch.kappaCoeff`,
-`TwoStateConicAllOrders.two_state_family_all_orders`, `TwoStateReversible.two_state_reversible`;
-Mathlib `eq_of_has_deriv_right_eq`.
+`SeriesAllOrders.picard_entry`, `SeriesAllOrders.eff_empty`, `CriticalBranch.kappaCoeff`,
+`CriticalBranch.kappaCoeff_unfold_six`, `TwoStateConicAllOrders.two_state_family_all_orders`,
+`TwoStateReversible.two_state_reversible`.
 
 Results.
 * `cexQ4` — the quartic numerator of `κ₄`.
@@ -57,10 +58,8 @@ Results.
 * `two_state_conic_kappa_four_zero` — at `Q = 0` on the conic `κ₀ = ⋯ = κ₅ = 0`; `κₖ`, `k ≥ 6`,
   decides.
 * `two_state_degenerate_stable` — the degenerate point is locally exponentially stable.
-* `picard_entry`, `eff_empty`, `kappa_low`, `cex_frame_low`, `picard_all` — the steps of the
-  computation (one Picard step entrywise, `Fₘ = Zₘ₊₁(T)` without a stable block, the first four
-  steps of `CriticalBranch.kappaCoeff`, `F₀, …, F₄` and `Z₁, …, Z₅` on `[0, π]`), public for
-  `theorem/ParametricResonance/TwoStateKappaSix.lean`.
+* `cex_frame_low`, `picard_all` — the steps of the computation (`F₀, …, F₄` and `Z₁, …, Z₅` on
+  `[0, π]`), public for `theorem/ParametricResonance/TwoStateKappaSix.lean`.
 
 Corrections.
 * Closes the research note of `TwoStateReversible` (`κ₄ ≈ −1.254` at the degenerate point, now
@@ -84,9 +83,11 @@ set_option maxSynthPendingDepth 3
 open Matrix Set Filter Topology Complex
 open scoped Matrix.Norms.Operator
 open TwoStateCounterexample TwoStateCounterexampleOrbit TwoStateOrbitSixth TwoStateConicAllOrders
-open TwoStateJacobianSixth TwoStatePicardFifth
+open TwoStateJacobianEighth (cexS cexYk two_state_jacobian_coeffs_eighth)
+open TwoStatePicardFifth
 open ForcedOrbit (matX)
-open SeriesAllOrders (seriesKappa physSeries seriesFrameCoeff seriesCoeff seriesDeriv)
+open SeriesAllOrders (seriesKappa physSeries seriesFrameCoeff seriesCoeff picard_entry eff_empty
+  seriesDeriv_empty)
 open CriticalBranch (kappaCoeff detCoeff effCoeff)
 open BlockAveraging (physJ expS)
 open Transform (complexSymm)
@@ -106,38 +107,6 @@ def cexQ4 (b d : ℝ) : ℝ :=
 def cexConicQ (u : ℝ) : ℝ :=
   5443200000 * u ^ 5 + 12750048000 * u ^ 4 - 50860483200 * u ^ 3 + 213398578080 * u ^ 2 +
     902265497796 * u - 1346088576661
-
-/-- One step of the Picard recursion, entrywise: a function with the derivative of the entry of
-`Zₙ₊₁` on `[0, T]` that vanishes at `0` is that entry on `[0, T]`. -/
-@[tmio T, powerlib_foundation] theorem picard_entry {X : Type*} [Fintype X]
-    [DecidableEq X] {F : ℕ → ℝ → Matrix X X ℝ} (hF : ∀ n, Continuous (F n)) (n : ℕ) {T : ℝ}
-    (i j : X) {g g' : ℝ → ℝ} (hg : ∀ s, HasDerivAt g (g' s) s) (h0 : g 0 = 0)
-    (hg' : ∀ s ∈ Icc 0 T, seriesDeriv F (n + 1) s i j = g' s) :
-    ∀ t ∈ Icc 0 T, seriesCoeff F (n + 1) t i j = g t := by
-  set φ : Matrix X X ℝ →L[ℝ] ℝ :=
-    LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ ℝ i j) with hφ
-  obtain ⟨-, hd⟩ := SeriesAllOrders.seriesCoeff_regular hF (n + 1)
-  have hf : ∀ s, HasDerivAt (fun t => seriesCoeff F (n + 1) t i j)
-      (seriesDeriv F (n + 1) s i j) s := fun s => φ.hasFDerivAt.comp_hasDerivAt s (hd s)
-  have hf0 : seriesCoeff F (n + 1) 0 i j = 0 := by
-    rw [SeriesAllOrders.seriesCoeff_succ]
-    simp
-  have hfc : Continuous fun t => seriesCoeff F (n + 1) t i j :=
-    continuous_iff_continuousAt.2 fun s => (hf s).continuousAt
-  have hgc : Continuous g := continuous_iff_continuousAt.2 fun s => (hg s).continuousAt
-  exact eq_of_has_deriv_right_eq (fun s _ => (hf s).hasDerivWithinAt)
-    (fun s hs => by rw [hg' s (Ico_subset_Icc_self hs)]; exact (hg s).hasDerivWithinAt)
-    hfc.continuousOn hgc.continuousOn (by rw [hf0, h0])
-
-/-- Without a stable block the effective coefficients of a frame monodromy are the Picard
-coefficients: `Fₘ = Zₘ₊₁(T)`. -/
-@[tmio T, powerlib_foundation] theorem eff_empty
-    (F : ℕ → ℝ → Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ) (T : ℝ) (E : Matrix Empty Empty ℝ)
-    (m : ℕ) : effCoeff (seriesFrameCoeff F T E) m = (seriesCoeff F (m + 1) T).toBlocks₁₁ := by
-  have h0 : ∀ (A : Matrix (Fin 2) Empty ℝ) (B : Matrix Empty (Fin 2) ℝ), A * B = 0 := fun A B => by
-    ext i j; simp [Matrix.mul_apply]
-  rw [effCoeff, CriticalBranch.critCoeff, seriesFrameCoeff, BlockAveraging.fromBlocks_neg_one_mul]
-  simp [h0]
 
 set_option maxHeartbeats 4000000 in
 @[tmio T, powerlib_foundation] private theorem fr0_eq (R : ℕ → ℝ → Matrix X₂ X₂ ℝ) {s : ℝ}
@@ -381,17 +350,6 @@ set_option maxHeartbeats 4000000 in
       ((-8104 / 1225 : ℝ) * b ^ (2 : ℕ) + (-4768 / 1225 : ℝ) * b * d + (18176 / 3675 : ℝ) * d ^ (2 :
       ℕ) + (18025904 / 1157625 : ℝ) * b + (213158464 / 10418625 : ℝ) * d + (134408768 / 156279375 :
       ℝ)) * (Real.cos s ^ (2 : ℕ))) * Real.sin_sq_add_cos_sq s
-/-- The first four steps of the recursion `CriticalBranch.kappaCoeff`. -/
-@[tmio T, powerlib_foundation] theorem kappa_low (τ δ : ℕ → ℝ) :
-    kappaCoeff τ δ 1 = δ 1 / τ 0 ∧
-    kappaCoeff τ δ 2 = (δ 2 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 1 -
-      τ 1 * kappaCoeff τ δ 1)) / τ 0 ∧
-    kappaCoeff τ δ 3 = (δ 3 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 2 - τ 2 * kappaCoeff τ δ 1 +
-      (kappaCoeff τ δ 2 * kappaCoeff τ δ 1 - τ 1 * kappaCoeff τ δ 2))) / τ 0 ∧
-    kappaCoeff τ δ 4 = (δ 4 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 3 - τ 3 * kappaCoeff τ δ 1 +
-      (kappaCoeff τ δ 2 * kappaCoeff τ δ 2 - τ 2 * kappaCoeff τ δ 2) +
-      (kappaCoeff τ δ 3 * kappaCoeff τ δ 1 - τ 1 * kappaCoeff τ δ 3))) / τ 0 := by
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [kappaCoeff] <;> simp [Fin.sum_univ_succ, add_assoc] <;> ring
 
 /-- The frame coefficients of the family on `[0, π]`: `Fₖ = cexFrk`, `k ≤ 4`, on the critical
 block, once `R₀, …, R₃` are known (`cexS`). -/
@@ -445,24 +403,19 @@ block, once `R₀, …, R₃` are known (`cexS`). -/
   have hF4 : ∀ s ∈ Icc 0 Real.pi, ∀ i j : Fin 2,
       F 4 s (Sum.inl i) (Sum.inl j) = cexFr4 b d s i j :=
     fun s hs i j => fr4_eq b d (hR 3 (by norm_num)) hs i j
-  have hD : ∀ n s (i j : Fin 2), seriesDeriv F (n + 1) s (Sum.inl i) (Sum.inl j) =
-      ∑ k : Fin (n + 1), ∑ l : Fin 2,
-        F k s (Sum.inl i) (Sum.inl l) * seriesCoeff F (n - k) s (Sum.inl l) (Sum.inl j) :=
-    fun n s i j => by
-      simp [SeriesAllOrders.seriesDeriv, Matrix.sum_apply, Matrix.mul_apply, Fintype.sum_sum_type]
   have hz := cex_picard_zero b d
   have z1 : ∀ s ∈ Icc 0 Real.pi, ∀ i j : Fin 2,
       seriesCoeff F 1 s (Sum.inl i) (Sum.inl j) = cexW1 s i j := fun s hs i j =>
     picard_entry hF 0 (Sum.inl i) (Sum.inl j) (g := fun t => cexW1 t i j)
       (fun s => (cex_picard_deriv b d i j s).1) (by simp [hz.1]) (fun s hs => by
-        rw [hD]
+        rw [seriesDeriv_empty]
         fin_cases i <;> fin_cases j <;>
           simp [hF0 s hs, SeriesAllOrders.seriesCoeff_zero, Matrix.one_apply]) s hs
   have z2 : ∀ s ∈ Icc 0 Real.pi, ∀ i j : Fin 2,
       seriesCoeff F 2 s (Sum.inl i) (Sum.inl j) = cexW2 b d s i j := fun s hs i j =>
     picard_entry hF 1 (Sum.inl i) (Sum.inl j) (g := fun t => cexW2 b d t i j)
       (fun s => (cex_picard_deriv b d i j s).2.1) (by simp [hz.2.1]) (fun s hs => by
-        rw [hD]
+        rw [seriesDeriv_empty]
         fin_cases i <;> fin_cases j <;>
           simp [Fin.sum_univ_succ, hF0 s hs, hF1 s hs, z1 s hs, SeriesAllOrders.seriesCoeff_zero,
             Matrix.mul_apply]) s hs
@@ -470,7 +423,7 @@ block, once `R₀, …, R₃` are known (`cexS`). -/
       seriesCoeff F 3 s (Sum.inl i) (Sum.inl j) = cexW3 b d s i j := fun s hs i j =>
     picard_entry hF 2 (Sum.inl i) (Sum.inl j) (g := fun t => cexW3 b d t i j)
       (fun s => (cex_picard_deriv b d i j s).2.2.1) (by simp [hz.2.2.1]) (fun s hs => by
-        rw [hD]
+        rw [seriesDeriv_empty]
         fin_cases i <;> fin_cases j <;>
           simp [Fin.sum_univ_succ, hF0 s hs, hF1 s hs, hF2 s hs, z1 s hs, z2 s hs,
             SeriesAllOrders.seriesCoeff_zero, Matrix.mul_apply] <;> ring) s hs
@@ -478,7 +431,7 @@ block, once `R₀, …, R₃` are known (`cexS`). -/
       seriesCoeff F 4 s (Sum.inl i) (Sum.inl j) = cexW4 b d s i j := fun s hs i j =>
     picard_entry hF 3 (Sum.inl i) (Sum.inl j) (g := fun t => cexW4 b d t i j)
       (fun s => (cex_picard_deriv b d i j s).2.2.2.1) (by simp [hz.2.2.2.1]) (fun s hs => by
-        rw [hD]
+        rw [seriesDeriv_empty]
         fin_cases i <;> fin_cases j <;>
           simp [Fin.sum_univ_succ, hF0 s hs, hF1 s hs, hF2 s hs, hF3 s hs, z1 s hs, z2 s hs,
             z3 s hs, SeriesAllOrders.seriesCoeff_zero, Matrix.mul_apply] <;>
@@ -487,7 +440,7 @@ block, once `R₀, …, R₃` are known (`cexS`). -/
       seriesCoeff F 5 s (Sum.inl i) (Sum.inl j) = cexW5 b d s i j := fun s hs i j =>
     picard_entry hF 4 (Sum.inl i) (Sum.inl j) (g := fun t => cexW5 b d t i j)
       (fun s => (cex_picard_deriv b d i j s).2.2.2.2) (by simp [hz.2.2.2.2]) (fun s hs => by
-        rw [hD]
+        rw [seriesDeriv_empty]
         fin_cases i <;> fin_cases j <;>
           simp [Fin.sum_univ_succ, hF0 s hs, hF1 s hs, hF2 s hs, hF3 s hs, hF4 s hs, z1 s hs,
             z2 s hs, z3 s hs, z4 s hs, SeriesAllOrders.seriesCoeff_zero, Matrix.mul_apply] <;>
@@ -499,8 +452,8 @@ set_option maxHeartbeats 8000000 in
 bounded continuous coefficient series `R` of the variational matrix along the small forced orbits
 (as in `TwoStateConicAllOrders.two_state_family_all_orders`),
 `κ₄ = π Q(b, d)/4644864000` (`Q = cexQ4 b d`): the coefficients `R₀, …, R₃` are
-`TwoStateJacobianSixth.cexS` (`TwoStateJacobianSixth.two_state_jacobian_coeffs`), the Picard
-coefficients `Z₁, …, Z₅` of the frame monodromy are `cexW1`, …, `cexW5` on `[0, π]`, and the
+`TwoStateJacobianEighth.cexS` (`TwoStateJacobianEighth.two_state_jacobian_coeffs_eighth`), the
+Picard coefficients `Z₁, …, Z₅` of the frame monodromy are `cexW1`, …, `cexW5` on `[0, π]`, and the
 recursion of `CriticalBranch.kappaCoeff` on `Zₘ₊₁(π)` (`TwoStatePicardFifth.cex_picard_pi`) gives
 `κ₄`. -/
 @[tmio T, powerlib_foundation] theorem two_state_kappa_four_closed (b d : ℝ)
@@ -514,7 +467,7 @@ recursion of `CriticalBranch.kappaCoeff` on `Zₘ₊₁(π)` (`TwoStatePicardFif
         physJ (fromBlocks (complexSymm 0 1) 0 0 0) cexA0' cexA1c
           (fun ε t => ∑' n, ε ^ n • R n t) 2 ε t) :
     cexKappa R 4 = Real.pi * cexQ4 b d / 4644864000 := by
-  have hR := two_state_jacobian_coeffs b d hr hRb hRJ
+  have hR := two_state_jacobian_coeffs_eighth b d hr hRb hRJ
   have hπ : Real.pi ∈ Icc 0 Real.pi := ⟨Real.pi_pos.le, le_rfl⟩
   have hZ := fun i j => picard_all b d hRc hr hRb (fun n hn => hR n (by omega)) hπ i j
   obtain ⟨v1, v2, v3, v4, v5⟩ := cex_picard_pi b d
@@ -539,7 +492,7 @@ recursion of `CriticalBranch.kappaCoeff` on `Zₘ₊₁(π)` (`TwoStatePicardFif
   simp only [cexKappa, seriesKappa, ← hφ]
   set τ : ℕ → ℝ := fun k => (effCoeff φ k).trace with hτ
   set δ := detCoeff (effCoeff φ) with hδ
-  obtain ⟨k1, k2, k3, k4⟩ := kappa_low τ δ
+  obtain ⟨k1, k2, k3, k4, -, -⟩ := CriticalBranch.kappaCoeff_unfold_six τ δ
   have hτ0 : τ 0 = -Real.pi := by
     simp [hτ, f0, Matrix.trace_fin_two]
     ring
@@ -551,9 +504,9 @@ recursion of `CriticalBranch.kappaCoeff` on `Zₘ₊₁(π)` (`TwoStatePicardFif
 
 /-- **The conic `Δ₃ = 0` decided at fourth order.** On the conic `cexDelta3 b d = 0` the sign of
 `Q(b, d) = cexQ4 b d` decides the small forced `π`-periodic orbits: `κ₀ = ⋯ = κ₃ = 0`
-(`TwoStateConicAllOrders.two_state_conic_all_orders`, `TwoStateReversible.two_state_reversible`)
-and `κ₄ = π Q/4644864000` (`two_state_kappa_four_closed`), so `Q < 0` gives locally exponentially
-stable orbits and `Q > 0` unstable ones, for all sufficiently small `ε > 0`. -/
+(`TwoStateReversible.two_state_conic_kappa_four`) and `κ₄ = π Q/4644864000`
+(`two_state_kappa_four_closed`), so `Q < 0` gives locally exponentially stable orbits and `Q > 0`
+unstable ones, for all sufficiently small `ε > 0`. -/
 @[tmio T, powerlib_foundation] theorem two_state_conic_kappa_four_sign {b d : ℝ}
     (h : cexDelta3 b d = 0) :
     ∃ c, 0 ≤ c ∧
@@ -574,14 +527,10 @@ stable orbits and `Q > 0` unstable ones, for all sufficiently small `ε > 0`. -/
             IsIntegralCurveOn x (fun t v => cexField b d (v, ε * (3 * Real.cos (2 * t))) +
               ε • (cexA0' *ᵥ v)) (Icc s t) ∧
             ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
-  obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, -, k1, -, c, hc, hverd, -⟩ :=
-    two_state_conic_all_orders h
-  have h3 := (TwoStateReversible.two_state_reversible b d hRc hr hRb hRJ).1
-  have k3 : cexKappa R 3 = 0 := by rw [k1] at h3; linarith
+  obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, -, -, -, -, -, c, hc, hverd⟩ :=
+    TwoStateReversible.two_state_conic_kappa_four h
   have k4 := two_state_kappa_four_closed b d hRc hr hRb hRJ
-  obtain ⟨hs, hu⟩ := hverd 4 (by norm_num) fun j hj3 hj4 => by
-    obtain rfl : j = 3 := by omega
-    exact k3
+  obtain ⟨hs, hu⟩ := hverd 4 le_rfl fun j hj4 hj => absurd hj (by omega)
   refine ⟨c, hc, fun hQ => hs ?_, fun hQ => hu ?_⟩
   · rw [k4]
     exact div_neg_of_neg_of_pos (mul_neg_of_pos_of_neg Real.pi_pos hQ) (by norm_num)
@@ -695,14 +644,24 @@ has no real root. -/
 
 /-- **The root `u₀` of the conic: `κ₄ = κ₅ = 0`.** On the conic `cexDelta3 b d = 0` at a zero of
 `Q` (`3b − 4d = u₀`, `two_state_conic_kappa_four_region`) the critical exponent vanishes to order
-five: `κ₀ = ⋯ = κ₃ = 0` (`TwoStateReversible.two_state_conic_kappa_four`), `κ₄ = πQ/4644864000 = 0`
-(`two_state_kappa_four_closed`) and `κ₅ = 0` (`TwoStateReversible.two_state_reversible`:
-`2κ₅ + 2κ₁κ₃ − κ₂² = 0`); the first nonvanishing `κₖ`, `k ≥ 6`, decides the forced orbit for all
-small `ε > 0` (`κₖ < 0` locally exponentially stable, `κₖ > 0` unstable from every initial
-time). -/
+five: `κ₀ = ⋯ = κ₃ = 0` and `κ₅ = 0` (`TwoStateReversible.two_state_conic_kappa_four`, by
+`TwoStateReversible.two_state_reversible`: `2κ₅ + 2κ₁κ₃ − κ₂² = 0`), `κ₄ = πQ/4644864000 = 0`
+(`two_state_kappa_four_closed`), for the same coefficient series `R` (continuous, geometrically
+bounded, of the variational matrix along the forced orbits); the first nonvanishing `κₖ`,
+`k ≥ 6`, decides the forced orbit for all small `ε > 0` (`κₖ < 0` locally exponentially stable,
+`κₖ > 0` unstable from every initial time). -/
 @[tmio T, powerlib_foundation] theorem two_state_conic_kappa_four_zero {b d : ℝ}
     (h : cexDelta3 b d = 0) (hQ : cexQ4 b d = 0) :
-    ∃ R : ℕ → ℝ → Matrix X₂ X₂ ℝ,
+    ∃ R : ℕ → ℝ → Matrix X₂ X₂ ℝ, (∀ n, Continuous (R n)) ∧
+      (∃ C r : ℝ, 0 ≤ r ∧ ∀ n t, ‖R n t‖ ≤ C * r ^ n) ∧
+      (∀ c : ℝ, ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ y : ℝ → X₂ → ℝ, (∀ t, y (t + Real.pi) = y t) →
+        (∀ t, ‖y t‖ ≤ c * |ε|) →
+        (∀ t, HasDerivAt y (cexField b d (y t, ε * (3 * Real.cos (2 * t))) +
+          ε • (cexA0' *ᵥ y t)) t) →
+        ∀ t, matX (cexField b d) (y t, ε * (3 * Real.cos (2 * t))) + ε • cexA0' =
+          physJ (fromBlocks (complexSymm 0 1) 0 0 0) cexA0' cexA1c (fun ε t => ∑' n, ε ^ n • R n t)
+              2
+            ε t) ∧
       cexKappa R 0 = 0 ∧ cexKappa R 1 = 0 ∧ cexKappa R 2 = 0 ∧ cexKappa R 3 = 0 ∧
       cexKappa R 4 = 0 ∧ cexKappa R 5 = 0 ∧ ∃ c, 0 ≤ c ∧
         ∀ k, 6 ≤ k → (∀ j, 6 ≤ j → j < k → cexKappa R j = 0) →
@@ -723,18 +682,13 @@ time). -/
                 IsIntegralCurveOn x (fun t v => cexField b d (v, ε * (3 * Real.cos (2 * t))) +
                   ε • (cexA0' *ᵥ v)) (Icc s t) ∧
                 ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
-  obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, k0, k1, k2, c, hc, hverd, -⟩ :=
-    two_state_conic_all_orders h
-  obtain ⟨h3, h5⟩ := TwoStateReversible.two_state_reversible b d hRc hr hRb hRJ
-  rw [k1] at h3 h5
-  rw [k2] at h5
-  have k3 : cexKappa R 3 = 0 := by linear_combination h3 / 2
-  have k5 : cexKappa R 5 = 0 := by linear_combination h5 / 2
+  obtain ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, k0, k1, k2, k3, k5, c, hc, hverd⟩ :=
+    TwoStateReversible.two_state_conic_kappa_four h
   have k4 : cexKappa R 4 = 0 := by
     rw [two_state_kappa_four_closed b d hRc hr hRb hRJ, hQ, mul_zero, zero_div]
-  refine ⟨R, k0, k1, k2, k3, k4, k5, c, hc, fun k hk6 hk => hverd k (by omega) fun j hj3 hj => ?_⟩
-  rcases (show j = 3 ∨ j = 4 ∨ j = 5 ∨ 6 ≤ j by omega) with rfl | rfl | rfl | hj6
-  · exact k3
+  refine ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, k0, k1, k2, k3, k4, k5, c, hc,
+    fun k hk6 hk => hverd k (by omega) fun j hj4 hj => ?_⟩
+  rcases (show j = 4 ∨ j = 5 ∨ 6 ≤ j by omega) with rfl | rfl | hj6
   · exact k4
   · exact k5
   · exact hk j hj6 hj

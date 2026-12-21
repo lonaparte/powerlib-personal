@@ -208,7 +208,7 @@ def curvMat (δ E : ℝ) (h y : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
         c)) with hΛ
   have e : ∀ s : ℝ, Λ (fderiv ℝ (jacX m.field) (q + s • h)) =
       m.dxMat (q.1 0 + s * h.1 0) (q.1 2 + s * h.1 2) y i j := fun s => by
-    have := congrFun (congrFun (PolynomialField.toMatrix_fderiv_jacX m.field (q + s • h)
+    have := congrFun (congrFun (ForcedOrbit.toMatrix_fderiv_jacX m.field (q + s • h)
       c) i) j
     rw [m.smM1_field ha hq hH hT, smul_zero, add_zero, LinearMap.toMatrix'_apply] at this
     rw [m.smDx_field ha hq hH hT] at this

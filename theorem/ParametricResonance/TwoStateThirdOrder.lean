@@ -64,6 +64,7 @@ form of `frameThirdR` free of `e^{TA_s}`") and of
 for linear periodic systems (near-identity transformations, Nayfeh–Mook, *Nonlinear
 Oscillations*, Ch. 5; Sanders–Verhulst–Murdock, *Averaging Methods in Nonlinear Dynamical
 Systems*, Ch. 2); `BlockCoreClosedForm.secondTerm_toBlocks₁₁`,
+`BlockCoreClosedForm.FzB_toBlocks₁₂`, `BlockCoreClosedForm.FzB_toBlocks₂₁`,
 `RemainderSecond.psi_conj_toBlocks₁₁`, `BlockThirdOrderClosedForm.taylor_third_reduction`.
 
 Results.
@@ -590,16 +591,6 @@ def orbitCrit {X : Type*} [Fintype X] (P : Matrix X (Fin 2 ⊕ Y) ℝ)
     ℝ → Matrix (Fin 2) (Fin 2) ℝ :=
   critFrame ω (2 * Real.pi / ω) fun t => Q * R t * P
 
-/-- The coupling blocks of `Ψ⁻¹ R Ψ`: `R(−ωt/2) R₁₂ e^{tA_s}` and `e^{−tA_s} R₂₁ R(ωt/2)`. -/
-@[tmio T, powerlib_foundation] private theorem psi_conj_coupling (ω : ℝ) (As : Matrix Y Y ℝ)
-    (R : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (t : ℝ) :
-    (PsiInv ω As t * R * Psi ω As t).toBlocks₁₂ =
-        rot (-(ω * t / 2)) * R.toBlocks₁₂ * expS As t ∧
-      (PsiInv ω As t * R * Psi ω As t).toBlocks₂₁ =
-        expS As (-t) * R.toBlocks₂₁ * rot (ω * t / 2) := by
-  rw [PsiInv, Psi, ← fromBlocks_toBlocks R, fromBlocks_multiply, fromBlocks_multiply]
-  simp
-
 /-- The critical block of a frame conjugate does not involve the stable block. -/
 @[tmio T, powerlib_foundation] theorem blk_frameConj (ω T : ℝ) (As : Matrix Y Y ℝ)
     (R : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) :
@@ -644,10 +635,10 @@ form `Fzc 0 0 ω T A_s A B`, and its critical block is the rotating-frame critic
   · rw [blk, e, (ha _ _).1, RemainderSecond.psi_conj_toBlocks₁₁, hs]
     simp only [toBlocks_fromBlocks₁₁, zero_add, critFrame]
   · obtain ⟨m12, -⟩ := modReal_coupling hA12 hA21 ω (clampT T t)
-    rw [e, (ha _ _).2.1, (psi_conj_coupling _ _ _ _).1, (ha _ _).2.1, m12, hB12]
+    rw [Fzc, BlockCoreClosedForm.FzB_toBlocks₁₂, (ha _ _).2.1, m12, hB12]
     simp
   · obtain ⟨-, m21⟩ := modReal_coupling hA12 hA21 ω (clampT T t)
-    rw [e, (ha _ _).2.2, (psi_conj_coupling _ _ _ _).2, (ha _ _).2.2, m21, hB21]
+    rw [Fzc, BlockCoreClosedForm.FzB_toBlocks₂₁, (ha _ _).2.2, m21, hB21]
     simp
 
 /-- **`Δ₃` of the forced orbit free of `e^{TA_s}` when the first-order data do not couple the

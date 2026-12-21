@@ -57,7 +57,7 @@ analytic hypotheses of the smooth third-order theorems not discharged for this p
 
 Results.
 * `u0`, `u1`, `crd`, `cexLin`, `cexQuad`, `cexCub`, `cexField`, `cexField_apply`,
-  `cexField_oscillator` — the field.
+  `matX_cexField`, `cexField_oscillator` — the field and its Jacobian in coordinates.
 * `lift2`, `cexZ`, `cexOrb2`, `cexOrb3`, `cex_smooth_data` — its smooth data (the decisive
   quantity `TwoStateCounterexample.cexDelta3`).
 * `two_state_family_L0`, `two_state_family_multiplier`, `two_state_family_stable`,
@@ -129,6 +129,20 @@ def cexField (b d : ℝ) : (X₂ → ℝ) × ℝ → X₂ → ℝ :=
         b * q.1 (Sum.inl 0) ^ 3 - d * q.1 (Sum.inl 0) * q.1 (Sum.inl 1) ^ 2 - q.2 := by
   simp [cexField, polyField, cexLin, cexQuad, cexCub, crd, u0, u1]
   ring
+
+/-- The Jacobian of the field in coordinates: `∂ₓF(z, w) = (0, −1; 1 + 2z₀ + 3b z₀² − d z₁²,
+−2d z₀ z₁)`. -/
+@[tmio T, powerlib_foundation] theorem matX_cexField (b d : ℝ) (q : (X₂ → ℝ) × ℝ) :
+    matX (cexField b d) q = fromBlocks !![0, -1; 1 + 2 * q.1 (Sum.inl 0) +
+      3 * b * q.1 (Sum.inl 0) ^ 2 - d * q.1 (Sum.inl 1) ^ 2,
+      -(2 * d * q.1 (Sum.inl 0) * q.1 (Sum.inl 1))] 0 0 0 := by
+  refine Matrix.ext_iff_mulVec.2 fun v => ?_
+  rw [cexField, matX_polyField_mulVec]
+  funext i
+  rcases i with i | i
+  · fin_cases i <;> simp [cexLin, cexQuad, cexCub, crd, u0, u1, fromBlocks, Matrix.mulVec,
+      dotProduct, Fintype.sum_sum_type, Fin.sum_univ_two] <;> ring
+  · exact i.elim
 
 /-- **The field is the forced oscillator.** If `y` solves `ẏ = F(y, 3ε cos 2t) + ε A₀' y`
 (`A₀' z = (0, −z₁)`), then `x = y₀` and `v = −y₁` satisfy `ẋ = v`,

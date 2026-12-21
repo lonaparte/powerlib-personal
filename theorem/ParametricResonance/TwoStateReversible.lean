@@ -55,7 +55,6 @@ Methods in the Theory of ODEs*, §4; Lamb–Roberts, Physica D 112 (1998));
 
 Results.
 * `refl` — the reflection `S = diag(1, −1)`.
-* `matX_cexField` — the Jacobian of the field in coordinates.
 * `two_state_reversible` — `2κ₃ + κ₁² = 0` and `2κ₅ + 2κ₁κ₃ − κ₂² = 0` for every `(b, d)`.
 * `two_state_kappa_three` — `κ₃ = 0` and `κ₅ = (Δ₃/π)²/2` for every `(b, d)`.
 * `two_state_conic_kappa_four` — on the conic `κ₀ = ⋯ = κ₃ = 0` and `κ₅ = 0`.
@@ -211,20 +210,6 @@ def refl : Matrix X₂ X₂ ℝ := fromBlocks !![1, 0; 0, -1] 0 0 0
     rw [Real.norm_eq_abs, refl_apply_abs, ← Real.norm_eq_abs]; exact norm_le_pi_norm z i
   · refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => ?_
     rw [Real.norm_eq_abs, ← refl_apply_abs, ← Real.norm_eq_abs]; exact norm_le_pi_norm _ i
-
-/-- The Jacobian of the field in coordinates: `∂ₓF(z, w) = (0, −1; 1 + 2z₀ + 3b z₀² − d z₁²,
-−2d z₀ z₁)`. -/
-@[tmio T, powerlib_foundation] theorem matX_cexField (b d : ℝ) (q : (X₂ → ℝ) × ℝ) :
-    matX (cexField b d) q = fromBlocks !![0, -1; 1 + 2 * q.1 (Sum.inl 0) +
-      3 * b * q.1 (Sum.inl 0) ^ 2 - d * q.1 (Sum.inl 1) ^ 2,
-      -(2 * d * q.1 (Sum.inl 0) * q.1 (Sum.inl 1))] 0 0 0 := by
-  refine Matrix.ext_iff_mulVec.2 fun v => ?_
-  rw [cexField, matX_polyField_mulVec]
-  funext i
-  rcases i with i | i
-  · fin_cases i <;> simp [cexLin, cexQuad, cexCub, crd, u0, u1, fromBlocks, Matrix.mulVec,
-      dotProduct, Fintype.sum_sum_type, Fin.sum_univ_two] <;> ring
-  · exact i.elim
 
 /-- **The oscillator is reversible.** `F(Sz, w) = −S F(z, w)`. -/
 @[tmio T, powerlib_foundation] private theorem cexField_refl (b d : ℝ) (z : X₂ → ℝ) (w : ℝ) :
@@ -651,13 +636,24 @@ coefficient series `R` of `TwoStateConicAllOrders.two_state_family_all_orders` h
 
 /-- **The conic at every order, from the fifth coefficient on.** On the conic `Δ₃(b, d) = 0`
 (`TwoStateConicAllOrders.two_state_conic_all_orders`) also `κ₃ = 0` and `κ₅ = 0`
-(`two_state_reversible`: `2κ₃ + κ₁² = 0`, `2κ₅ + 2κ₁κ₃ − κ₂² = 0`): `κ₀ = κ₁ = κ₂ = κ₃ = 0`,
+(`two_state_reversible`: `2κ₃ + κ₁² = 0`, `2κ₅ + 2κ₁κ₃ − κ₂² = 0`): for the coefficient series
+`R` of the variational matrix (continuous, geometrically bounded, as in
+`TwoStateConicAllOrders.two_state_conic_all_orders`) `κ₀ = κ₁ = κ₂ = κ₃ = 0`,
 `κ₅ = 0`, and the first nonvanishing `κₖ`, `k ≥ 4`, decides the forced orbit for
 all small `ε > 0` (`κₖ < 0` locally exponentially stable, `κₖ > 0` unstable from every initial
 time; `κ₄` in closed form: `TwoStateKappaFour.two_state_conic_kappa_four_sign`). -/
 @[tmio T, powerlib_foundation] theorem two_state_conic_kappa_four {b d : ℝ}
     (h : cexDelta3 b d = 0) :
-    ∃ R : ℕ → ℝ → Matrix X₂ X₂ ℝ,
+    ∃ R : ℕ → ℝ → Matrix X₂ X₂ ℝ, (∀ n, Continuous (R n)) ∧
+      (∃ C r : ℝ, 0 ≤ r ∧ ∀ n t, ‖R n t‖ ≤ C * r ^ n) ∧
+      (∀ c : ℝ, ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ y : ℝ → X₂ → ℝ, (∀ t, y (t + Real.pi) = y t) →
+        (∀ t, ‖y t‖ ≤ c * |ε|) →
+        (∀ t, HasDerivAt y (cexField b d (y t, ε * (3 * Real.cos (2 * t))) +
+          ε • (cexA0' *ᵥ y t)) t) →
+        ∀ t, matX (cexField b d) (y t, ε * (3 * Real.cos (2 * t))) + ε • cexA0' =
+          physJ (fromBlocks (complexSymm 0 1) 0 0 0) cexA0' cexA1c (fun ε t => ∑' n, ε ^ n • R n t)
+              2
+            ε t) ∧
       cexKappa R 0 = 0 ∧ cexKappa R 1 = 0 ∧ cexKappa R 2 = 0 ∧ cexKappa R 3 = 0 ∧
       cexKappa R 5 = 0 ∧ ∃ c, 0 ≤ c ∧
         ∀ k, 4 ≤ k → (∀ j, 4 ≤ j → j < k → cexKappa R j = 0) →
@@ -685,7 +681,8 @@ time; `κ₄` in closed form: `TwoStateKappaFour.two_state_conic_kappa_four_sign
   have k3 : cexKappa R 3 = 0 := by linarith
   rw [k2] at h5
   have k5 : cexKappa R 5 = 0 := by linear_combination h5 / 2
-  refine ⟨R, k0, k1, k2, k3, k5, c, hc, fun k hk4 hk => hverd k (by omega) fun j h3' hj => ?_⟩
+  refine ⟨R, hRc, ⟨C, r, hr, hRb⟩, hRJ, k0, k1, k2, k3, k5, c, hc,
+    fun k hk4 hk => hverd k (by omega) fun j h3' hj => ?_⟩
   rcases eq_or_lt_of_le h3' with h' | h'
   · rw [← h']; exact k3
   · exact hk j h' hj

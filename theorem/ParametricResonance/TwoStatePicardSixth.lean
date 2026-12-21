@@ -20,11 +20,11 @@ Scope.
   `theorem/ParametricResonance/TwoStateKappaSix.lean`; `Z₇` is in
   `theorem/ParametricResonance/TwoStatePicardSeventh.lean`.
 
-Source: the open step (d) of `theorem/ParametricResonance/TwoStateOrbitEighth.lean` (Scope: the
-Picard terms `W₆`, `W₇`); `SeriesAllOrders.seriesCoeff`; Picard iteration of linear periodic
-systems (Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic Coefficients*,
-Ch. VI); the closed forms by exact computer algebra (iterated integration of trigonometric
-polynomials).
+Source: the open item `κ₆` at `u₀` of `theorem/ParametricResonance/TwoStateKappaFour.lean`
+(Scope: "`κ₆` is not in closed form here"); `SeriesAllOrders.seriesCoeff`; Picard iteration of
+linear periodic systems (Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic
+Coefficients*, Ch. VI); the closed forms by exact computer algebra (iterated integration of
+trigonometric polynomials).
 
 Results.
 * `cexFr5`, `cexW6` — the frame coefficient `F₅` and the Picard coefficient `Z₆`.

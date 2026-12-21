@@ -57,7 +57,8 @@ Results.
   data (pointwise identities, so they hold at each `p` of a family).
 * `smooth_orbit_floquet_stable_vec`, `smooth_orbit_floquet_unstable_vec` — end-to-end for a `C³`
   field from the critical eigen-data and modal coordinates.
-* `smM1`, `smJ`, `smA1`, `cos_drive` — a scalar input driven by `V̂ cos ωt`. The scalar layer
+* `smM1`, `smJ`, `smA1`, `cos_drive` — a scalar input driven by `V̂ cos ωt`;
+  `toMatrix_fderiv_jacX` — `D(∂ₓF)(q) h = D_x(∂ₓF)(q) h_x + h_w D_w(∂ₓF)(q)`. The scalar layer
   `smB`, `smN`, `smDu`, `smN_rhs`, `smooth_estimates`, `smooth_link`,
   `smooth_orbit_floquet_stable`, `smooth_orbit_floquet_unstable` consists of corollaries of the
   `_vec` layer at that drive: `cos_drive_data` identifies `smB`, `smN`, `smDu` with `smBV`,
@@ -677,6 +678,18 @@ def smJ (F : (X → ℝ) × ℝ → X → ℝ) (q0 : (X → ℝ) × ℝ) (Vh ω 
 `y_p = Re{z e^{jωt}}`. -/
 def smA1 (F : (X → ℝ) × ℝ → X → ℝ) (q0 : (X → ℝ) × ℝ) (Vh : ℝ) (z : X → ℂ) : Matrix X X ℂ :=
   DxC (smDx F q0) z + (Vh : ℂ) • (smM1 F q0).map (algebraMap ℝ ℂ)
+
+/-- **The derivative of `∂ₓF` splits into its state and input parts**: the matrix of
+`D(∂ₓF)(q) h` is `D_x(∂ₓF)(q) h_x + h_w D_w(∂ₓF)(q)`. -/
+@[tmio T, powerlib_foundation] theorem toMatrix_fderiv_jacX (F : (X → ℝ) × ℝ → X → ℝ)
+    (q h : (X → ℝ) × ℝ) :
+    LinearMap.toMatrix' ((fderiv ℝ (jacX F) q h : (X → ℝ) →L[ℝ] (X → ℝ)) :
+      (X → ℝ) →ₗ[ℝ] (X → ℝ)) = smDx F q h.1 + h.2 • smM1 F q := by
+  have e : h = (h.1, 0) + h.2 • ((0 : X → ℝ), (1 : ℝ)) := by ext <;> simp
+  conv_lhs => rw [e]
+  rw [map_add, map_smul, ContinuousLinearMap.toLinearMap_add,
+    ContinuousLinearMap.toLinearMap_smul, map_add, map_smul]
+  rfl
 
 /-- The cosine drive `d(t) = V̂ cos ωt` of a scalar input is continuous, `2π/ω`-periodic and
 harmonic to first order with `β = V̂ ∂_wF(q₀)` and `G = V̂ D_w(∂ₓF)(q₀)`. -/

@@ -1,15 +1,16 @@
 import theorem.ParametricResonance.TwoStateOrbitEighth
-import theorem.ParametricResonance.TwoStateJacobianSixth
+import theorem.ParametricResonance.TwoStateCounterexampleOrbit
+import theorem.ParametricResonance.JacobianCoeffApprox
 
 /-! # The two-state family: the variational matrix to order `ε⁸`
 
 `TwoStateConicAllOrders.two_state_family_all_orders` writes the variational matrix along the small
 forced orbits of the family `ẍ + x + x² + b x³ − d x ẋ² = 3ε cos 2t − ε ẋ`
 (`TwoStateCounterexampleOrbit.cexField`, modal coordinates `z = (x, −ẋ)`, `ω = 2`, `T = π`) as a
-power series `A + ε(A₀' + Re{A₁ e^{2jt}}) + ε² ∑ₙ εⁿ Rₙ(t)`;
-`TwoStateJacobianSixth.two_state_jacobian_coeffs` identifies `R₀, …, R₄`. This file identifies
-`R₀, …, R₆` in closed form, by `JacobianApprox.jacobian_coeff_approx` with `m = 6`, from the
-forced responses `y₇`, `y₈` of `TwoStateOrbitEighth`:
+power series `A + ε(A₀' + Re{A₁ e^{2jt}}) + ε² ∑ₙ εⁿ Rₙ(t)` and identifies `R₀ = cexR2`,
+`R₁ = cexR3`. This file identifies `R₀, …, R₆` in closed form, by
+`JacobianApprox.jacobian_coeff_approx` with `m = 6`, from the forced responses `y₁, …, y₈` of
+`TwoStateCounterexample`, `TwoStateOrbitSixth` and `TwoStateOrbitEighth`:
 
 * `cexYk` — the forced responses `y₁, …, y₈` as one sequence; `cexYa` — the truncated orbit
   `ỹ_ε = ∑ₖ₌₁⁸ εᵏ yₖ`, `π`-periodic, `‖ỹ_ε‖ = O(ε)`, solving the forced system up to a residual
@@ -17,22 +18,25 @@ forced responses `y₇`, `y₈` of `TwoStateOrbitEighth`:
 * `cexS` — `Sₙ(t) = (0, 0; 2(yₙ₊₂)₀ + [3b Y₀² − d Y₁²]ₙ₊₂, −2d [Y₀ Y₁]ₙ₊₂)`, `[·]ₖ` the coefficient
   of `εᵏ` along `Y = ∑ⱼ εʲ yⱼ`: the variational matrix along `ỹ_ε` is
   `A + ε(A₀' + Re{A₁ e^{2jt}}) + ε² ∑ₙ₌₀⁶ εⁿ Sₙ(t) + ε⁹ N(ε, t)` exactly
-  (`TwoStateReversible.matX_cexField`);
+  (`TwoStateCounterexampleOrbit.matX_cexField`);
 * `two_state_jacobian_coeffs_eighth` — every geometrically bounded coefficient series `R` of the
-  variational matrix along the forced orbits has `Rₙ = Sₙ` for `n ≤ 6`; `S₅`, `S₆` are the new
-  coefficients (for `n ≤ 4` both this and `TwoStateJacobianSixth.two_state_jacobian_coeffs`
-  identify the same `Rₙ`).
+  variational matrix along the forced orbits has `Rₙ = Sₙ` for `n ≤ 6` (with `S₀ = cexR2`,
+  `S₁ = cexR3`).
 
 Scope.
 * One explicit two-parameter family of normalized forced oscillators (two states, no stable
   block, zero detuning); generic mathematics, no engineering model.
-* `R₀, …, R₆` only. The remaining steps to `κ₆` at `u₀` (frame coefficients of orders five and
-  six, Picard terms `W₆`, `W₇`, the `kappaCoeff` recursion and the sign at `u₀`) are in
-  `TwoStatePicardSixth`, `TwoStatePicardSeventh` and `TwoStateKappaSix`.
+* `R₀, …, R₆` only. The Picard coefficients of the critical exponent from these closed forms and
+  the `kappaCoeff` recursion are in `TwoStatePicardFifth` and `TwoStateKappaFour` (`κ₄`, from
+  `R₀, …, R₃`) and in `TwoStatePicardSixth`, `TwoStatePicardSeventh` and `TwoStateKappaSix`
+  (`κ₆` and the sign at `u₀`).
 
-Source: the open item of `theorem/ParametricResonance/TwoStateOrbitEighth.lean` (Scope: `R₅`,
-`R₆` by `JacobianApprox.jacobian_coeff_approx` with `m = 6`); `TwoStateJacobianSixth` (the case
-`m = 4`, `TwoStateJacobianSixth.bound_two`, `TwoStateJacobianSixth.cexY1_zero`),
+Source: the open items of `theorem/ParametricResonance/TwoStateOrbitSixth.lean` (Scope: the
+instance of `JacobianApprox.jacobian_coeff_approx` for this family is not derived there) and of
+`theorem/ParametricResonance/TwoStateOrbitEighth.lean` (Scope: `R₅`, `R₆` by
+`JacobianApprox.jacobian_coeff_approx` with `m = 6`); `JacobianApprox.jacobian_coeff_approx`,
+`TwoStateCounterexampleOrbit.cex_smooth_data`, `ForcedOrbit.exists_minv_of_modal`,
+`Periodic.exists_bound_of_periodic_param`, `TwoStateCounterexample.cexY1_zero`,
 `TwoStateOrbitEighth.cex_responses_eighth`, `TwoStateOrbitEighth.cex_periodic_eighth`; regular
 perturbation of periodic solutions (Hale, *Ordinary Differential Equations*, Ch. IV).
 
@@ -41,8 +45,7 @@ Results.
 * `two_state_jacobian_coeffs_eighth` — `Rₙ = Sₙ` for `n ≤ 6`.
 
 Corrections.
-None: an extension (`R₅`, `R₆` of `TwoStateConicAllOrders.two_state_family_all_orders`, beyond
-`TwoStateJacobianSixth.two_state_jacobian_coeffs`).
+None: an extension (`R₂, …, R₆` of `TwoStateConicAllOrders.two_state_family_all_orders`).
 
 Family and connection conclusions.
 None: static evidence on periodically forced ODEs (variational matrix along the forced orbit).
@@ -56,8 +59,6 @@ set_option maxSynthPendingDepth 3
 open Matrix Set Filter Topology Complex
 open scoped Matrix.Norms.Operator
 open TwoStateCounterexample TwoStateCounterexampleOrbit TwoStateOrbitSixth TwoStateOrbitEighth
-  TwoStateReversible
-open TwoStateJacobianSixth (bound_two cexY1_zero)
 open ForcedOrbit (matX smJ smA1)
 open BlockAveraging (physJ expS)
 open Transform (complexSymm)
@@ -622,7 +623,7 @@ as in `TwoStateConicAllOrders.two_state_family_all_orders`), `Rₙ = Sₙ = cexS
   have p6 : ∀ t, cexY6 b d (t + Real.pi) = cexY6 b d t := cexYk_periodic b d 6
   have p7 : ∀ t, cexY7 b d (t + Real.pi) = cexY7 b d t := cexYk_periodic b d 7
   have p8 : ∀ t, cexY8 b d (t + Real.pi) = cexY8 b d t := cexYk_periodic b d 8
-  obtain ⟨KW, hKW⟩ := bound_two (f := fun ε t =>
+  obtain ⟨KW, hKW⟩ := Periodic.exists_bound_of_periodic_param 0 1 (f := fun ε t =>
       lift2 (∑ k ∈ Finset.range 8, ε ^ k • cexYk b d (k + 1) t))
     (continuous_pi fun i => by
       rcases i with i | i
@@ -630,8 +631,9 @@ as in `TwoStateConicAllOrders.two_state_family_all_orders`), `Rₙ = Sₙ = cexS
         exact continuous_finsetSum _ fun k _ => (continuous_fst.pow k).mul
           ((continuous_apply i).comp ((hYc (k + 1)).comp continuous_snd))
       · exact i.elim)
-    (fun ε t => by simp only [cexYk_periodic])
-  obtain ⟨KP, hKP⟩ := bound_two (f := fun ε t => lift2 ![0, cexRes b d ε t])
+    (fun ε t => by simp only [cexYk_periodic]) Real.pi_pos
+  obtain ⟨KP, hKP⟩ := Periodic.exists_bound_of_periodic_param 0 1
+    (f := fun ε t => lift2 ![0, cexRes b d ε t])
     (continuous_pi fun i => by
       rcases i with i | i
       · fin_cases i
@@ -639,8 +641,8 @@ as in `TwoStateConicAllOrders.two_state_family_all_orders`), `Rₙ = Sₙ = cexS
         · change Continuous fun p : ℝ × ℝ => cexRes b d p.1 p.2
           unfold cexRes; fun_prop
       · exact i.elim)
-    (fun ε t => by rw [cexRes_periodic])
-  obtain ⟨KN, hKN⟩ := bound_two (f := fun ε t => cexN b d ε t)
+    (fun ε t => by rw [cexRes_periodic]) Real.pi_pos
+  obtain ⟨KN, hKN⟩ := Periodic.exists_bound_of_periodic_param 0 1 (f := fun ε t => cexN b d ε t)
     (continuous_pi fun i => continuous_pi fun j => by
       rcases i with i | i <;> rcases j with j | j
       · fin_cases i <;> fin_cases j
@@ -651,7 +653,7 @@ as in `TwoStateConicAllOrders.two_state_family_all_orders`), `Rₙ = Sₙ = cexS
         · change Continuous fun p : ℝ × ℝ => cexNh b d p.1 p.2
           unfold cexNh; fun_prop
       all_goals first | exact i.elim | exact j.elim)
-    (fun ε t => by simp only [cexN, cexNg, cexNh, p1, p2, p3, p4, p5, p6, p7, p8])
+    (fun ε t => by simp only [cexN, cexNg, cexNh, p1, p2, p3, p4, p5, p6, p7, p8]) Real.pi_pos
   have hya_eq : ∀ ε t, cexYa b d ε t =
       ε • lift2 (∑ k ∈ Finset.range 8, ε ^ k • cexYk b d (k + 1) t) := fun ε t => by
     funext i

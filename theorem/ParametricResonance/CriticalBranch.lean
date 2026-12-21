@@ -82,7 +82,7 @@ Results.
   `branch_verdict_det`, `branch_flat`; `iteratedDeriv_eq_zero_of_nonpos`,
   `smooth_flat_counterexample`.
 * Low orders: `effFourth`, `effCoeff_zero`, `effCoeff_one`, `effCoeff_two`, `effCoeff_three`,
-  `detCoeff_low`, `kappaCoeff_low`.
+  `detCoeff_low`, `kappaCoeff_low`, `kappaCoeff_unfold_six`.
 
 Corrections.
 None: an extension (every order of the boundary left open by the second- and third-order
@@ -1162,6 +1162,28 @@ matrix `N_eff3` of `BlockDecoupling.decoupled_block_third`, with `T M = −P₁`
   · rcases (show j = 1 ∨ j = 2 by omega) with rfl | rfl
     · exact h1
     · exact h2
+
+/-- The recursion of `kappaCoeff` unfolded for `k = 1, …, 6`, with no hypothesis. -/
+@[tmio T, powerlib_foundation] theorem kappaCoeff_unfold_six (τ δ : ℕ → ℝ) :
+    kappaCoeff τ δ 1 = δ 1 / τ 0 ∧
+    kappaCoeff τ δ 2 = (δ 2 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 1 -
+      τ 1 * kappaCoeff τ δ 1)) / τ 0 ∧
+    kappaCoeff τ δ 3 = (δ 3 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 2 - τ 2 * kappaCoeff τ δ 1 +
+      (kappaCoeff τ δ 2 * kappaCoeff τ δ 1 - τ 1 * kappaCoeff τ δ 2))) / τ 0 ∧
+    kappaCoeff τ δ 4 = (δ 4 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 3 - τ 3 * kappaCoeff τ δ 1 +
+      (kappaCoeff τ δ 2 * kappaCoeff τ δ 2 - τ 2 * kappaCoeff τ δ 2) +
+      (kappaCoeff τ δ 3 * kappaCoeff τ δ 1 - τ 1 * kappaCoeff τ δ 3))) / τ 0 ∧
+    kappaCoeff τ δ 5 = (δ 5 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 4 - τ 4 * kappaCoeff τ δ 1 +
+      (kappaCoeff τ δ 2 * kappaCoeff τ δ 3 - τ 3 * kappaCoeff τ δ 2) +
+      (kappaCoeff τ δ 3 * kappaCoeff τ δ 2 - τ 2 * kappaCoeff τ δ 3) +
+      (kappaCoeff τ δ 4 * kappaCoeff τ δ 1 - τ 1 * kappaCoeff τ δ 4))) / τ 0 ∧
+    kappaCoeff τ δ 6 = (δ 6 + (kappaCoeff τ δ 1 * kappaCoeff τ δ 5 - τ 5 * kappaCoeff τ δ 1 +
+      (kappaCoeff τ δ 2 * kappaCoeff τ δ 4 - τ 4 * kappaCoeff τ δ 2) +
+      (kappaCoeff τ δ 3 * kappaCoeff τ δ 3 - τ 3 * kappaCoeff τ δ 3) +
+      (kappaCoeff τ δ 4 * kappaCoeff τ δ 2 - τ 2 * kappaCoeff τ δ 4) +
+      (kappaCoeff τ δ 5 * kappaCoeff τ δ 1 - τ 1 * kappaCoeff τ δ 5))) / τ 0 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [kappaCoeff] <;> simp [Fin.sum_univ_succ, add_assoc] <;>
+    ring
 
 end LowOrders
 
