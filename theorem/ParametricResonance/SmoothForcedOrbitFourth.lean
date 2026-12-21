@@ -328,11 +328,13 @@ def tsum5 (A : Fin 5 → ℂ) (ω t : ℝ) : ℝ :=
   (A 0).re + NormalForm.pumpRe (A 1) ω t + NormalForm.pumpRe (A 2) (2 * ω) t +
     NormalForm.pumpRe (A 3) (3 * ω) t + NormalForm.pumpRe (A 4) (4 * ω) t
 
+/-- `tsum5` is additive in the amplitudes. -/
 @[tmio T, powerlib_foundation] theorem tsum5_add (A B : Fin 5 → ℂ) (ω t : ℝ) :
     tsum5 (A + B) ω t = tsum5 A ω t + tsum5 B ω t := by
   simp only [tsum5, NormalForm.pumpRe, Pi.add_apply, Complex.add_re, Complex.add_im]
   ring
 
+/-- `tsum5` is homogeneous under real scalars. -/
 @[tmio T, powerlib_foundation] theorem tsum5_smul (r : ℝ) (A : Fin 5 → ℂ) (ω t : ℝ) :
     tsum5 (r • A) ω t = r * tsum5 A ω t := by
   simp only [tsum5, NormalForm.pumpRe, Pi.smul_apply, Complex.smul_re, Complex.smul_im,

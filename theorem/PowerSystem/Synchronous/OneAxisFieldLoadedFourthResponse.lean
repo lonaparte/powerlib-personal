@@ -35,7 +35,8 @@ Source: `Loaded.smH4_point`, `Loaded.smB4_point`, `Loaded.smDx_point`, `Loaded.t
 Results.
 * `Loaded.h4amp1`, `Loaded.h4amp2`, `Loaded.h4`, `Loaded.h4c` — the harmonics of `h₄`.
 * `Loaded.smH4_harmonic` — `h₄` as a trigonometric polynomial of degree `4` in `2νt`.
-* `Loaded.u0`, …, `Loaded.u4`, `Loaded.y4`, `Loaded.uamp` — the fourth-order response.
+* `Loaded.u0`, …, `Loaded.u4`, `Loaded.y4`, `Loaded.uamp`, `Loaded.tsum5_uamp` — the
+  fourth-order response and its amplitudes.
 * `Loaded.fourth_order_response` — `y₄` is a periodic solution of the fourth-order equation.
 * `Loaded.r4amp10`, `Loaded.r4amp12`, `Loaded.r4amp20`, `Loaded.r4Mat`, `Loaded.R4c` — the
   harmonics of `A₄`.
@@ -147,6 +148,7 @@ def y4 (t : ℝ) : Fin 3 → ℝ :=
 /-- The amplitudes of the component `j` of `y₄`. -/
 def uamp (j : Fin 3) : Fin 5 → ℂ := ![((m.u0 j : ℝ) : ℂ), m.u1 j, m.u2 j, m.u3 j, m.u4 j]
 
+/-- The component `j` of `y₄` from its amplitudes `uamp j`. -/
 @[tmio M, powerlib_domain] theorem tsum5_uamp (j : Fin 3) (t : ℝ) :
     tsum5 (m.uamp j) (2 * m.ν) t = m.y4 t j := by
   simp only [tsum5, uamp, y4, Pi.add_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
