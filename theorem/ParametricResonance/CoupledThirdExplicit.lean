@@ -75,13 +75,6 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
   · fin_cases k <;> simp [HData.solve]
   · simp [HData.solve]
 
-omit [Fintype Y] in
-@[tmio T, powerlib_foundation] private theorem cj_e :
-    cj (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ) = Pi.single (Sum.inl 1) 1 := by
-  funext i; rcases i with i | i
-  · fin_cases i <;> simp [cj]
-  · simp [cj]
-
 /-- **The coefficients of the graded recursion to third order in explicit form.** If grade `0`
 acts as `c ↦ K₀c(m) + K₊c(m − 2) + K₋c(m + 2)` and grade `1` as
 `c ↦ L₀c(m) + L₁c(m − 2) + L₋₁c(m + 2) + L₂c(m − 4) + L₋₂c(m + 4)`, and grade `2` sends `c₀` to
@@ -118,7 +111,10 @@ acts as `c ↦ K₀c(m) + K₊c(m − 2) + K₋c(m + 2)` and grade `1` as
         (Sum.inl 1) := by
   intro e C3 C1 Cm1 a1 b1 D3 D1 Dm1 Dm3
   have c0' : ∀ m : ℤ, (c0 m : Fin 2 ⊕ Y → ℂ) = if m = 1 then e else 0 := fun m => rfl
-  have cje : cj e = Pi.single (Sum.inl 1) 1 := cj_e
+  have cje : cj e = Pi.single (Sum.inl 1) 1 := by
+    funext i; rcases i with i | i
+    · fin_cases i <;> simp [e, cj]
+    · simp [e, cj]
   have cj0 : cj (0 : Fin 2 ⊕ Y → ℂ) = 0 := by funext i; simp [cj]
   have sz : ∀ m, G.base.solve m (0 : Fin 2 ⊕ Y → ℂ) = 0 := HData.solve_zero _
   have ha1 : G.aG 1 = a1 := by
