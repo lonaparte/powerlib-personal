@@ -45,6 +45,10 @@ Scope.
   `Loaded.harmG_two_loaded` (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`).
   Not covered: its expansion into one rational expression in the machine data, and its sign as a
   function of the data.
+* `w₀, w₁, w₂, v₀` in closed form: `Loaded.response_closed`
+  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedResponse.lean`); `v₁`, `h3f`, `R3c`, `R3f`
+  in closed form: `Loaded.v1_closed`, `Loaded.h3f_closed`, `Loaded.R3c_closed`,
+  `Loaded.R3f_closed` (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThirdClosed.lean`).
 
 Source: the open item of `theorem/PowerSystem/Synchronous/OneAxisFieldLoaded.lean` (Model
 boundary: "Not covered: `Δ₃` … in closed form"); `ForcedOrbitThird.smH3`, `ForcedOrbitThird.smB3`,

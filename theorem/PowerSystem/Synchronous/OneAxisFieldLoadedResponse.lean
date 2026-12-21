@@ -20,12 +20,13 @@ The Hopf relations `ω₀(−K₁/(2H)) = (−σ + 1/τ)(−1/τ) − ν²` and
 Scope.
 * The loaded one-axis machine of `OneAxisFieldLoaded` at its Hopf point (`hβ`, `hγ`, `σ > 0`,
   `ν > 0`, `D₀ ≠ 0`, `H, T'_{d0}, ω₀ > 0`, `X'_d + X_e, X_d + X_e > 0`).
-* Not covered: the fundamental `v₁` of the third-order response (its closed form, numerators of up
-  to 169 monomials over `s ν¹⁰ (s² + 4ν²)³ (s² + 16ν²)`, was checked outside the library only),
-  the harmonics `R3c`, `R3f` of `A₃` and the modal composition of
-  `harmG_two_loaded` in closed form, hence `harmG harmData 2` as one rational expression (a
-  computer-algebra expansion, scratch work outside the library, gives a numerator of 2596
-  monomials over `σ² ν¹⁴ (σ² + ν²)⁵ (σ² + 4ν²)³ (σ² + 9ν²)² (σ² + 16ν²)`), and its sign.
+* The fundamental `v₁` of the third-order response, its forcing `h3f` and the harmonics `R3c`,
+  `R3f` of `A₃` in closed form: `Loaded.v1_closed`, `Loaded.h3f_closed`, `Loaded.R3c_closed`,
+  `Loaded.R3f_closed` (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThirdClosed.lean`).
+* Not covered: the modal composition of `harmG_two_loaded` in closed form, hence
+  `harmG harmData 2` as one rational expression (a computer-algebra expansion, scratch work
+  outside the library, gives a numerator of 2596 monomials over
+  `σ² ν¹⁴ (σ² + ν²)⁵ (σ² + 4ν²)³ (σ² + 9ν²)² (σ² + 16ν²)`), and its sign.
 
 Source: the item "Not covered: the expansion of the composition into one rational function" of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`; `Loaded.w0`, `Loaded.w1`,

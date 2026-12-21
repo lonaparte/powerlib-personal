@@ -22,6 +22,11 @@ an explicit finite composition of the machine's harmonic amplitudes, with no rec
 Scope.
 * The loaded one-axis machine of `OneAxisFieldLoaded`, unconditionally (the identities hold for
   all data; they are used under the hypotheses of `delta3_harmonic`).
+* `w₀, w₁, w₂, v₀` in closed form: `Loaded.response_closed`
+  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedResponse.lean`); `v₁`, `h3f` and the
+  amplitudes `R3c`, `R3f` of grade `2` in closed form: `Loaded.v1_closed`, `Loaded.h3f_closed`,
+  `Loaded.R3c_closed`, `Loaded.R3f_closed`
+  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThirdClosed.lean`).
 * Not covered: the expansion of the composition into one rational function of the machine data
   and its sign. A computer-algebra expansion of exactly these formulas (scratch work, not part of
   the library) gives a numerator of 2596 monomials over
