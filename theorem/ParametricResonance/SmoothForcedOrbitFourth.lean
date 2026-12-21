@@ -37,9 +37,11 @@ Scope.
   `∂_wF(q) = b` at every point.
 * Only the data: the expansion of the forced orbit and of its variational matrix to order `ε⁴`
   with these data (the fourth-order analogue of `ForcedOrbitThird.smooth_h3_bound`,
-  `ForcedOrbitThird.smooth_B3_bound`, and with it the identification `R₂ = A₄` of the third
-  coefficient of the variational series through `JacobianApprox.jacobian_coeff_approx`) is not
-  proved here.
+  `ForcedOrbitThird.smooth_B3_bound`) and with it the identification `R₂ = A₄` of the third
+  coefficient of the variational series are in
+  `theorem/ParametricResonance/SmoothForcedOrbitFourthBounds.lean`
+  (`ForcedOrbitFourth.smooth_h4_bound`, `ForcedOrbitFourth.smooth_B4_bound`,
+  `ForcedOrbitFourth.jacobian_coeff_four`).
 * Generic mathematics; no model family.
 
 Source: the open item of `theorem/ParametricResonance/SmoothForcedOrbitAllOrders.lean` (Scope:
