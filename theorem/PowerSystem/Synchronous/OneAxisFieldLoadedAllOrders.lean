@@ -31,7 +31,9 @@ Scope.
   `σ > 0`, `D₀ ≠ 0`, `H, ω₀, T'_{d0}, ν > 0`, `X'_d + X_e`, `X_q + X_e`, `X_d + X_e > 0`,
   `D̂ > 0`, the threshold in closed form), and `Q = thresholdQuad = 0`.
 * The coefficients `Rₙ`, and with them every `κₖ`, are determined by the field
-  (`SmoothAllOrders.jacobian_series_unique`); `κₖ` for `k ≥ 3` is not reduced to closed form;
+  (`SmoothAllOrders.jacobian_series_unique`); `κ₃` is in harmonic closed form, given the
+  identification `R₂ = A₄`, in `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThree.lean`
+  (`Loaded.kappa3_harmonic`); `κₖ` for `k ≥ 4` is not reduced to closed form;
   `Δ₃`, `y₃` and `B₃` are in harmonic closed form in
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (`Loaded.delta3_harmonic`,
   `Loaded.third_order_response`, `Loaded.smB3_point`); `harmG G 2` is not expanded into one
