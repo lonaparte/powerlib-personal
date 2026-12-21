@@ -1179,5 +1179,6 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedRaw
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedAllOrders
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedThird
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwo
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedResponse
 import theorem.ParametricResonance.OrbitMixedClosedForm
 import theorem.Dynamics.GlobalSolution
