@@ -34,14 +34,15 @@ half-ray.
   nearby radii `r ≤ r' ≤ 9r/8` start in that cone unless `|r' τ' − r τ| ≤ 3 (r' − r)`
   (`D ≈ (r' − r)(r' + r) + 2 i r' (r' τ' − r τ)`), so that bound holds; with `pair_lin` and the
   rate `|τ| = O(r)` the bound sharpens to `|τ' − τ| ≤ L (r' − r)` for `r ≤ r' ≤ (1 + c₀) r`
-  (`transversal_lin`, `fast_lipschitz`: `Im D = 2 r' (r' τ' − r τ) + O(r² (r' − r))` is
-  `O(r³ (r' − r))`).
+  (`transversal_lin`, second part of `transversal_unique`:
+  `Im D = 2 r' (r' τ' − r τ) + O(r² (r' − r))` is `O(r³ (r' − r))`). One rotating-frame setup
+  in `transversal_unique` serves both two-radius bounds.
 * **The curve** (**`resonance14_fast_curve`**): for every fast half-ray there is `φ`, continuous on
   `(0, r₁)`, with `r ζ (1 + iτ) ∈ 𝓕 ⟺ τ = φ r` for `|τ| ≤ 1`, `0 < r < r₁` (existence: the fourth
   part of `resonance14_boundary_dichotomy`; continuity: the graph is closed and `[−1, 1]` is
   compact), `r ↦ r φ r` is `3`-Lipschitz on `(0, r₁)` (the two-radius bound, chained over
   radii, `chain_ratio`), `φ` itself is Lipschitz on `(0, r₁)` with a uniform constant
-  (`fast_lipschitz`, chained over radii), and `|φ r| ≤ C r`: the curve is tangent to the half-ray
+  (`transversal_unique`, chained over radii), and `|φ r| ≤ C r`: the curve is tangent to the half-ray
   at rate `O(r)`
   (`fast_tau_rate`: along a fast orbit `Im zₙ` moves only by the fifth-order part of the step,
   `|Δ Im zₙ| ≲ ‖wₙ‖⁶`, the sector rate `‖Fⁿ y‖² ≲ ‖y‖²/(1 + n ‖y‖²)` makes the sum `O(r⁴)` and
@@ -77,7 +78,7 @@ Results.
   `pair_lin` — two orbits in the sector (private).
 * `im_sq_le_of_quartic`, `nf14_frame`, `quartic_conj_pow`, `tau_small`, `cone_init`,
   `transversal_geom`, `transversal_pair`, `transversal_lin`, `transversal_unique`, `cube_tele`,
-  `tau_le_of_im`, `fast_tau_rate`, `fast_lipschitz`, `chain_ratio` — the transversal (private).
+  `tau_le_of_im`, `fast_tau_rate`, `chain_ratio` — the transversal (private).
 * **`resonance14_fast_curve`** — `𝓕` meets each segment across a fast half-ray in exactly one
   point `φ r`, `φ` continuous and Lipschitz, `r ↦ r φ r` `3`-Lipschitz, `|φ r| ≤ C r`,
   `φ r → 0` as `r → 0⁺`.
@@ -2630,28 +2631,40 @@ and the rate `|τ| ≤ C₅ r`: `Re ξw² ≥ r²/2`, `|Re D| + |Im D| ≤ 18 r'
   exact le_of_mul_le_mul_left hfin hr'
 
 set_option maxHeartbeats 4000000 in
-/-- **`𝓕` across nearby radii of a fast half-ray.** Under the hypotheses of
-`StrongResonanceBoundary.resonance14_boundary_dichotomy` with `Λ > 0`, and two Lipschitz bounds of
-order one beyond the value bounds — the remainder `F − nf14` in the coordinate `U` is Lipschitz
-of order `‖x‖⁵` (`‖R x' − R x‖ ≤ K max(‖x‖, ‖x'‖)⁵ ‖U x' − U x‖`) and `U − cplx` is Lipschitz of
-order `‖x‖` — there is `r₁ > 0` such that for every fast half-ray `ℝ₊ ζ` (`η ζ⁴ = 1`), all
-radii `0 < r ≤ r' ≤ 9r/8`, `r' < r₁`, and `τ, τ' ∈ [−1, 1]` with `ofCplx (r ζ (1 + i τ))` and
-`ofCplx (r' ζ (1 + i τ'))` in `𝓕`: `|r' τ' − r τ| ≤ 3 (r' − r)` (otherwise the two starts are in
-the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces the bound). For
-`r = r'`: at most one `τ` per segment. -/
+/-- **`𝓕` across nearby radii of a fast half-ray: the two-radius bounds.** Under the hypotheses
+of `StrongResonanceBoundary.resonance14_boundary_dichotomy` with `Λ > 0`, and with constants on a
+ball `‖x‖ < ρ` for the value bounds (`‖U x − cplx x‖ ≤ K₀ ‖x‖²`, `‖R x‖ ≤ K₁ ‖x‖⁶`,
+`R = U ∘ F − nf14 ∘ U`) and two Lipschitz bounds of order one beyond them
+(`‖R x' − R x‖ ≤ K₃ max(‖x‖, ‖x'‖)⁵ ‖U x' − U x‖`,
+`‖(U − cplx) x' − (U − cplx) x‖ ≤ K₄ max(‖x‖, ‖x'‖) ‖x' − x‖`), there are `r₁, c₀ > 0` and
+`C ≥ 0` such that for every fast half-ray `ℝ₊ ζ` (`η ζ⁴ = 1`), all radii `0 < r ≤ r' ≤ 9r/8`,
+`r' < r₁`, and `τ, τ' ∈ [−1, 1]` with `ofCplx (r ζ (1 + i τ))` and `ofCplx (r' ζ (1 + i τ'))`
+in `𝓕`:
+* `|r' τ' − r τ| ≤ 3 (r' − r)` (otherwise the two starts are in the cone of `pair_unique`,
+  `transversal_pair`, so they coincide, which forces the bound); for `r = r'`: at most one `τ`
+  per segment;
+* if moreover `r' ≤ (1 + c₀) r` and `|τ| ≤ C₅ r`, then
+  `|τ' − τ| ≤ (90 C + 3 C₅ + 40 |K₀| + 50 |K₄|) (r' − r)`: the two starts are close with
+  `|Re D| + |Im D| ≤ β Re z` (`transversal_pair`, `transversal_lin`), so `|Im D| = O(Re z |D|)`
+  (`pair_lin`, constant `C`), and this bounds `r' (τ' − τ) = (r' τ' − r τ) − (r' − r) τ` by
+  `O(r (r' − r))` (`transversal_lin`).
+One rotating-frame setup serves both bounds. -/
 @[tmio T, powerlib_foundation] private theorem transversal_unique {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
     {μ c d c₂ e₁ e₀ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
     (hUx : (fun x => U x - Map.cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2)
     (hD : (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) =O[𝓝 0] fun x => ‖x‖ ^ 6)
     (hFx : F =O[𝓝 0] fun x => ‖x‖)
     (hl : (conj μ * c).re < 0) (hdc : ‖d‖ = ‖c‖) (hΛ : 0 < r14BoundaryCoeff c d c₂ e₁ e₀)
-    (hDL : ∃ K ρ : ℝ, 0 < ρ ∧ ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
+    {K₀ K₁ K₃ K₄ ρ : ℝ} (hρ : 0 < ρ)
+    (hU0 : ∀ x : ℝ², ‖x‖ < ρ → ‖U x - Map.cplx x‖ ≤ K₀ * ‖x‖ ^ 2)
+    (hR0 : ∀ x : ℝ², ‖x‖ < ρ → ‖U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)‖ ≤ K₁ * ‖x‖ ^ 6)
+    (hDL : ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
       ‖(U (F x') - nf14 μ c d c₂ e₁ e₀ (U x')) - (U (F x) - nf14 μ c d c₂ e₁ e₀ (U x))‖ ≤
-        K * max ‖x‖ ‖x'‖ ^ 5 * ‖U x' - U x‖)
-    (hUL : ∃ K ρ : ℝ, 0 < ρ ∧ ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
-      ‖(U x' - Map.cplx x') - (U x - Map.cplx x)‖ ≤ K * max ‖x‖ ‖x'‖ * ‖x' - x‖) :
-    ∃ r₁ > 0, ∀ ζ : ℂ, μ ^ 2 * conj c / d * ζ ^ 4 = 1 → ∀ r r' : ℝ, 0 < r → r ≤ r' →
-      8 * r' ≤ 9 * r → r' < r₁ →
+        K₃ * max ‖x‖ ‖x'‖ ^ 5 * ‖U x' - U x‖)
+    (hUL : ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
+      ‖(U x' - Map.cplx x') - (U x - Map.cplx x)‖ ≤ K₄ * max ‖x‖ ‖x'‖ * ‖x' - x‖) :
+    ∃ r₁ > 0, ∃ c₀ > 0, ∃ Cl ≥ (0 : ℝ), ∀ ζ : ℂ, μ ^ 2 * conj c / d * ζ ^ 4 = 1 →
+      ∀ r r' : ℝ, 0 < r → r ≤ r' → 8 * r' ≤ 9 * r → r' < r₁ →
       ∀ τ ∈ Set.Icc (-1 : ℝ) 1, ∀ τ' ∈ Set.Icc (-1 : ℝ) 1,
       (∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d)
           (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I))))) ≤
@@ -2660,7 +2673,8 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
           (U (F^[j] (Map.ofCplx ((r' : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I))))) ≤
         lam * quartic (-c / d)
           (U (F^[j] (Map.ofCplx ((r' : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I)))))) →
-      |r' * τ' - r * τ| ≤ 3 * (r' - r) := by
+      |r' * τ' - r * τ| ≤ 3 * (r' - r) ∧ (r' ≤ (1 + c₀) * r → ∀ C₅ : ℝ, |τ| ≤ C₅ * r →
+        |τ' - τ| ≤ (90 * Cl + 3 * C₅ + 40 * |K₀| + 50 * |K₄|) * (r' - r)) := by
   -- the rotating frame (as in `resonance14_boundary`)
   have hμc : μ * conj μ = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
@@ -2697,21 +2711,17 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
     field_simp
     linear_combination (μ * conj c) * hμc
   -- local bounds
-  obtain ⟨K₀, hK₀⟩ := hUx.bound
-  obtain ⟨K₁, hK₁⟩ := hD.bound
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp (hK₀.and hK₁)
   set C₀ := |K₀| with hC₀
-  set r₀ := min (ε / 2) (1 / (2 * C₀ + 2)) with hr₀
+  set r₀ := min (ρ / 2) (1 / (2 * C₀ + 2)) with hr₀
   have hr₀0 : 0 < r₀ := lt_min (by positivity) (by positivity)
   set K := 64 * |K₁| with hK
   have hloc : ∀ x : ℝ², ‖x‖ < r₀ → (‖x‖ / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * ‖x‖) ∧
       ‖U x - Map.cplx x‖ ≤ C₀ * ‖x‖ ^ 2 ∧
       ‖U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)‖ ≤ K * ‖U x‖ ^ 6 := by
     intro x hx
-    have hxε : dist x 0 < ε := by
-      rw [dist_zero_right]; exact hx.trans_le ((min_le_left _ _).trans (by linarith))
-    obtain ⟨h1, h2⟩ := hball hxε
-    simp only [Real.norm_eq_abs, abs_pow, abs_norm] at h1 h2
+    have hxρ : ‖x‖ < ρ := hx.trans_le ((min_le_left _ _).trans (by linarith))
+    have h1 := hU0 x hxρ
+    have h2 := hR0 x hxρ
     have h1' : ‖U x - Map.cplx x‖ ≤ C₀ * ‖x‖ ^ 2 :=
       h1.trans (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))
     have hxK : C₀ * ‖x‖ ≤ 1 / 2 := by
@@ -2736,15 +2746,15 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
           h2.trans (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))
       _ ≤ |K₁| * (64 * ‖U x‖ ^ 6) := by gcongr
       _ = K * ‖U x‖ ^ 6 := by rw [hK]; ring
-  obtain ⟨K₃, ρ₃, hρ₃, hDL'⟩ := hDL
-  obtain ⟨K₄, ρ₄, hρ₄, hUL'⟩ := hUL
   set C₄ := |K₄| with hC₄
   set KK := K + 32 * |K₃| with hKK
   have hKK0 : 0 ≤ KK := by positivity
   obtain ⟨r₁, hr₁, s₀, hs₀, M, hM, huniq⟩ :=
     pair_unique (A := A) (κ := κ) (p := p) (q := q) (s := s) hl hk hKK0
-  set sg := min s₀ (1 / 16) with hsg
-  have hsg0 : 0 < sg := lt_min hs₀ (by norm_num)
+  obtain ⟨r₁l, hr₁l, s₀l, hs₀l, β, hβ, Cl, hCl, hlin⟩ :=
+    pair_lin (A := A) (κ := κ) (p := p) (q := q) (s := s) hl hk hKK0
+  set sg := min (min s₀ s₀l) (1 / 16) with hsg
+  have hsg0 : 0 < sg := lt_min (lt_min hs₀ hs₀l) (by norm_num)
   have hsg1 : sg ≤ 1 / 16 := min_le_right _ _
   set lam := sg ^ 2 / 2 with hlam
   have hlam0 : 0 < lam := by positivity
@@ -2755,29 +2765,32 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
     resonance14_boundary_dichotomy hμ h4 hUx hD hFx hl hdc hΛ
   obtain ⟨δ₃, hδ₃, hfast⟩ := hpart3 lam hlam0
   have hLAS := ((resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ).1
-  set εb := min (min r₀ ρ₃) (min ρ₄ (r₁ / 2)) with hεb
-  have hεb0 : 0 < εb := lt_min (lt_min hr₀0 hρ₃) (lt_min hρ₄ (by positivity))
+  set εb := min (min r₀ ρ) (min ρ (min r₁ r₁l / 2)) with hεb
+  have hεb0 : 0 < εb := lt_min (lt_min hr₀0 hρ) (lt_min hρ (by positivity))
   obtain ⟨δL, hδL, hstay⟩ := hLAS.1 εb hεb0
   set Cc := 16 * C₄ + 8 * C₀ with hCc
-  set ru := min (min (min δL δ₂) (min δ₃ r₀)) (min (min ρ₄ (sg / (48 * C₀ + 1)))
+  set ru := min (min (min δL δ₂) (min δ₃ r₀)) (min (min ρ (sg / (48 * C₀ + 1)))
     (min (1 / (2 * Cc + 1)) (1 / (4 * C₄ + 1)))) / 2 with hru
   have hru0 : 0 < ru := by
-    refine div_pos (lt_min (lt_min (lt_min hδL hδ₂) (lt_min hδ₃ hr₀0)) (lt_min (lt_min hρ₄
+    refine div_pos (lt_min (lt_min (lt_min hδL hδ₂) (lt_min hδ₃ hr₀0)) (lt_min (lt_min hρ
       (by positivity)) (lt_min (by positivity) (by positivity)))) (by norm_num)
-  set ru' := min ru (1 / (128 * C₀ + 128 * C₄ + 1)) with hru'
-  refine ⟨ru', lt_min hru0 (by positivity),
+  set ru' := min ru (min (1 / (128 * C₀ + 128 * C₄ + 1)) 1) with hru'
+  set c₀ := min (1 / 8) (β / 41) with hc₀
+  refine ⟨ru', lt_min hru0 (lt_min (by positivity) one_pos), c₀,
+    lt_min (by norm_num) (by positivity), Cl, hCl,
     fun ζ hζ rs r hrs hsr h98 hru'r τ hτ τ' hτ' hFτ hFτ' => ?_⟩
   have hr : 0 < r := hrs.trans_le hsr
   have hrr : r < ru := hru'r.trans_le (min_le_left _ _)
+  have hr1 : r ≤ 1 := hru'r.le.trans ((min_le_right _ _).trans (min_le_right _ _))
   have hsm : (128 * C₀ + 128 * C₄) * r ≤ 1 := by
-    have h := hru'r.le.trans (min_le_right _ _)
+    have h := hru'r.le.trans ((min_le_right _ _).trans (min_le_left _ _))
     rw [le_div_iff₀ (by positivity)] at h
     have e : r * (128 * C₀ + 128 * C₄ + 1) = (128 * C₀ + 128 * C₄) * r + r := by ring
     linarith
-  have hm2 : 0 < min (min (min δL δ₂) (min δ₃ r₀)) (min (min ρ₄ (sg / (48 * C₀ + 1)))
+  have hm2 : 0 < min (min (min δL δ₂) (min δ₃ r₀)) (min (min ρ (sg / (48 * C₀ + 1)))
       (min (1 / (2 * Cc + 1)) (1 / (4 * C₄ + 1)))) := by
     have := hru0; rw [hru] at this; linarith
-  have h2r : 2 * r < min (min (min δL δ₂) (min δ₃ r₀)) (min (min ρ₄ (sg / (48 * C₀ + 1)))
+  have h2r : 2 * r < min (min (min δL δ₂) (min δ₃ r₀)) (min (min ρ (sg / (48 * C₀ + 1)))
       (min (1 / (2 * Cc + 1)) (1 / (4 * C₄ + 1)))) := by
     have := hrr; rw [hru] at this; linarith
   have hrL : 2 * r < δL := h2r.trans_le ((min_le_left _ _).trans ((min_le_left _ _).trans
@@ -2786,7 +2799,7 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
     (min_le_right _ _)))
   have hr3 : 2 * r < δ₃ := h2r.trans_le ((min_le_left _ _).trans ((min_le_right _ _).trans
     (min_le_left _ _)))
-  have hr4 : 2 * r < ρ₄ := h2r.trans_le ((min_le_right _ _).trans ((min_le_left _ _).trans
+  have hr4 : 2 * r < ρ := h2r.trans_le ((min_le_right _ _).trans ((min_le_left _ _).trans
     (min_le_left _ _)))
   have hr5 : 2 * r ≤ sg / (48 * C₀ + 1) := h2r.le.trans ((min_le_right _ _).trans
     ((min_le_left _ _).trans (min_le_right _ _)))
@@ -2821,8 +2834,8 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
     ring
   have horb : ∀ y : ℝ², ‖y‖ < δL → ∀ n, ‖F^[n] y‖ < εb := fun y hy n => by
     have := hstay y (by rwa [sub_zero]) n; rwa [sub_zero] at this
-  have hball' : ∀ y : ℝ², ‖y‖ < δL → ∀ n, ‖F^[n] y‖ < r₀ ∧ ‖F^[n] y‖ < ρ₃ ∧
-      2 * ‖F^[n] y‖ ≤ r₁ := fun y hy n => by
+  have hball' : ∀ y : ℝ², ‖y‖ < δL → ∀ n, ‖F^[n] y‖ < r₀ ∧ ‖F^[n] y‖ < ρ ∧
+      2 * ‖F^[n] y‖ ≤ min r₁ r₁l := fun y hy n => by
     have h := horb y hy n
     refine ⟨h.trans_le ((min_le_left _ _).trans (min_le_left _ _)),
       h.trans_le ((min_le_left _ _).trans (min_le_right _ _)), ?_⟩
@@ -2849,7 +2862,7 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
   have hvn : ∀ (z : ℝ²) (n : ℕ), ‖conj μ ^ n * U (F^[n] z)‖ = ‖U (F^[n] z)‖ := fun z n => by
     rw [norm_mul, hcμn, one_mul]
   have hyL : ∀ z : ℝ², ‖z‖ ≤ 2 * r → ‖z‖ < δL := fun z hz => hz.trans_lt hrL
-  have hvr : ∀ z : ℝ², ‖z‖ ≤ 2 * r → ∀ n, ‖conj μ ^ n * U (F^[n] z)‖ ≤ r₁ := by
+  have hvr : ∀ z : ℝ², ‖z‖ ≤ 2 * r → ∀ n, ‖conj μ ^ n * U (F^[n] z)‖ ≤ min r₁ r₁l := by
     intro z hz n
     obtain ⟨h1, -, h3⟩ := hball' z (hyL z hz) n
     rw [hvn]
@@ -2888,7 +2901,7 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
     obtain ⟨h1, h1', -⟩ := hball' z (hyL z hz) n
     obtain ⟨h2, h2', -⟩ := hball' z' (hyL z' hz') n
     simp only [← mul_sub, norm_mul, hcμn, one_mul]
-    have hD := hDL' _ _ h1' h2'
+    have hD := hDL _ _ h1' h2'
     generalize F^[n] z = x at h1 hD ⊢
     generalize F^[n] z' = x' at h2 hD ⊢
     have hm : max ‖x‖ ‖x'‖ ≤ 2 * max ‖U x‖ ‖U x'‖ := by
@@ -2912,7 +2925,13 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
       ∀ n, |(ξ * (conj μ ^ n * U (F^[n] z)) ^ 2).im| ≤
         s₀ * |(ξ * (conj μ ^ n * U (F^[n] z)) ^ 2).re| := fun z hz hF n =>
     (hsec z (hz.trans_lt hr3) hF n).trans
-      (mul_le_mul_of_nonneg_right (min_le_left _ _) (abs_nonneg _))
+      (mul_le_mul_of_nonneg_right ((min_le_left _ _).trans (min_le_left _ _)) (abs_nonneg _))
+  have hsecs' : ∀ z : ℝ², ‖z‖ ≤ 2 * r → (∀ lam' > 0, ∀ᶠ j : ℕ in atTop,
+      quartic η (U (F^[j] z)) ≤ lam' * quartic κ (U (F^[j] z))) →
+      ∀ n, |(ξ * (conj μ ^ n * U (F^[n] z)) ^ 2).im| ≤
+        s₀l * |(ξ * (conj μ ^ n * U (F^[n] z)) ^ 2).re| := fun z hz hF n =>
+    (hsec z (hz.trans_lt hr3) hF n).trans
+      (mul_le_mul_of_nonneg_right ((min_le_left _ _).trans (min_le_right _ _)) (abs_nonneg _))
   have heb : ∀ ρ : ℝ, 0 ≤ ρ → ρ ≤ r → ∀ z : ℝ², ‖z‖ ≤ 2 * ρ →
       ‖U z - Map.cplx z‖ ≤ 4 * C₀ * ρ ^ 2 := fun ρ hρ hρr z hz => by
     have h1 := (hloc z ((hz.trans (by linarith)).trans_lt hr0')).2.1
@@ -2951,7 +2970,7 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
   obtain ⟨hyn', -, hyc'⟩ := hstart r hr τ' hτa' y' hy'
   have hde : ‖(U y' - Map.cplx y') - (U y - Map.cplx y)‖ ≤
       2 * C₄ * r * ‖Map.cplx y' - Map.cplx y‖ := by
-    have h := hUL' y y' (hyn.trans_lt hr4) (hyn'.trans_lt hr4)
+    have h := hUL y y' (hyn.trans_lt hr4) (hyn'.trans_lt hr4)
     have hyy : ‖y' - y‖ = ‖Map.cplx y' - Map.cplx y‖ := by
       rw [hyc, hyc', hy, hy']
       unfold Map.ofCplx
@@ -2985,17 +3004,54 @@ the cone of `pair_unique`, `transversal_pair`, so they coincide, which forces th
   -- the pair: close, and in the cone unless the bound holds
   obtain ⟨p1, p2, p3⟩ := transversal_pair (C₀ := C₀) (C₄ := C₄) (M := M) hrs hsr h98 g5 g5'
     (by positivity) (by positivity) hsg1 hM hζn hξ hξζ hsm he he' hde
-  by_contra hlt
-  have hkey := huniq ξ hξ hAξ (fun n => conj μ ^ n * U (F^[n] y))
+  have hab : |r * τ' - rs * τ| ≤ 3 * (r - rs) := by
+    by_contra hlt
+    have hkey := huniq ξ hξ hAξ (fun n => conj μ ^ n * U (F^[n] y))
+      (fun n => conj μ ^ n * U (F^[n] y'))
+      (fun n => conj μ ^ (n + 1) * (U (F (F^[n] y)) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] y))))
+      (fun n => conj μ ^ (n + 1) * (U (F (F^[n] y')) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] y'))))
+      (hrec y) (hrec y') (fun n => (hvr y hyn n).trans (min_le_left _ _)) (hRb y hyn)
+      (hRb y' hyn') (hRRb y y' hyn hyn') (hsecs y hyn hFτ) (hsecs y' hyn' hFτ')
+      (hlowb y hyn hy0) (by simp only [hU0]; exact p1) (by simp only [hU0]; exact g2)
+      (by simp only [hU0]; exact p2 (lt_of_not_ge hlt))
+    simp only [hU0] at hkey
+    exact hlt (p3 hkey)
+  refine ⟨hab, fun hc₀r C₅ hτ5 => ?_⟩
+  -- the second-order bound: the transversal part of the separation is `O(Re z |D|)`
+  have hc₀8 : c₀ ≤ 1 / 8 := min_le_left _ _
+  have hc₀β : 41 * c₀ ≤ β := by
+    have : c₀ ≤ β / 41 := min_le_right _ _
+    linarith
+  have hsg16 : ∀ t : ℝ, |t| ≤ sg → |t| ≤ 1 / 16 := fun t ht => ht.trans hsg1
+  obtain ⟨q1, q2, q3⟩ := transversal_lin (C₅ := C₅) (C := Cl) hrs hsr h98 hr1 (hsg16 τ g5)
+    (hsg16 τ' g5') hτ5 (by positivity) (by positivity) hCl hζn hξ hξζ hsm he he' hde hab
+  refine q3 ?_
+  have hx0 : 0 < (ξ * U y ^ 2).re := lt_of_lt_of_le (by positivity) q1
+  have hβx : |(ξ * U y' ^ 2 - ξ * U y ^ 2).re| + |(ξ * U y' ^ 2 - ξ * U y ^ 2).im| ≤
+      β * (ξ * U y ^ 2).re := by
+    refine q2.trans ?_
+    have k1 : r - rs ≤ c₀ * rs := by nlinarith
+    have k2 : 18 * r * (r - rs) ≤ 18 * (9 / 8 * rs) * (c₀ * rs) :=
+      mul_le_mul (by linarith) k1 (by linarith) (by positivity)
+    have k3 : 18 * (9 / 8 * rs) * (c₀ * rs) ≤ β * (rs ^ 2 / 2) := by
+      have e : 18 * (9 / 8 * rs) * (c₀ * rs) = (81 / 4 * c₀) * rs ^ 2 := by ring
+      rw [e]
+      have : (81 / 4 * c₀) * rs ^ 2 ≤ (β / 2) * rs ^ 2 :=
+        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+      linarith
+    have k4 : β * (rs ^ 2 / 2) ≤ β * (ξ * U y ^ 2).re := mul_le_mul_of_nonneg_left q1 hβ.le
+    linarith
+  have hkey := hlin ξ hξ hAξ (fun n => conj μ ^ n * U (F^[n] y))
     (fun n => conj μ ^ n * U (F^[n] y'))
     (fun n => conj μ ^ (n + 1) * (U (F (F^[n] y)) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] y))))
     (fun n => conj μ ^ (n + 1) * (U (F (F^[n] y')) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] y'))))
-    (hrec y) (hrec y') (hvr y hyn) (hRb y hyn) (hRb y' hyn') (hRRb y y' hyn hyn')
-    (hsecs y hyn hFτ) (hsecs y' hyn' hFτ') (hlowb y hyn hy0)
-    (by simp only [hU0]; exact p1) (by simp only [hU0]; exact g2)
-    (by simp only [hU0]; exact p2 (lt_of_not_ge hlt))
+    (hrec y) (hrec y') (fun n => (hvr y hyn n).trans (min_le_right _ _)) (hRb y hyn)
+    (hRb y' hyn') (hRRb y y' hyn hyn') (hsecs' y hyn hFτ) (hsecs' y' hyn' hFτ')
+    (by simp only [hU0]; exact p1) (by simp only [hU0]; exact hx0)
+    (by simp only [hU0]; exact hβx)
   simp only [hU0] at hkey
-  exact hlt (p3 hkey)
+  exact hkey
+
 
 /-- Telescoping: `(t / (1 + a (N + 1) t))³ ≤ (t²/a) (1/(1 + a N t) − 1/(1 + a (N + 1) t))`. -/
 @[tmio T, powerlib_foundation] private theorem cube_tele {t a : ℝ} (ht : 0 ≤ t) (ha : 0 < a)
@@ -3398,391 +3454,6 @@ makes `∑ ‖wₙ‖⁶ = O(‖y‖⁴)` (`cube_tele`) while `Im zₙ → 0`: `
     linarith
   exact tau_le_of_im hr hr1 hK₈0 ht2 hfin
 
-set_option maxHeartbeats 4000000 in
-/-- **`𝓕` across nearby radii: the uniform Lipschitz bound.** Under the hypotheses of
-`transversal_unique`, there are `r₁, c₀ > 0` and `L` such that for every fast half-ray
-`ℝ₊ ζ`, all radii `0 < r ≤ r' ≤ (1 + c₀) r`, `r' < r₁`, and `τ, τ' ∈ [−1, 1]` with
-`ofCplx (r ζ (1 + i τ))`, `ofCplx (r' ζ (1 + i τ'))` in `𝓕`: `|τ' − τ| ≤ L (r' − r)`. The two
-starts are close with `|Re D| + |Im D| ≤ β Re z` (`transversal_pair`, `transversal_lin`, given
-`|r' τ' − r τ| ≤ 3 (r' − r)` from `transversal_unique`), so `|Im D| = O(Re z |D|)`
-(`pair_lin`), and with the rate `|τ|, |τ'| = O(r)` (`fast_tau_rate`) this bounds
-`r' (τ' − τ) = a − (r' − r) τ` by `O(r (r' − r))` (`transversal_lin`). -/
-@[tmio T, powerlib_foundation] private theorem fast_lipschitz {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
-    {μ c d c₂ e₁ e₀ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
-    (hUx : (fun x => U x - Map.cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2)
-    (hD : (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) =O[𝓝 0] fun x => ‖x‖ ^ 6)
-    (hFx : F =O[𝓝 0] fun x => ‖x‖)
-    (hl : (conj μ * c).re < 0) (hdc : ‖d‖ = ‖c‖) (hΛ : 0 < r14BoundaryCoeff c d c₂ e₁ e₀)
-    (hDL : ∃ K ρ : ℝ, 0 < ρ ∧ ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
-      ‖(U (F x') - nf14 μ c d c₂ e₁ e₀ (U x')) - (U (F x) - nf14 μ c d c₂ e₁ e₀ (U x))‖ ≤
-        K * max ‖x‖ ‖x'‖ ^ 5 * ‖U x' - U x‖)
-    (hUL : ∃ K ρ : ℝ, 0 < ρ ∧ ∀ x x' : ℝ², ‖x‖ < ρ → ‖x'‖ < ρ →
-      ‖(U x' - Map.cplx x') - (U x - Map.cplx x)‖ ≤ K * max ‖x‖ ‖x'‖ * ‖x' - x‖) :
-    ∃ r₁ > 0, ∃ c₀ > 0, ∃ L : ℝ, ∀ ζ : ℂ, μ ^ 2 * conj c / d * ζ ^ 4 = 1 → ∀ r r' : ℝ,
-      0 < r → r ≤ r' → r' ≤ (1 + c₀) * r → r' < r₁ →
-      ∀ τ ∈ Set.Icc (-1 : ℝ) 1, ∀ τ' ∈ Set.Icc (-1 : ℝ) 1,
-      (∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d)
-          (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I))))) ≤
-        lam * quartic (-c / d) (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)))))) →
-      (∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d)
-          (U (F^[j] (Map.ofCplx ((r' : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I))))) ≤
-        lam * quartic (-c / d)
-          (U (F^[j] (Map.ofCplx ((r' : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I)))))) →
-      |τ' - τ| ≤ L * (r' - r) := by
-  obtain ⟨rU, hrU, huniqU⟩ := transversal_unique hμ h4 hUx hD hFx hl hdc hΛ hDL hUL
-  obtain ⟨r₂, hr₂, C₅, hrate⟩ := fast_tau_rate hμ h4 hUx hD hFx hl hdc hΛ
-  -- the rotating frame (as in `resonance14_boundary`)
-  have hμc : μ * conj μ = 1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
-  set A := conj μ * c with hAdef
-  have hA0 : A ≠ 0 := fun h => by rw [h, Complex.zero_re] at hl; exact lt_irrefl _ hl
-  have hc0 : c ≠ 0 := fun h => hA0 (by rw [hAdef, h, mul_zero])
-  have hd0 : d ≠ 0 := fun h => hc0 (norm_eq_zero.mp (by rw [← hdc, h, norm_zero]))
-  have hdb0 : conj d ≠ 0 := (map_ne_zero _).mpr hd0
-  have hcd : c * conj c = d * conj d := by
-    rw [Complex.mul_conj, Complex.mul_conj, Complex.normSq_eq_norm_sq,
-      Complex.normSq_eq_norm_sq, hdc]
-  set κ := -c / d with hκdef
-  have hk : κ * conj κ = 1 := by
-    rw [hκdef, map_div₀, map_neg]; field_simp; linear_combination hcd
-  have hκn : ‖κ‖ = 1 := by
-    have h1 : ‖κ‖ ^ 2 = 1 := by
-      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
-    nlinarith [norm_nonneg κ]
-  set p := conj μ * c₂
-  set q := conj μ * e₁
-  set s := conj μ * e₀
-  have hnf : ∀ w : ℂ, conj μ * nf14 μ c d c₂ e₁ e₀ w - w = cub A κ w + quint p q s w := by
-    intro w
-    have hB : A * conj κ = -(conj μ * d) := by
-      rw [hAdef, hκdef, map_div₀, map_neg]; field_simp; linear_combination (-conj μ) * hcd
-    simp only [nf14, cub, quint]
-    linear_combination w * hμc + (conj w ^ 3) * hB
-  set η := μ ^ 2 * conj c / d with hηdef
-  have hηn : ‖η‖ = 1 := by
-    rw [hηdef, norm_div, norm_mul, norm_pow, hμ, Complex.norm_conj, hdc, one_pow, one_mul,
-      div_self (norm_ne_zero_iff.2 hc0)]
-  have hAη : A * η = -(conj A * κ) := by
-    rw [hAdef, hηdef, hκdef, map_mul, Complex.conj_conj]
-    field_simp
-    linear_combination (μ * conj c) * hμc
-  -- local bounds
-  obtain ⟨K₀, hK₀⟩ := hUx.bound
-  obtain ⟨K₁, hK₁⟩ := hD.bound
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp (hK₀.and hK₁)
-  set C₀ := |K₀| with hC₀
-  set r₀ := min (ε / 2) (1 / (2 * C₀ + 2)) with hr₀
-  have hr₀0 : 0 < r₀ := lt_min (by positivity) (by positivity)
-  set K := 64 * |K₁| with hK
-  have hloc : ∀ x : ℝ², ‖x‖ < r₀ → (‖x‖ / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * ‖x‖) ∧
-      ‖U x - Map.cplx x‖ ≤ C₀ * ‖x‖ ^ 2 ∧
-      ‖U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)‖ ≤ K * ‖U x‖ ^ 6 := by
-    intro x hx
-    have hxε : dist x 0 < ε := by
-      rw [dist_zero_right]; exact hx.trans_le ((min_le_left _ _).trans (by linarith))
-    obtain ⟨h1, h2⟩ := hball hxε
-    simp only [Real.norm_eq_abs, abs_pow, abs_norm] at h1 h2
-    have h1' : ‖U x - Map.cplx x‖ ≤ C₀ * ‖x‖ ^ 2 :=
-      h1.trans (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))
-    have hxK : C₀ * ‖x‖ ≤ 1 / 2 := by
-      have := hx.le.trans (min_le_right _ _)
-      rw [le_div_iff₀ (by positivity)] at this
-      nlinarith [abs_nonneg K₀, norm_nonneg x]
-    have hsm : ‖U x - Map.cplx x‖ ≤ ‖x‖ / 2 := by
-      have : C₀ * ‖x‖ ^ 2 ≤ ‖x‖ / 2 := by nlinarith [norm_nonneg x]
-      linarith
-    have hn1 := norm_sub_norm_le (U x) (Map.cplx x)
-    have hn2 := norm_sub_norm_le (Map.cplx x) (U x)
-    rw [Map.norm_cplx] at hn1 hn2
-    rw [norm_sub_rev] at hn2
-    have hcomp : ‖x‖ / 2 ≤ ‖U x‖ ∧ ‖U x‖ ≤ 2 * ‖x‖ := by
-      constructor <;> linarith [norm_nonneg x]
-    refine ⟨hcomp, h1', ?_⟩
-    have h6 : ‖x‖ ^ 6 ≤ 64 * ‖U x‖ ^ 6 := by
-      have := pow_le_pow_left₀ (by positivity) hcomp.1 6
-      calc ‖x‖ ^ 6 = 64 * (‖x‖ / 2) ^ 6 := by ring
-        _ ≤ 64 * ‖U x‖ ^ 6 := by gcongr
-    calc ‖U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)‖ ≤ |K₁| * ‖x‖ ^ 6 :=
-          h2.trans (mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity))
-      _ ≤ |K₁| * (64 * ‖U x‖ ^ 6) := by gcongr
-      _ = K * ‖U x‖ ^ 6 := by rw [hK]; ring
-  obtain ⟨K₃, ρ₃, hρ₃, hDL'⟩ := hDL
-  obtain ⟨K₄, ρ₄, hρ₄, hUL'⟩ := hUL
-  set C₄ := |K₄| with hC₄
-  set KK := K + 32 * |K₃| with hKK
-  have hKK0 : 0 ≤ KK := by positivity
-  obtain ⟨r₁, hr₁, s₀, hs₀, β, hβ, Cl, hCl, hlin⟩ :=
-    pair_lin (A := A) (κ := κ) (p := p) (q := q) (s := s) hl hk hKK0
-  set sg := min s₀ (1 / 16) with hsg
-  have hsg0 : 0 < sg := lt_min hs₀ (by norm_num)
-  have hsg1 : sg ≤ 1 / 16 := min_le_right _ _
-  set lam := sg ^ 2 / 2 with hlam
-  have hlam0 : 0 < lam := by positivity
-  have hlam1 : lam ≤ 1 / 2 := by
-    have : sg ^ 2 ≤ 1 := by nlinarith
-    rw [hlam]; linarith
-  obtain ⟨-, ⟨δ₂, hδ₂, -⟩, hpart3, -⟩ :=
-    resonance14_boundary_dichotomy hμ h4 hUx hD hFx hl hdc hΛ
-  obtain ⟨δ₃, hδ₃, hfast⟩ := hpart3 lam hlam0
-  have hLAS := ((resonance14_boundary hμ h4 hUx hD hFx hl hdc).1 hΛ).1
-  set εb := min (min r₀ ρ₃) (min ρ₄ (r₁ / 2)) with hεb
-  have hεb0 : 0 < εb := lt_min (lt_min hr₀0 hρ₃) (lt_min hρ₄ (by positivity))
-  obtain ⟨δL, hδL, hstay⟩ := hLAS.1 εb hεb0
-  set Cc := 16 * C₄ + 8 * C₀ with hCc
-  set ru := min (min (min δL δ₂) (min δ₃ r₀)) (min (min ρ₄ (sg / (48 * C₀ + 1)))
-    (min (1 / (2 * Cc + 1)) (1 / (4 * C₄ + 1)))) / 2 with hru
-  have hru0 : 0 < ru := by
-    refine div_pos (lt_min (lt_min (lt_min hδL hδ₂) (lt_min hδ₃ hr₀0)) (lt_min (lt_min hρ₄
-      (by positivity)) (lt_min (by positivity) (by positivity)))) (by norm_num)
-  set ru' := min ru (min (1 / (128 * C₀ + 128 * C₄ + 1)) (min rU (min r₂ 1))) with hru'
-  set c₀ := min (1 / 8) (β / 41) with hc₀
-  refine ⟨ru', lt_min hru0 (lt_min (by positivity) (lt_min hrU (lt_min hr₂ one_pos))),
-    c₀, lt_min (by norm_num) (by positivity), 90 * Cl + 3 * C₅ + 40 * C₀ + 50 * C₄,
-    fun ζ hζ rs r hrs hsr hc₀r hru'r τ hτ τ' hτ' hFτ hFτ' => ?_⟩
-  have hc₀8 : c₀ ≤ 1 / 8 := min_le_left _ _
-  have hc₀β : 41 * c₀ ≤ β := by
-    have : c₀ ≤ β / 41 := min_le_right _ _
-    linarith
-  have h98 : 8 * r ≤ 9 * rs := by nlinarith
-  have hrU' : r < rU := hru'r.trans_le ((min_le_right _ _).trans ((min_le_right _ _).trans
-    (min_le_left _ _)))
-  have hr₂' : r < r₂ := hru'r.trans_le ((min_le_right _ _).trans ((min_le_right _ _).trans
-    ((min_le_right _ _).trans (min_le_left _ _))))
-  have hr1 : r ≤ 1 := hru'r.le.trans ((min_le_right _ _).trans ((min_le_right _ _).trans
-    ((min_le_right _ _).trans (min_le_right _ _))))
-  have hab := huniqU ζ hζ rs r hrs hsr h98 hrU' τ hτ τ' hτ' hFτ hFτ'
-  have hτ5 := hrate ζ hζ rs hrs (hsr.trans_lt hr₂') τ hτ hFτ
-  have hr : 0 < r := hrs.trans_le hsr
-  have hrr : r < ru := hru'r.trans_le (min_le_left _ _)
-  have hsm : (128 * C₀ + 128 * C₄) * r ≤ 1 := by
-    have h := hru'r.le.trans ((min_le_right _ _).trans (min_le_left _ _))
-    rw [le_div_iff₀ (by positivity)] at h
-    have e : r * (128 * C₀ + 128 * C₄ + 1) = (128 * C₀ + 128 * C₄) * r + r := by ring
-    linarith
-  have hm2 : 0 < min (min (min δL δ₂) (min δ₃ r₀)) (min (min ρ₄ (sg / (48 * C₀ + 1)))
-      (min (1 / (2 * Cc + 1)) (1 / (4 * C₄ + 1)))) := by
-    have := hru0; rw [hru] at this; linarith
-  have h2r : 2 * r < min (min (min δL δ₂) (min δ₃ r₀)) (min (min ρ₄ (sg / (48 * C₀ + 1)))
-      (min (1 / (2 * Cc + 1)) (1 / (4 * C₄ + 1)))) := by
-    have := hrr; rw [hru] at this; linarith
-  have hrL : 2 * r < δL := h2r.trans_le ((min_le_left _ _).trans ((min_le_left _ _).trans
-    (min_le_left _ _)))
-  have hr3 : 2 * r < δ₃ := h2r.trans_le ((min_le_left _ _).trans ((min_le_right _ _).trans
-    (min_le_left _ _)))
-  have hr4 : 2 * r < ρ₄ := h2r.trans_le ((min_le_right _ _).trans ((min_le_left _ _).trans
-    (min_le_left _ _)))
-  have hr5 : 2 * r ≤ sg / (48 * C₀ + 1) := h2r.le.trans ((min_le_right _ _).trans
-    ((min_le_left _ _).trans (min_le_right _ _)))
-  have hr6 : 2 * r ≤ 1 / (2 * Cc + 1) := h2r.le.trans ((min_le_right _ _).trans
-    ((min_le_right _ _).trans (min_le_left _ _)))
-  have hr7 : 2 * r ≤ 1 / (4 * C₄ + 1) := h2r.le.trans ((min_le_right _ _).trans
-    ((min_le_right _ _).trans (min_le_right _ _)))
-  -- the half-ray and the coordinate `ξ`
-  have hζn : ‖ζ‖ = 1 := by
-    have h := congrArg norm hζ
-    rw [norm_mul, hηn, one_mul, norm_pow, norm_one] at h
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).1 h
-  have hζ0 : ζ ≠ 0 := fun h => by rw [h, norm_zero] at hζn; exact zero_ne_one hζn
-  set ξ := (ζ ^ 2)⁻¹ with hξdef
-  have hξ : ‖ξ‖ = 1 := by rw [hξdef, norm_inv, norm_pow, hζn, one_pow, inv_one]
-  have hξζ : ξ * ζ ^ 2 = 1 := inv_mul_cancel₀ (pow_ne_zero 2 hζ0)
-  have hξη : ξ ^ 2 = η := by
-    have : η = (ζ ^ 4)⁻¹ := eq_inv_of_mul_eq_one_left hζ
-    rw [this, hξdef, ← inv_pow, ← pow_mul, inv_pow]
-  have hAξ : A * ξ ^ 2 = -(conj A * κ) := by rw [hξη]; exact hAη
-  -- the orbits in the rotating frame
-  have hcμn : ∀ n : ℕ, ‖conj μ ^ n‖ = 1 := fun n => by
-    rw [norm_pow, Complex.norm_conj, hμ, one_pow]
-  have hrec : ∀ (y : ℝ²) (n : ℕ), conj μ ^ (n + 1) * U (F^[n + 1] y) =
-      conj μ ^ n * U (F^[n] y) + cub A κ (conj μ ^ n * U (F^[n] y)) +
-        quint p q s (conj μ ^ n * U (F^[n] y)) +
-        conj μ ^ (n + 1) * (U (F (F^[n] y)) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] y))) := by
-    intro y n
-    have hU : U (F^[n] y) = μ ^ n * (conj μ ^ n * U (F^[n] y)) := by
-      rw [← mul_assoc, ← mul_pow, hμc, one_pow, one_mul]
-    rw [Function.iterate_succ_apply', ← nf14_frame hμ h4 hnf n, ← hU]
-    ring
-  have horb : ∀ y : ℝ², ‖y‖ < δL → ∀ n, ‖F^[n] y‖ < εb := fun y hy n => by
-    have := hstay y (by rwa [sub_zero]) n; rwa [sub_zero] at this
-  have hball' : ∀ y : ℝ², ‖y‖ < δL → ∀ n, ‖F^[n] y‖ < r₀ ∧ ‖F^[n] y‖ < ρ₃ ∧
-      2 * ‖F^[n] y‖ ≤ r₁ := fun y hy n => by
-    have h := horb y hy n
-    refine ⟨h.trans_le ((min_le_left _ _).trans (min_le_left _ _)),
-      h.trans_le ((min_le_left _ _).trans (min_le_right _ _)), ?_⟩
-    have := h.trans_le ((min_le_right _ _).trans (min_le_right _ _)); linarith
-  -- the sector, read on the rotating frame
-  have hsec : ∀ y : ℝ², ‖y‖ < δ₃ → (∀ lam' > 0, ∀ᶠ j : ℕ in atTop,
-      quartic η (U (F^[j] y)) ≤ lam' * quartic κ (U (F^[j] y))) →
-      ∀ n, |(ξ * (conj μ ^ n * U (F^[n] y)) ^ 2).im| ≤
-        sg * |(ξ * (conj μ ^ n * U (F^[n] y)) ^ 2).re| := by
-    intro y hy hF n
-    have hq := (hfast y hy).1 hF n
-    rw [← quartic_conj_pow hμ h4 n η, ← quartic_conj_pow hμ h4 n κ] at hq
-    have h := im_sq_le_of_quartic hξ hξη hκn hlam1 hlam0.le hq
-    set z := ξ * (conj μ ^ n * U (F^[n] y)) ^ 2
-    have h2 : |z.im| ^ 2 ≤ (sg * |z.re|) ^ 2 := by
-      rw [sq_abs, mul_pow, sq_abs]
-      calc z.im ^ 2 ≤ 2 * lam * z.re ^ 2 := h
-        _ = sg ^ 2 * z.re ^ 2 := by rw [hlam]; ring
-    exact (pow_le_pow_iff_left₀ (abs_nonneg _) (by positivity) two_ne_zero).1 h2
-  have hr0' : 2 * r < r₀ := h2r.trans_le ((min_le_left _ _).trans ((min_le_right _ _).trans
-    (min_le_right _ _)))
-  -- the orbit data, uniformly in the start
-  have hU0 : ∀ z : ℝ², conj μ ^ 0 * U (F^[0] z) = U z := fun z => by simp
-  have hvn : ∀ (z : ℝ²) (n : ℕ), ‖conj μ ^ n * U (F^[n] z)‖ = ‖U (F^[n] z)‖ := fun z n => by
-    rw [norm_mul, hcμn, one_mul]
-  have hyL : ∀ z : ℝ², ‖z‖ ≤ 2 * r → ‖z‖ < δL := fun z hz => hz.trans_lt hrL
-  have hvr : ∀ z : ℝ², ‖z‖ ≤ 2 * r → ∀ n, ‖conj μ ^ n * U (F^[n] z)‖ ≤ r₁ := by
-    intro z hz n
-    obtain ⟨h1, -, h3⟩ := hball' z (hyL z hz) n
-    rw [hvn]
-    linarith [(hloc _ h1).1.2]
-  have hRb : ∀ z : ℝ², ‖z‖ ≤ 2 * r → ∀ n, ‖conj μ ^ (n + 1) * (U (F (F^[n] z)) -
-      nf14 μ c d c₂ e₁ e₀ (U (F^[n] z)))‖ ≤ KK * ‖conj μ ^ n * U (F^[n] z)‖ ^ 6 := by
-    intro z hz n
-    obtain ⟨h1, -, -⟩ := hball' z (hyL z hz) n
-    rw [norm_mul, hcμn, one_mul, hvn]
-    have h2 := (hloc _ h1).2.2
-    have h3 : K * ‖U (F^[n] z)‖ ^ 6 ≤ KK * ‖U (F^[n] z)‖ ^ 6 :=
-      mul_le_mul_of_nonneg_right (by rw [hKK]; linarith [abs_nonneg K₃]) (by positivity)
-    linarith
-  have hRRb : ∀ z z' : ℝ², ‖z‖ ≤ 2 * r → ‖z'‖ ≤ 2 * r → ∀ n,
-      ‖conj μ ^ (n + 1) * (U (F (F^[n] z')) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] z'))) -
-        conj μ ^ (n + 1) * (U (F (F^[n] z)) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] z)))‖ ≤
-      KK * max ‖conj μ ^ n * U (F^[n] z)‖ ‖conj μ ^ n * U (F^[n] z')‖ ^ 5 *
-        ‖conj μ ^ n * U (F^[n] z') - conj μ ^ n * U (F^[n] z)‖ := by
-    intro z z' hz hz' n
-    obtain ⟨h1, h1', -⟩ := hball' z (hyL z hz) n
-    obtain ⟨h2, h2', -⟩ := hball' z' (hyL z' hz') n
-    simp only [← mul_sub, norm_mul, hcμn, one_mul]
-    have hD := hDL' _ _ h1' h2'
-    generalize F^[n] z = x at h1 hD ⊢
-    generalize F^[n] z' = x' at h2 hD ⊢
-    have hm : max ‖x‖ ‖x'‖ ≤ 2 * max ‖U x‖ ‖U x'‖ := by
-      have a1 := (hloc x h1).1.1
-      have a2 := (hloc x' h2).1.1
-      rw [mul_max_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 2)]
-      exact max_le_max (by linarith) (by linarith)
-    have hm5 : max ‖x‖ ‖x'‖ ^ 5 ≤ 32 * max ‖U x‖ ‖U x'‖ ^ 5 :=
-      (pow_le_pow_left₀ (by positivity) hm 5).trans_eq (by ring)
-    have hK3 : 32 * |K₃| ≤ KK := by rw [hKK]; linarith [abs_nonneg K₁]
-    calc _ ≤ K₃ * max ‖x‖ ‖x'‖ ^ 5 * ‖U x' - U x‖ := hD
-      _ ≤ |K₃| * (32 * max ‖U x‖ ‖U x'‖ ^ 5) * ‖U x' - U x‖ := by
-        apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
-        exact mul_le_mul (le_abs_self _) hm5 (by positivity) (abs_nonneg _)
-      _ = (32 * |K₃|) * (max ‖U x‖ ‖U x'‖ ^ 5 * ‖U x' - U x‖) := by ring
-      _ ≤ KK * (max ‖U x‖ ‖U x'‖ ^ 5 * ‖U x' - U x‖) :=
-        mul_le_mul_of_nonneg_right hK3 (by positivity)
-      _ = _ := by ring
-  have hsecs : ∀ z : ℝ², ‖z‖ ≤ 2 * r → (∀ lam' > 0, ∀ᶠ j : ℕ in atTop,
-      quartic η (U (F^[j] z)) ≤ lam' * quartic κ (U (F^[j] z))) →
-      ∀ n, |(ξ * (conj μ ^ n * U (F^[n] z)) ^ 2).im| ≤
-        s₀ * |(ξ * (conj μ ^ n * U (F^[n] z)) ^ 2).re| := fun z hz hF n =>
-    (hsec z (hz.trans_lt hr3) hF n).trans
-      (mul_le_mul_of_nonneg_right (min_le_left _ _) (abs_nonneg _))
-  have heb : ∀ ρ : ℝ, 0 ≤ ρ → ρ ≤ r → ∀ z : ℝ², ‖z‖ ≤ 2 * ρ →
-      ‖U z - Map.cplx z‖ ≤ 4 * C₀ * ρ ^ 2 := fun ρ hρ hρr z hz => by
-    have h1 := (hloc z ((hz.trans (by linarith)).trans_lt hr0')).2.1
-    have h2 : ‖z‖ ^ 2 ≤ (2 * ρ) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hz 2
-    calc _ ≤ C₀ * ‖z‖ ^ 2 := h1
-      _ ≤ C₀ * (2 * ρ) ^ 2 := mul_le_mul_of_nonneg_left h2 (by positivity)
-      _ = 4 * C₀ * ρ ^ 2 := by ring
-  -- the two transversal starts
-  have hτa : |τ| ≤ 1 := abs_le.2 ⟨hτ.1, hτ.2⟩
-  have hτa' : |τ'| ≤ 1 := abs_le.2 ⟨hτ'.1, hτ'.2⟩
-  have hstart : ∀ ρ : ℝ, 0 < ρ → ∀ t : ℝ, |t| ≤ 1 → ∀ y : ℝ²,
-      y = Map.ofCplx ((ρ : ℂ) * ζ * (1 + (t : ℂ) * Complex.I)) →
-      ‖y‖ ≤ 2 * ρ ∧ y ≠ 0 ∧ Map.cplx y = (ρ : ℂ) * ζ * (1 + (t : ℂ) * Complex.I) := by
-    intro ρ hρ t ht y hy
-    have h1 : (1 : ℂ) + (t : ℂ) * Complex.I ≠ 0 := fun h => by
-      have := congrArg Complex.re h; simp at this
-    have hcc0 : (ρ : ℂ) * ζ * (1 + (t : ℂ) * Complex.I) ≠ 0 :=
-      mul_ne_zero (mul_ne_zero (by exact_mod_cast hρ.ne') hζ0) h1
-    refine ⟨?_, norm_pos_iff.1 (by rw [hy, Map.norm_ofCplx]; exact norm_pos_iff.2 hcc0),
-      by rw [hy, Map.cplx_ofCplx]⟩
-    rw [hy, Map.norm_ofCplx, norm_mul, norm_mul, hζn, Complex.norm_real,
-      Real.norm_of_nonneg hρ.le, mul_one]
-    have := norm_add_le (1 : ℂ) ((t : ℂ) * Complex.I)
-    rw [norm_one, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
-      at this
-    have h2 : ‖(1 : ℂ) + (t : ℂ) * Complex.I‖ ≤ 2 := by linarith
-    have := mul_le_mul_of_nonneg_left h2 hρ.le
-    linarith
-  obtain ⟨y, hy⟩ : ∃ y, y = Map.ofCplx ((rs : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)) := ⟨_, rfl⟩
-  obtain ⟨y', hy'⟩ : ∃ y, y = Map.ofCplx ((r : ℂ) * ζ * (1 + (τ' : ℂ) * Complex.I)) :=
-    ⟨_, rfl⟩
-  rw [← hy] at hFτ
-  rw [← hy'] at hFτ'
-  obtain ⟨hyns, -, hyc⟩ := hstart rs hrs τ hτa y hy
-  have hyn : ‖y‖ ≤ 2 * r := hyns.trans (by linarith)
-  obtain ⟨hyn', -, hyc'⟩ := hstart r hr τ' hτa' y' hy'
-  have hde : ‖(U y' - Map.cplx y') - (U y - Map.cplx y)‖ ≤
-      2 * C₄ * r * ‖Map.cplx y' - Map.cplx y‖ := by
-    have h := hUL' y y' (hyn.trans_lt hr4) (hyn'.trans_lt hr4)
-    have hyy : ‖y' - y‖ = ‖Map.cplx y' - Map.cplx y‖ := by
-      rw [hyc, hyc', hy, hy']
-      unfold Map.ofCplx
-      rw [← map_sub, LinearIsometryEquiv.norm_map]
-    rw [hyy] at h
-    have hm : max ‖y‖ ‖y'‖ ≤ 2 * r := max_le hyn hyn'
-    calc _ ≤ K₄ * max ‖y‖ ‖y'‖ * ‖Map.cplx y' - Map.cplx y‖ := h
-      _ ≤ C₄ * (2 * r) * ‖Map.cplx y' - Map.cplx y‖ := by
-        apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
-        exact mul_le_mul (le_abs_self _) hm (by positivity) (abs_nonneg _)
-      _ = _ := by ring
-  have he := heb r hr.le le_rfl y hyn
-  have he' := heb r hr.le le_rfl y' hyn'
-  have hes := heb rs hrs.le hsr y hyns
-  rw [hyc] at he hes
-  rw [hyc'] at he'
-  rw [hyc, hyc'] at hde
-  have hs0 := hsec y (hyn.trans_lt hr3) hFτ 0
-  have hs0' := hsec y' (hyn'.trans_lt hr3) hFτ' 0
-  rw [hU0] at hs0 hs0'
-  -- each start alone: `Re ξw² > 0` and `|τ|, |τ'| ≤ sg`
-  have hr5s : 2 * rs ≤ sg / (48 * C₀ + 1) := by linarith
-  have hr6s : 2 * rs ≤ 1 / (2 * Cc + 1) := by linarith
-  have hr7s : 2 * rs ≤ 1 / (4 * C₄ + 1) := by linarith
-  obtain ⟨-, -, -, -, g5⟩ := transversal_geom (C₀ := C₀) (C₄ := C₄) (M := 1) hrs hτa hτa
-    (by positivity) (by positivity) hsg0 hsg1 le_rfl hζn hξ hξζ hr5s hr6s hr7s hes hes
-    (by simp) hs0 hs0
-  obtain ⟨-, -, -, -, g5'⟩ := transversal_geom (C₀ := C₀) (C₄ := C₄) (M := 1) hr hτa' hτa'
-    (by positivity) (by positivity) hsg0 hsg1 le_rfl hζn hξ hξζ hr5 hr6 hr7 he' he'
-    (by simp) hs0' hs0'
-  -- the pair: close, and first order only along the ray
-  obtain ⟨p1, -, -⟩ := transversal_pair (C₀ := C₀) (C₄ := C₄) (M := 1) hrs hsr h98 g5 g5'
-    (by positivity) (by positivity) hsg1 le_rfl hζn hξ hξζ hsm he he' hde
-  have hsg16 : ∀ t : ℝ, |t| ≤ sg → |t| ≤ 1 / 16 := fun t ht => ht.trans hsg1
-  obtain ⟨q1, q2, q3⟩ := transversal_lin (C₅ := C₅) (C := Cl) hrs hsr h98 hr1 (hsg16 τ g5)
-    (hsg16 τ' g5') hτ5 (by positivity) (by positivity) hCl hζn hξ hξζ hsm he he' hde hab
-  refine q3 ?_
-  have hx0 : 0 < (ξ * U y ^ 2).re := lt_of_lt_of_le (by positivity) q1
-  have hβx : |(ξ * U y' ^ 2 - ξ * U y ^ 2).re| + |(ξ * U y' ^ 2 - ξ * U y ^ 2).im| ≤
-      β * (ξ * U y ^ 2).re := by
-    refine q2.trans ?_
-    have k1 : r - rs ≤ c₀ * rs := by nlinarith
-    have k2 : 18 * r * (r - rs) ≤ 18 * (9 / 8 * rs) * (c₀ * rs) :=
-      mul_le_mul (by linarith) k1 (by linarith) (by positivity)
-    have k3 : 18 * (9 / 8 * rs) * (c₀ * rs) ≤ β * (rs ^ 2 / 2) := by
-      have e : 18 * (9 / 8 * rs) * (c₀ * rs) = (81 / 4 * c₀) * rs ^ 2 := by ring
-      rw [e]
-      have : (81 / 4 * c₀) * rs ^ 2 ≤ (β / 2) * rs ^ 2 :=
-        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-      linarith
-    have k4 : β * (rs ^ 2 / 2) ≤ β * (ξ * U y ^ 2).re := mul_le_mul_of_nonneg_left q1 hβ.le
-    linarith
-  have hkey := hlin ξ hξ hAξ (fun n => conj μ ^ n * U (F^[n] y))
-    (fun n => conj μ ^ n * U (F^[n] y'))
-    (fun n => conj μ ^ (n + 1) * (U (F (F^[n] y)) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] y))))
-    (fun n => conj μ ^ (n + 1) * (U (F (F^[n] y')) - nf14 μ c d c₂ e₁ e₀ (U (F^[n] y'))))
-    (hrec y) (hrec y') (hvr y hyn) (hRb y hyn) (hRb y' hyn') (hRRb y y' hyn hyn')
-    (hsecs y hyn hFτ) (hsecs y' hyn' hFτ')
-    (by simp only [hU0]; exact p1) (by simp only [hU0]; exact hx0)
-    (by simp only [hU0]; exact hβx)
-  simp only [hU0] at hkey
-  exact hkey
-
-
 /-- Chaining over radii: a bound `|g r' − g r| ≤ L (r' − r)` for nearby radii
 `0 < r ≤ r' ≤ q r` (`q > 1`), `r' < a`, holds for all `0 < r ≤ r' < a` (split `[r, r']` at the
 points `qʲ r`). -/
@@ -3829,8 +3500,8 @@ a cone `|Re D| ≲ |Im D|`, and `|Im D| / Re z` grows like `1 + |Re A| ∑ Re z�
 the graph of `φ` is closed (near `0`, `𝓕` is cut out by countably many closed conditions, third
 part) and `[-1, 1]` is compact. Lipschitz: `|r' φ r' − r φ r| ≤ 3 (r' − r)` for
 `r ≤ r' ≤ 9r/8` (two nearby radii, `transversal_unique`), chained over radii (`chain_ratio`);
-`|φ r' − φ r| ≤ L (r' − r)` for `r ≤ r' ≤ (1 + c₀) r` (`fast_lipschitz`: the separation of two
-fast orbits is transversally of second order, `pair_lin`), chained likewise.
+`|φ r' − φ r| ≤ L (r' − r)` for `r ≤ r' ≤ (1 + c₀) r` (second part of `transversal_unique`: the
+separation of two fast orbits is transversally of second order, `pair_lin`), chained likewise.
 Rate of tangency, `|φ r| ≤ C r` (hence `φ r → 0` as `r → 0⁺`): `Im (ξ w²)` is a first
 integral of the cubic step, so along the fast orbit it moves by `O(‖wₙ‖⁶)` per step, and the
 sector rate `‖Fⁿ y‖² (1 + A n ‖y‖²) ≤ B ‖y‖²` of `resonance14_boundary` sums this to `O(r⁴)`
@@ -3861,11 +3532,30 @@ from derivative bounds of the remainders (`lipschitz_of_fderiv`) or from `C²`/`
             (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)))))) ↔ τ = φ r) := by
   obtain ⟨-, -, hpart3, hpart4⟩ := resonance14_boundary_dichotomy hμ h4 hUx hD hFx hl hdc hΛ
   obtain ⟨rE, hrE, hex⟩ := hpart4 hFc hUc
-  obtain ⟨rU, hrU, huniq⟩ := transversal_unique hμ h4 hUx hD hFx hl hdc hΛ hDL hUL
-  obtain ⟨rL, hrL, c₀, hc₀, L, hlip⟩ := fast_lipschitz hμ h4 hUx hD hFx hl hdc hΛ hDL hUL
+  -- the constants of the four bounds, on one ball
+  obtain ⟨K₀, hK₀⟩ := hUx.bound
+  obtain ⟨K₁, hK₁⟩ := hD.bound
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp (hK₀.and hK₁)
+  obtain ⟨K₃, ρ₃, hρ₃, hDL'⟩ := hDL
+  obtain ⟨K₄, ρ₄, hρ₄, hUL'⟩ := hUL
+  set ρ := min ε (min ρ₃ ρ₄) with hρ
+  have hρ0 : 0 < ρ := lt_min hε (lt_min hρ₃ hρ₄)
+  have hρ3 : ρ ≤ ρ₃ := (min_le_right _ _).trans (min_le_left _ _)
+  have hρ4 : ρ ≤ ρ₄ := (min_le_right _ _).trans (min_le_right _ _)
+  have hbρ : ∀ x : ℝ², ‖x‖ < ρ → ‖U x - Map.cplx x‖ ≤ K₀ * ‖x‖ ^ 2 ∧
+      ‖U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)‖ ≤ K₁ * ‖x‖ ^ 6 := fun x hx => by
+    have hxε : dist x 0 < ε := by
+      rw [dist_zero_right]; exact hx.trans_le (min_le_left _ _)
+    obtain ⟨h1, h2⟩ := hball hxε
+    simp only [Real.norm_eq_abs, abs_pow, abs_norm] at h1 h2
+    exact ⟨h1, h2⟩
+  obtain ⟨rU, hrU, c₀, hc₀, Cl, hCl, huniq⟩ := transversal_unique hμ h4 hUx hD hFx hl hdc hΛ
+    hρ0 (fun x hx => (hbρ x hx).1) (fun x hx => (hbρ x hx).2)
+    (fun x x' hx hx' => hDL' x x' (hx.trans_le hρ3) (hx'.trans_le hρ3))
+    (fun x x' hx hx' => hUL' x x' (hx.trans_le hρ4) (hx'.trans_le hρ4))
   obtain ⟨δ, hδ, hiff⟩ := hpart3 1 one_pos
-  set r₁ := min (min rE (min rU rL)) (δ / 2) with hr₁
-  have hr₁0 : 0 < r₁ := lt_min (lt_min hrE (lt_min hrU hrL)) (by positivity)
+  set r₁ := min (min rE rU) (δ / 2) with hr₁
+  have hr₁0 : 0 < r₁ := lt_min (lt_min hrE hrU) (by positivity)
   refine ⟨r₁, hr₁0, fun ζ hζ => ?_⟩
   have hζn : ‖ζ‖ = 1 := by
     have h := congrArg norm hζ
@@ -3913,9 +3603,9 @@ from derivative bounds of the remainders (`lipschitz_of_fderiv`) or from `C²`/`
     rw [hφr r hr]
     constructor
     · intro hF
-      have h := huniq ζ hζ r r hr.1 le_rfl (by linarith [hr.1])
-        (hr.2.trans_le ((min_le_left _ _).trans ((min_le_right _ _).trans (min_le_left _ _))))
-        τ hτ _ hspec.1 hF hspec.2
+      have h := (huniq ζ hζ r r hr.1 le_rfl (by linarith [hr.1])
+        (hr.2.trans_le ((min_le_left _ _).trans (min_le_right _ _)))
+        τ hτ _ hspec.1 hF hspec.2).1
       rw [sub_self, mul_zero, ← mul_sub, abs_mul, abs_of_pos hr.1] at h
       have h0 : |(hex' r hr).choose - τ| = 0 :=
         le_antisymm (le_of_mul_le_mul_left (by rw [mul_zero]; exact h) hr.1) (abs_nonneg _)
@@ -3942,10 +3632,10 @@ from derivative bounds of the remainders (`lipschitz_of_fderiv`) or from `C²`/`
       intro r r' hr hrr' h98 hr'
       have hrI : r ∈ Set.Ioo 0 r₁ := ⟨hr, hrr'.trans_lt hr'⟩
       have hrI' : r' ∈ Set.Ioo 0 r₁ := ⟨hr.trans_le hrr', hr'⟩
-      exact huniq ζ hζ r r' hr hrr' h98
-        (hr'.trans_le ((min_le_left _ _).trans ((min_le_right _ _).trans (min_le_left _ _))))
+      exact (huniq ζ hζ r r' hr hrr' h98
+        (hr'.trans_le ((min_le_left _ _).trans (min_le_right _ _)))
         (φ r) (hφmem r hrI) (φ r') (hφmem r' hrI') ((hφiff r hrI _ (hφmem r hrI)).2 rfl)
-        ((hφiff r' hrI' _ (hφmem r' hrI')).2 rfl)
+        ((hφiff r' hrI' _ (hφmem r' hrI')).2 rfl)).1
     have hpair' : ∀ r r' : ℝ, 0 < r → r ≤ r' → r' ≤ 9 / 8 * r → r' < r₁ →
         |r' * φ r' - r * φ r| ≤ 3 * (r' - r) := fun r r' hr hrr' h98 hr' =>
       hpair r r' hr hrr' (by linarith) hr'
@@ -3958,17 +3648,25 @@ from derivative bounds of the remainders (`lipschitz_of_fderiv`) or from `C²`/`
     · rw [abs_of_nonneg (sub_nonneg.2 h)]
       exact chain_ratio (g := fun r => r * φ r) (by norm_num : (1 : ℝ) < 9 / 8) hpair' hr'.1 h
         hr.2
-  -- the uniform Lipschitz bound of `φ` (`fast_lipschitz`), chained over radii
-  · have hloc : ∀ r r' : ℝ, 0 < r → r ≤ r' → r' ≤ (1 + c₀) * r → r' < r₁ →
+  -- the uniform Lipschitz bound of `φ` (`transversal_unique`, second part), chained over radii
+  · obtain ⟨C, hC⟩ := hrateφ
+    set L := 90 * Cl + 3 * C + 40 * |K₀| + 50 * |K₄| with hL
+    set c₁ := min c₀ (1 / 8) with hc₁
+    have hc₁0 : 0 < c₁ := lt_min hc₀ (by norm_num)
+    have hloc : ∀ r r' : ℝ, 0 < r → r ≤ r' → r' ≤ (1 + c₁) * r → r' < r₁ →
         |φ r' - φ r| ≤ L * (r' - r) := by
       intro r r' hr hrr' hq hr'
       have hrI : r ∈ Set.Ioo 0 r₁ := ⟨hr, hrr'.trans_lt hr'⟩
       have hrI' : r' ∈ Set.Ioo 0 r₁ := ⟨hr.trans_le hrr', hr'⟩
-      exact hlip ζ hζ r r' hr hrr' hq
-        (hr'.trans_le ((min_le_left _ _).trans ((min_le_right _ _).trans (min_le_right _ _))))
+      have h8 : (1 + c₁) * r ≤ 9 / 8 * r :=
+        mul_le_mul_of_nonneg_right (by linarith [min_le_right c₀ (1 / 8)]) hr.le
+      have hq0 : (1 + c₁) * r ≤ (1 + c₀) * r :=
+        mul_le_mul_of_nonneg_right (by linarith [min_le_left c₀ (1 / 8)]) hr.le
+      exact (huniq ζ hζ r r' hr hrr' (by linarith)
+        (hr'.trans_le ((min_le_left _ _).trans (min_le_right _ _)))
         (φ r) (hφmem r hrI) (φ r') (hφmem r' hrI') ((hφiff r hrI _ (hφmem r hrI)).2 rfl)
-        ((hφiff r' hrI' _ (hφmem r' hrI')).2 rfl)
-    have hq : (1 : ℝ) < 1 + c₀ := by linarith
+        ((hφiff r' hrI' _ (hφmem r' hrI')).2 rfl)).2 (hq.trans hq0) C (hC r hrI)
+    have hq : (1 : ℝ) < 1 + c₁ := by linarith
     refine ⟨Real.toNNReal L, LipschitzOnWith.of_dist_le_mul fun r hr r' hr' => ?_⟩
     rw [Real.dist_eq, Real.dist_eq]
     have hL := Real.le_coe_toNNReal L
