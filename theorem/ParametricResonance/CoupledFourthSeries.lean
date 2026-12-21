@@ -58,7 +58,7 @@ namespace powerlib.ParametricResonance.CoupledFourthSeries
 
 open Matrix Complex Filter Topology Finset
 open scoped Matrix.Norms.Operator
-open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj)
+open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj c0_ne)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 open CoupledThirdOrder (grade0)
@@ -69,17 +69,6 @@ open CoupledUnboundedCoeffs (solve_decay)
 set_option linter.unusedSimpArgs false
 
 variable {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq Y]
-
-@[tmio T, powerlib_foundation] private theorem solve_zero (D : HData Y) (m : ℤ) :
-    D.solve m 0 = 0 := by
-  funext i; rcases i with k | k
-  · fin_cases k <;> simp [HData.solve]
-  · simp [HData.solve, Matrix.mulVec, dotProduct]
-
-omit [Fintype Y] in
-@[tmio T, powerlib_foundation] private theorem c0_ne {m : ℤ} (h : m ≠ 1) :
-    (c0 m : Fin 2 ⊕ Y → ℂ) = 0 := by
-  simp [c0, h]
 
 /-- The low orders of the recursion over all harmonics agree with those of its truncation
 `|h| ≤ 3` on the harmonics that `a₄`, `b₄` read, and `c₂` is `S(K_{1,k} e_p)` far out; the
@@ -156,7 +145,7 @@ forcing of order `3` at `±1` differs from that of the truncation only in its gr
       IData.aD, IData.bD, cG0, Nat.sub_self, Nat.reduceAdd, Nat.reduceSub, lin0G]
     rw [c0_ne (by omega : m + 2 ≠ 1), c0_ne (by omega : m ≠ 1), c0_ne (by omega : m - 2 ≠ 1),
       c0_ne (by omega : -m ≠ 1)]
-    simp [solve_zero, cj0]
+    simp [HData.solve_zero, cj0]
   have e1f : G.cG 1 = T.cG 1 := funext e1
   -- order 2
   have l10 : ∀ m, -5 ≤ m → m ≤ 7 → G.lin 1 c0 m = T.linG 1 c0 m := by
@@ -236,7 +225,7 @@ forcing of order `3` at `±1` differs from that of the truncation only in its gr
     rw [c1z (-7 + 2) (by omega) (by omega) (by omega), c1z (-7) (by omega) (by omega) (by omega),
       c1z (-7 - 2) (by omega) (by omega) (by omega), c1z (-(-7)) (by omega) (by omega) (by omega),
       c0_ne (by omega : (-7 : ℤ) ≠ 1), c0_ne (by omega : -(-7 : ℤ) ≠ 1)]
-    simp [solve_zero, cj0]
+    simp [HData.solve_zero, cj0]
   -- order 4 without the grade-1 term
   have drv3 : ∀ m, -1 ≤ m → m ≤ 1 →
       G.drive G.cG 3 m - G.lin 1 (G.cG 2) m = T.drive T.cG 3 m - T.linG 1 (T.cG 2) m := by
