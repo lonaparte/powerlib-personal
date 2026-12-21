@@ -129,7 +129,10 @@ Scope.
   through the small full backward orbits, the one of `ns_escape_of_jet` included, is the plane
   near `p₀`, `‖x‖ < min r ρ` (`plane_backward`); `ns_escape_of_jet` itself is instantiated for
   `nsField` in `nsField_escape_surface`, with the hypotheses `nsField_rate` builds for
-  `ns_rate_of_jet` (`nsField_setup`), and its surface is shown there to be `0` near `0`. The
+  `ns_rate_of_jet` (`nsField_setup`), and its surface is shown there to be `0` near `0`. For
+  `c < 0` no such selection exists: the surface of the general clause is one of many
+  (`nsField_centre_graphs`, `p = 1`, the invariant graphs `y_κ`; only `p₀` ends small backward
+  orbit segments of every length). The
   invariant plane is also treated for `c < 0` in the last clause. For the full deviation in the sup
   norm `ReturnRate` gives two-sided bounds only (the factors `e^{±2pK·2π}` are lost); the exact
   limits are those of the transverse coordinate, `t ‖W X(t)‖^{2p} → 1/(2p|c|)`
@@ -184,7 +187,9 @@ itself, one clause for every return `i < T`) and 3 (the surface of `ns_escape_of
 plane near `p₀` for `c > 0`: the plane points near `p₀` end orbit segments of every length in
 every ball, and that surface contains such ends); wave-15 brief I3, item 1 (`ns_escape_of_jet`
 instantiated for `nsField`, `nsField_escape_surface`, from the hypotheses shared with
-`nsField_rate`, `nsField_setup`) and 3 (the cut-off radius: every `R ≥ 2` gives the same germ,
+`nsField_rate`, `nsField_setup`) and 2 (`c < 0`: the surface of the `c < 0` clause is not
+unique and the small-backward-orbit property does not select it, `nsField_centre_graphs`, for
+`p = 1`) and 3 (the cut-off radius: every `R ≥ 2` gives the same germ,
 `nsField_poincareMap_cutoff`; the radius `min r ρ` on which a surface through the small full
 backward orbits is the plane, by intermediate values instead of the inverse function theorem)
 and 4 (the `ε` escape bounds on the plane derived from the exact ones for `ε ≥ s²`,
@@ -197,7 +202,13 @@ Results.
   `radPoly_two_terms`, `radialCoeff_nsCoeffs`, `iterate_eq_flow`, `rate_full_of_surface`,
   `flow_rate_of_returns`, `small_of_isBigO`, `flight_bounds`, `planar_polar`,
   `exit_of_returns`, `exists_angle_seq`, `limsup_liminf_of_envelope`, `plane_flow`,
-  `plane_escape`, `eps_of_exact`, `plane_backward`, `nsField_setup` (private).
+  `plane_escape`, `eps_of_exact`, `plane_backward`, `nsField_setup`, `sq_norm_nsW`,
+  `centre_u`, `nsCentreL_le`, `nsCentrePhi_le`, `nsCentrePhi_nonneg`, `centre_L`,
+  `nsCentre_zero`, `centre_point`, `sqr_pr2_centre`, `norm_nsCentre_le`, `centre_step`,
+  `nsW_section_eq`, `centre_orbit`, `backward_step`, `centre_backward` (private).
+* `nsCentreL`, `nsCentrePhi`, `nsCentre` — the time function `L(s) = (1/s + log((1 − s)/s))/c`
+  of `|z₂|²` (`p = 1`), `Φ = e^L` (`Φ(0) = 0`), and the centre graphs
+  `y_κ x = ((1 + κ Φ(‖x‖²))^{−1/2} − 1, 0, 0, 0)`.
 * **`nsField_poincareMap_cutoff`** — the Poincaré map of `nsField` cut off at any radius `R ≥ 2`,
   with any Lipschitz constant, is read on `nsField` itself from `‖z₁‖ ≤ 2`, `|z₂|² < 1`.
 * **`nsSectionMatrix_eq`** — the Jacobian of the Poincaré map of the cut-off field.
@@ -227,6 +238,11 @@ Results.
 * **`nsField_escape_surface`** — `NeimarkSackerRateReduction.ns_escape_of_jet` instantiated for
   the Poincaré map of `nsField` (`c > 0`): its surface contains the small full backward orbits,
   is `0` near `0`, and carries the escape-time bounds of the returns.
+* **`nsField_centre_graphs`** — `c < 0`, `p = 1`: the only point ending orbit segments of every
+  length in a small ball about `p₀` is `p₀`, so every surface through `p₀` contains such ends;
+  and the graphs `y_κ`, `κ ∈ [0, 1]`, pairwise distinct, are all centre surfaces as the `c < 0`
+  clause of `nsField_rate` asks (`O(‖x‖³)`, `W ∘ y_κ = 0`, invariant under the returns for
+  `‖x‖ < min (1/2) (r/(2 + 2c²))`, with the rate `1/(4π|c|)`): the surface is not unique.
 
 Corrections.
 None.
@@ -704,7 +720,6 @@ re-phased at `a` is comparable to `‖w‖`, with the factor
     rw [Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im] at this
     simpa [toComplex] using this
 
-
 /-- Times at which the angle `ωt + φ` (`ω ≠ 0`) is `α` modulo `2π`, tending to `∞`. -/
 @[tmio T, powerlib_foundation] private theorem exists_angle_seq {ω : ℝ} (hω : ω ≠ 0) (φ α : ℝ) :
     ∃ u : ℕ → ℝ, Tendsto u atTop atTop ∧
@@ -753,6 +768,34 @@ re-phased at `a` is comparable to `‖w‖`, with the factor
     have hfr : ∃ᶠ t in atTop, f t ≤ (liminf f atTop + a) / 2 :=
       hv.frequently ((hfv.eventually (eventually_le_nhds (by linarith))).frequently)
     exact absurd (liminf_le_of_frequently_le hfr hbL) (not_le.2 hd)
+
+/-- `‖W ξ‖² = |z₂(ξ)|²` (`W` lands in the Euclidean plane). -/
+@[tmio T, powerlib_foundation] private theorem sq_norm_nsW
+    (ξ : Fin 4 → ℝ) : ‖nsW ξ‖ ^ 2 = sqr (pr2 ξ) := by
+  rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]; simp [nsW, sqr, sq_abs]
+
+/-- **The logistic law of `|z₁|`**: along every solution of `nsField ω c p` with `z₁(0) ≠ 0`,
+`(|z₁(t)|^{−2} − 1) e^{2t}` is constant on `[0, ∞)`. -/
+@[tmio T, powerlib_foundation] private theorem centre_u {ω c : ℝ} {p : ℕ} {X : ℝ → Fin 4 → ℝ}
+    (hX : IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0)) (h1 : 0 < sqr (pr1 (X 0)))
+    {T : ℝ} (hT : 0 ≤ T) :
+    ((sqr (pr1 (X T)))⁻¹ - 1) * Real.exp (2 * T) = (sqr (pr1 (X 0)))⁻¹ - 1 := by
+  have hy1 := (isIntegralCurveOn_pr hX).1
+  set J : ℝ → ℝ := fun t => ((sqr (pr1 (X t)))⁻¹ - 1) * Real.exp (2 * t) with hJ
+  have hd : ∀ t ∈ Icc 0 T, HasDerivWithinAt J 0 (Ici 0) t := by
+    intro t ht
+    have hq := hasDerivWithinAt_sqr hy1 ht.1
+    have hq0 : 0 < sqr (pr1 (X t)) := sqr_pos (by fun_prop) hy1 h1 ht.1
+    have he := (((hasDerivAt_id' t).const_mul 2).exp).hasDerivWithinAt (s := Ici 0)
+    have h : HasDerivWithinAt J _ (Ici 0) t := ((hq.inv hq0.ne').sub_const 1).mul he
+    refine h.congr_deriv ?_
+    simp only [Pi.inv_apply]
+    field_simp
+    ring
+  have h := constant_of_has_deriv_right_zero (a := 0) (b := T)
+    (fun r hr => (hd r hr).continuousWithinAt.mono Icc_subset_Ici_self)
+    (fun r hr => (hd r (Ico_subset_Icc_self hr)).mono (Ici_subset_Ici.2 hr.1)) T ⟨hT, le_rfl⟩
+  simpa [hJ] using h
 
 /-- **The exact limit of the full deviation in the Euclidean norm**, `p ≥ 1`, `c < 0`, from every
 start with `z₁(0) ≠ 0` and `0 < ‖W X(0)‖ < 1`, on or off the invariant plane (`z₁ = 0` is
@@ -829,9 +872,7 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
   set ψ := Complex.arg (toComplex (pr1 (X 0))) with hψ
   set s₀ := sqr (pr1 (X 0)) with hs₀
   set L := 1 / ((p : ℝ) * -(2 * c)) with hL
-  have hn : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ 2 = sqr (pr2 v) := fun v => by
-    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-    simp [nsW, sqr, sq_abs]
+  have hn : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ 2 = sqr (pr2 v) := sq_norm_nsW
   have hE : ∀ v : Fin 4 → ℝ, ‖(EuclideanSpace.equiv (Fin 4) ℝ).symm v‖ ^ (2 * p) =
       (sqr (pr1 v) + sqr (pr2 v)) ^ p := fun v => by
     rw [pow_mul, EuclideanSpace.norm_sq_eq, Fin.sum_univ_four]
@@ -860,25 +901,7 @@ invariant, so `z₁(0) ≠ 0` is needed). Let `ψ = arg Z₁(0)`; the re-phased 
   -- the logistic law `s₁(t)⁻¹ − 1 = (s₁(0)⁻¹ − 1) e^{−2t}`
   have hlog : ∀ t, 0 ≤ t → (sqr (pr1 (X t)))⁻¹ - 1 = (s₀⁻¹ - 1) * Real.exp (-(2 * t)) := by
     intro t ht
-    set F : ℝ → ℝ := fun r => ((sqr (pr1 (X r)))⁻¹ - 1) * Real.exp (2 * r) with hF
-    have hd : ∀ σ, 0 ≤ σ → HasDerivWithinAt F 0 (Ici 0) σ := by
-      intro σ hσ
-      have hne := (hpos1 σ hσ).ne'
-      have h := (((hasDerivWithinAt_sqr hy1 hσ).inv hne).sub_const 1).mul
-        (((hasDerivAt_id' σ).const_mul 2).exp).hasDerivWithinAt
-      convert h using 1
-      simp only [Pi.inv_apply]
-      field_simp
-      ring
-    have hcont : ContinuousOn F (Icc 0 t) := fun σ hσ =>
-      (hd σ hσ.1).continuousWithinAt.mono Icc_subset_Ici_self
-    have h := constant_of_has_deriv_right_zero hcont
-      (fun σ hσ => (hd σ hσ.1).mono (Ici_subset_Ici.2 hσ.1)) t ⟨ht, le_rfl⟩
-    simp only [hF, mul_zero, Real.exp_zero, mul_one] at h
-    calc (sqr (pr1 (X t)))⁻¹ - 1 =
-        ((sqr (pr1 (X t)))⁻¹ - 1) * Real.exp (2 * t) * Real.exp (-(2 * t)) := by
-          rw [mul_assoc, ← Real.exp_add]; simp
-      _ = _ := by rw [h]
+    rw [hs₀, ← centre_u hX h1 ht, mul_assoc, ← Real.exp_add]; simp
   -- `s₁` lies between `s₁(0)` and `1`
   have hsmax : ∀ t, 0 ≤ t → sqr (pr1 (X t)) ≤ max 1 s₀ := by
     intro t ht
@@ -1200,9 +1223,7 @@ identity). It solves `nsField` on `[0, ∞)`
         ‖nsW (X tₑ)‖ = ρ ∧ (∀ t ∈ Ico 0 tₑ, ‖nsW (X t)‖ < ρ) ∧
         (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹ ≤ p * (2 * c) * tₑ ∧
         p * (2 * c) * (1 - ρ ^ 2) * tₑ ≤ (‖nsW (X 0)‖ ^ (2 * p))⁻¹ - (ρ ^ (2 * p))⁻¹)) := by
-  have hn : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ 2 = sqr (pr2 v) := fun v => by
-    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-    simp [nsW, sqr, sq_abs]
+  have hn : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ 2 = sqr (pr2 v) := sq_norm_nsW
   have hnp : ∀ v : Fin 4 → ℝ, ‖nsW v‖ ^ (2 * p) = sqr (pr2 v) ^ p := fun v => by
     rw [pow_mul, hn]
   have hs0 : 0 < sqr (pr2 (X 0)) := by rw [← hn]; positivity
@@ -2207,7 +2228,8 @@ same `τ` agrees with `Π` there (`nsField_poincareMap_cutoff`): the germ of `Π
 every conclusion below, does not depend on the cut-off radius `6`. Its planar expansion
 `μ w (1 + 2πc |w|^{2p})` is already in normal form (`U = z`, `nsCoeffs`), with
 `ρ₁ = … = ρ_{p−1} = 0` and `ρ_p = 4πc` (`ℓ₁ = 2πc` for `p = 1`):
-* `c < 0`: there are a surface `y = O(‖x‖^{2p+1})` (`W ∘ y = 0`) and `δ > 0` such that the
+* `c < 0`: there are a surface `y = O(‖x‖^{2p+1})` (`W ∘ y = 0`; not unique,
+  `nsField_centre_graphs`) and `δ > 0` such that the
   returns of `p₀ + V x + y x` (`0 < ‖x‖ < δ`) stay on it with
   `k ‖W(Πᵏ − p₀)‖^{2p} → 1/(4πp|c|)`, and every `‖e‖ < δ` has geometric convergence of
   `Πᵏ(p₀ + e)` or the same rate; moreover the returns of `p₀ + e` stay in the ball of radius `r`,
@@ -2688,5 +2710,566 @@ and for `ω ≠ 0` the sup norm (= the orbital distance) has `limsup t ‖X(t) �
     Complex.ext (by simp [toComplex, unitCycle]) (by simp [toComplex, unitCycle])
   exact ⟨by rw [h1, hz, Complex.arg_one], by rw [h1, sqr_unitCycle],
     fun t ht => ⟨hpr1 t ht, hdev t ht, hinf t ht, heuc t ht⟩⟩
+
+/-! ## `c < 0`: the centre surface is not unique
+
+For `p = 1` the field is explicitly integrable off `z₁ = 0`: `u = |z₁|^{−2} − 1` and
+`Φ(|z₂|²) = e^{L(|z₂|²)}` both decay like `e^{−2t}`, so every level set `u = κ Φ(|z₂|²)` is
+invariant. Over the plane they are the graphs `y_κ` (`nsCentre`), all `O(‖x‖⁴)`; for
+`c < 0` each carries the returns with the rate of the plane, and they are pairwise distinct. -/
+
+/-- The time function of the transverse law for `p = 1`:
+`L(s) = (1/s + log(1 − s) − log s)/c`, with `dL/dt = −2` along `ṡ = 2c s² (1 − s)`. -/
+def nsCentreL (c s : ℝ) : ℝ := (s⁻¹ + Real.log (1 - s) - Real.log s) / c
+
+/-- `Φ(s) = e^{L(s)}` for `s ≠ 0`, `Φ(0) = 0`; along the transverse law `Φ(s(t)) = Φ(s(0)) e^{−2t}`,
+like `|z₁|^{−2} − 1`, and for `c < 0` it is flat at `0` (`Φ(s) ≤ 2c²s²`, `nsCentrePhi_le`). -/
+def nsCentrePhi (c s : ℝ) : ℝ := if s = 0 then 0 else Real.exp (nsCentreL c s)
+
+/-- **The centre graphs** of `nsField ω c 1`, `c < 0`, `κ ∈ [0, 1]`: over `p₀ + V x` the point
+with `z₁ = ((1 + κ Φ(‖x‖²))^{−1/2}, 0)`, i.e. `y_κ x = ((1 + κ Φ(‖x‖²))^{−1/2} − 1, 0, 0, 0)`; the
+level sets `|z₁|^{−2} − 1 = κ Φ(|z₂|²)` are invariant, and `κ = 0` is the plane. -/
+def nsCentre (c κ : ℝ) (x : ℝ²) : Fin 4 → ℝ :=
+  ![(Real.sqrt (1 + κ * nsCentrePhi c (‖x‖ ^ 2)))⁻¹ - 1, 0, 0, 0]
+
+/-- For `c < 0` and `0 < s ≤ 1/2`, `L(s) ≤ 1/(cs) < 0`. -/
+@[tmio T, powerlib_foundation] private theorem nsCentreL_le
+    {c s : ℝ} (hc : c < 0) (hs0 : 0 < s) (hs : s ≤ 1 / 2) :
+    nsCentreL c s ≤ -(-(c * s))⁻¹ := by
+  have hlog : Real.log s ≤ Real.log (1 - s) := Real.log_le_log hs0 (by linarith)
+  unfold nsCentreL
+  rw [div_le_iff_of_neg hc]
+  have : -(-(c * s))⁻¹ * c = s⁻¹ := by field_simp [hc.ne]
+  rw [this]; linarith
+
+/-- For `c < 0` and `0 ≤ s ≤ 1/2`, `0 ≤ Φ(s) ≤ e^{1/(cs)} ≤ 2c²s²`. -/
+@[tmio T, powerlib_foundation] private theorem nsCentrePhi_le
+    {c s : ℝ} (hc : c < 0) (hs0 : 0 ≤ s) (hs : s ≤ 1 / 2) :
+    0 ≤ nsCentrePhi c s ∧ nsCentrePhi c s ≤ 2 * c ^ 2 * s ^ 2 := by
+  unfold nsCentrePhi
+  split_ifs with h
+  · exact ⟨le_rfl, by positivity⟩
+  · have hs0' : 0 < s := lt_of_le_of_ne hs0 (Ne.symm h)
+    refine ⟨(Real.exp_pos _).le, ?_⟩
+    have hcs : 0 < -(c * s) := by nlinarith
+    have hx0 : 0 < (-(c * s))⁻¹ := inv_pos.2 hcs
+    calc Real.exp (nsCentreL c s) ≤ Real.exp (-(-(c * s))⁻¹) :=
+          Real.exp_le_exp.2 (nsCentreL_le hc hs0' hs)
+      _ = (Real.exp (-(c * s))⁻¹)⁻¹ := Real.exp_neg _
+      _ ≤ (((-(c * s))⁻¹) ^ 2 / 2)⁻¹ := inv_anti₀ (by positivity)
+          (by nlinarith [Real.quadratic_le_exp_of_nonneg hx0.le])
+      _ = 2 * c ^ 2 * s ^ 2 := by field_simp
+
+/-- `Φ ≥ 0`. -/
+@[tmio T, powerlib_foundation] private theorem nsCentrePhi_nonneg
+    (c s : ℝ) : 0 ≤ nsCentrePhi c s := by
+  unfold nsCentrePhi; split_ifs; exacts [le_rfl, (Real.exp_pos _).le]
+
+/-- **The time function of `|z₂|²`** (`p = 1`): along every solution of `nsField ω c 1` with
+`0 < |z₂(0)|² < 1`, `L(|z₂(t)|²) + 2t` is constant on `[0, ∞)`. -/
+@[tmio T, powerlib_foundation] private theorem centre_L {ω c : ℝ} (hc : c ≠ 0) {X : ℝ → Fin 4 → ℝ}
+    (hX : IsIntegralCurveOn X (fun _ => nsField ω c 1) (Ici 0))
+    (h2 : 0 < sqr (pr2 (X 0))) (h3 : sqr (pr2 (X 0)) < 1) {T : ℝ} (hT : 0 ≤ T) :
+    nsCentreL c (sqr (pr2 (X T))) + 2 * T = nsCentreL c (sqr (pr2 (X 0))) := by
+  have hy2 := (isIntegralCurveOn_pr hX).2
+  set J : ℝ → ℝ := fun t => nsCentreL c (sqr (pr2 (X t))) + 2 * t with hJ
+  have hd : ∀ t ∈ Icc 0 T, HasDerivWithinAt J 0 (Ici 0) t := by
+    intro t ht
+    have hs := hasDerivWithinAt_sqr hy2 ht.1
+    have hs0 : 0 < sqr (pr2 (X t)) := sqr_pos (by fun_prop) hy2 h2 ht.1
+    have hs1 : sqr (pr2 (X t)) < 1 := sqr_lt_one hy2 h3 ht.1
+    have hL := (((hs.inv hs0.ne').add ((hs.const_sub 1).log (by linarith))).sub
+      (hs.log hs0.ne')).div_const c
+    have h : HasDerivWithinAt J _ (Ici 0) t :=
+      hL.add (((hasDerivAt_id' t).const_mul 2).hasDerivWithinAt (s := Ici 0))
+    refine h.congr_deriv ?_
+    have hs1' : 1 - sqr (pr2 (X t)) ≠ 0 := by linarith
+    simp only [pow_one]
+    field_simp
+    ring
+  have h := constant_of_has_deriv_right_zero (a := 0) (b := T)
+    (fun r hr => (hd r hr).continuousWithinAt.mono Icc_subset_Ici_self)
+    (fun r hr => (hd r (Ico_subset_Icc_self hr)).mono (Ici_subset_Ici.2 hr.1)) T ⟨hT, le_rfl⟩
+  simpa [hJ] using h
+
+/-- The graph `κ = 0` is the plane. -/
+@[tmio T, powerlib_foundation] private theorem nsCentre_zero (c : ℝ) : nsCentre c 0 = 0 := by
+  funext x i; fin_cases i <;> simp [nsCentre]
+
+/-- The point `p₀ + V w + y_κ w` in coordinates. -/
+@[tmio T, powerlib_foundation] private theorem centre_point
+    (c κ : ℝ) (w : ℝ²) : nsCycle 0 + (nsV w + nsCentre c κ w) =
+    ![(Real.sqrt (1 + κ * nsCentrePhi c (‖w‖ ^ 2)))⁻¹, 0, w 0, w 1] := by
+  funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join, unitCycle, nsV_apply, nsCentre]
+
+/-- `|z₂|² = ‖w‖²` at `p₀ + V w + y_κ w`. -/
+@[tmio T, powerlib_foundation] private theorem sqr_pr2_centre (c κ : ℝ) (w : ℝ²) :
+    sqr (pr2 (nsCycle 0 + (nsV w + nsCentre c κ w))) = ‖w‖ ^ 2 := by
+  rw [centre_point, EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]; simp [sqr, sq_abs]
+
+/-- For `c < 0`, `κ ∈ [0, 1]` and `‖x‖² ≤ 1/2`, `‖y_κ x‖ ≤ κ Φ(‖x‖²) ≤ 2c² ‖x‖⁴`. -/
+@[tmio T, powerlib_foundation] private theorem norm_nsCentre_le
+    {c κ : ℝ} (hc : c < 0) (hκ : κ ∈ Icc (0 : ℝ) 1) {x : ℝ²}
+    (hx : ‖x‖ ^ 2 ≤ 1 / 2) : ‖nsCentre c κ x‖ ≤ 2 * c ^ 2 * ‖x‖ ^ 4 := by
+  obtain ⟨hΦ0, hΦ⟩ := nsCentrePhi_le hc (sq_nonneg ‖x‖) hx
+  set Φ := nsCentrePhi c (‖x‖ ^ 2)
+  have hu0 : 0 ≤ κ * Φ := mul_nonneg hκ.1 hΦ0
+  have hu : κ * Φ ≤ 2 * c ^ 2 * ‖x‖ ^ 4 := by
+    calc κ * Φ ≤ 1 * Φ := mul_le_mul_of_nonneg_right hκ.2 hΦ0
+      _ ≤ 2 * c ^ 2 * ‖x‖ ^ 4 := by rw [one_mul]; convert hΦ using 2; ring
+  set v := Real.sqrt (1 + κ * Φ)
+  have hv1 : 1 ≤ v := Real.one_le_sqrt.2 (by linarith)
+  have hv2 : v ^ 2 = 1 + κ * Φ := Real.sq_sqrt (by linarith)
+  have hvi : v * v⁻¹ = 1 := mul_inv_cancel₀ (by linarith)
+  have hvi1 : v⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hv1
+  have hvi2 : 2 - v ≤ v⁻¹ := by nlinarith [sq_nonneg (v - 1)]
+  have h0 : |v⁻¹ - 1| ≤ κ * Φ := by
+    rw [abs_le]; constructor <;> nlinarith
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_
+  fin_cases i
+  · simpa [nsCentre, Real.norm_eq_abs] using h0.trans hu
+  all_goals simp [nsCentre]; positivity
+
+/-- **One return on a centre graph** (`c < 0`, `κ ≥ 0`): if `Π` is the time-`2π` map of
+`nsField ω c 1` on the section near `p₀`, then `Π` maps `p₀ + V w + y_κ w` (`‖w‖ < 1`, in the
+ball) to `p₀ + V w' + y_κ w'` with `w' = W Π(…)`, `‖w'‖ ≤ ‖w‖` (`z₁` turns by `2π`, and
+`(|z₁|^{−2} − 1) e^{−L(|z₂|²)}` is a first integral: `centre_u`, `centre_L`). -/
+@[tmio T, powerlib_foundation] private theorem centre_step
+    {ω c : ℝ} (hc : c < 0) {P : (Fin 4 → ℝ) → Fin 4 → ℝ} {r : ℝ}
+    (hsec : ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 →
+      ∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c 1) (Ici 0) →
+        P ξ = x (2 * Real.pi))
+    {κ : ℝ} (hκ : 0 ≤ κ) {w : ℝ²} (hw : ‖w‖ < 1) (hr : ‖nsV w + nsCentre c κ w‖ < r) :
+    P (nsCycle 0 + (nsV w + nsCentre c κ w)) =
+      nsCycle 0 + (nsV (nsW (P (nsCycle 0 + (nsV w + nsCentre c κ w)))) +
+        nsCentre c κ (nsW (P (nsCycle 0 + (nsV w + nsCentre c κ w))))) ∧
+    ‖nsW (P (nsCycle 0 + (nsV w + nsCentre c κ w)))‖ ≤ ‖w‖ := by
+  set Φ0 := nsCentrePhi c (‖w‖ ^ 2) with hΦ0
+  have hΦ0n : 0 ≤ Φ0 := nsCentrePhi_nonneg _ _
+  set a := (Real.sqrt (1 + κ * Φ0))⁻¹ with ha
+  have hu : 0 < 1 + κ * Φ0 := by positivity
+  have ha0 : 0 < a := inv_pos.2 (Real.sqrt_pos.2 hu)
+  have ha2 : a ^ 2 = (1 + κ * Φ0)⁻¹ := by rw [ha, inv_pow, Real.sq_sqrt hu.le]
+  set ξ := nsCycle 0 + (nsV w + nsCentre c κ w) with hξdef
+  have hξ : ξ = ![a, 0, w 0, w 1] := centre_point c κ w
+  have hp1 : pr1 ξ = ![a, 0] := by rw [hξ]; funext i; fin_cases i <;> simp
+  have hp2 : sqr (pr2 ξ) = ‖w‖ ^ 2 := sqr_pr2_centre c κ w
+  have hs1 : sqr (pr2 ξ) < 1 := by rw [hp2]; nlinarith [norm_nonneg w]
+  obtain ⟨X, hX0, hX, -⟩ := nsField_exists_unique ω c 1 hs1
+  have hP : P ξ = X (2 * Real.pi) :=
+    hsec ξ (by simpa [hξdef] using hr) (by rw [hξ]; simp) X hX0 hX
+  obtain ⟨hy1, hy2⟩ := isIntegralCurveOn_pr hX
+  have hq0 : sqr (pr1 (X 0)) = a ^ 2 := by rw [hX0, hp1]; simp [sqr]
+  have hq0p : 0 < sqr (pr1 (X 0)) := by rw [hq0]; positivity
+  have h2pi : (0 : ℝ) ≤ 2 * Real.pi := Real.two_pi_pos.le
+  have hZ := toComplex_planar_eq (by fun_prop) hy1 hq0p h2pi
+  have he : Complex.exp (((1 : ℝ) : ℂ) * ((2 * Real.pi : ℝ) : ℂ) * Complex.I) = 1 := by
+    push_cast; rw [one_mul]; exact Complex.exp_two_pi_mul_I
+  set q₁ := sqr (pr1 (X (2 * Real.pi))) with hq₁
+  have hq1p : 0 < q₁ := sqr_pos (by fun_prop) hy1 hq0p h2pi
+  have hsqrt : Real.sqrt (q₁ / sqr (pr1 (X 0))) * a = Real.sqrt q₁ := by
+    rw [hq0, Real.sqrt_div' _ (by positivity), Real.sqrt_sq ha0.le, div_mul_cancel₀ _ ha0.ne']
+  have hpa : toComplex (pr1 (X 0)) = (a : ℂ) := by
+    rw [hX0, hp1]; apply Complex.ext <;> simp [toComplex]
+  rw [he, one_mul, hpa, ← Complex.ofReal_mul, hsqrt] at hZ
+  have hX20 : pr1 (X (2 * Real.pi)) 0 = Real.sqrt q₁ := by
+    simpa [toComplex] using congrArg Complex.re hZ
+  have hX21 : pr1 (X (2 * Real.pi)) 1 = 0 := by
+    simpa [toComplex] using congrArg Complex.im hZ
+  set s₁ := sqr (pr2 (X (2 * Real.pi))) with hs₁
+  have hs₁le : s₁ ≤ ‖w‖ ^ 2 := by
+    have := sqr_le_of_nonpos hc.le hy2 (by rwa [hX0]) _ h2pi
+    simpa [hX0, hp2] using this
+  have hw' : ‖nsW (X (2 * Real.pi))‖ ^ 2 = s₁ := sq_norm_nsW _
+  have hq1 : q₁⁻¹ = 1 + κ * nsCentrePhi c s₁ := by
+    by_cases hw0 : w = 0
+    · have hΦ00 : Φ0 = 0 := by simp [hΦ0, hw0, nsCentrePhi]
+      have ha1 : a ^ 2 = 1 := by rw [ha2, hΦ00]; simp
+      have hq1 : q₁ = 1 := by
+        have h := abs_sqr_sub_one_le_of_solution (fun s => by nlinarith [sq_nonneg (s - 1)])
+          hy1 _ h2pi
+        rw [hq0, ha1, sub_self, abs_zero] at h
+        linarith [abs_nonpos_iff.1 h]
+      have hs0 : s₁ = 0 := le_antisymm (by simpa [hw0] using hs₁le) (sqr_nonneg _)
+      simp [hq1, hs0, nsCentrePhi]
+    · have hwpos : 0 < ‖w‖ := norm_pos_iff.2 hw0
+      have h2' : 0 < sqr (pr2 (X 0)) := by rw [hX0, hp2]; positivity
+      have hu1 := centre_u hX hq0p h2pi
+      have hL1 := centre_L hc.ne hX h2' (by rwa [hX0]) h2pi
+      have hs₁p : 0 < s₁ := sqr_pos (by fun_prop) hy2 h2' h2pi
+      rw [hq0, ha2, inv_inv, add_sub_cancel_left] at hu1
+      rw [hX0, hp2] at hL1
+      have hΦ0e : Φ0 = Real.exp (nsCentreL c (‖w‖ ^ 2)) := by
+        simp [hΦ0, nsCentrePhi, hw0]
+      rw [hΦ0e, ← hL1, Real.exp_add] at hu1
+      have hE := Real.exp_pos (2 * (2 * Real.pi))
+      have : q₁⁻¹ - 1 = κ * Real.exp (nsCentreL c s₁) := by
+        apply mul_right_cancel₀ hE.ne'; rw [hu1]; ring
+      simp only [nsCentrePhi, hs₁p.ne', ↓reduceIte]; linarith
+  have hq1s : Real.sqrt q₁ = (Real.sqrt (1 + κ * nsCentrePhi c s₁))⁻¹ := by
+    rw [← Real.sqrt_inv, ← hq1, inv_inv]
+  refine ⟨?_, ?_⟩
+  · rw [hP, centre_point, hw']
+    conv_lhs => rw [← join_pr (X (2 * Real.pi))]
+    funext i; fin_cases i
+    · simp [NeimarkSackerCycles.join, hX20, hq1s]
+    · simp [NeimarkSackerCycles.join, hX21]
+    · simp [NeimarkSackerCycles.join, nsW]
+    · simp [NeimarkSackerCycles.join, nsW]
+  · rw [hP]
+    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 (hw' ▸ hs₁le)
+
+/-- **Decoupling**: on the section near `p₀`, the transverse coordinate `W Π ξ` of the time-`2π`
+map of `nsField` depends only on `z₂(ξ)` (`z₁` and `z₂` evolve separately). -/
+@[tmio T, powerlib_foundation] private theorem nsW_section_eq
+    {ω c : ℝ} {p : ℕ} {P : (Fin 4 → ℝ) → Fin 4 → ℝ} {r : ℝ}
+    (hsec : ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 →
+      ∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0) →
+        P ξ = x (2 * Real.pi))
+    {ξ ξ' : Fin 4 → ℝ} (h : ‖ξ - nsCycle 0‖ < r) (h' : ‖ξ' - nsCycle 0‖ < r) (h1 : ξ 1 = 0)
+    (h1' : ξ' 1 = 0) (h2 : pr2 ξ = pr2 ξ') (h3 : sqr (pr2 ξ) < 1) :
+    nsW (P ξ) = nsW (P ξ') := by
+  obtain ⟨X, hX0, hX, -⟩ := nsField_exists_unique ω c p h3
+  obtain ⟨X', hX0', hX', hu⟩ := nsField_exists_unique ω c p (h2 ▸ h3 : sqr (pr2 ξ') < 1)
+  have hY := isIntegralCurveOn_join (c := c) (p := p) (isIntegralCurveOn_pr hX').1
+    (isIntegralCurveOn_pr hX).2
+  have hY0 : join (pr1 (X' 0)) (pr2 (X 0)) = ξ' := by rw [hX0, hX0', h2, join_pr]
+  have hE := hu _ hY0 hY (show (0 : ℝ) ≤ 2 * Real.pi from Real.two_pi_pos.le)
+  rw [hsec ξ h h1 X hX0 hX, hsec ξ' h' h1' X' hX0' hX', ← hE]
+  simp only [nsW, ContinuousLinearMap.comp_apply, pr2_join]
+
+/-- **The returns on a centre graph** (`c < 0`, `κ ∈ [0, 1]`): for
+`‖x‖ < min (1/2) (r/(2 + 2c²))` all returns of `p₀ + V x + y_κ x` stay on the graph, with the
+transverse coordinates of the returns of `p₀ + V x` on the plane. -/
+@[tmio T, powerlib_foundation] private theorem centre_orbit
+    {ω c : ℝ} (hc : c < 0) {P : (Fin 4 → ℝ) → Fin 4 → ℝ} {r : ℝ}
+    (hsec : ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r → ξ 1 = 0 →
+      ∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c 1) (Ici 0) →
+        P ξ = x (2 * Real.pi))
+    {κ : ℝ} (hκ : κ ∈ Icc (0 : ℝ) 1) {x : ℝ²} (hx : ‖x‖ < min (1 / 2) (r / (2 + 2 * c ^ 2)))
+    (k : ℕ) :
+    ∃ w : ℝ², ‖w‖ ≤ ‖x‖ ∧
+      P^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) = nsCycle 0 + (nsV w + nsCentre c κ w) ∧
+      P^[k] (nsCycle 0 + nsV x) = nsCycle 0 + nsV w := by
+  have hx2 : ‖x‖ < 1 / 2 := hx.trans_le (min_le_left _ _)
+  have hball : ∀ κ' ∈ Icc (0 : ℝ) 1, ∀ w : ℝ², ‖w‖ ≤ ‖x‖ → ‖nsV w + nsCentre c κ' w‖ < r := by
+    intro κ' hκ' w hw
+    have hw2 : ‖w‖ < 1 / 2 := hw.trans_lt hx2
+    have hwr : ‖w‖ < r / (2 + 2 * c ^ 2) := hw.trans_lt (hx.trans_le (min_le_right _ _))
+    have hV : ‖nsV w‖ ≤ ‖w‖ := by
+      refine (pi_norm_le_iff_of_nonneg (norm_nonneg w)).2 fun i => ?_
+      fin_cases i <;> simp [nsV_apply]
+      · simpa [Real.norm_eq_abs] using PiLp.norm_apply_le w 0
+      · simpa [Real.norm_eq_abs] using PiLp.norm_apply_le w 1
+    have hy := norm_nsCentre_le hc hκ' (x := w) (by nlinarith [norm_nonneg w])
+    have h4 : ‖w‖ ^ 4 ≤ ‖w‖ := by
+      have : ‖w‖ ^ 3 ≤ 1 := pow_le_one₀ (norm_nonneg _) (by linarith)
+      nlinarith [norm_nonneg w]
+    have h2c : 0 < 2 + 2 * c ^ 2 := by positivity
+    rw [lt_div_iff₀ h2c] at hwr
+    calc ‖nsV w + nsCentre c κ' w‖ ≤ ‖nsV w‖ + ‖nsCentre c κ' w‖ := norm_add_le _ _
+      _ ≤ ‖w‖ + 2 * c ^ 2 * ‖w‖ := by nlinarith [sq_nonneg c]
+      _ < r := by nlinarith [sq_nonneg c, norm_nonneg w]
+  induction k with
+  | zero => exact ⟨x, le_rfl, by simp, by simp⟩
+  | succ k ih =>
+    obtain ⟨w, hw, h1, h2⟩ := ih
+    have hw1 : ‖w‖ < 1 := by linarith
+    have hb := hball κ hκ w hw
+    have hb0 := hball 0 ⟨le_rfl, zero_le_one⟩ w hw
+    obtain ⟨hs, hn⟩ := centre_step hc hsec hκ.1 hw1 hb
+    obtain ⟨hs0, -⟩ := centre_step hc hsec le_rfl hw1 hb0
+    simp only [nsCentre_zero, Pi.zero_apply, add_zero] at hs0 hb0
+    have hW : nsW (P (nsCycle 0 + (nsV w + nsCentre c κ w))) = nsW (P (nsCycle 0 + nsV w)) := by
+      refine nsW_section_eq hsec (by simpa using hb) (by simpa using hb0)
+        (by rw [centre_point]; simp)
+        (by simp [nsCycle, NeimarkSackerCycles.join, nsV_apply, unitCycle])
+        (by rw [centre_point]; funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join,
+          nsV_apply]) ?_
+      rw [sqr_pr2_centre]; nlinarith [norm_nonneg w]
+    refine ⟨nsW (P (nsCycle 0 + (nsV w + nsCentre c κ w))), hn.trans hw, ?_, ?_⟩
+    · rw [iterate_succ_apply', h1]; exact hs
+    · rw [iterate_succ_apply', h2, hW]; exact hs0
+
+/-- **One return near `p₀`, `c < 0`** (`p = 1`): for `‖ξ − p₀‖ < min r (1/2)`,
+`|z₁|^{−2} − 1` shrinks by `e^{−2τ} ≤ e^{−2π}` and `L(|z₂|²)` drops by `2τ ≥ 2π` (or `z₂` stays
+`0`); with the bounds `0 < |z₁(ξ)|²`, `||z₁(ξ)|^{−2} − 1| ≤ 3`, `|z₂(ξ)|² ≤ 1/2`. -/
+@[tmio T, powerlib_foundation] private theorem backward_step
+    {ω c : ℝ} (hc : c < 0) {P : (Fin 4 → ℝ) → Fin 4 → ℝ}
+    {τ : (Fin 4 → ℝ) → ℝ} {r : ℝ}
+    (hoff : ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
+      |τ ξ - 2 * Real.pi| < Real.pi ∧ P ξ 1 = 0)
+    (hsol : ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
+      ∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c 1) (Ici 0) →
+        P ξ = x (τ ξ))
+    {ξ : Fin 4 → ℝ} (hξr : ‖ξ - nsCycle 0‖ < r) (hξ : ‖ξ - nsCycle 0‖ < 1 / 2) :
+    0 < sqr (pr1 ξ) ∧ |(sqr (pr1 ξ))⁻¹ - 1| ≤ 3 ∧ sqr (pr2 ξ) ≤ 1 / 2 ∧
+    0 < sqr (pr1 (P ξ)) ∧
+    |(sqr (pr1 (P ξ)))⁻¹ - 1| ≤ Real.exp (-(2 * Real.pi)) * |(sqr (pr1 ξ))⁻¹ - 1| ∧
+    (sqr (pr2 ξ) = 0 → sqr (pr2 (P ξ)) = 0) ∧
+    (0 < sqr (pr2 ξ) → 0 < sqr (pr2 (P ξ)) ∧
+      nsCentreL c (sqr (pr2 (P ξ))) ≤ nsCentreL c (sqr (pr2 ξ)) - 2 * Real.pi) := by
+  have hp0 : nsCycle 0 = ![1, 0, 0, 0] := by
+    funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join, unitCycle]
+  have hb : ∀ i, |ξ i - nsCycle 0 i| < 1 / 2 := fun i => by
+    have := norm_le_pi_norm (ξ - nsCycle 0) i
+    rw [Pi.sub_apply, Real.norm_eq_abs] at this
+    exact this.trans_lt hξ
+  have h0 := abs_lt.1 (hb 0)
+  have h1 := abs_lt.1 (hb 1)
+  have h2 := abs_lt.1 (hb 2)
+  have h3 := abs_lt.1 (hb 3)
+  simp only [hp0] at h0 h1 h2 h3
+  norm_num at h0 h1 h2 h3
+  have hQ : sqr (pr1 ξ) = ξ 0 ^ 2 + ξ 1 ^ 2 := by simp [sqr]
+  have hS : sqr (pr2 ξ) = ξ 2 ^ 2 + ξ 3 ^ 2 := by simp [sqr]
+  have hQ0 : 1 / 4 < sqr (pr1 ξ) := by rw [hQ]; nlinarith
+  have hQ0' : 0 < sqr (pr1 ξ) := by linarith
+  have hS2 : sqr (pr2 ξ) ≤ 1 / 2 := by rw [hS]; nlinarith
+  have hU3 : |(sqr (pr1 ξ))⁻¹ - 1| ≤ 3 := by
+    have hQi := mul_inv_cancel₀ hQ0'.ne'
+    have hQp := inv_pos.2 hQ0'
+    rw [abs_le]; constructor <;> nlinarith
+  have hs1 : sqr (pr2 ξ) < 1 := by linarith
+  obtain ⟨X, hX0, hX, -⟩ := nsField_exists_unique ω c 1 hs1
+  have hP : P ξ = X (τ ξ) := hsol ξ hξr X hX0 hX
+  have hτ := abs_lt.1 (hoff ξ hξr).1
+  have hτ0 : 0 ≤ τ ξ := by linarith [Real.pi_pos]
+  obtain ⟨hy1, hy2⟩ := isIntegralCurveOn_pr hX
+  have hq0 : 0 < sqr (pr1 (X 0)) := by rwa [hX0]
+  have hu := centre_u hX hq0 hτ0
+  rw [hX0, ← hP] at hu
+  refine ⟨hQ0', hU3, hS2, ?_, ?_, ?_, ?_⟩
+  · rw [hP]; exact sqr_pos (by fun_prop) hy1 hq0 hτ0
+  · have hE : Real.exp (-(2 * Real.pi)) * Real.exp (2 * Real.pi) = 1 := by
+      rw [← Real.exp_add]; simp
+    have hle : Real.exp (2 * Real.pi) ≤ Real.exp (2 * τ ξ) := Real.exp_le_exp.2 (by linarith)
+    have habs : |(sqr (pr1 (P ξ)))⁻¹ - 1| * Real.exp (2 * τ ξ) = |(sqr (pr1 ξ))⁻¹ - 1| := by
+      rw [← hu, abs_mul, abs_of_pos (Real.exp_pos _)]
+    have hpos := Real.exp_pos (-(2 * Real.pi))
+    have hA := abs_nonneg ((sqr (pr1 (P ξ)))⁻¹ - 1)
+    calc |(sqr (pr1 (P ξ)))⁻¹ - 1|
+        = Real.exp (-(2 * Real.pi)) * (|(sqr (pr1 (P ξ)))⁻¹ - 1| * Real.exp (2 * Real.pi)) := by
+          rw [mul_comm, mul_assoc, mul_comm (Real.exp _), hE, mul_one]
+      _ ≤ Real.exp (-(2 * Real.pi)) * |(sqr (pr1 ξ))⁻¹ - 1| := by
+          rw [← habs]; exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hle hA) hpos.le
+  · intro h0
+    rw [hP]
+    refine le_antisymm ?_ (sqr_nonneg _)
+    have := sqr_le_of_nonpos hc.le hy2 (by rwa [hX0]) _ hτ0
+    rwa [hX0, h0] at this
+  · intro h0
+    have h0' : 0 < sqr (pr2 (X 0)) := by rwa [hX0]
+    have hL := centre_L hc.ne hX h0' (by rwa [hX0]) hτ0
+    rw [hX0, ← hP] at hL
+    exact ⟨hP ▸ sqr_pos (by fun_prop) hy2 h0' hτ0, by linarith⟩
+
+/-- **Backward orbits for `c < 0`** (`p = 1`): if `Π` maps the ball of radius `ρ ≤ min r (1/2)`
+into the unit ball about `p₀`, the only point that ends orbit segments of every length in that
+ball is `p₀`: along a segment of length `k`, `||z₁|^{−2} − 1| ≤ 3 e^{−2πk}` and
+`L(|z₂|²) ≤ −2πk` (or `z₂ = 0`) at the end. -/
+@[tmio T, powerlib_foundation] private theorem centre_backward
+    {ω c : ℝ} (hc : c < 0) {P : (Fin 4 → ℝ) → Fin 4 → ℝ}
+    {τ : (Fin 4 → ℝ) → ℝ} {r ρ : ℝ} (hρr : ρ ≤ r) (hρ2 : ρ ≤ 1 / 2)
+    (hoff : ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
+      |τ ξ - 2 * Real.pi| < Real.pi ∧ P ξ 1 = 0)
+    (hsol : ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < r →
+      ∀ x : ℝ → Fin 4 → ℝ, x 0 = ξ → IsIntegralCurveOn x (fun _ => nsField ω c 1) (Ici 0) →
+        P ξ = x (τ ξ))
+    (hcont : ∀ ξ : Fin 4 → ℝ, ‖ξ - nsCycle 0‖ < ρ → ‖P ξ - nsCycle 0‖ < 1)
+    {q : Fin 4 → ℝ}
+    (hq : ∀ k : ℕ, ∃ e : Fin 4 → ℝ, (∀ j < k, ‖P^[j] (nsCycle 0 + e) - nsCycle 0‖ < ρ) ∧
+      P^[k] (nsCycle 0 + e) = q) : q = nsCycle 0 := by
+  have hstep := fun ξ (h : ‖ξ - nsCycle 0‖ < ρ) =>
+    backward_step hc hoff hsol (h.trans_le hρr) (h.trans_le hρ2)
+  have hchain : ∀ k : ℕ, 0 < k → 0 < sqr (pr1 q) ∧
+      |(sqr (pr1 q))⁻¹ - 1| ≤ 3 * Real.exp (-(2 * Real.pi)) ^ k ∧
+      (sqr (pr2 q) = 0 ∨ (0 < sqr (pr2 q) ∧ nsCentreL c (sqr (pr2 q)) ≤ -(2 * Real.pi * k))) := by
+    intro k hk
+    obtain ⟨e, he, hek⟩ := hq k
+    have key : ∀ j ≤ k, 0 < sqr (pr1 (P^[j] (nsCycle 0 + e))) ∧
+        |(sqr (pr1 (P^[j] (nsCycle 0 + e))))⁻¹ - 1| ≤ 3 * Real.exp (-(2 * Real.pi)) ^ j ∧
+        (sqr (pr2 (P^[j] (nsCycle 0 + e))) = 0 ∨ (0 < sqr (pr2 (P^[j] (nsCycle 0 + e))) ∧
+          nsCentreL c (sqr (pr2 (P^[j] (nsCycle 0 + e)))) ≤ -(2 * Real.pi * j))) := by
+      intro j hj
+      induction j with
+      | zero =>
+        obtain ⟨h1, h2, h3, -⟩ := hstep _ (he 0 hk)
+        refine ⟨h1, by simpa using h2, ?_⟩
+        rcases (sqr_nonneg (pr2 (P^[0] (nsCycle 0 + e)))).eq_or_lt with h | h
+        · exact Or.inl h.symm
+        · refine Or.inr ⟨h, ?_⟩
+          have hL := nsCentreL_le hc h h3
+          have : 0 < (-(c * sqr (pr2 (P^[0] (nsCycle 0 + e)))))⁻¹ := inv_pos.2 (by nlinarith)
+          simp only [CharP.cast_eq_zero, mul_zero, neg_zero]; linarith
+      | succ j ih =>
+        obtain ⟨-, hU, hS⟩ := ih (by omega)
+        obtain ⟨-, -, -, h1, h2, h3, h4⟩ := hstep _ (he j (by omega))
+        rw [iterate_succ_apply']
+        refine ⟨h1, ?_, ?_⟩
+        · calc _ ≤ _ := h2
+            _ ≤ Real.exp (-(2 * Real.pi)) * (3 * Real.exp (-(2 * Real.pi)) ^ j) :=
+              mul_le_mul_of_nonneg_left hU (Real.exp_pos _).le
+            _ = _ := by ring
+        · rcases hS with hS | ⟨hS0, hSL⟩
+          · exact Or.inl (h3 hS)
+          · obtain ⟨h5, h6⟩ := h4 hS0
+            refine Or.inr ⟨h5, ?_⟩
+            push_cast; linarith
+    rw [← hek]; exact key k le_rfl
+  obtain ⟨e₁, he₁, he₁q⟩ := hq 1
+  have hξ₁ := he₁ 0 one_pos
+  simp only [iterate_zero, id] at hξ₁
+  simp only [iterate_one] at he₁q
+  have hq1 : q 1 = 0 := by rw [← he₁q]; exact (hoff _ (hξ₁.trans_le hρr)).2
+  have hqn : ‖q - nsCycle 0‖ < 1 := by rw [← he₁q]; exact hcont _ hξ₁
+  have hpos := (hchain 1 one_pos).1
+  have hU : (sqr (pr1 q))⁻¹ - 1 = 0 := by
+    by_contra hne
+    have ha := abs_pos.2 hne
+    obtain ⟨k, hk⟩ := exists_nat_gt (3 / |(sqr (pr1 q))⁻¹ - 1|)
+    have hk0 : 0 < k := by
+      have : (0 : ℝ) < k := (by positivity : (0 : ℝ) < 3 / _).trans hk
+      exact_mod_cast this
+    have h := (hchain k hk0).2.1
+    have hE : Real.exp (-(2 * Real.pi)) ^ k * (2 * Real.pi * k + 1) ≤ 1 := by
+      rw [← Real.exp_nat_mul]
+      calc _ ≤ Real.exp (k * -(2 * Real.pi)) * Real.exp (2 * Real.pi * k) :=
+            mul_le_mul_of_nonneg_left (Real.add_one_le_exp _) (Real.exp_pos _).le
+        _ = 1 := by rw [← Real.exp_add]; ring_nf; simp
+    rw [div_lt_iff₀ ha] at hk
+    have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk0
+    have h2 : |(sqr (pr1 q))⁻¹ - 1| * (2 * Real.pi * k + 1) ≤
+        3 * Real.exp (-(2 * Real.pi)) ^ k * (2 * Real.pi * k + 1) :=
+      mul_le_mul_of_nonneg_right h (by positivity)
+    nlinarith [Real.two_le_pi]
+  have hS : sqr (pr2 q) = 0 := by
+    by_contra hne
+    obtain ⟨k, hk⟩ := exists_nat_gt (-nsCentreL c (sqr (pr2 q)))
+    rcases (hchain (k + 1) k.succ_pos).2.2 with h | ⟨-, h⟩
+    · exact hne h
+    · push_cast at h; nlinarith [Real.two_le_pi]
+  have hb0 := norm_le_pi_norm (q - nsCycle 0) 0
+  rw [Pi.sub_apply, Real.norm_eq_abs] at hb0
+  have hp0 : nsCycle 0 = ![1, 0, 0, 0] := by
+    funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join, unitCycle]
+  rw [hp0] at hb0 ⊢
+  have hb0' := abs_lt.1 (hb0.trans_lt (by rwa [hp0] at hqn))
+  simp only [Matrix.cons_val_zero] at hb0'
+  have hQ1 : sqr (pr1 q) = 1 := by
+    have := inv_eq_one.1 (sub_eq_zero.1 hU); exact this
+  simp only [sqr, pr1_apply, pr2_apply] at hQ1 hS
+  norm_num [hq1] at hQ1 hS
+  have h2 : q 2 = 0 := by nlinarith [sq_nonneg (q 2), sq_nonneg (q 3)]
+  have h3 : q 3 = 0 := by nlinarith [sq_nonneg (q 2), sq_nonneg (q 3)]
+  have h0 : q 0 = 1 := hQ1.resolve_right (by linarith [hb0'.1])
+  funext i; fin_cases i <;> simp [h0, hq1, h2, h3]
+
+/-- **`c < 0`: the small-backward-orbit property does not pin the centre surface down**
+(brief I3 item 2, the concrete instance `p = 1`, `c < 0` and `ω` symbolic, `μᵐ ≠ 1` for
+`1 ≤ m ≤ 4`). For the Poincaré map `Π` of `nsField_rate` (same `K`, `τ`, `r`):
+* **backward orbits**: there is `ρ > 0` such that the only point `q` ending orbit segments
+  `Πᵏ(p₀ + e) = q` of every length `k` in the ball of radius `ρ` about `p₀` is `p₀` itself
+  (`centre_backward`); so every surface `y` with `y 0 = 0` contains all such ends — the premise
+  of the `c > 0` uniqueness clause of `nsField_rate` holds for every surface through `p₀` and
+  singles none out;
+* **a one-parameter family of centre surfaces**: the graphs `y_κ = nsCentre c κ`,
+  `κ ∈ [0, 1]` (`κ = 0` the plane), are pairwise distinct at every `x ≠ 0`, and each satisfies
+  what the `c < 0` clause of `nsField_rate` asks of its surface: `y_κ 0 = 0`,
+  `y_κ = O(‖x‖³)` (so tangent to the plane), `W ∘ y_κ = 0`, the returns of `p₀ + V x + y_κ x`
+  stay on the graph for `‖x‖ < min (1/2) (r/(2 + 2c²))` (with the transverse coordinates of the
+  returns of `p₀ + V x`, `centre_orbit`), and for some `δ > 0` and `0 < ‖x‖ < δ` they have the
+  rate `k ‖W(Πᵏ − p₀)‖² → 1/(4π|c|)`.
+
+So, unlike for `c > 0` (where the property forces `y = 0` near `0`, `nsField_rate`), for `c < 0`
+the surface of the `c < 0` clause is not unique, and the backward-orbit property cannot select
+it. -/
+@[tmio T, powerlib_foundation] theorem nsField_centre_graphs (ω c : ℝ) (hc : c < 0)
+    (hres : ∀ m : ℕ, 1 ≤ m → m ≤ 4 → Complex.exp (2 * Real.pi * ω * Complex.I) ^ m ≠ 1) :
+    ∃ K : NNReal, ∃ hK : LipschitzWith K (LocalField.localField (fun _ => nsField ω c 1) 6 0),
+    ∃ τ : (Fin 4 → ℝ) → ℝ, ∃ r : ℝ, 0 < r ∧
+      poincareMap hK τ (nsCycle 0) = nsCycle 0 ∧
+      HasStrictFDerivAt (poincareMap hK τ)
+        (Matrix.toLin' (nsSectionMatrix ω)).toContinuousLinearMap (nsCycle 0) ∧
+      (∃ ρ > 0, ∀ q : Fin 4 → ℝ, (∀ k : ℕ, ∃ e : Fin 4 → ℝ,
+          (∀ j < k, ‖(poincareMap hK τ)^[j] (nsCycle 0 + e) - nsCycle 0‖ < ρ) ∧
+          (poincareMap hK τ)^[k] (nsCycle 0 + e) = q) →
+        q = nsCycle 0 ∧ ∀ y : ℝ² → (Fin 4 → ℝ), y 0 = 0 →
+          q - nsCycle 0 = nsV (nsW (q - nsCycle 0)) + y (nsW (q - nsCycle 0))) ∧
+      (∀ κ ∈ Icc (0 : ℝ) 1, ∀ κ' ∈ Icc (0 : ℝ) 1, κ ≠ κ' → ∀ x : ℝ², x ≠ 0 →
+        nsCentre c κ x ≠ nsCentre c κ' x) ∧
+      ∀ κ ∈ Icc (0 : ℝ) 1, nsCentre c κ 0 = 0 ∧ nsCentre c κ =O[𝓝 0] (fun x => ‖x‖ ^ 3) ∧
+        (∀ x, nsW (nsCentre c κ x) = 0) ∧
+        (∀ x : ℝ², ‖x‖ < min (1 / 2) (r / (2 + 2 * c ^ 2)) → ∀ k : ℕ,
+          (poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) - nsCycle 0 =
+            nsV (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) -
+              nsCycle 0)) +
+            nsCentre c κ (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) -
+              nsCycle 0)) ∧
+          nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) - nsCycle 0) =
+            nsW ((poincareMap hK τ)^[k] (nsCycle 0 + nsV x) - nsCycle 0)) ∧
+        ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ →
+          Tendsto (fun k : ℕ => (k : ℝ) *
+            ‖nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) - nsCycle 0)‖ ^ 2)
+            atTop (𝓝 (1 / -(4 * Real.pi * c))) := by
+  obtain ⟨K, hK, τ, r, hr, hPp, hPD, hoff, -, hsec, hsol, -, -, -, -, hneg⟩ :=
+    nsField_rate ω c le_rfl (fun m h1 h2 => hres m h1 (by omega))
+  obtain ⟨δ₂, hδ₂, hpl⟩ := hneg hc
+  have hWy : ∀ κ x, nsW (nsCentre c κ x) = 0 := fun κ x => by
+    ext i; fin_cases i <;> simp [nsW, nsCentre]
+  -- the returns on the graph, with the transverse coordinates of the plane
+  have hinv : ∀ κ ∈ Icc (0 : ℝ) 1, ∀ x : ℝ², ‖x‖ < min (1 / 2) (r / (2 + 2 * c ^ 2)) →
+      ∀ k : ℕ,
+      (poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) - nsCycle 0 =
+        nsV (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) -
+          nsCycle 0)) +
+        nsCentre c κ (nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) -
+          nsCycle 0)) ∧
+      nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) - nsCycle 0) =
+        nsW ((poincareMap hK τ)^[k] (nsCycle 0 + nsV x) - nsCycle 0) := by
+    intro κ hκ x hx k
+    obtain ⟨w, -, h1, h2⟩ := centre_orbit hc hsec hκ hx k
+    rw [h1, h2, add_sub_cancel_left, add_sub_cancel_left, map_add, nsW_nsV, hWy, add_zero]
+    exact ⟨rfl, rfl⟩
+  refine ⟨K, hK, τ, r, hr, hPp, hPD, ?_, ?_, fun κ hκ => ⟨?_, ?_, hWy κ, hinv κ hκ, ?_⟩⟩
+  · -- only `p₀` ends arbitrarily long backward orbit segments near `p₀`
+    obtain ⟨δ, hδ, hcont⟩ := Metric.continuousAt_iff.1 hPD.continuousAt 1 one_pos
+    refine ⟨min (min r (1 / 2)) δ, lt_min (lt_min hr (by norm_num)) hδ, fun q hq => ?_⟩
+    have hq0 : q = nsCycle 0 := centre_backward hc
+      ((min_le_left _ _).trans (min_le_left _ _)) ((min_le_left _ _).trans (min_le_right _ _))
+      hoff hsol (fun ξ hξ => by
+        have := hcont (x := ξ) (by rw [dist_eq_norm]; exact hξ.trans_le (min_le_right _ _))
+        rwa [hPp, dist_eq_norm] at this) hq
+    refine ⟨hq0, fun y hy => ?_⟩
+    rw [hq0, sub_self, map_zero, map_zero, hy, add_zero]
+  · -- the graphs are pairwise distinct off `0`
+    intro κ hκ κ' hκ' hne x hx h
+    have hΦ : 0 < nsCentrePhi c (‖x‖ ^ 2) := by
+      simp only [nsCentrePhi, pow_eq_zero_iff two_ne_zero, norm_eq_zero, hx, ↓reduceIte]
+      exact Real.exp_pos _
+    have h0 := congrFun h 0
+    simp only [nsCentre, Matrix.cons_val_zero, sub_left_inj, inv_inj] at h0
+    rw [Real.sqrt_inj (by nlinarith [hκ.1]) (by nlinarith [hκ'.1])] at h0
+    exact hne (mul_right_cancel₀ hΦ.ne' (by linarith))
+  · funext i; fin_cases i <;> simp [nsCentre, nsCentrePhi]
+  · -- `y = O(‖x‖³)`
+    refine Asymptotics.IsBigO.of_bound (2 * c ^ 2) ?_
+    filter_upwards [Metric.ball_mem_nhds (0 : ℝ²) (by norm_num : (0 : ℝ) < 1 / 2)] with x hx
+    rw [Metric.mem_ball, dist_zero_right] at hx
+    have hb := norm_nsCentre_le hc hκ (x := x) (by nlinarith [norm_nonneg x])
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    have : ‖x‖ ^ 4 ≤ ‖x‖ ^ 3 := by
+      rw [pow_succ]; exact mul_le_of_le_one_right (by positivity) (by linarith)
+    nlinarith [sq_nonneg c]
+  · -- the rate, read off the plane
+    refine ⟨min δ₂ (min (1 / 2) (r / (2 + 2 * c ^ 2))), lt_min hδ₂ (lt_min (by norm_num)
+      (div_pos hr (by positivity))), fun x hx hxδ => ?_⟩
+    have h := (hpl x hx (hxδ.trans_le (min_le_left _ _))).2.1
+    have he : ∀ k : ℕ,
+        nsW ((poincareMap hK τ)^[k] (nsCycle 0 + (nsV x + nsCentre c κ x)) - nsCycle 0) =
+        nsW ((poincareMap hK τ)^[k] (nsCycle 0 + nsV x) - nsCycle 0) :=
+      fun k => (hinv κ hκ x (hxδ.trans_le (min_le_right _ _)) k).2
+    simp only [he]
+    simpa using h
 
 end powerlib.Periodic.NeimarkSackerCyclesRate

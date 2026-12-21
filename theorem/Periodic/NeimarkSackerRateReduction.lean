@@ -45,7 +45,10 @@ Scope.
   (`c > 0`) the points of the invariant plane near `p` are such ends, so every surface with this
   property, that of `ns_escape_of_jet` included, is the plane near `p`
   (`NeimarkSackerCyclesRate.nsField_rate`; `ns_escape_of_jet` is instantiated for `nsField` in
-  `NeimarkSackerCyclesRate.nsField_escape_surface`).
+  `NeimarkSackerCyclesRate.nsField_escape_surface`). For an attracting centre (`c < 0`) the
+  property selects nothing: for `nsField` (`p = 1`) only `p` ends such segments, and the
+  invariant graphs `y_κ` are distinct surfaces with the rate
+  (`NeimarkSackerCyclesRate.nsField_centre_graphs`).
 * The normal form is supplied by the caller: the theorems assert that `Pf` has one
   (`Map.NeimarkSackerHigher.exists_normalForm`) and give the rate and the escape time for every
   normal form `U, a, K` of `Pf`, so a caller who knows one in closed form (e.g. `Pf` itself already
