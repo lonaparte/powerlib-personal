@@ -44,10 +44,13 @@ Scope.
   real `A_s` and any `ν` (Lean's matrix inverse, as in `ModalThirdOrder`); the verdicts for
   `ω > 0`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, and all sufficiently small `ε > 0`; physical systems with
   real modal coordinates `P Q = Q P = 1` on any finite state space `X`.
-* Not covered: `c₅`, `a₆`, `b₆` as expanded sums of path words (about 10⁴ monomials for each
-  `c₅(m)` and 2.6–2.9 · 10⁴ for `a₆`, `b₆`), and orders beyond six. The modal and Jordan forms
-  (diagonal or Jordan resolvents, `Γ = W V̄`) are in `ModalSixthModes`; the mode sums of every
-  path word and of `solveR` are in `ModalWordSums`.
+* `a₆`, `b₆` as expanded sums of path words, for real data (`conj R(m) = R(−m)`):
+  `ModalSixthExpanded.resA6_expanded`, `resB6_expanded` (37423 and 34562 monomials in groups
+  `ModalSixthExpandedA1` … `ModalSixthExpandedB8`, 28568 and 26197 once like terms of different
+  groups are combined; the conjugated lower harmonics in `ModalSixthConjugates`). Not covered:
+  `c₅` as expanded sums (about 10⁴ monomials for each `c₅(m)`), and orders beyond six. The modal
+  and Jordan forms (diagonal or Jordan resolvents, `Γ = W V̄`) are in `ModalSixthModes`; the mode
+  sums of every path word and of `solveR` are in `ModalWordSums`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the sixth order of block cores with larger stable
