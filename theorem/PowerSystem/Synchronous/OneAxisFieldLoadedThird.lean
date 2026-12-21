@@ -41,8 +41,10 @@ Scope.
 * The loaded one-axis machine of `OneAxisFieldLoaded` (`X'_d + X_e ≠ 0`, `X_q + X_e ≠ 0`,
   `H ≠ 0`, `T'_{d0} ≠ 0` for the jets; the Hopf point `hβ`, `hγ`, `σ > 0`, `ν > 0` for `y₃`; the
   hypotheses of `orbit_at_threshold_third` for `Δ₃`).
-* Not covered: `harmG G 2` expanded into one rational expression in the machine data (it is a
-  composition of the explicit definitions above), and its sign as a function of the data.
+* `harmG G 2` as an explicit composition of modal amplitudes, with no recursion left:
+  `Loaded.harmG_two_loaded` (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`).
+  Not covered: its expansion into one rational expression in the machine data, and its sign as a
+  function of the data.
 
 Source: the open item of `theorem/PowerSystem/Synchronous/OneAxisFieldLoaded.lean` (Model
 boundary: "Not covered: `Δ₃` … in closed form"); `ForcedOrbitThird.smH3`, `ForcedOrbitThird.smB3`,

@@ -1027,6 +1027,7 @@ import theorem.ParametricResonance.CoupledKappaTruncation
 import theorem.ParametricResonance.CoupledUnboundedCoeffs
 import theorem.ParametricResonance.CoupledUnboundedLimits
 import theorem.ParametricResonance.CoupledOrbitMixed
+import theorem.ParametricResonance.CoupledThirdExplicit
 import theorem.ParametricResonance.DefectiveMultipliers
 import theorem.ParametricResonance.ForcedOrbitMultiplierRates
 import theorem.ParametricResonance.EffectiveMatrixIdentification
@@ -1158,5 +1159,6 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoaded
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedRaw
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedAllOrders
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedThird
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwo
 import theorem.ParametricResonance.OrbitMixedClosedForm
 import theorem.Dynamics.GlobalSolution
