@@ -61,6 +61,7 @@ Results.
 * `Loaded.fderiv3_point` — the third derivative of the field at the operating point.
 * `Loaded.smH3_point` — the third-order forcing in closed form.
 * `Loaded.smB3_point` — the third-order part of the Jacobian in closed form.
+* `Loaded.d2_mixed` — the mixed second derivative of the Jacobian at every point.
 * `Loaded.smH3_harmonic` — the harmonics `0`, `2ν`, `4ν`, `6ν` of the third-order forcing.
 * `Loaded.third_order_response` — `y₃ = y3` by harmonic balance.
 * `Loaded.R3_harmonic` — the harmonics of `A₃ = D_x(∂ₓF)(q₀) y₃ + B₃`.
@@ -194,7 +195,7 @@ def curvMat (δ E : ℝ) (h y : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
 
 /-- The mixed second derivative of the Jacobian at every point:
 `D²(∂ₓF)(q)[h, c] = curvMat (q₀) (q₂) h_x c_x` (`PolynomialField.fderiv_line` along `q + s h`). -/
-@[tmio M, powerlib_domain] private theorem d2_mixed (ha : m.Xd' + m.Xe ≠ 0)
+@[tmio M, powerlib_domain] theorem d2_mixed (ha : m.Xd' + m.Xe ≠ 0)
     (hq : m.Xq + m.Xe ≠ 0) (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) (q h c : (Fin 3 → ℝ) × ℝ) :
     LinearMap.toMatrix' ((fderiv ℝ (fderiv ℝ (jacX m.field)) q h c :
       (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ)) : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ)) =
