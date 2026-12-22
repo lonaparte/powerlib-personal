@@ -75,7 +75,10 @@ Scope.
   fast half-ray at rate `O(r)` (`|φ r| ≤ C r`). Under these hypotheses `φ` need not be
   differentiable on any `(0, r₂)` (`resonance14_fast_curve_not_differentiable`); a `C¹` curve
   under derivative control of `U` and `F` (e.g. the `C²`/`C⁶` hypotheses of `lipschitz_of_jet`)
-  is not proved. No invariant circles.
+  is not proved. At `r = 0`: `theorem/Map/StrongResonanceFastCurveSlope.lean` gives the slope
+  `φ r / r → −Im(ζ̄ B(ζ, ζ))` when `U = cplx + B(x, x) + o(‖x‖²)`
+  (`resonance14_fast_curve_slope`) and a `C¹` counterexample without slope
+  (`resonance14_fast_curve_no_slope`). No invariant circles.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: the open item of `theorem/Map/StrongResonanceBoundary.lean` (Scope: "Not proved for
@@ -89,7 +92,8 @@ Results.
   `pair_lin` — two orbits in the sector (private).
 * `im_sq_le_of_quartic`, `nf14_frame`, `quartic_conj_pow`, `tau_small`, `cone_init`,
   `transversal_geom`, `transversal_pair`, `transversal_lin`, `transversal_unique`, `cube_tele`,
-  `tau_le_of_im`, `fast_tau_rate`, `chain_ratio` — the transversal (private).
+  `tau_le_of_im`, `chain_ratio` — the transversal (private).
+* `fast_tau_rate` — the rate of tangency: on `𝓕`, `Im (ζ^{−2} (U y)²) = O(r⁴)` and `τ = O(r)`.
 * **`resonance14_fast_curve`** — `𝓕` meets each segment across a fast half-ray in exactly one
   point `φ r`, `φ` continuous and Lipschitz (explicit constant near `0`), `r ↦ r φ r`
   `3`-Lipschitz, `|φ r| ≤ C r`, `φ r → 0` as `r → 0⁺`.
@@ -3133,13 +3137,14 @@ One rotating-frame setup serves both bounds. -/
 set_option maxHeartbeats 4000000 in
 /-- **The rate of tangency.** Under the hypotheses of
 `StrongResonanceBoundary.resonance14_boundary_dichotomy` with `Λ > 0`, there are `r₂ > 0` and `C`
-such that every point `r ζ (1 + i τ)`, `0 < r < r₂`, `|τ| ≤ 1`, of `𝓕` on a segment across a
-fast half-ray has `|τ| ≤ C r`. Along its orbit, `Im (ξ wₙ²)` changes only by the fifth-order part
+such that every point `y = r ζ (1 + i τ)`, `0 < r < r₂`, `|τ| ≤ 1`, of `𝓕` on a segment across a
+fast half-ray has `|Im (ζ^{−2} (U y)²)| ≤ C r⁴` and `|τ| ≤ C r`. Along its orbit, `Im (ξ wₙ²)`
+changes only by the fifth-order part
 of the step (`step_z`: the cubic step of `ξ w²` is real), `|Δ Im zₙ| ≤ C ‖wₙ‖⁶`
 (`rest_lip`), and the sector rate `‖Fⁿ y‖² (1 + A n ‖y‖²) ≤ B ‖y‖²` of `resonance14_boundary`
 makes `∑ ‖wₙ‖⁶ = O(‖y‖⁴)` (`cube_tele`) while `Im zₙ → 0`: `|Im z₀| = O(r⁴)`; on the segment
 `Im z₀ = 2 r² τ + O(r³)`. -/
-@[tmio T, powerlib_foundation] private theorem fast_tau_rate {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
+@[tmio T, powerlib_foundation] theorem fast_tau_rate {F : ℝ² → ℝ²} {U : ℝ² → ℂ}
     {μ c d c₂ e₁ e₀ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
     (hUx : (fun x => U x - Map.cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2)
     (hD : (fun x => U (F x) - nf14 μ c d c₂ e₁ e₀ (U x)) =O[𝓝 0] fun x => ‖x‖ ^ 6)
@@ -3150,7 +3155,8 @@ makes `∑ ‖wₙ‖⁶ = O(‖y‖⁴)` (`cube_tele`) while `Im zₙ → 0`: `
       (∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d)
           (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I))))) ≤
         lam * quartic (-c / d) (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)))))) →
-      |τ| ≤ C * r := by
+      |((ζ ^ 2)⁻¹ * U (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I))) ^ 2).im| ≤
+        C * r ^ 4 ∧ |τ| ≤ C * r := by
   -- the rotating frame (as in `resonance14_boundary`)
   have hμc : μ * conj μ = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
@@ -3487,7 +3493,10 @@ makes `∑ ‖wₙ‖⁶ = O(‖y‖⁴)` (`cube_tele`) while `Im zₙ → 0`: `
   have ht2 : t ^ 2 ≤ 16 * r ^ 4 := by
     have := pow_le_pow_left₀ ht0.le ht4 2
     linarith
-  exact tau_le_of_im hr hr1 hK₈0 ht2 hfin
+  refine ⟨?_, tau_le_of_im hr hr1 hK₈0 ht2 hfin⟩
+  have h1 : K₈ * t ^ 2 ≤ K₈ * (16 * r ^ 4) := mul_le_mul_of_nonneg_left ht2 hK₈0
+  have h2 : 0 ≤ 10 * C₀ * r ^ 4 := by positivity
+  linarith
 
 /-- Chaining over radii: a bound `|g r' − g r| ≤ L (r' − r)` for nearby radii
 `0 < r ≤ r' ≤ q r` (`q > 1`), `r' < a`, holds for all `0 < r ≤ r' < a` (split `[r, r']` at the
@@ -3671,7 +3680,7 @@ from derivative bounds of the remainders (`lipschitz_of_fderiv`) or from `C²`/`
     refine ⟨max C (1 / r₂), fun r hr => ?_⟩
     have hF := (hφiff r hr (φ r) (hφmem r hr)).2 rfl
     by_cases hrr : r < r₂
-    · exact (hrate ζ hζ r hr.1 hrr (φ r) (hφmem r hr) hF).trans
+    · exact (hrate ζ hζ r hr.1 hrr (φ r) (hφmem r hr) hF).2.trans
         (mul_le_mul_of_nonneg_right (le_max_left _ _) hr.1.le)
     · rw [not_lt] at hrr
       have h1 : |φ r| ≤ 1 := abs_le.2 ⟨(hφmem r hr).1, (hφmem r hr).2⟩

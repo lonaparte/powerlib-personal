@@ -1001,6 +1001,7 @@ import theorem.Map.StrongResonanceBoundary
 import theorem.Map.StrongResonanceNormalForm
 import theorem.Map.StrongResonanceDegenerate
 import theorem.Map.StrongResonanceFastCurve
+import theorem.Map.StrongResonanceFastCurveSlope
 import theorem.Map.Wazewski
 import theorem.LinearAlgebra.Complexification
 import theorem.LinearAlgebra.ResolventGrowth
