@@ -30,7 +30,11 @@ Scope.
 * Not covered: the expansion of the composition into one rational function of the machine data
   and its sign. A computer-algebra expansion of exactly these formulas (scratch work, not part of
   the library) gives a numerator of 2596 monomials over
-  `σ² ν¹⁴ (σ² + ν²)⁵ (σ² + 4ν²)³ (σ² + 9ν²)² (σ² + 16ν²)`; certifying it in Lean is left open.
+  `σ² ν¹⁴ (σ² + ν²)⁵ (σ² + 4ν²)³ (σ² + 9ν²)² (σ² + 16ν²)`. The algebraic chain of the
+  composition in closed form, step by step from its inputs to `H = qHR / qHD`, is certified in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoChain01.lean` to `…Chain18.lean`
+  (with the modal form entrywise, `Loaded.modalK_apply`); the identification of its inputs and
+  steps with the `let`s below, and the sign, are left open.
 
 Source: the item "Not covered: `harmG G 2` expanded into one rational expression" of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean`;
