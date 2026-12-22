@@ -10,16 +10,18 @@ that neither is decided by the normal form `nf14` (the jet of order five): in bo
 the same `nf14` are stable or unstable according to a higher-order (or, at `ℓ₁ = 0`, the fifth-
 order radial) coefficient.
 
-* **The ray family** (`rayFamily μ a σ p`): `z ↦ μ (z + a (z² z̄ − z̄³) + σ z |z|^{2p})`. Its cubic
-  coefficients are `c₁ = μ a`, `d = −μ a` (`|d| = |c₁|`), and its cubic part vanishes on the rays
-  `z⁴ ∈ ℝ₊` (`u² ū − ū³ = 0` for `u⁴ = 1`), which are therefore invariant:
-  `F(u t) = μ u (t + σ t^{2p+1})` (`rayFamily_ray`). For `σ > 0` the fixed point is unstable for
-  every `a` and `p` (`rayFamily_unstable`).
+* **The ray family** (`Map.rayFamily μ a σ p`, `theorem/Map/StrongResonance.lean`):
+  `z ↦ μ (z + a (z² z̄ − z̄³) + σ z |z|^{2p})`. Its cubic coefficients are `c₁ = μ a`, `d = −μ a`
+  (`|d| = |c₁|`), and its cubic part vanishes on the rays `z⁴ ∈ ℝ₊`, which are therefore
+  invariant (`Map.rayFamily_ray`). For `σ > 0` the fixed point is unstable for every `a` and `p`
+  (`Map.rayFamily_unstable`); for `a = −1`, `σ < 0` it is locally asymptotically stable
+  (`Map.rayFamily_neg_one_las`).
 * **`Λ = 0` is not decided at fifth order** (`resonance14_boundary_zero_undecided`): for `a = −1`
   (`c₁ = −μ`, `d = μ`, `ℓ₁ = −1`) and `p ≥ 3` the maps agree with `nf14 μ (−μ) μ 0 0 0` up to
   `|σ| ‖x‖^{2p+1} ≤ |σ| ‖x‖⁶`, so `Λ = 0`; they are locally asymptotically stable for `σ < 0`
-  (`|F(z)| ≤ |z| − |σ| |z|^{2p+1}`) and unstable for `σ > 0`. The verdict is the sign of the first
-  nonvanishing radial coefficient on the neutral ray, at the order `2p + 1`, for every `p ≥ 3`.
+  (`|F(z)| ≤ |z| − |σ| |z|^{2p+1}`, `Map.rayFamily_neg_one_las`) and unstable for `σ > 0`. The
+  verdict is the sign of the first nonvanishing radial coefficient on the neutral ray, at the
+  order `2p + 1`, for every `p ≥ 3`.
 * **The band `ℓ₁ = 0`, `|d| = |c₁| > 0`** (`resonance14_lyapunov_zero_examples`): for `a = i`
   (`c₁ = iμ`, `d = −iμ`, `ℓ₁ = 0`, `|d| = |c₁| = 1`) and `p = 2` the maps are exactly
   `nf14 μ (iμ) (−iμ) (σμ) 0 0`; they are locally asymptotically stable for `σ < 0` and unstable for
@@ -46,7 +48,6 @@ Theory* (3rd ed.), §9.5.4; the open items of `theorem/Map/StrongResonanceBounda
 example pair are proved"); `Map.localAsymptoticStable_of_norm_le_sub_pow`.
 
 Results.
-* `rayFamily`, `rayFamily_ray`, **`rayFamily_unstable`** — the family and its invariant rays.
 * **`resonance14_boundary_zero_undecided`** — `Λ = 0`: both verdicts with the same `nf14`.
 * `las_of_quartic_lyapunov`, `step_lyapunov_zero`, **`resonance14_lyapunov_zero_examples`** — the
   band `ℓ₁ = 0`, `|d| = |c₁| > 0`: a stable and an unstable family with the same `nf14`.
@@ -65,80 +66,6 @@ open Filter Topology Asymptotics ComplexConjugate
 namespace powerlib.Map.StrongResonanceDegenerate
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
-
-/-! ## The ray family -/
-
-section Ray
-
-/-- The maps `z ↦ μ (z + a (z² z̄ − z̄³) + σ z |z|^{2p})`: cubic coefficients `c₁ = μ a`,
-`d = −μ a`, a radial term of degree `2p + 1`. -/
-def rayFamily (μ a : ℂ) (σ : ℝ) (p : ℕ) (x : ℝ²) : ℝ² :=
-  Map.ofCplx (μ * (Map.cplx x + a * (Map.cplx x ^ 2 * conj (Map.cplx x) -
-    conj (Map.cplx x) ^ 3) + (σ : ℂ) * Map.cplx x * ((‖x‖ ^ (2 * p) : ℝ) : ℂ)))
-
-/-- **The rays `z⁴ ∈ ℝ₊` are invariant**: `F(u t) = μ u (t + σ t^{2p+1})` for `|u| = 1`, `u⁴ = 1`
-and real `t` (the cubic part vanishes on them). -/
-@[tmio T, powerlib_foundation] theorem rayFamily_ray (μ a : ℂ) (σ : ℝ) (p : ℕ) {u : ℂ}
-    (hu : ‖u‖ = 1) (hu4 : u ^ 4 = 1) (t : ℝ) :
-    rayFamily μ a σ p (Map.ofCplx (u * t)) =
-      Map.ofCplx (μ * u * ((t + σ * t ^ (2 * p + 1) : ℝ) : ℂ)) := by
-  have huc : u * conj u = 1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hu]; norm_num
-  have hcu : conj u = u ^ 3 := by
-    calc conj u = u ^ 4 * conj u := by rw [hu4, one_mul]
-      _ = u ^ 3 * (u * conj u) := by ring
-      _ = u ^ 3 := by rw [huc, mul_one]
-  have hn : ‖Map.ofCplx (u * t)‖ = |t| := by
-    rw [Map.norm_ofCplx, norm_mul, hu, one_mul, Complex.norm_real, Real.norm_eq_abs]
-  rw [rayFamily, Map.cplx_ofCplx, hn]
-  congr 1
-  have ht : ((|t| ^ (2 * p) : ℝ) : ℂ) = (t : ℂ) ^ (2 * p) := by
-    rw [pow_mul, sq_abs]; push_cast; rw [pow_mul]
-  rw [ht, map_mul, Complex.conj_ofReal, hcu]
-  push_cast
-  linear_combination (-(μ * a * (t : ℂ) ^ 3 * u ^ 5)) * hu4
-
-/-- **A positive radial term destabilizes the ray family.** For `|μ| = 1`, `μ⁴ = 1`, every `a`,
-every `p` and `σ > 0`, `0` is unstable for `rayFamily μ a σ p`: along the invariant ray `ℝ₊`,
-`t ↦ t + σ t^{2p+1}` leaves every neighbourhood. -/
-@[tmio T, powerlib_foundation] theorem rayFamily_unstable {μ : ℂ} (hμ : ‖μ‖ = 1)
-    (h4 : μ ^ 4 = 1) (a : ℂ) {σ : ℝ} (hσ : 0 < σ) (p : ℕ) :
-    Map.Unstable (rayFamily μ a σ p) 0 := by
-  intro hLS
-  obtain ⟨δ, hδ, hb⟩ := hLS 1 one_pos
-  set t := min δ 1 / 2 with ht
-  have ht0 : 0 < t := by positivity
-  have ht1 : t < δ := by have := min_le_left δ 1; linarith
-  have hiter : ∀ k : ℕ, ∃ b : ℝ, t + k * (σ * t ^ (2 * p + 1)) ≤ b ∧
-      (rayFamily μ a σ p)^[k] (Map.ofCplx ((t : ℂ))) = Map.ofCplx (μ ^ k * b) := by
-    intro k
-    induction k with
-    | zero => exact ⟨t, by simp, by simp⟩
-    | succ k ih =>
-      obtain ⟨b, hb', he⟩ := ih
-      have hb0 : t ≤ b := le_trans (le_add_of_nonneg_right
-        (mul_nonneg (Nat.cast_nonneg k) (mul_pos hσ (pow_pos ht0 _)).le)) hb'
-      refine ⟨b + σ * b ^ (2 * p + 1), ?_, ?_⟩
-      · have : t ^ (2 * p + 1) ≤ b ^ (2 * p + 1) := pow_le_pow_left₀ ht0.le hb0 _
-        push_cast; nlinarith
-      · rw [Function.iterate_succ_apply', he]
-        have hu : ‖μ ^ k‖ = 1 := by rw [norm_pow, hμ, one_pow]
-        have hu4 : (μ ^ k) ^ 4 = 1 := by rw [← pow_mul, mul_comm, pow_mul, h4, one_pow]
-        rw [rayFamily_ray μ a σ p hu hu4 b, pow_succ]
-        congr 1; ring
-  obtain ⟨k, hk⟩ := exists_nat_gt (1 / (σ * t ^ (2 * p + 1)))
-  obtain ⟨b, hb', he⟩ := hiter k
-  have hy : ‖Map.ofCplx ((t : ℂ)) - 0‖ < δ := by
-    rw [sub_zero, Map.norm_ofCplx, Complex.norm_real, Real.norm_of_nonneg ht0.le]; exact ht1
-  have := hb _ hy k
-  rw [he, sub_zero, Map.norm_ofCplx, norm_mul, norm_pow, hμ, one_pow, one_mul,
-    Complex.norm_real, Real.norm_eq_abs] at this
-  have hk' : 1 < k * (σ * t ^ (2 * p + 1)) := by
-    rw [div_lt_iff₀ (by positivity)] at hk; linarith
-  have : b ≤ |b| := le_abs_self b
-  linarith
-
-end Ray
 
 /-! ## `Λ = 0` -/
 
@@ -173,43 +100,7 @@ quantity is `Λ = 0`; they are locally asymptotically stable for `σ < 0`
       Real.norm_eq_abs, Real.norm_of_nonneg (by positivity), one_mul, mul_assoc, ← pow_succ']
     exact mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one (norm_nonneg x) hx (by omega))
       (abs_nonneg σ)
-  · -- `|F(z)| ≤ |z| − |σ| |z|^{2p+1}`
-    set β := -σ with hβ
-    have hβ0 : 0 < β := by linarith
-    refine Map.localAsymptoticStable_of_norm_le_sub_pow (r := 1 / (2 * (1 + β))) (c := β)
-      (m := 2 * p + 1) (by positivity) hβ0 (by omega) fun y hy => ?_
-    rw [sub_zero] at hy ⊢
-    rw [sub_zero]
-    set z := Map.cplx y with hz
-    have hzn : ‖z‖ = ‖y‖ := Map.norm_cplx y
-    set t := ‖y‖ with ht
-    have ht0 : 0 ≤ t := norm_nonneg _
-    have hr1 : 1 / (2 * (1 + β)) ≤ 1 / 2 := by
-      rw [div_le_div_iff₀ (by positivity) (by norm_num)]; linarith
-    have ht1 : t ≤ 1 := by linarith
-    have hzz : z * conj z = ((t ^ 2 : ℝ) : ℂ) := by
-      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hzn]
-    have e : z + -1 * (z ^ 2 * conj z - conj z ^ 3) + (σ : ℂ) * z * ((t ^ (2 * p) : ℝ) : ℂ) =
-        z * ((1 - t ^ 2 + σ * t ^ (2 * p) : ℝ) : ℂ) + conj z ^ 3 := by
-      have : z ^ 2 * conj z = z * ((t ^ 2 : ℝ) : ℂ) := by rw [← hzz]; ring
-      rw [this]; push_cast; ring
-    have htp : t ^ (2 * p) ≤ t ^ 2 := pow_le_pow_of_le_one ht0 ht1 (by omega)
-    have hsmall : (1 + β) * t ^ 2 ≤ 1 / 4 := by
-      have h1 : t * (2 * (1 + β)) < 1 := by
-        rwa [lt_div_iff₀ (by positivity)] at hy
-      have h2 : t * (1 + β) < 1 / 2 := by linarith
-      have h3 : t ≤ 1 / 2 := by linarith
-      nlinarith [mul_nonneg ht0 (by positivity : (0 : ℝ) ≤ 1 + β)]
-    have ha : 0 ≤ 1 - t ^ 2 + σ * t ^ (2 * p) := by
-      have : σ * t ^ (2 * p) = -(β * t ^ (2 * p)) := by rw [hβ]; ring
-      nlinarith [mul_le_mul_of_nonneg_left htp hβ0.le]
-    rw [rayFamily, Map.norm_ofCplx, ← hz, e, norm_mul, hμ, one_mul]
-    calc ‖z * ((1 - t ^ 2 + σ * t ^ (2 * p) : ℝ) : ℂ) + conj z ^ 3‖ ≤
-        ‖z * ((1 - t ^ 2 + σ * t ^ (2 * p) : ℝ) : ℂ)‖ + ‖conj z ^ 3‖ := norm_add_le _ _
-      _ = t * (1 - t ^ 2 + σ * t ^ (2 * p)) + t ^ 3 := by
-        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg ha, norm_pow, Complex.norm_conj,
-          hzn]
-      _ = t - β * t ^ (2 * p + 1) := by rw [hβ]; ring
+  · exact rayFamily_neg_one_las hμ hσ (by omega)
 
 end LambdaZero
 

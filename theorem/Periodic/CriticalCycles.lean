@@ -31,11 +31,11 @@ distance to the circle is comparable with `| |z|² − 1 |` (`infDist_le_abs_sqr
   (`hasDerivAt_frame_arctan`), `u = |z|² − 1` keeps its sign, and `1/u − 3α` is monotone because
   `(1/u)˙ = 2u (1 + u)`, so a bounded angle would keep `|u|` away from `0`. Hence its multipliers
   are critical (`twistField_critical`).
-* **Existence.** The fields are polynomial, not globally Lipschitz. The solutions near the circle
-  exist on `[0, ∞)`: the solution of the localized, globally Lipschitz field
-  `LocalField.localField` never leaves a Lyapunov sublevel set lying in the ball where it equals
-  the field (`exists_solution_of_lyapunov`, `exists_solution_planar`; the first-exit argument
-  `le_of_deriv_nonpos_of_lt`, `lyapunov_le`).
+* **Existence.** The fields are polynomial, not globally Lipschitz. The solutions exist on
+  `[0, ∞)` (from every point when `(s − 1) g(s) ≤ 0` for `s ≥ 0`): the solution of the
+  localized, globally Lipschitz field `LocalField.localField` never leaves a Lyapunov sublevel set
+  lying in the ball where it equals the field (`exists_solution_of_lyapunov`,
+  `exists_solution_planar`; the first-exit argument `le_of_deriv_nonpos_of_lt`, `lyapunov_le`).
 
 Scope.
 * The plane `Fin 2 → ℝ` with the sup norm, solutions on `[0, ∞)` (Mathlib `IsIntegralCurveOn`),
@@ -69,8 +69,8 @@ Results.
   `infDist_le_abs_sqr_sub_one`, `abs_sqr_sub_one_le`, `abs_sqr_sub_one_lt_of_infDist`.
 * Lyapunov functions and existence: `le_of_deriv_nonpos_of_lt`, `lyapunov_le`,
   `exists_solution_of_lyapunov`, `contDiff_sqr`, `contDiff_planarField`, `hasDerivWithinAt_sqr`,
-  `hasFDerivAt_sqr_sub_one_sq`, `abs_sqr_sub_one_le_of_solution`, `norm_lt_two_of_sqr`,
-  `exists_solution_planar`, `isIntegralCurveOn_tail`.
+  `hasFDerivAt_sqr_sub_one_sq`, `abs_sqr_sub_one_le_of_solution`, `norm_lt_of_sqr_lt`,
+  `norm_lt_two_of_sqr`, `exists_solution_planar` (from every point), `isIntegralCurveOn_tail`.
 * **(a)**: `tendsto_sqr_of_stable`, `orbit_stable_of_stable_law`, `contDiff_cubicField`,
   `cubicField_neg_one`, `norm_le_one_of_sqr`, `orbit_unstable_cubicField_one`,
   `orbit_neutral_cubicField_zero`, **the theorem** `multipliers_do_not_decide`.
@@ -449,29 +449,42 @@ solutions of `ż = ω(s) J z + g(s) z`. -/
   have h := lyapunov_le hx hasFDerivAt_sqr_sub_one_sq hdec (by linarith) t ht
   exact sq_le_sq.1 h
 
+/-- Points with `|z|² < R²` (`R ≥ 0`) lie in the ball `‖z‖ < R` (sup norm). -/
+@[tmio T, powerlib_foundation] theorem norm_lt_of_sqr_lt {z : Fin 2 → ℝ} {R : ℝ} (hR : 0 ≤ R)
+    (hz : sqr z < R ^ 2) : ‖z‖ < R := by
+  have h0 : z 0 ^ 2 < R ^ 2 := by simp only [sqr] at hz; nlinarith [sq_nonneg (z 1)]
+  have h1 : z 1 ^ 2 < R ^ 2 := by simp only [sqr] at hz; nlinarith [sq_nonneg (z 0)]
+  have hR0 : 0 < R := lt_of_le_of_ne hR fun h => by subst h; nlinarith [sq_nonneg (z 0)]
+  refine (pi_norm_lt_iff hR0).2 (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+  · rw [Real.norm_eq_abs]; exact abs_lt_of_sq_lt_sq h0 hR
+  · rw [Real.norm_eq_abs]; exact abs_lt_of_sq_lt_sq h1 hR
+
 /-- Points with `| |z|² − 1 | < 1/2` lie in the ball `‖z‖ < 2`. -/
 @[tmio T, powerlib_foundation] theorem norm_lt_two_of_sqr {z : Fin 2 → ℝ} (hz : sqr z < 4) :
-    ‖z‖ < 2 := by
-  have h0 : z 0 ^ 2 < 2 ^ 2 := by simp only [sqr] at hz; nlinarith [sq_nonneg (z 1)]
-  have h1 : z 1 ^ 2 < 2 ^ 2 := by simp only [sqr] at hz; nlinarith [sq_nonneg (z 0)]
-  refine (pi_norm_lt_iff two_pos).2 (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-  · rw [Real.norm_eq_abs]; exact abs_lt_of_sq_lt_sq h0 (by norm_num)
-  · rw [Real.norm_eq_abs]; exact abs_lt_of_sq_lt_sq h1 (by norm_num)
+    ‖z‖ < 2 :=
+  norm_lt_of_sqr_lt zero_le_two (by linarith)
 
-/-- **Existence near the circle.** If `(s − 1) g(s) ≤ 0` (and `ω`, `g` are of class `C¹`), every
-point with `| |z|² − 1 | < 1/2` starts a solution of `ż = ω(s) J z + g(s) z` on `[0, ∞)`. -/
+/-- **Existence for the planar fields.** If `(s − 1) g(s) ≤ 0` for `s ≥ 0` (and `ω`, `g` are of
+class `C¹`), every point starts a solution of `ż = ω(s) J z + g(s) z` on `[0, ∞)` (the sublevel
+sets of `(|z|² − 1)²` are bounded and not left). -/
 @[tmio T, powerlib_foundation] theorem exists_solution_planar {ω g : ℝ → ℝ}
-    (hω : ContDiff ℝ 1 ω) (hg : ContDiff ℝ 1 g) (hug : ∀ s, (s - 1) * g s ≤ 0)
-    {ξ : Fin 2 → ℝ} (hξ : |sqr ξ - 1| < 1 / 2) :
+    (hω : ContDiff ℝ 1 ω) (hg : ContDiff ℝ 1 g) (hug : ∀ s, 0 ≤ s → (s - 1) * g s ≤ 0)
+    (ξ : Fin 2 → ℝ) :
     ∃ x : ℝ → Fin 2 → ℝ, x 0 = ξ ∧ IsIntegralCurveOn x (fun _ => planarField ω g) (Ici 0) := by
+  set c' := (sqr ξ - 1) ^ 2 + 1 with hc'
+  have hc1 : 1 ≤ c' := by rw [hc']; nlinarith [sq_nonneg (sqr ξ - 1)]
   refine exists_solution_of_lyapunov (contDiff_planarField hω hg) hasFDerivAt_sqr_sub_one_sq
-    (c' := 1 / 4) (R := 2) (fun z hz => norm_lt_two_of_sqr (by nlinarith)) (fun z _ => ?_) ?_
-  · rw [_root_.smul_apply, sqrD_planarField, smul_eq_mul]
-    have h1 := hug (sqr z)
-    have h2 : 0 ≤ sqr z := add_nonneg (sq_nonneg _) (sq_nonneg _)
+    (c' := c') (R := 1 + c') (fun z hz => norm_lt_of_sqr_lt (by linarith) ?_) (fun z _ => ?_)
+    (by linarith)
+  · have h2 : sqr z < 1 + c' := by
+      by_contra h
+      push Not at h
+      nlinarith
     nlinarith
-  · have := abs_lt.1 hξ; nlinarith
-
+  · rw [_root_.smul_apply, sqrD_planarField, smul_eq_mul]
+    have h2 : 0 ≤ sqr z := add_nonneg (sq_nonneg _) (sq_nonneg _)
+    have h1 := hug (sqr z) h2
+    nlinarith
 
 /-- The tail of a solution on `[0, ∞)` from the time `t₀ ≥ 0` is a solution on `[0, ∞)`. -/
 @[tmio T, powerlib_foundation] theorem isIntegralCurveOn_tail {G : E → E} {x : ℝ → E}
@@ -576,8 +589,8 @@ converges to it. -/
   have hug : ∀ s : ℝ, (s - 1) * (-(s - 1) ^ 3) ≤ 0 := fun s => by
     nlinarith [sq_nonneg ((s - 1) ^ 2)]
   have hg : ContDiff ℝ 1 fun s : ℝ => -(s - 1) ^ 3 := ((contDiff_id.sub contDiff_const).pow 3).neg
-  refine ⟨fun ξ hξ => exists_solution_planar hω hg hug ?_, fun ε hε => ?_, fun x hx hx0 => ?_⟩
-  · have := abs_sqr_sub_one_lt_of_infDist (by norm_num) hξ; linarith
+  refine ⟨fun ξ _ => exists_solution_planar hω hg (fun s _ => hug s) ξ, fun ε hε => ?_,
+    fun x hx hx0 => ?_⟩
   · refine ⟨min (1 / 12) (ε / 6), by positivity, fun x hx hx0 t ht => ?_⟩
     have h1 := abs_sqr_sub_one_lt_of_infDist (by
       have := min_le_left (1 / 12 : ℝ) (ε / 6); linarith) hx0
@@ -727,9 +740,8 @@ solutions that keep a positive distance from it forever (`|z(t)|` is constant). 
         rw [neg_zero] at h
         exact h) (c' := -sqr (x 0) + 1) (fun _ _ _ => le_rfl) (by linarith) t ht
     linarith
-  refine ⟨fun ξ hξ => exists_solution_planar contDiff_const hg hug ?_, fun ε hε => ?_,
-    fun δ hδ => ?_⟩
-  · have := abs_sqr_sub_one_lt_of_infDist (by norm_num) hξ; linarith
+  refine ⟨fun ξ _ => exists_solution_planar contDiff_const hg (fun s _ => hug s) ξ,
+    fun ε hε => ?_, fun δ hδ => ?_⟩
   · refine ⟨min (1 / 12) (ε / 6), by positivity, fun x hx hx0 t ht => ?_⟩
     have h1 := abs_sqr_sub_one_lt_of_infDist (by
       have := min_le_left (1 / 12 : ℝ) (ε / 6); linarith) hx0
@@ -745,8 +757,7 @@ solutions that keep a positive distance from it forever (`|z(t)|` is constant). 
     have hηδ : η < δ := (min_le_left _ _).trans_lt (by linarith)
     set ξ : Fin 2 → ℝ := ![1 + η, 0] with hξ
     have hsξ : sqr ξ = (1 + η) ^ 2 := by simp [sqr, hξ]
-    obtain ⟨x, hx0, hx⟩ := exists_solution_planar contDiff_const hg hug (ξ := ξ) (by
-      rw [hsξ, abs_lt]; constructor <;> nlinarith)
+    obtain ⟨x, hx0, hx⟩ := exists_solution_planar contDiff_const hg (fun s _ => hug s) ξ
     refine ⟨x, hx, ?_, (2 * η + η ^ 2) / 6, by positivity, fun t ht => ?_⟩
     · rw [hx0]
       refine (Metric.infDist_le_dist_of_mem (mem_range_self 0)).trans_lt ?_

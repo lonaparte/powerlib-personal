@@ -19,7 +19,7 @@ proves the rate. With `V(x) = |U(cplx x)|²` in the normal-form coordinate (`nfS
   (restarting the bounds along the orbit, `tendsto_div_of_linear_bounds`, and
   `V(y)/‖y‖² → 1`); for `M = 1`, `ρ₁ = 2 ℓ₁`, `ℓ₁ = Re(μ̄ c₁)`: `k |z_k|² → 1/(2 |ℓ₁|)`
   (`ns_rate_first`). From the expansion `Pf` of the map: `ns_rate_of_expansion`
-  (`conj_of_expansion`).
+  (`NeimarkSackerHigher.conj_of_expansion`).
 * **Corollaries.** `0` is not locally exponentially stable
   (`not_locallyExponentiallyStable_of_rate`); the first negative radial coefficient and its
   index do not depend on the normal form
@@ -51,7 +51,7 @@ rate `|w|² ~ 1/(2|ℓ₁| k)` and the exclusion of exponential stability, now c
 Results.
 * The radial law: `nfSq`, `nfSq_sub`, `nfSq_bounds`, `nfSq_step`, `tendsto_nfSq_inv_pow`.
 * The rate: `inv_pow_iterate`, **`ns_rate`**, `tendsto_div_of_linear_bounds`,
-  **`ns_rate_tendsto`**, `conj_of_expansion`, **`ns_rate_of_expansion`**, **`ns_rate_first`**.
+  **`ns_rate_tendsto`**, **`ns_rate_of_expansion`**, **`ns_rate_first`**.
 * Corollaries: **`not_locallyExponentiallyStable_of_rate`**, **`radialCoeff_unique_of_neg`**.
 * The false uniform lower bound: **`not_uniform_lower_rate`**.
 
@@ -568,28 +568,18 @@ starting at `0 < ‖x‖ < δ` tends to `0` with `k ‖Fᵏ x‖^{2M} → 1/(M |
 
 /-- **The lower bound `c/k` is not uniform in the initial point.** For a map with `F(x) → 0` as
 `x → 0` and `M ≥ 1` there are no `c, δ > 0` with `c ≤ k ‖Fᵏ x‖^{2M}` for all `0 < ‖x‖ < δ` and
-`k ≥ 1`: already `‖F x‖^{2M} → 0`. The uniform lower bound is
+`k ≥ 1`: already `‖F x‖^{2M} → 0` (`AlgebraicRate.tendsto_threshold_of_lower_rate` at
+`p = 0`, `K₀ = 1`). The uniform lower bound is
 `V(Fᵏ x)^{−M} ≤ V(x)^{−M} + (1 + ε) M |ρ_M| k` (`ns_rate`). -/
 @[tmio T, powerlib_foundation] theorem not_uniform_lower_rate {F : ℝ² → ℝ²}
     (hF : Tendsto F (𝓝 0) (𝓝 0)) {M : ℕ} (hM : 1 ≤ M) :
     ¬ ∃ c > 0, ∃ δ > 0, ∀ x : ℝ², x ≠ 0 → ‖x‖ < δ → ∀ k : ℕ, 1 ≤ k →
       c ≤ (k : ℝ) * ‖F^[k] x‖ ^ (2 * M) := by
   rintro ⟨c, hc, δ, hδ, h⟩
-  have hp : Tendsto (fun x => ‖F x‖ ^ (2 * M)) (𝓝 (0 : ℝ²)) (𝓝 0) := by
-    have := (hF.norm).pow (2 * M)
-    rwa [norm_zero, zero_pow (by omega)] at this
-  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.mp (hp.eventually (gt_mem_nhds hc))
-  set t := min r δ / 2 with ht
-  have ht0 : 0 < t := by positivity
-  set x : ℝ² := EuclideanSpace.single 0 t with hx
-  have hnx : ‖x‖ = t := by simp [hx, ht0.le]
-  have htr : t < r := by have := min_le_left r δ; rw [ht]; linarith
-  have htδ : t < δ := by have := min_le_right r δ; rw [ht]; linarith
-  have hx0 : x ≠ 0 := fun h => by rw [h, norm_zero] at hnx; exact ht0.ne' hnx.symm
-  have h1 := h x hx0 (by rw [hnx]; exact htδ) 1 le_rfl
-  have h2 := hball (show dist x 0 < r by rw [dist_zero_right, hnx]; exact htr)
-  simp only [Function.iterate_one, Nat.cast_one, one_mul] at h1
-  linarith
+  have hc0 : ContinuousAt F 0 := continuousAt_of_tendsto_nhds hF
+  obtain ⟨e, he0, heδ, hne⟩ := (AlgebraicRate.tendsto_threshold_of_lower_rate hc0
+    (tendsto_nhds_unique hc0 hF) (m := 2 * M) (by omega) hc).2.2 1 δ hδ
+  exact hne fun k hk => by simpa using h e (norm_pos_iff.mp he0) heδ k hk
 
 /-- **A first negative radial coefficient excludes exponential stability.** Under the hypotheses
 of `ns_rate`, `0` is not locally exponentially stable: `V(Fᵏ x)^{−M}` grows at most linearly in
@@ -718,50 +708,6 @@ nonvanishing radial coefficients `ρ_M(a)`, `ρ_{M'}(a')` are negative, then `M 
   rw [div_eq_div_iff (by nlinarith) (by nlinarith)] at he
   nlinarith
 
-/-- **From the expansion to the conjugacy of the map.** If `cplx(F x) = Pf(cplx x) + O(‖x‖^{N+1})`
-with `Pf = μ z + O(|z|²)` and `U ∘ Pf = G ∘ U + O(|z|^{N+1})` for a near-identity `U`, then
-`F = O(‖x‖)` and `U(cplx(F x)) − G(U(cplx x)) = O(‖x‖^{N+1})`. -/
-@[tmio T, powerlib_foundation] theorem conj_of_expansion {Pf : MvPolynomial (Fin 2) ℂ}
-    (hPf : OrdGE 2 (Pf - C μ * X 0))
-    (hF : (fun x : ℝ² => Map.cplx (F x) - ev Pf (Map.cplx x)) =O[𝓝 0]
-      fun x => ‖x‖ ^ (N + 1))
-    (hU : OrdGE 2 (U - X 0))
-    (hconj : (fun z => ev U (ev Pf z) - ev (nfPoly a K) (ev U z)) =O[𝓝 0]
-      fun z => ‖z‖ ^ (N + 1)) :
-    F =O[𝓝 0] (fun x => ‖x‖) ∧
-      (fun x : ℝ² => ev U (Map.cplx (F x)) - ev (nfPoly a K) (ev U (Map.cplx x))) =O[𝓝 0]
-        fun x => ‖x‖ ^ (N + 1) := by
-  have hPf1 : OrdGE 1 Pf := by
-    have := ((ordGE_X 0).C_mul μ).add (hPf.mono one_le_two)
-    rwa [add_sub_cancel] at this
-  have hU1 : OrdGE 1 U := by
-    have := (ordGE_X 0).add (hU.mono one_le_two)
-    rwa [add_sub_cancel] at this
-  have hc : (fun x : ℝ² => Map.cplx x) =O[𝓝 0] fun x => ‖x‖ :=
-    IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [Map.norm_cplx, norm_norm, one_mul])
-  have hc0 : Tendsto (fun x : ℝ² => Map.cplx x) (𝓝 0) (𝓝 0) :=
-    hc.trans_tendsto (tendsto_norm_zero (E := ℝ²))
-  have hPc : (fun x : ℝ² => ev Pf (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ :=
-    (isBigO_ev hPf1 hc hc0).congr_right fun x => pow_one _
-  have hPc0 : Tendsto (fun x : ℝ² => ev Pf (Map.cplx x)) (𝓝 0) (𝓝 0) := tendsto_ev hPf1 hc0
-  have hFO' : (fun x : ℝ² => Map.cplx (F x)) =O[𝓝 0] fun x => ‖x‖ :=
-    (hF.trans ((Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero
-      (by omega : 1 ≤ N + 1)).congr_right fun x => pow_one _)).add hPc |>.congr_left
-        fun x => sub_add_cancel _ _
-  have hFO : F =O[𝓝 0] fun x => ‖x‖ :=
-    (IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [← Map.norm_cplx, one_mul])).trans
-      hFO'
-  have hFc0 : Tendsto (fun x : ℝ² => Map.cplx (F x)) (𝓝 0) (𝓝 0) :=
-    hFO'.trans_tendsto (tendsto_norm_zero (E := ℝ²))
-  refine ⟨hFO, ?_⟩
-  have h1 := isBigO_ev_sub_pow hU1 le_rfl hFO' hPc hFc0 hPc0 hF
-  rw [show 1 - 1 + (N + 1) = N + 1 by omega] at h1
-  have h2 : (fun x : ℝ² => ev U (ev Pf (Map.cplx x)) - ev (nfPoly a K) (ev U (Map.cplx x)))
-      =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) :=
-    (hconj.comp_tendsto hc0).congr_right fun x => by simp only [Function.comp_apply,
-      Map.norm_cplx]
-  exact (h1.add h2).congr_left fun x => by ring
-
 /-- **The rate from the expansion.** Let `cplx(F x) = Pf(cplx x) + O(‖x‖^{N+1})`,
 `Pf = μ z + O(|z|²)`, `|μ| = 1`, `μᵐ ≠ 1` for `1 ≤ m ≤ N + 1`. Then the normal form `U, a` of
 `Map.NeimarkSackerHigher.exists_normalForm` has, at every first negative radial coefficient
@@ -780,11 +726,7 @@ with `Pf = μ z + O(|z|²)` and `U ∘ Pf = G ∘ U + O(|z|^{N+1})` for a near-i
             Tendsto (fun k : ℕ => (k : ℝ) * ‖F^[k] x‖ ^ (2 * M)) atTop
               (𝓝 (1 / (M * -radialCoeff a N M)))) ∧
           ¬ Map.LocallyExponentiallyStable F 0 := by
-  obtain ⟨U, a, hU, ha0, -, R, hR, hid⟩ := exists_normalForm hμ hN hres hPf
-  have hz : (fun z : ℂ => z) =O[𝓝 0] fun z => ‖z‖ := (isBigO_refl _ _).norm_right
-  have hconjP : (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0]
-      fun z => ‖z‖ ^ (N + 1) := by
-    simp_rw [hid]; exact isBigO_ev hR hz tendsto_id
+  obtain ⟨⟨U, a, hU, ha0, -, hconjP⟩, -⟩ := neimarkSacker_higher hμ hN hres hPf hF
   obtain ⟨hstep, hconj⟩ := conj_of_expansion hPf hF hU hconjP
   refine ⟨U, a, hU, ha0, hconjP, fun M hM hMN hρ hneg => ⟨?_, ?_⟩⟩
   · obtain ⟨δ, hδ, h⟩ := ns_rate_tendsto hμ hU ha0 hstep hconj hM hMN hρ hneg

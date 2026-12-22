@@ -671,7 +671,7 @@ to third order: `cplx(W(P(p + V x + φ(x)) − p)) = nsJet μ g (cplx x) + O(‖
     (half_pos hρ) fun x hx => by
       have := hball (show dist x 0 < ρ by rw [dist_zero_right]; linarith [half_lt_self hρ])
       rwa [norm_pow, norm_norm] at this
-  exact ⟨fun hl => hLAS (hst hl), fun hl hP' => hun hl (hLS.mpr hP')⟩
+  exact ⟨fun hl => hLAS (hst hl).1, fun hl hP' => hun hl (hLS.mpr hP')⟩
 
 /-- **A pair of critical multipliers `μ, μ̄`, decided from the Taylor coefficients.** In the
 setting of `neimarkSacker_of_candidate` (`|μ| = 1`, `μᵏ ≠ 1` for `k ≤ 4`, `M V = V A`,

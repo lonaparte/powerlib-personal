@@ -18,8 +18,8 @@ conjugacy from the Taylor polynomial of degree five and gives the coefficients
   `U(Pf(z)) − G(U(z)) = O(|z|^{n+2})` and every monomial of `G − μ z` is resonant of degree
   `2, …, n + 1`. No non-resonance is assumed: the construction is explicit (`nfStep`), so the
   coefficients of `G` are functions of the coefficients of `Pf`. Only the order of the remainder
-  is used, as a function (`ev_homogeneousComponent_eq_zero_of_isBigO`: the components of degree
-  `< e` of a polynomial that is `O(|z|ᵉ)` vanish).
+  is used, as a function (`NeimarkSackerHigher.ev_homogeneousComponent_eq_zero_of_isBigO`: the
+  components of degree `< e` of a polynomial that is `O(|z|ᵉ)` vanish).
 * **At `μ = ±i`** (`μ⁴ = 1`, `μ² ≠ 1`) the resonant monomials of degree `≤ 5` are `z`, `z² z̄`,
   `z̄³`, `z³ z̄²`, `z z̄⁴`, `z⁵` (`resonant_mono_14`: `μʲ μ̄ᵏ = μ` iff `j − k ≡ 1 mod 4`), so the
   normal form after four steps is `nf14 μ c₁ d c₂ e₁ e₀` exactly (`ev_nfSeq_four`), with
@@ -51,12 +51,12 @@ Applied Bifurcation Theory* (3rd ed.), §9.5.4; the open item of
 `theorem/Map/StrongResonanceBoundary.lean` (Scope: "The near-identity change that brings a map with
 the Taylor polynomial of degree five to `nf14` … is not constructed here"); the polynomial calculus
 of `theorem/Map/NeimarkSackerHigher.lean` (`ev`, `comp`, `OrdGE`, `isBigO_ev_sub_pow`,
-`ev_homogeneousComponent_eq_zero`).
+`ev_homogeneousComponent_eq_zero`, `ordGE_sub_sum_homogeneousComponent`,
+`ev_homogeneousComponent_eq_zero_of_isBigO`).
 
 Results.
 * `rotFactor`, `homSolve`, `resPart`, `homological_resonant`, `coeff_resPart_ne_zero` — the
   homological equation at an arbitrary multiplier.
-* `ordGE_sub_sum_homogeneousComponent`, `ev_homogeneousComponent_eq_zero_of_isBigO` — orders.
 * `nfStep`, `nfSeq`, **`nfSeq_spec`** — the resonant normal form at every order.
 * `resonant_mono_14`, `nf14Coeff`, **`ev_nfSeq_four`** — the normal form `nf14` at `μ = ±i`.
 * **`nf14Coeff_cubic`** — `c₁ = Map.nsCoeff μ g`, `d = Map.r14Coeff μ g`.
@@ -152,52 +152,6 @@ degree `d` splits as `R_d(z) = h(μ z) − μ h(z) + r(z)`, `h = homSolve μ d R
 
 end Homological
 
-/-! ## Orders as functions -/
-
-section Orders
-
-/-- Removing the components of degree `< j` leaves a polynomial of order `j`. -/
-@[tmio T, powerlib_foundation] theorem ordGE_sub_sum_homogeneousComponent
-    (P : MvPolynomial (Fin 2) ℂ) (j : ℕ) :
-    OrdGE j (P - ∑ i ∈ Finset.range j, homogeneousComponent i P) := by
-  classical
-  intro s hs
-  rw [mem_support_iff, coeff_sub, coeff_sum] at hs
-  simp only [coeff_homogeneousComponent] at hs
-  rw [Finset.sum_ite_eq] at hs
-  by_contra hlt
-  have hlt' : s.degree ∈ Finset.range j := Finset.mem_range.mpr (not_le.mp hlt)
-  simp [hlt'] at hs
-
-/-- **The low components of a small polynomial vanish as functions.** If `P(z) = O(|z|ᵉ)`, then
-`P_j(z) = 0` for every `j < e` and every `z` (real scaling, `ev_homogeneousComponent_eq_zero`,
-applied to `P` minus its components of lower degree). -/
-@[tmio T, powerlib_foundation] theorem ev_homogeneousComponent_eq_zero_of_isBigO
-    {P : MvPolynomial (Fin 2) ℂ} {e : ℕ}
-    (hO : (fun z => ev P z) =O[𝓝 0] fun z => ‖z‖ ^ e) :
-    ∀ j < e, ∀ z, ev (homogeneousComponent j P) z = 0 := by
-  intro j
-  induction j using Nat.strong_induction_on with
-  | _ j ih =>
-    intro hj z
-    set P' := P - ∑ i ∈ Finset.range j, homogeneousComponent i P with hP'
-    have hP'o : OrdGE j P' := ordGE_sub_sum_homogeneousComponent P j
-    have hev : ∀ w, ev P' w = ev P w := fun w => by
-      rw [hP', ev_sub, ev_sum, Finset.sum_eq_zero fun i hi =>
-        ih i (Finset.mem_range.mp hi) (by have := Finset.mem_range.mp hi; omega) w, sub_zero]
-    have hO' : (fun w => ev P' w) =O[𝓝 0] fun w => ‖w‖ ^ (j + 1) := by
-      simp_rw [hev]
-      exact hO.trans (Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero (by omega))
-    have h := ev_homogeneousComponent_eq_zero hP'o hO' z
-    have hc : homogeneousComponent j P' = homogeneousComponent j P := by
-      rw [hP', map_sub, map_sum]
-      rw [Finset.sum_eq_zero fun i hi => ?_, sub_zero]
-      have hij : i ≠ j := by have := Finset.mem_range.mp hi; omega
-      rw [homogeneousComponent_of_mem (homogeneousComponent_isHomogeneous i P)]
-      simp [hij.symm]
-    rwa [hc] at h
-
-end Orders
 
 /-! ## The resonant normal form at every order -/
 
@@ -511,37 +465,13 @@ hypotheses of `StrongResonanceBoundary.resonance14_boundary`). -/
       F =O[𝓝 0] (fun x => ‖x‖) ∧ Continuous fun x => ev (nfSeq μ Pf 4).1 (Map.cplx x) := by
   obtain ⟨hU, -, hconjP⟩ := nfSeq_spec hPf 4
   set U := (nfSeq μ Pf 4).1 with hUdef
-  have hPf1 : OrdGE 1 Pf := by
-    have := ((ordGE_X 0).C_mul μ).add (hPf.mono one_le_two)
-    rwa [add_sub_cancel] at this
-  have hU1 : OrdGE 1 U := by
-    have := (ordGE_X 0).add (hU.mono one_le_two)
-    rwa [add_sub_cancel] at this
   have hc : (fun x : ℝ² => Map.cplx x) =O[𝓝 0] fun x => ‖x‖ :=
     IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [Map.norm_cplx, norm_norm, one_mul])
   have hc0 : Tendsto (fun x : ℝ² => Map.cplx x) (𝓝 0) (𝓝 0) :=
     hc.trans_tendsto (tendsto_norm_zero (E := ℝ²))
-  have hPc : (fun x : ℝ² => ev Pf (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ :=
-    (isBigO_ev hPf1 hc hc0).congr_right fun x => pow_one _
-  have hPc0 : Tendsto (fun x : ℝ² => ev Pf (Map.cplx x)) (𝓝 0) (𝓝 0) := tendsto_ev hPf1 hc0
-  have hFO' : (fun x : ℝ² => Map.cplx (F x)) =O[𝓝 0] fun x => ‖x‖ :=
-    (hF.trans ((Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero (by omega : 1 ≤ 6)).congr_right
-      fun x => pow_one _)).add hPc |>.congr_left fun x => sub_add_cancel _ _
-  have hFO : F =O[𝓝 0] fun x => ‖x‖ :=
-    (IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [← Map.norm_cplx, one_mul])).trans
-      hFO'
-  have hFc0 : Tendsto (fun x : ℝ² => Map.cplx (F x)) (𝓝 0) (𝓝 0) :=
-    hFO'.trans_tendsto (tendsto_norm_zero (E := ℝ²))
+  obtain ⟨hFO, hconj⟩ := conj_of_expansion (N := 5) hPf hF hU hconjP
   refine ⟨(isBigO_ev hU hc hc0).congr_left fun x => by simp, ?_, hFO, ?_⟩
-  · have h1 := isBigO_ev_sub_pow hU1 le_rfl hFO' hPc hFc0 hPc0 hF
-    rw [show 1 - 1 + 6 = 6 by norm_num] at h1
-    have h3 : (fun x : ℝ² => ev U (ev Pf (Map.cplx x)) - ev (nfSeq μ Pf 4).2
-        (ev U (Map.cplx x))) =O[𝓝 0] fun x => ‖x‖ ^ 6 :=
-      (hconjP.comp_tendsto hc0).trans (IsBigO.of_bound 1 (Eventually.of_forall fun x => by
-        simp [Map.norm_cplx]))
-    refine (h1.add h3).congr_left fun x => ?_
-    rw [ev_nfSeq_four hμ h4 h2 hPf]
-    ring
+  · exact hconj.congr_left fun x => by rw [ev_nfSeq_four hμ h4 h2 hPf]
   · have hv : Continuous fun x : ℝ² => (![Map.cplx x, conj (Map.cplx x)] : Fin 2 → ℂ) := by
       have hcx : Continuous fun x : ℝ² => Map.cplx x := by unfold Map.cplx; fun_prop
       refine continuous_pi fun i => ?_

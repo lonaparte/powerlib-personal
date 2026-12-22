@@ -60,7 +60,8 @@ planar step does. This file replaces that step by `theorem/Map/StrongResonance.l
   `Fin n → ℝ` by `shadow_of_euclidMap`) has the rate of that point: exponential (`ψ e = 0`), or
   the two-sided rate at `q'` or at `q` (`flow_char_of_shadow`); which case holds is read on the
   returns of `p + e` itself (geometric decay iff `ψ e = 0`; the slow lower rate at `q` iff not
-  the condition at `ψ e`; `lower_of_shadow` moves a lower rate along a geometric shadowing).
+  the condition at `ψ e`; `Map.AlgebraicRate.lower_of_shadow` moves a lower rate along a
+  geometric shadowing).
 
 Scope.
 * As in `theorem/Periodic/NeimarkSackerReduction.lean` and
@@ -141,6 +142,7 @@ open Filter Topology Asymptotics ComplexConjugate
 namespace powerlib.Periodic.StrongResonanceReduction
 
 open FlipReduction NeimarkSackerReduction
+open Map.AlgebraicRate (lower_of_bound lower_of_shadow rate_of_shadow)
 
 variable {n : ℕ}
 
@@ -699,8 +701,7 @@ constants (the two norms are equivalent; `FlipOrbit.iterate_euclidMap`). -/
     rw [lt_div_iff₀ hb0] at he
     linarith [mul_comm b ‖e‖]
   have hit : F^[k] (p + e) - p = ε ((euclidMap F)^[k] (ε.symm p + E) - ε.symm p) := by
-    rw [iterate_euclidMap, hE, ← map_add, ContinuousLinearEquiv.apply_symm_apply, map_sub,
-      ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
+    rw [hE, iterate_euclidMap_sub, ContinuousLinearEquiv.apply_symm_apply]
   set X := (euclidMap F)^[k] (ε.symm p + E) - ε.symm p with hX
   have hD : ‖F^[k] (p + e) - p‖ ^ q ≤ a ^ q * ‖X‖ ^ q := by
     rw [hit, ← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hεa X) q
@@ -808,8 +809,8 @@ for `‖x‖ < δ` with `Q x`, with another constant (the two norms are equivale
   set z := V x + ε (y x) with hzdef
   have hz : ε.symm z = ε.symm (V x) + y x := by
     rw [hzdef, map_add, ContinuousLinearEquiv.symm_apply_apply]
-  have hit : (euclidMap F)^[k] (ε.symm p + ε.symm z) - ε.symm p = ε.symm (F^[k] (p + z) - p) := by
-    rw [iterate_euclidMap, ← map_add, ContinuousLinearEquiv.apply_symm_apply, map_sub]
+  have hit : (euclidMap F)^[k] (ε.symm p + ε.symm z) - ε.symm p = ε.symm (F^[k] (p + z) - p) :=
+    iterate_euclidMap_sub F p z k
   have hr' := hr x hx hQ k
   rw [← hz, hit] at hr'
   have hzZ : ‖z‖ ≤ a * ‖ε.symm z‖ := by
@@ -871,8 +872,7 @@ equivalent; the orbits correspond by `FlipOrbit.iterate_euclidMap`, so the condi
   have hz : ε.symm z = ε.symm (V x) + y x := by
     rw [hzdef, map_add, ContinuousLinearEquiv.symm_apply_apply]
   have hit : ∀ k, (euclidMap F)^[k] (ε.symm p + ε.symm z) - ε.symm p =
-      ε.symm (F^[k] (p + z) - p) := fun k => by
-    rw [iterate_euclidMap, ← map_add, ContinuousLinearEquiv.apply_symm_apply, map_sub]
+      ε.symm (F^[k] (p + z) - p) := iterate_euclidMap_sub F p z
   have hQ' : ∀ j : ℕ, Q (W (ε ((euclidMap F)^[j] (ε.symm p + (ε.symm (V x) + y x)) -
       ε.symm p))) := fun j => by
     rw [← hz, hit, ContinuousLinearEquiv.apply_symm_apply]; exact hQ j
@@ -934,8 +934,7 @@ has `a' ≤ k ‖Fᵏ(…) − p‖^q` for all large `k`, `a' = a/(‖ε⁻¹‖
   have hz : ε.symm z = ε.symm (V x) + y x := by
     rw [hzdef, map_add, ContinuousLinearEquiv.symm_apply_apply]
   have hit : ∀ k, (euclidMap F)^[k] (ε.symm p + ε.symm z) - ε.symm p =
-      ε.symm (F^[k] (p + z) - p) := fun k => by
-    rw [iterate_euclidMap, ← map_add, ContinuousLinearEquiv.apply_symm_apply, map_sub]
+      ε.symm (F^[k] (p + z) - p) := iterate_euclidMap_sub F p z
   rcases hr x hx with hQ | hl
   · left
     intro j
@@ -1012,8 +1011,7 @@ bounds transfer with the constants multiplied by powers of `‖ε‖ + 1`, `‖�
   have hz : ε.symm z = ε.symm (V x) + y x := by
     rw [hzdef, map_add, ContinuousLinearEquiv.symm_apply_apply]
   have hit : ∀ k, (euclidMap F)^[k] (ε.symm p + ε.symm z) - ε.symm p =
-      ε.symm (F^[k] (p + z) - p) := fun k => by
-    rw [iterate_euclidMap, ← map_add, ContinuousLinearEquiv.apply_symm_apply, map_sub]
+      ε.symm (F^[k] (p + z) - p) := iterate_euclidMap_sub F p z
   have hW : (fun j => W (ε ((euclidMap F)^[j] (ε.symm p + (ε.symm (V x) + y x)) -
       ε.symm p))) = fun j => W (F^[j] (p + z) - p) := funext fun j => by
     rw [← hz, hit, ContinuousLinearEquiv.apply_symm_apply]
@@ -1139,9 +1137,7 @@ uniform) and the same `ϑ` (the two norms are equivalent; `FlipOrbit.iterate_euc
     rw [lt_div_iff₀ hb0] at he
     linarith [mul_comm b ‖e‖]
   have hit : ∀ k, F^[k] (p + e) - p = ε ((euclidMap F)^[k] (ε.symm p + E) - ε.symm p) :=
-    fun k => by
-    rw [iterate_euclidMap, hE, ← map_add, ContinuousLinearEquiv.apply_symm_apply, map_sub,
-      ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.apply_symm_apply]
+    fun k => by rw [hE, iterate_euclidMap_sub, ContinuousLinearEquiv.apply_symm_apply]
   have hXa : ∀ k, ‖F^[k] (p + e) - p‖ ≤ a * ‖(euclidMap F)^[k] (ε.symm p + E) - ε.symm p‖ :=
     fun k => by rw [hit]; exact hεa _
   have hXb : ∀ k, ‖(euclidMap F)^[k] (ε.symm p + E) - ε.symm p‖ ≤ b * ‖F^[k] (p + e) - p‖ :=
@@ -1170,26 +1166,6 @@ uniform) and the same `ϑ` (the two norms are equivalent; `FlipOrbit.iterate_euc
       _ ≤ k * (b ^ q * ‖F^[k] (p + e) - p‖ ^ q) :=
           mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg k)
       _ = k * ‖F^[k] (p + e) - p‖ ^ q * b ^ q := by ring
-
-/-- An eventual lower rate from a uniform bound: `Z ≤ B' u_k (1 + B' k Z)` for every `k`
-(`Z > 0`) gives `1/(2B'²) ≤ k u_k` for all large `k`. -/
-@[tmio T, powerlib_foundation] private theorem lower_of_bound {u : ℕ → ℝ} {Z B' : ℝ}
-    (hZ : 0 < Z) (hB' : 0 < B') (hu : ∀ k, 0 ≤ u k)
-    (hlo : ∀ k : ℕ, Z ≤ B' * u k * (1 + B' * k * Z)) :
-    ∀ᶠ k : ℕ in atTop, 1 / (2 * B' ^ 2) ≤ k * u k := by
-  filter_upwards [eventually_ge_atTop ⌈1 / (B' * Z)⌉₊] with k hk
-  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  have hBZ : 0 < B' * Z := mul_pos hB' hZ
-  have hk1 : 1 ≤ B' * k * Z := by
-    have h1 : 1 / (B' * Z) ≤ k := (Nat.le_ceil _).trans (by exact_mod_cast hk)
-    rw [div_le_iff₀ hBZ] at h1
-    linarith
-  have h2 := hlo k
-  have h3 : Z ≤ B' * u k * (2 * (B' * k * Z)) :=
-    h2.trans (mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg hB'.le (hu k)))
-  rw [div_le_iff₀ (by positivity)]
-  have h4 : Z * 1 ≤ Z * (k * u k * (2 * B' ^ 2)) := by nlinarith
-  exact le_of_mul_le_mul_left h4 hZ
 
 /-- A two-sided eventual rate from uniform bounds: `u_k (1 + A k Z) ≤ B Z` and
 `Z ≤ B' u_k (1 + B' k Z)` for every `k` (`Z > 0`) give `1/(2B'²) ≤ k u_k ≤ B/A` for all large
@@ -1621,95 +1597,6 @@ keeps them uniform). -/
   exact (hgen q' _ bc (by positivity) ((hl.and (hfast hQ)).mono fun k hk => ⟨hk.1, hk.2⟩)).mono
     fun k hk σ hσ => ⟨(min_le_left _ _).trans (hk σ hσ).1, (hk σ hσ).2.1.trans (le_max_left _ _),
       (hk σ hσ).2.2.trans (le_max_left _ _)⟩
-
-/-- One-sided transfer along a geometric shadowing: if `‖u_k − v_k‖ ≤ c ϑᵏ` (`0 ≤ ϑ < 1`) and
-`a ≤ k ‖v_k‖^m` for all large `k` (`a > 0`, `m > 0`), then `a/2^m ≤ k ‖u_k‖^m` for all large `k`
-(`k (ϑ^m)ᵏ → 0`, so the error is eventually at most `‖v_k‖/2`). -/
-@[tmio T, powerlib_foundation] private theorem lower_of_shadow {u v : ℕ → Fin n → ℝ} {c ϑ : ℝ}
-    (hϑ0 : 0 ≤ ϑ) (hϑ1 : ϑ < 1) (hsh : ∀ k, ‖u k - v k‖ ≤ c * ϑ ^ k) {m : ℕ} (hm : 0 < m)
-    {a : ℝ} (ha : 0 < a) (hab : ∀ᶠ k : ℕ in atTop, a ≤ k * ‖v k‖ ^ m) :
-    ∀ᶠ k : ℕ in atTop, a / 2 ^ m ≤ k * ‖u k‖ ^ m := by
-  have ht : Tendsto (fun k : ℕ => (2 * |c|) ^ m * ((k : ℝ) * (ϑ ^ m) ^ k)) atTop (𝓝 0) := by
-    simpa using (tendsto_self_mul_const_pow_of_lt_one (pow_nonneg hϑ0 m)
-      (pow_lt_one₀ hϑ0 hϑ1 hm.ne')).const_mul ((2 * |c|) ^ m)
-  filter_upwards [hab, ht.eventually (gt_mem_nhds ha)] with k hk hs
-  have hk0 : (0 : ℝ) < k := by
-    rcases (Nat.cast_nonneg (α := ℝ) k).eq_or_lt with h | h
-    · rw [← h, zero_mul] at hk
-      linarith
-    · exact h
-  have hsmall : 2 * (|c| * ϑ ^ k) < ‖v k‖ := by
-    have hpow : (ϑ ^ k) ^ m = (ϑ ^ m) ^ k := by rw [← pow_mul, ← pow_mul, mul_comm]
-    have h1 : (k : ℝ) * (2 * (|c| * ϑ ^ k)) ^ m < k * ‖v k‖ ^ m := by
-      calc (k : ℝ) * (2 * (|c| * ϑ ^ k)) ^ m = (2 * |c|) ^ m * (k * (ϑ ^ m) ^ k) := by
-            rw [mul_pow, mul_pow, hpow, mul_pow]; ring
-        _ < a := hs
-        _ ≤ k * ‖v k‖ ^ m := hk
-    have h2 := lt_of_mul_lt_mul_left h1 hk0.le
-    exact (pow_lt_pow_iff_left₀ (by positivity) (norm_nonneg _) hm.ne').1 h2
-  have hd : ‖u k - v k‖ ≤ |c| * ϑ ^ k :=
-    (hsh k).trans (mul_le_mul_of_nonneg_right (le_abs_self c) (pow_nonneg hϑ0 k))
-  have hlo : ‖v k‖ / 2 ≤ ‖u k‖ := by
-    have := norm_sub_norm_le (v k) (u k)
-    rw [norm_sub_rev] at this
-    linarith
-  have h1 : (‖v k‖ / 2) ^ m ≤ ‖u k‖ ^ m := pow_le_pow_left₀ (by positivity) hlo m
-  rw [div_pow] at h1
-  rw [div_le_iff₀ (by positivity)]
-  calc a ≤ k * ‖v k‖ ^ m := hk
-    _ = k * (‖v k‖ ^ m / 2 ^ m) * 2 ^ m := by field_simp
-    _ ≤ k * ‖u k‖ ^ m * 2 ^ m := by gcongr
-
-/-- A shadowed sequence keeps an eventual two-sided rate: if `‖u_k − v_k‖ ≤ c ϑᵏ` (`0 ≤ ϑ < 1`)
-and `a ≤ k ‖v_k‖^m ≤ b` for all large `k` (`a > 0`, `m > 0`), then
-`a / 2^m ≤ k ‖u_k‖^m ≤ 2^m b` for all large `k` (`k (ϑ^m)ᵏ → 0`, so the error is eventually at
-most half of `‖v_k‖`). -/
-@[tmio T, powerlib_foundation] private theorem rate_of_shadow {u v : ℕ → Fin n → ℝ} {c ϑ : ℝ}
-    (hϑ0 : 0 ≤ ϑ) (hϑ1 : ϑ < 1) (hsh : ∀ k, ‖u k - v k‖ ≤ c * ϑ ^ k) {m : ℕ} (hm : 0 < m)
-    {a b : ℝ} (ha : 0 < a)
-    (hab : ∀ᶠ k : ℕ in atTop, a ≤ k * ‖v k‖ ^ m ∧ (k : ℝ) * ‖v k‖ ^ m ≤ b) :
-    ∀ᶠ k : ℕ in atTop, a / 2 ^ m ≤ k * ‖u k‖ ^ m ∧ (k : ℝ) * ‖u k‖ ^ m ≤ 2 ^ m * b := by
-  have ht : Tendsto (fun k : ℕ => (2 * |c|) ^ m * ((k : ℝ) * (ϑ ^ m) ^ k)) atTop (𝓝 0) := by
-    simpa using (tendsto_self_mul_const_pow_of_lt_one (pow_nonneg hϑ0 m)
-      (pow_lt_one₀ hϑ0 hϑ1 hm.ne')).const_mul ((2 * |c|) ^ m)
-  filter_upwards [hab, ht.eventually (gt_mem_nhds ha)] with k hk hs
-  have hk0 : (0 : ℝ) < k := by
-    rcases (Nat.cast_nonneg (α := ℝ) k).eq_or_lt with h | h
-    · have := hk.1
-      rw [← h, zero_mul] at this
-      linarith
-    · exact h
-  have hsmall : 2 * (|c| * ϑ ^ k) < ‖v k‖ := by
-    have hpow : (ϑ ^ k) ^ m = (ϑ ^ m) ^ k := by rw [← pow_mul, ← pow_mul, mul_comm]
-    have h1 : (k : ℝ) * (2 * (|c| * ϑ ^ k)) ^ m < k * ‖v k‖ ^ m := by
-      calc (k : ℝ) * (2 * (|c| * ϑ ^ k)) ^ m = (2 * |c|) ^ m * (k * (ϑ ^ m) ^ k) := by
-            rw [mul_pow, mul_pow, hpow, mul_pow]; ring
-        _ < a := hs
-        _ ≤ k * ‖v k‖ ^ m := hk.1
-    have h2 := lt_of_mul_lt_mul_left h1 hk0.le
-    exact (pow_lt_pow_iff_left₀ (by positivity) (norm_nonneg _) hm.ne').1 h2
-  have hd : ‖u k - v k‖ ≤ |c| * ϑ ^ k :=
-    (hsh k).trans (mul_le_mul_of_nonneg_right (le_abs_self c) (pow_nonneg hϑ0 k))
-  have hlo : ‖v k‖ / 2 ≤ ‖u k‖ := by
-    have := norm_sub_norm_le (v k) (u k)
-    rw [norm_sub_rev] at this
-    linarith
-  have hhi : ‖u k‖ ≤ 2 * ‖v k‖ := by
-    have : ‖u k‖ ≤ ‖u k - v k‖ + ‖v k‖ := by
-      simpa using norm_add_le (u k - v k) (v k)
-    linarith
-  constructor
-  · have h1 : (‖v k‖ / 2) ^ m ≤ ‖u k‖ ^ m := pow_le_pow_left₀ (by positivity) hlo m
-    rw [div_pow] at h1
-    rw [div_le_iff₀ (by positivity)]
-    calc a ≤ k * ‖v k‖ ^ m := hk.1
-      _ = k * (‖v k‖ ^ m / 2 ^ m) * 2 ^ m := by field_simp
-      _ ≤ k * ‖u k‖ ^ m * 2 ^ m := by gcongr
-  · have h1 : ‖u k‖ ^ m ≤ (2 * ‖v k‖) ^ m := pow_le_pow_left₀ (norm_nonneg _) hhi m
-    rw [mul_pow] at h1
-    calc (k : ℝ) * ‖u k‖ ^ m ≤ k * (2 ^ m * ‖v k‖ ^ m) := mul_le_mul_of_nonneg_left h1 hk0.le
-      _ = 2 ^ m * (k * ‖v k‖ ^ m) := by ring
-      _ ≤ 2 ^ m * b := mul_le_mul_of_nonneg_left hk.2 (by positivity)
 
 /-- **The exact-rate classification off an invariant surface in continuous time (asymptotic
 phase).** In the setting of `flow_char_of_surface` (`Π p = p`, `y 0 = 0`; the uniform upper rate

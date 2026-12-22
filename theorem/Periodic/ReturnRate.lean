@@ -31,7 +31,7 @@ to continuous time.
 
 Scope.
 * A globally Lipschitz autonomous field on a normed space and solutions on all of `ℝ` (as the
-  flow of `PoincareSection.flow`, or the solutions of a cut-off field, `LocalField.localField`).
+  flow of `FlowDerivative.flow`, or the solutions of a cut-off field, `LocalField.localField`).
   The return times and the rate of the returns are hypotheses; the flight times are bounded
   below and above (near a periodic orbit they tend to the period, `PoincareSection`'s
   `exists_poincareMap`: `τ(ξ) → T`).
@@ -107,6 +107,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     rw [show -a - -b = b - a by ring] at h
     linarith
 
+/-- Steps `t (k + 1) − t k ≥ c` make `t` grow at least linearly: `t 0 + k c ≤ t k`. -/
+@[tmio T, powerlib_foundation] private theorem add_mul_le_of_step {t : ℕ → ℝ} {c : ℝ}
+    (h : ∀ k, c ≤ t (k + 1) - t k) (k : ℕ) : t 0 + k * c ≤ t k := by
+  induction k with
+  | zero => simp
+  | succ k ih => push_cast; linarith [h k]
+
+/-- Steps `t (k + 1) − t k ≤ c` make `t` grow at most linearly: `t k ≤ t 0 + k c`. -/
+@[tmio T, powerlib_foundation] private theorem le_add_mul_of_step {t : ℕ → ℝ} {c : ℝ}
+    (h : ∀ k, t (k + 1) - t k ≤ c) (k : ℕ) : t k ≤ t 0 + k * c := by
+  induction k with
+  | zero => simp
+  | succ k ih => push_cast; linarith [h k]
+
 /-- **The algebraic rate of the returns in continuous time.** Let `x`, `x_*` be solutions on `ℝ`
 of `ż = f(z)` (`f` `K`-Lipschitz) and `t_k` return times with flight times
 `τ ≤ t_{k+1} − t_k ≤ T`, `τ > 0`. If `a ≤ k ‖x(t_k) − x_*(0)‖^m ≤ b` for all large `k`
@@ -132,16 +146,8 @@ of starts stay uniform in continuous time (only the threshold in `k` depends on 
   have hG1 : 1 ≤ G := one_le_pow₀ (Real.one_le_exp (by positivity))
   have hG0 : 0 < G := lt_of_lt_of_le one_pos hG1
   -- the return times grow linearly
-  have hlow : ∀ k : ℕ, t 0 + k * τ ≤ t k := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih => push_cast; linarith [(hfl k).1]
-  have hup : ∀ k : ℕ, t k ≤ t 0 + k * T := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih => push_cast; linarith [(hfl k).2]
+  have hlow : ∀ k : ℕ, t 0 + k * τ ≤ t k := add_mul_le_of_step fun k => (hfl k).1
+  have hup : ∀ k : ℕ, t k ≤ t 0 + k * T := le_add_mul_of_step fun k => (hfl k).2
   have hb0 : 0 ≤ b := by
     obtain ⟨k, hk⟩ := hrate.exists
     exact ha.le.trans (hk.1.trans hk.2)
@@ -225,11 +231,7 @@ and the distance to the orbit decay exponentially in `s`:
   set l := -Real.log θ / T with hl
   have hl0 : 0 < l := div_pos (by linarith) hT
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hgeo 0)
-  have hup : ∀ k : ℕ, t k ≤ t 0 + k * T := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih => push_cast; linarith [hfl k]
+  have hup : ∀ k : ℕ, t k ≤ t 0 + k * T := le_add_mul_of_step hfl
   refine ⟨Real.exp (K * T) * C * Real.exp (l * (t 0 + T)), l, hl0, fun k s hs => ?_⟩
   have hxs' : ∀ u, HasDerivAt (fun u => xs (u - t k)) (f (xs (u - t k))) u := fun u => by
     have := (hxs (u - t k)).scomp u ((hasDerivAt_id u).sub_const (t k))
@@ -295,11 +297,11 @@ applies; the constant `A` may be uniform (`rate_between_returns`), its threshold
     obtain ⟨h1, h2⟩ := hfl 0 (by simpa using hρ) 0
     linarith
   -- the return times grow linearly
-  have hlin : ∀ e : E, ‖e‖ < ρ → ∀ k : ℕ, τ * k ≤ t e k ∧ t e k ≤ T * k := by
-    intro e he k
-    induction k with
-    | zero => simp [ht0 e he]
-    | succ k ih => push_cast; constructor <;> linarith [(hfl e he k).1, (hfl e he k).2]
+  have hlin : ∀ e : E, ‖e‖ < ρ → ∀ k : ℕ, τ * k ≤ t e k ∧ t e k ≤ T * k := fun e he k => by
+    have h1 := add_mul_le_of_step (fun k => (hfl e he k).1) k
+    have h2 := le_add_mul_of_step (fun k => (hfl e he k).2) k
+    rw [ht0 e he] at h1 h2
+    constructor <;> linarith
   -- a continuous-time lower rate from `K` on gives the lower rate `A/T` of the returns
   have hmap : ∀ e : E, ‖e‖ < ρ → ∀ K : ℕ, (∀ k : ℕ, K ≤ k → ∀ σ ∈ Icc (t e k) (t e (k + 1)),
       A ≤ σ * ‖X e σ - xs (σ - t e k)‖ ^ m) →

@@ -100,28 +100,15 @@ open scoped Matrix
     simp [nsField, NeimarkSackerCycles.join, planarField, sqr, Transform.J, dotProduct,
       Fin.sum_univ_two] <;> fun_prop
 
-/-- Every point of the `z₁`-plane starts a solution (Lyapunov function `(|z|² − 1)²`). -/
+/-- Every point of the `z₁`-plane starts a solution (`CriticalCycles.exists_solution_planar`). -/
 @[tmio T, powerlib_foundation] private theorem exists_solution_pr1 (ξ : Fin 2 → ℝ) :
     ∃ y : ℝ → Fin 2 → ℝ, y 0 = ξ ∧
-      IsIntegralCurveOn y (fun _ => planarField (fun _ => 1) (fun s => 1 - s)) (Ici 0) := by
-  set c' := (sqr ξ - 1) ^ 2 + 1 with hc'
-  have hc1 : 1 ≤ c' := by rw [hc']; nlinarith [sq_nonneg (sqr ξ - 1)]
-  refine exists_solution_of_lyapunov (contDiff_planarField contDiff_const
-    (contDiff_const.sub contDiff_id)) hasFDerivAt_sqr_sub_one_sq (c' := c') (R := 2 + c')
-    (fun z hz => ?_) (fun z _ => ?_) (by linarith)
-  · have h1 := sq_norm_le_sqr z
-    have h2 : sqr z < 1 + c' := by
-      by_contra h
-      push Not at h
-      nlinarith
-    nlinarith [norm_nonneg z]
-  · rw [_root_.smul_apply, sqrD_planarField, smul_eq_mul]
-    simp only [id]
-    have h2 := sqr_nonneg z
-    nlinarith [mul_nonneg h2 (sq_nonneg (sqr z - 1))]
+      IsIntegralCurveOn y (fun _ => planarField (fun _ => 1) (fun s => 1 - s)) (Ici 0) :=
+  exists_solution_planar (ω := fun _ => 1) (g := fun s => 1 - s) contDiff_const
+    (contDiff_const.sub contDiff_id) (fun s _ => by nlinarith [sq_nonneg (s - 1)]) ξ
 
-/-- Every point of the `z₂`-plane with `|z|² < 1` starts a solution (Lyapunov function
-`(|z|² − 1)²` for `c ≥ 0`, `|z|²` for `c < 0`). -/
+/-- Every point of the `z₂`-plane with `|z|² < 1` starts a solution
+(`CriticalCycles.exists_solution_planar` for `c ≥ 0`, Lyapunov function `|z|²` for `c < 0`). -/
 @[tmio T, powerlib_foundation] private theorem exists_solution_pr2 (ω c : ℝ) (p : ℕ)
     {ξ : Fin 2 → ℝ} (hξ : sqr ξ < 1) :
     ∃ y : ℝ → Fin 2 → ℝ, y 0 = ξ ∧ IsIntegralCurveOn y
@@ -129,18 +116,11 @@ open scoped Matrix
   have hG := contDiff_planarField (ω := fun _ => ω) (g := fun s => c * s ^ p * (1 - s))
     contDiff_const
     ((contDiff_const.mul (contDiff_id.pow p)).mul (contDiff_const.sub contDiff_id))
-  have hξ0 := sqr_nonneg ξ
   rcases le_or_gt 0 c with hc | hc
-  · refine exists_solution_of_lyapunov hG hasFDerivAt_sqr_sub_one_sq (c' := 2) (R := 3)
-      (fun z hz => ?_) (fun z _ => ?_) (by nlinarith)
-    · have h1 := sq_norm_le_sqr z
-      have h2 : sqr z < 3 := by nlinarith
-      nlinarith [norm_nonneg z]
-    · rw [_root_.smul_apply, sqrD_planarField, smul_eq_mul]
-      have h2 := sqr_nonneg z
-      have h3 : 0 ≤ c * sqr z ^ p * sqr z * (sqr z - 1) ^ 2 :=
-        mul_nonneg (mul_nonneg (mul_nonneg hc (pow_nonneg h2 p)) h2) (sq_nonneg _)
-      nlinarith
+  · exact exists_solution_planar (ω := fun _ => ω) (g := fun s => c * s ^ p * (1 - s))
+      contDiff_const ((contDiff_const.mul (contDiff_id.pow p)).mul (contDiff_const.sub contDiff_id))
+      (fun s hs => by nlinarith [mul_nonneg (mul_nonneg hc (pow_nonneg hs p)) (sq_nonneg (s - 1))])
+      ξ
   · refine exists_solution_of_lyapunov hG hasFDerivAt_sqr (c' := 1) (R := 1)
       (fun z hz => ?_) (fun z hz => ?_) hξ
     · have h1 := sq_norm_le_sqr z

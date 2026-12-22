@@ -73,7 +73,8 @@ an Introduction to Chaos*, Ch. 10; the open item of `theorem/Periodic/FoldOrbit.
 Poincaré section transverse to the orbit").
 
 Results.
-* `iterate_poincareMap` — `Πᵏ(x(0)) = x(τ₀ + ⋯ + τ_{k−1})` for every solution `x` on `[0, ∞)`.
+* `iterate_poincareMap` — `Πᵏ(x(0)) = x(τ₀ + ⋯ + τ_{k−1})` for every solution `x` on `[0, ∞)`;
+  `iterate_poincareMap_const` — `Πᵏ(x(0)) = x(k c)` when the return times are all `c ≥ 0`.
 * `exists_speed_bound` — a `T`-periodic solution of a continuous field is Lipschitz in time,
   `‖x_*(a) − x_*(b)‖ ≤ B |a − b|`.
 * **Unstable side**: `orbit_section_eq` (near `x_*(0)` the section meets the orbit only in
@@ -128,6 +129,16 @@ times of the first `k` iterates are nonnegative, `Πᵏ(x(0)) = x(t_k)` with
     have h := poincareMap_eq hfK τ hy (by rw [hy0]; exact hτk)
     rw [hy0] at h
     rw [Function.iterate_succ_apply', Finset.sum_range_succ, h, add_comm]
+
+/-- **Constant return times.** If the first `k` return times along the orbit of `x(0)` all equal
+`c ≥ 0`, then `Πᵏ(x(0)) = x(k c)` (`iterate_poincareMap`). -/
+@[tmio T, powerlib_foundation] theorem iterate_poincareMap_const (hfK : LipschitzWith K f)
+    (τ : (Fin n → ℝ) → ℝ) {x : ℝ → Fin n → ℝ} (hx : IsIntegralCurveOn x (fun _ => f) (Ici 0))
+    {c : ℝ} (hc : 0 ≤ c) (k : ℕ) (hτ : ∀ j < k, τ ((poincareMap hfK τ)^[j] (x 0)) = c) :
+    (poincareMap hfK τ)^[k] (x 0) = x (k * c) := by
+  rw [iterate_poincareMap hfK τ hx k fun j hj => by rw [hτ j hj]; exact hc,
+    Finset.sum_congr rfl fun j hj => hτ j (Finset.mem_range.1 hj)]
+  simp
 
 /-! ## Maps of `Fin n → ℝ` read in the map semantics -/
 

@@ -396,14 +396,9 @@ others `a ≤ k ‖Pᵏ(p + V x + y x) − p‖⁴` for large `k`, with `a > 0` 
               hLv0.le
           _ < δ₁ := by linarith
       have hsurf : ∀ j, P^[j] (p + (V (ψ e) + y (ψ e))) =
-          p + (V (r^[j] (ψ e)) + y (r^[j] (ψ e))) := by
-        intro j
-        induction j with
-        | zero => simp
-        | succ j ih =>
-          have hj := hLSδ (p + (V (ψ e) + y (ψ e))) (by rwa [add_sub_cancel_left]) j
-          rw [ih, add_sub_cancel_left] at hj
-          rw [Function.iterate_succ_apply', ih, hcj _ hj, Function.iterate_succ_apply']
+          p + (V (r^[j] (ψ e)) + y (r^[j] (ψ e))) := fun _ =>
+        ReducedMapRate.iterate_surface hcj fun j _ =>
+          hLSδ (p + (V (ψ e) + y (ψ e))) (by rwa [add_sub_cancel_left]) j
       have h1 := hsh e k fun j _ => hLSδ (p + e) (by rwa [add_sub_cancel_left]) j
       rw [hsurf k]
       calc ‖P^[k] (p + e) - (p + (V (r^[k] (ψ e)) + y (r^[k] (ψ e))))‖ =

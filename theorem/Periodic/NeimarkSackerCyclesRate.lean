@@ -415,33 +415,21 @@ returns of `X(0)` stay in that ball, then `Πᵏ⁺¹(X 0) = X(τ(X 0) + 2πk)` 
     {X : ℝ → Fin 4 → ℝ} (hX : ∀ t, HasDerivAt X (f (X t)) t) {n : ℕ}
     (hn : ∀ k < n, ‖(poincareMap hK τ)^[k] (X 0) - nsCycle 0‖ < r) :
     ∀ k < n, (poincareMap hK τ)^[k + 1] (X 0) = X (τ (X 0) + 2 * Real.pi * k) := by
-  intro k
-  induction k with
-  | zero =>
-    intro h0
-    have hτ := (abs_lt.1 (hoff (X 0) (by simpa using hn 0 h0)).1).1
-    have h := poincareMap_eq hK τ (x := X) (fun t _ => (hX t).hasDerivWithinAt)
-      (by linarith [Real.pi_pos])
-    simpa using h
-  | succ k ih =>
-    intro hk
-    have ih' := ih (by omega)
-    set η := X (τ (X 0) + 2 * Real.pi * k) with hη
-    have hηr : ‖η - nsCycle 0‖ < r := by rw [← ih']; exact hn (k + 1) hk
-    have hη1 : η 1 = 0 := by
-      rw [← ih', Function.iterate_succ_apply']
-      exact (hoff _ (hn k (by omega))).2
-    have hτη := hsec η hηr hη1
-    have hint : IsIntegralCurveOn (fun t => X (τ (X 0) + 2 * Real.pi * k + t)) (fun _ => f)
-        (Ici 0) := fun t _ =>
-      ((hX (τ (X 0) + 2 * Real.pi * k + t)).comp_const_add _ _).hasDerivWithinAt
-    have h := poincareMap_eq hK τ hint (by
-      simp only [add_zero]; rw [← hη, hτη]; positivity)
-    simp only [add_zero] at h
-    rw [Function.iterate_succ_apply', ih']
-    calc poincareMap hK τ η = X (τ (X 0) + 2 * Real.pi * k + τ η) := h
-      _ = X (τ (X 0) + 2 * Real.pi * ((k + 1 : ℕ) : ℝ)) := by
-          rw [hτη]; congr 1; push_cast; ring
+  intro k hk
+  have hsec' : ∀ j < k, τ ((poincareMap hK τ)^[j + 1] (X 0)) = 2 * Real.pi := fun j hj =>
+    hsec _ (hn (j + 1) (by omega)) (by
+      rw [Function.iterate_succ_apply']; exact (hoff _ (hn j (by omega))).2)
+  have hτ0 : 0 < τ (X 0) := by
+    have := (abs_lt.1 (hoff (X 0) (by simpa using hn 0 (by omega))).1).1
+    linarith [Real.pi_pos]
+  rw [AndronovWitt.iterate_poincareMap hK τ (fun t _ => (hX t).hasDerivWithinAt) (k + 1)
+    fun j hj => ?_, Finset.sum_range_succ', Finset.sum_congr rfl fun j hj =>
+      hsec' j (Finset.mem_range.1 hj)]
+  · simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Function.iterate_zero_apply]
+    congr 1; ring
+  · rcases j with _ | j
+    · exact hτ0.le
+    · rw [hsec' j (by omega)]; positivity
 
 /-- The rate of the full deviation from the rate of the transverse coordinate: if
 `‖D_k − (V w_k + y w_k)‖ ≤ q ϑᵏ` (`w_k = W D_k`, `ϑ < 1`), `‖y w‖ ≤ c ‖w‖` on the small `w_k`
@@ -1428,25 +1416,14 @@ ball where the return time to the section is `2π`, and `k ‖xₖ‖^{2p} → L
     have h1 := PiLp.norm_apply_le x 1
     fin_cases i <;> simp [nsV_apply] <;> assumption
   -- the returns are the flow at the times `2πk`
-  have hXk : ∀ k : ℕ, F^[k] ξ = X (2 * Real.pi * k) := by
-    intro k
-    induction k with
-    | zero => rw [Function.iterate_zero_apply, Nat.cast_zero, mul_zero, hX0]
-    | succ k ih =>
-      set η := X (2 * Real.pi * k) with hη
-      have hηr : ‖η - nsCycle 0‖ < r := by
-        rw [← ih, horb, add_sub_cancel_left]; exact hsmall k
-      have hη1 : η 1 = 0 := by rw [← ih, horb]; simp [hp0, nsV_apply]
-      have hτη := hsec η hηr hη1
-      have hint : IsIntegralCurveOn (fun t => X (2 * Real.pi * k + t))
-          (fun _ => f) (Ici 0) :=
-        fun t _ => ((hX (2 * Real.pi * k + t)).comp_const_add _ _).hasDerivWithinAt
-      have h := poincareMap_eq hK τ hint (by
-        simp only [add_zero]; rw [← hη, hτη]; positivity)
-      simp only [add_zero] at h
-      rw [Function.iterate_succ_apply', ih]
-      calc F η = X (2 * Real.pi * k + τ η) := h
-        _ = X (2 * Real.pi * ((k + 1 : ℕ) : ℝ)) := by rw [hτη]; congr 1; push_cast; ring
+  have hXk : ∀ k : ℕ, F^[k] ξ = X (2 * Real.pi * k) := fun k => by
+    have h := AndronovWitt.iterate_poincareMap_const hK τ (x := X)
+      (fun t _ => (hX t).hasDerivWithinAt) Real.two_pi_pos.le k fun j _ => by
+        rw [hX0]
+        exact hsec _ (by rw [horb, add_sub_cancel_left]; exact hsmall j) (by
+          rw [horb]; simp [hp0, nsV_apply])
+    rw [hX0] at h
+    exact h.trans (congrArg X (by ring))
   refine ⟨hXk, ?_⟩
   -- the rate of the full deviation at the returns
   set G := ‖nsW‖ ^ (2 * p) + 1 with hG
@@ -1645,26 +1622,13 @@ the transverse coordinate `‖W(Πⁱ(p₀ + V x) − p₀)‖` of the last retu
     exact h
   intro X hX hX0
   -- up to the exit the returns are the flow at `2πi`
-  have hXi : ∀ i ≤ T, F^[i] ξ = X (2 * Real.pi * i) := by
-    intro i
-    induction i with
-    | zero => intro _; rw [Function.iterate_zero_apply, Nat.cast_zero, mul_zero, hX0]
-    | succ i ih =>
-      intro hi
-      have h2 := ih (by omega)
-      set η := X (2 * Real.pi * i) with hη
-      have hηr : ‖η - nsCycle 0‖ < r := by rw [← h2]; exact hsmall i (by omega)
-      have hη1 : η 1 = 0 := by rw [← h2, hpl i (by omega)]; simp [hp0, nsV_apply]
-      have hτη := hsec η hηr hη1
-      have hint : IsIntegralCurveOn (fun t => X (2 * Real.pi * i + t))
-          (fun _ => LocalField.localField (fun _ => nsField ω c p) 6 0) (Ici 0) :=
-        fun t _ => ((hX (2 * Real.pi * i + t)).comp_const_add _ _).hasDerivWithinAt
-      have h := poincareMap_eq hK τ hint (by
-        simp only [add_zero]; rw [← hη, hτη]; positivity)
-      simp only [add_zero] at h
-      rw [Function.iterate_succ_apply', h2]
-      calc F η = X (2 * Real.pi * i + τ η) := h
-        _ = X (2 * Real.pi * ((i + 1 : ℕ) : ℝ)) := by rw [hτη]; congr 1; push_cast; ring
+  have hXi : ∀ i ≤ T, F^[i] ξ = X (2 * Real.pi * i) := fun i hi => by
+    have h := AndronovWitt.iterate_poincareMap_const hK τ (x := X)
+      (fun t _ => (hX t).hasDerivWithinAt) Real.two_pi_pos.le i fun j hj => by
+        rw [hX0]
+        exact hsec _ (hsmall j (by omega)) (by rw [hpl j (by omega)]; simp [hp0, nsV_apply])
+    rw [hX0] at h
+    exact h.trans (congrArg X (by ring))
   -- the first exit time against the returns (`y = 0`, `τ₀ = 2π`)
   have hy : ‖(fun _ : ℝ² => (0 : Fin 4 → ℝ)) x‖ ≤ 0 * ‖x‖ := by simp
   have hsub : nsCycle 0 + (nsV x + (fun _ : ℝ² => (0 : Fin 4 → ℝ)) x) = ξ := by simp [hξ]

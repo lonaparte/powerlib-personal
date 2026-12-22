@@ -16,8 +16,8 @@ orbit through its Poincaré map, also from the field, on the model of
   (`NeimarkSackerReduction.exists_reduced_map_of_candidate_pair_taylor` with `q = N`); a
   complex polynomial expansion `Pf` of that planar map is a hypothesis; `Pf` has a normal form
   (`Map.NeimarkSackerHigher.exists_normalForm`), and **every** normal form of `Pf` supplied by
-  the caller decides `P` (`Map.NeimarkSackerRate.conj_of_expansion`,
-  `Map.NeimarkSackerHigher.neimarkSacker_of_normalForm`, the reduction principle).
+  the caller decides `P` (`Map.NeimarkSackerHigher.neimarkSacker_higher` for the restricted
+  map, the reduction principle).
 * **The periodic orbit** (`orbit_of_neimarkSacker_higher`): the same in the coordinates
   `Fin n → ℝ` for the Poincaré map `Π`, with the defect and the planar expansion stated for the
   Taylor polynomial `T = jetPoly Mm Π N` of `Π` (the remainder of `Π − T` along the candidate is
@@ -115,9 +115,8 @@ in `z, z̄`), then `Pf` has a normal form (`Map.NeimarkSackerHigher.exists_norma
 `U ∘ Pf − nfPoly a K ∘ U = O(|z|^{N+1})`) decides `P`: for every `j` with `2j + 1 ≤ N` and
 `ρ₁ = … = ρ_{j−1} = 0` (`ρᵢ = radialCoeff a K i`), `ρ_j < 0` ⇒ `p` is locally asymptotically
 stable, `ρ_j > 0` ⇒ unstable (the restricted map of
-`NeimarkSackerReduction.exists_reduced_map_of_candidate_pair_taylor`,
-`Map.NeimarkSackerRate.conj_of_expansion` and
-`Map.NeimarkSackerHigher.neimarkSacker_of_normalForm`). -/
+`NeimarkSackerReduction.exists_reduced_map_of_candidate_pair_taylor` and
+`Map.NeimarkSackerHigher.neimarkSacker_higher`). -/
 @[tmio T, powerlib_foundation] theorem neimarkSacker_higher_of_candidate {P : ℝⁿ → ℝⁿ}
     {p : ℝⁿ} {μ : ℂ} (hμ : ‖μ‖ = 1) {N : ℕ} (hN : 1 ≤ N)
     (hres : ∀ m : ℕ, 1 ≤ m → m ≤ N + 1 → μ ^ m ≠ 1)
@@ -153,15 +152,10 @@ stable, `ρ_j > 0` ⇒ unstable (the restricted map of
       refine (IsBigO.of_bound 1 (Eventually.of_forall fun x => ?_)).trans hrO
       rw [one_mul, ← Map.cplx_sub, Map.norm_cplx]
     exact (h1.add hs).congr_left fun x => by ring
-  obtain ⟨U, a, hU, ha0, haz, R, hR, hid⟩ := exists_normalForm hμ hN hres hPf
-  have hz : (fun z : ℂ => z) =O[𝓝 0] fun z => ‖z‖ := (isBigO_refl _ _).norm_right
-  have hconjP : (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0]
-      fun z => ‖z‖ ^ (N + 1) := by
-    simp_rw [hid]; exact isBigO_ev hR hz tendsto_id
-  refine ⟨⟨U, a, hU, ha0, haz, hconjP⟩, fun U a K hU ha0 hconj j hj hjN hρ => ?_⟩
-  -- the normal form supplied by the caller decides the restricted map
-  obtain ⟨hstep, hconj'⟩ := Map.NeimarkSackerRate.conj_of_expansion hPf hF hU hconj
-  have hv := neimarkSacker_of_normalForm hμ hU ha0 hstep hconj' hj hjN hρ
+  -- every normal form supplied by the caller decides the restricted map
+  obtain ⟨hNF, hv⟩ := neimarkSacker_higher hμ hN hres hPf hF
+  refine ⟨hNF, fun U a K hU ha0 hconj j hj hjN hρ => ?_⟩
+  have hv := hv U a K hU ha0 hconj j hj hjN hρ
   exact ⟨fun h => hLAS (hv.1 h), fun h hP' => hv.2 h (hLS.mpr hP')⟩
 
 end MapLevel

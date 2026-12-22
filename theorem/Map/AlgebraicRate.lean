@@ -49,8 +49,12 @@ fast ray (`pow_iterate_lower`).
 Results.
 * `pow_mul_one_add_le_of_step`, `le_pow_mul_one_add_of_step` — one step.
 * **`pow_iterate_upper`**, **`pow_iterate_lower`** — along a sequence.
-* **`rate_of_lyapunov_pow`**, **`norm_rate_of_lyapunov_pow`** — along the orbits of a map.
+* **`rate_of_lyapunov_pow`**, **`norm_rate_of_lyapunov_pow`**, `norm_lower_rate_of_step` — along
+  the orbits of a map.
 * `tendsto_threshold_of_lower_rate` — the threshold of a lower rate is not uniform in the start.
+* `lower_of_bound`, `eventually_two_mul_norm_sub_lt`, `lower_of_shadow`, `rate_of_shadow` —
+  eventual rates of sequences: from a uniform bound `Z ≤ B u_k (1 + B k Z)`, and along a
+  geometric shadowing `‖u_k − v_k‖ ≤ c ϑᵏ` (any seminormed group).
 
 Corrections.
 None: an extension (two-sided algebraic rates from a Lyapunov function).
@@ -327,6 +331,53 @@ with `V(Fᵏ y)ᵐ (1 + m c k V(y)ᵐ) ≤ V(y)ᵐ`; if moreover `V(z) − C V(z
 
 /-! ## No threshold uniform in the start -/
 
+/-- **The lower rate from a lower step, `m = 1`.** Let `0` be Lyapunov stable for `F`, and on the
+ball of radius `r` let `a ‖y‖² ≤ V(y) ≤ b ‖y‖²` (`a, b > 0`), `V(F y) ≤ V(y)` and
+`V(z) − D V(z)² ≤ V(F z)` (`D ≥ 0`). Then for every `B ≥ b/a + 2 D b` there is `δ > 0` with
+`‖y‖² ≤ B ‖Fᵏ y‖² (1 + B k ‖y‖²)` for `‖y‖ < δ` and every `k` (`norm_rate_of_lyapunov_pow`
+with `m = 1`, `c = 0`, restricted to `D b ‖y‖ ≤ 1/2`). -/
+@[tmio T, powerlib_foundation] theorem norm_lower_rate_of_step {F : ℝⁿ → ℝⁿ} {V : ℝⁿ → ℝ}
+    {r a b D B : ℝ} (hr : 0 < r) (hLS : LyapunovStable F 0) (ha : 0 < a) (hb : 0 < b)
+    (hD : 0 ≤ D) (hlow : ∀ y, ‖y‖ < r → a * ‖y‖ ^ 2 ≤ V y)
+    (hup : ∀ y, ‖y‖ < r → V y ≤ b * ‖y‖ ^ 2) (hdec : ∀ y, ‖y‖ < r → V (F y) ≤ V y)
+    (hinc : ∀ z, ‖z‖ < r → V z - D * V z ^ 2 ≤ V (F z)) (hB : b / a + 2 * D * b ≤ B) :
+    ∃ δ > 0, ∀ y, ‖y‖ < δ → ∀ k : ℕ, ‖y‖ ^ 2 ≤ B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2) := by
+  obtain ⟨δ, hδ, hrate⟩ := norm_rate_of_lyapunov_pow (m := 1) (c := 0) hr hLS ha le_rfl hlow hup
+    (fun y hy => by simpa using hdec y hy)
+  refine ⟨min (min δ 1) (1 / (2 * (D * b + 1))), by positivity, fun y hy k => ?_⟩
+  have hyδ : ‖y‖ < δ := lt_of_lt_of_le hy ((min_le_left _ _).trans (min_le_left _ _))
+  have hy1 : ‖y‖ ≤ 1 := hy.le.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hyD : ‖y‖ ≤ 1 / (2 * (D * b + 1)) := hy.le.trans (min_le_right _ _)
+  have hsm : ((1 : ℕ) : ℝ) * D * (b * ‖y‖ ^ 2) ^ 1 ≤ 1 / 2 := by
+    have h1 : ‖y‖ ^ 2 ≤ ‖y‖ := by nlinarith [norm_nonneg y]
+    have h2 : D * b * ‖y‖ ≤ 1 / 2 := by
+      rw [le_div_iff₀ (by positivity)] at hyD
+      nlinarith [norm_nonneg y, mul_nonneg hD hb.le]
+    have h3 : D * b * ‖y‖ ^ 2 ≤ D * b * ‖y‖ :=
+      mul_le_mul_of_nonneg_left h1 (mul_nonneg hD hb.le)
+    simp only [Nat.cast_one, one_mul, pow_one]
+    linarith [show D * (b * ‖y‖ ^ 2) = D * b * ‖y‖ ^ 2 by ring]
+  have hL := (hrate y hyδ k).2 D hD le_rfl (fun z hz => by simpa using hinc z hz) hsm
+  simp only [pow_one, Nat.cast_one, mul_one] at hL
+  have hx0 : 0 ≤ ‖F^[k] y‖ ^ 2 := by positivity
+  have hy0 : 0 ≤ ‖y‖ ^ 2 := by positivity
+  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  have hB1 : b / a ≤ B := by nlinarith [mul_nonneg hD hb.le]
+  have hB2 : 2 * D * b ≤ B := by
+    have : 0 ≤ b / a := by positivity
+    linarith
+  have h1 : ‖y‖ ^ 2 ≤ b / a * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * b * k * ‖y‖ ^ 2)) := by
+    rw [show b / a * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * b * k * ‖y‖ ^ 2)) =
+      b * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * b * k * ‖y‖ ^ 2)) / a by ring, le_div_iff₀ ha]
+    nlinarith [hL]
+  have hfac : 1 + 2 * D * b * k * ‖y‖ ^ 2 ≤ 1 + B * k * ‖y‖ ^ 2 := by
+    nlinarith [mul_le_mul_of_nonneg_right hB2 (mul_nonneg hk0 hy0)]
+  calc ‖y‖ ^ 2 ≤ b / a * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * b * k * ‖y‖ ^ 2)) := h1
+    _ ≤ B * (‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) :=
+        mul_le_mul hB1 (mul_le_mul_of_nonneg_left hfac hx0) (by positivity)
+          ((by positivity : (0 : ℝ) ≤ b / a).trans hB1)
+    _ = B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2) := by ring
+
 open Filter Topology in
 /-- **A lower rate has no threshold uniform in the start.** Let `P : E → E` fix `p` and be
 continuous at `p`, `m > 0`, `A > 0`.
@@ -367,5 +418,106 @@ The constant `A` of a lower rate may be uniform (e.g. `1/(2B²)` in
       nhdsWithin_le_nhds).and self_mem_nhdsWithin |>.exists (f := 𝓝[≠] (0 : E))
     refine ⟨e, norm_pos_iff.2 he0, by simpa using heδ, fun h => ?_⟩
     exact absurd (h K₀ le_rfl) (not_le.2 he)
+
+/-! ## Eventual rates of sequences -/
+
+section Sequences
+
+open Filter Topology
+
+/-- **An eventual lower rate from a uniform bound.** `Z ≤ B' u_k (1 + B' k Z)` for every `k`
+(`Z > 0`, `B' > 0`, `u_k ≥ 0`) gives `1/(2B'²) ≤ k u_k` for all large `k`. -/
+@[tmio T, powerlib_foundation] theorem lower_of_bound {u : ℕ → ℝ} {Z B' : ℝ}
+    (hZ : 0 < Z) (hB' : 0 < B') (hu : ∀ k, 0 ≤ u k)
+    (hlo : ∀ k : ℕ, Z ≤ B' * u k * (1 + B' * k * Z)) :
+    ∀ᶠ k : ℕ in atTop, 1 / (2 * B' ^ 2) ≤ k * u k := by
+  filter_upwards [eventually_ge_atTop ⌈1 / (B' * Z)⌉₊] with k hk
+  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  have hBZ : 0 < B' * Z := mul_pos hB' hZ
+  have hk1 : 1 ≤ B' * k * Z := by
+    have h1 : 1 / (B' * Z) ≤ k := (Nat.le_ceil _).trans (by exact_mod_cast hk)
+    rw [div_le_iff₀ hBZ] at h1
+    linarith
+  have h2 := hlo k
+  have h3 : Z ≤ B' * u k * (2 * (B' * k * Z)) :=
+    h2.trans (mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg hB'.le (hu k)))
+  rw [div_le_iff₀ (by positivity)]
+  have h4 : Z * 1 ≤ Z * (k * u k * (2 * B' ^ 2)) := by nlinarith
+  exact le_of_mul_le_mul_left h4 hZ
+
+variable {E : Type*} [SeminormedAddCommGroup E]
+
+/-- **A geometric shadowing error is eventually small.** If `‖u_k − v_k‖ ≤ c ϑᵏ` (`0 ≤ ϑ < 1`) and
+`a ≤ k ‖v_k‖^m` for all large `k` (`a > 0`, `m > 0`), then eventually `k > 0` and
+`2 ‖u_k − v_k‖ < ‖v_k‖` (`k (ϑ^m)ᵏ → 0`). -/
+@[tmio T, powerlib_foundation] theorem eventually_two_mul_norm_sub_lt {u v : ℕ → E} {c ϑ : ℝ}
+    (hϑ0 : 0 ≤ ϑ) (hϑ1 : ϑ < 1) (hsh : ∀ k, ‖u k - v k‖ ≤ c * ϑ ^ k) {m : ℕ} (hm : 0 < m)
+    {a : ℝ} (ha : 0 < a) (hab : ∀ᶠ k : ℕ in atTop, a ≤ k * ‖v k‖ ^ m) :
+    ∀ᶠ k : ℕ in atTop, (0 : ℝ) < k ∧ 2 * ‖u k - v k‖ < ‖v k‖ := by
+  have ht : Tendsto (fun k : ℕ => (2 * |c|) ^ m * ((k : ℝ) * (ϑ ^ m) ^ k)) atTop (𝓝 0) := by
+    simpa using (tendsto_self_mul_const_pow_of_lt_one (pow_nonneg hϑ0 m)
+      (pow_lt_one₀ hϑ0 hϑ1 hm.ne')).const_mul ((2 * |c|) ^ m)
+  filter_upwards [hab, ht.eventually (gt_mem_nhds ha)] with k hk hs
+  have hk0 : (0 : ℝ) < k := by
+    rcases (Nat.cast_nonneg (α := ℝ) k).eq_or_lt with h | h
+    · rw [← h, zero_mul] at hk
+      linarith
+    · exact h
+  have hsmall : 2 * (|c| * ϑ ^ k) < ‖v k‖ := by
+    have hpow : (ϑ ^ k) ^ m = (ϑ ^ m) ^ k := by rw [← pow_mul, ← pow_mul, mul_comm]
+    have h1 : (k : ℝ) * (2 * (|c| * ϑ ^ k)) ^ m < k * ‖v k‖ ^ m := by
+      calc (k : ℝ) * (2 * (|c| * ϑ ^ k)) ^ m = (2 * |c|) ^ m * (k * (ϑ ^ m) ^ k) := by
+            rw [mul_pow, mul_pow, hpow, mul_pow]; ring
+        _ < a := hs
+        _ ≤ k * ‖v k‖ ^ m := hk
+    have h2 := lt_of_mul_lt_mul_left h1 hk0.le
+    exact (pow_lt_pow_iff_left₀ (by positivity) (norm_nonneg _) hm.ne').1 h2
+  have hd : ‖u k - v k‖ ≤ |c| * ϑ ^ k :=
+    (hsh k).trans (mul_le_mul_of_nonneg_right (le_abs_self c) (pow_nonneg hϑ0 k))
+  exact ⟨hk0, by linarith⟩
+
+/-- **A lower rate along a geometric shadowing.** If `‖u_k − v_k‖ ≤ c ϑᵏ` (`0 ≤ ϑ < 1`) and
+`a ≤ k ‖v_k‖^m` for all large `k` (`a > 0`, `m > 0`), then `a/2^m ≤ k ‖u_k‖^m` for all large `k`
+(the error is eventually at most `‖v_k‖/2`, `eventually_two_mul_norm_sub_lt`). -/
+@[tmio T, powerlib_foundation] theorem lower_of_shadow {u v : ℕ → E} {c ϑ : ℝ}
+    (hϑ0 : 0 ≤ ϑ) (hϑ1 : ϑ < 1) (hsh : ∀ k, ‖u k - v k‖ ≤ c * ϑ ^ k) {m : ℕ} (hm : 0 < m)
+    {a : ℝ} (ha : 0 < a) (hab : ∀ᶠ k : ℕ in atTop, a ≤ k * ‖v k‖ ^ m) :
+    ∀ᶠ k : ℕ in atTop, a / 2 ^ m ≤ k * ‖u k‖ ^ m := by
+  filter_upwards [hab, eventually_two_mul_norm_sub_lt hϑ0 hϑ1 hsh hm ha hab] with k hk hd
+  have hlo : ‖v k‖ / 2 ≤ ‖u k‖ := by
+    have := norm_sub_norm_le (v k) (u k)
+    rw [norm_sub_rev] at this
+    linarith [hd.2]
+  have h1 : (‖v k‖ / 2) ^ m ≤ ‖u k‖ ^ m := pow_le_pow_left₀ (by positivity) hlo m
+  rw [div_pow] at h1
+  rw [div_le_iff₀ (by positivity)]
+  calc a ≤ k * ‖v k‖ ^ m := hk
+    _ = k * (‖v k‖ ^ m / 2 ^ m) * 2 ^ m := by field_simp
+    _ ≤ k * ‖u k‖ ^ m * 2 ^ m := by gcongr
+
+/-- **A two-sided rate along a geometric shadowing.** If `‖u_k − v_k‖ ≤ c ϑᵏ` (`0 ≤ ϑ < 1`) and
+`a ≤ k ‖v_k‖^m ≤ b` for all large `k` (`a > 0`, `m > 0`), then
+`a / 2^m ≤ k ‖u_k‖^m ≤ 2^m b` for all large `k` (`lower_of_shadow`, and `‖u_k‖ ≤ 2 ‖v_k‖`
+eventually). -/
+@[tmio T, powerlib_foundation] theorem rate_of_shadow {u v : ℕ → E} {c ϑ : ℝ}
+    (hϑ0 : 0 ≤ ϑ) (hϑ1 : ϑ < 1) (hsh : ∀ k, ‖u k - v k‖ ≤ c * ϑ ^ k) {m : ℕ} (hm : 0 < m)
+    {a b : ℝ} (ha : 0 < a)
+    (hab : ∀ᶠ k : ℕ in atTop, a ≤ k * ‖v k‖ ^ m ∧ (k : ℝ) * ‖v k‖ ^ m ≤ b) :
+    ∀ᶠ k : ℕ in atTop, a / 2 ^ m ≤ k * ‖u k‖ ^ m ∧ (k : ℝ) * ‖u k‖ ^ m ≤ 2 ^ m * b := by
+  have hab' : ∀ᶠ k : ℕ in atTop, a ≤ k * ‖v k‖ ^ m := hab.mono fun k hk => hk.1
+  filter_upwards [hab, lower_of_shadow hϑ0 hϑ1 hsh hm ha hab',
+    eventually_two_mul_norm_sub_lt hϑ0 hϑ1 hsh hm ha hab'] with k hk hl hd
+  refine ⟨hl, ?_⟩
+  have hhi : ‖u k‖ ≤ 2 * ‖v k‖ := by
+    have : ‖u k‖ ≤ ‖u k - v k‖ + ‖v k‖ := by
+      simpa using norm_add_le (u k - v k) (v k)
+    linarith [hd.2, norm_nonneg (v k)]
+  have h1 : ‖u k‖ ^ m ≤ (2 * ‖v k‖) ^ m := pow_le_pow_left₀ (norm_nonneg _) hhi m
+  rw [mul_pow] at h1
+  calc (k : ℝ) * ‖u k‖ ^ m ≤ k * (2 ^ m * ‖v k‖ ^ m) := mul_le_mul_of_nonneg_left h1 hd.1.le
+    _ = 2 ^ m * (k * ‖v k‖ ^ m) := by ring
+    _ ≤ 2 ^ m * b := mul_le_mul_of_nonneg_left hk.2 (by positivity)
+
+end Sequences
 
 end powerlib.Map.AlgebraicRate

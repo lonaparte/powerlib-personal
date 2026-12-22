@@ -74,7 +74,8 @@ Results.
   `norm_ev_sub_le`, `isBigO_ev`, `isBigO_ev_sub`, `tendsto_ev`, `isBigO_ev_sub_pow`.
 * Components: `degree_of_mem_support_homogeneousComponent`, `ordGE_homogeneousComponent`,
   `OrdGE.sub_homogeneousComponent`, `ev_homogeneousComponent_smul`,
-  `ev_homogeneousComponent_eq_zero`, `exists_ordGE_of_isBigO`.
+  `ev_homogeneousComponent_eq_zero`, `ordGE_sub_sum_homogeneousComponent`,
+  `ev_homogeneousComponent_eq_zero_of_isBigO`, `exists_ordGE_of_isBigO`.
 * The normal form: `resMono`, `resMono_zero`, `resMono_one`, `degree_resMono`, `nfPoly`,
   `nfRadial`, `ev_nfPoly`, `ordGE_nfPoly_sub`, `ordGE_one_nfPoly`, `nfPoly_update`, `nonres`,
   `homological`, `coeff_resMono_of_even`, **`exists_normalForm`**.
@@ -82,6 +83,7 @@ Results.
   `eval_radPoly`, `norm_sq_nfRadial`, `radialCoeff_zero`, `radialCoeff_one`, `radialCoeff_two`,
   `isBigO_norm_sq_nfRadial`.
 * Verdicts (through `Map.localAsymptoticStable_of_lyapunov_pow`): `neimarkSacker_of_normalForm`,
+  `conj_of_expansion` (from the expansion of `F` to the conjugacy, for any polynomial `G`),
   **`neimarkSacker_higher`**, **`neimarkSacker_second`**.
 * Examples: `twistCoeff`, **`ns_second_coeff_correction`** (on `Map.nsZeroExample μ (−1/4)`);
   `flatNS`, `flatNS_jet` (with `Map.expNegInvGlue_le_pow`), `radialCoeff_rotation`, `norm_flatNS`,
@@ -457,20 +459,56 @@ def coeffNorm' (P : MvPolynomial (Fin 2) ℂ) : ℝ := ∑ s ∈ P.support, ‖P
     exact this.mono_left nhdsWithin_le_nhds
   exact norm_le_zero_iff.mp (ge_of_tendsto hlim hev)
 
-/-- **A polynomial that is `O(|z|^e)` agrees, as a function, with a polynomial of order `e`.** -/
+/-- Removing the components of degree `< j` leaves a polynomial of order `j`. -/
+@[tmio T, powerlib_foundation] theorem ordGE_sub_sum_homogeneousComponent
+    (P : MvPolynomial (Fin 2) ℂ) (j : ℕ) :
+    OrdGE j (P - ∑ i ∈ Finset.range j, homogeneousComponent i P) := by
+  classical
+  intro s hs
+  rw [mem_support_iff, coeff_sub, coeff_sum] at hs
+  simp only [coeff_homogeneousComponent] at hs
+  rw [Finset.sum_ite_eq] at hs
+  by_contra hlt
+  have hlt' : s.degree ∈ Finset.range j := Finset.mem_range.mpr (not_le.mp hlt)
+  simp [hlt'] at hs
+
+/-- **The low components of a small polynomial vanish as functions.** If `P(z) = O(|z|ᵉ)`, then
+`P_j(z) = 0` for every `j < e` and every `z` (real scaling, `ev_homogeneousComponent_eq_zero`,
+applied to `P` minus its components of lower degree). -/
+@[tmio T, powerlib_foundation] theorem ev_homogeneousComponent_eq_zero_of_isBigO
+    {P : MvPolynomial (Fin 2) ℂ} {e : ℕ}
+    (hO : (fun z => ev P z) =O[𝓝 0] fun z => ‖z‖ ^ e) :
+    ∀ j < e, ∀ z, ev (homogeneousComponent j P) z = 0 := by
+  intro j
+  induction j using Nat.strong_induction_on with
+  | _ j ih =>
+    intro hj z
+    set P' := P - ∑ i ∈ Finset.range j, homogeneousComponent i P with hP'
+    have hP'o : OrdGE j P' := ordGE_sub_sum_homogeneousComponent P j
+    have hev : ∀ w, ev P' w = ev P w := fun w => by
+      rw [hP', ev_sub, ev_sum, Finset.sum_eq_zero fun i hi =>
+        ih i (Finset.mem_range.mp hi) (by have := Finset.mem_range.mp hi; omega) w, sub_zero]
+    have hO' : (fun w => ev P' w) =O[𝓝 0] fun w => ‖w‖ ^ (j + 1) := by
+      simp_rw [hev]
+      exact hO.trans (Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero (by omega))
+    have h := ev_homogeneousComponent_eq_zero hP'o hO' z
+    have hc : homogeneousComponent j P' = homogeneousComponent j P := by
+      rw [hP', map_sub, map_sum]
+      rw [Finset.sum_eq_zero fun i hi => ?_, sub_zero]
+      have hij : i ≠ j := by have := Finset.mem_range.mp hi; omega
+      rw [homogeneousComponent_of_mem (homogeneousComponent_isHomogeneous i P)]
+      simp [hij.symm]
+    rwa [hc] at h
+
+/-- **A polynomial that is `O(|z|^e)` agrees, as a function, with a polynomial of order `e`**:
+`P − ∑_{j<e} P_j` (`ev_homogeneousComponent_eq_zero_of_isBigO`). -/
 @[tmio T, powerlib_foundation] theorem exists_ordGE_of_isBigO {e : ℕ}
     (hO : (fun z => ev P z) =O[𝓝 0] fun z => ‖z‖ ^ e) :
-    ∃ P' : MvPolynomial (Fin 2) ℂ, OrdGE e P' ∧ ∀ z, ev P' z = ev P z := by
-  induction e with
-  | zero => exact ⟨P, ordGE_zero P, fun _ => rfl⟩
-  | succ e ih =>
-    have hO' : (fun z => ev P z) =O[𝓝 0] fun z => ‖z‖ ^ e :=
-      hO.trans (Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero (Nat.le_succ e))
-    obtain ⟨P', hP', hev⟩ := ih hO'
-    have hO'' : (fun z => ev P' z) =O[𝓝 0] fun z => ‖z‖ ^ (e + 1) := by
-      simp_rw [hev]; exact hO
-    refine ⟨P' - homogeneousComponent e P', hP'.sub_homogeneousComponent, fun z => ?_⟩
-    rw [ev_sub, ev_homogeneousComponent_eq_zero hP' hO'' z, sub_zero, hev]
+    ∃ P' : MvPolynomial (Fin 2) ℂ, OrdGE e P' ∧ ∀ z, ev P' z = ev P z :=
+  ⟨P - ∑ i ∈ Finset.range e, homogeneousComponent i P, ordGE_sub_sum_homogeneousComponent P e,
+    fun z => by
+      rw [ev_sub, ev_sum, Finset.sum_eq_zero fun i hi =>
+        ev_homogeneousComponent_eq_zero_of_isBigO hO i (Finset.mem_range.mp hi) z, sub_zero]⟩
 
 end Poly
 
@@ -1071,6 +1109,51 @@ coordinate. Let `ρₘ = radialCoeff a K m` vanish for `1 ≤ m < M`, `2M + 1 �
       rw [hny] at this
       nlinarith [sq_pos_of_pos hs0]
 
+/-- **From the expansion to the conjugacy of the map.** If `cplx(F x) = Pf(cplx x) + O(‖x‖^{N+1})`
+with `Pf = μ z + O(|z|²)` and `U ∘ Pf = G ∘ U + O(|z|^{N+1})` for a near-identity `U` and any
+polynomial `G`, then `F = O(‖x‖)` and `U(cplx(F x)) − G(U(cplx x)) = O(‖x‖^{N+1})`. -/
+@[tmio T, powerlib_foundation] theorem conj_of_expansion {F : ℝ² → ℝ²} {μ : ℂ} {N : ℕ}
+    {Pf U G : MvPolynomial (Fin 2) ℂ}
+    (hPf : OrdGE 2 (Pf - C μ * X 0))
+    (hF : (fun x : ℝ² => Map.cplx (F x) - ev Pf (Map.cplx x)) =O[𝓝 0]
+      fun x => ‖x‖ ^ (N + 1))
+    (hU : OrdGE 2 (U - X 0))
+    (hconj : (fun z => ev U (ev Pf z) - ev G (ev U z)) =O[𝓝 0]
+      fun z => ‖z‖ ^ (N + 1)) :
+    F =O[𝓝 0] (fun x => ‖x‖) ∧
+      (fun x : ℝ² => ev U (Map.cplx (F x)) - ev G (ev U (Map.cplx x))) =O[𝓝 0]
+        fun x => ‖x‖ ^ (N + 1) := by
+  have hPf1 : OrdGE 1 Pf := by
+    have := ((ordGE_X 0).C_mul μ).add (hPf.mono one_le_two)
+    rwa [add_sub_cancel] at this
+  have hU1 : OrdGE 1 U := by
+    have := (ordGE_X 0).add (hU.mono one_le_two)
+    rwa [add_sub_cancel] at this
+  have hc : (fun x : ℝ² => Map.cplx x) =O[𝓝 0] fun x => ‖x‖ :=
+    IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [Map.norm_cplx, norm_norm, one_mul])
+  have hc0 : Tendsto (fun x : ℝ² => Map.cplx x) (𝓝 0) (𝓝 0) :=
+    hc.trans_tendsto (tendsto_norm_zero (E := ℝ²))
+  have hPc : (fun x : ℝ² => ev Pf (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ :=
+    (isBigO_ev hPf1 hc hc0).congr_right fun x => pow_one _
+  have hPc0 : Tendsto (fun x : ℝ² => ev Pf (Map.cplx x)) (𝓝 0) (𝓝 0) := tendsto_ev hPf1 hc0
+  have hFO' : (fun x : ℝ² => Map.cplx (F x)) =O[𝓝 0] fun x => ‖x‖ :=
+    (hF.trans ((Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero
+      (by omega : 1 ≤ N + 1)).congr_right fun x => pow_one _)).add hPc |>.congr_left
+        fun x => sub_add_cancel _ _
+  have hFO : F =O[𝓝 0] fun x => ‖x‖ :=
+    (IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [← Map.norm_cplx, one_mul])).trans
+      hFO'
+  have hFc0 : Tendsto (fun x : ℝ² => Map.cplx (F x)) (𝓝 0) (𝓝 0) :=
+    hFO'.trans_tendsto (tendsto_norm_zero (E := ℝ²))
+  refine ⟨hFO, ?_⟩
+  have h1 := isBigO_ev_sub_pow hU1 le_rfl hFO' hPc hFc0 hPc0 hF
+  rw [show 1 - 1 + (N + 1) = N + 1 by omega] at h1
+  have h2 : (fun x : ℝ² => ev U (ev Pf (Map.cplx x)) - ev G (ev U (Map.cplx x)))
+      =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) :=
+    (hconj.comp_tendsto hc0).congr_right fun x => by simp only [Function.comp_apply,
+      Map.norm_cplx]
+  exact (h1.add h2).congr_left fun x => by ring
+
 /-- **A pair `e^{±iθ}` at every order: the first nonvanishing radial coefficient decides.** Let
 `F : ℝ² → ℝ²` have, in the complex coordinate, the expansion
 `cplx (F x) = Pf(cplx x) + O(‖x‖^{N+1})` with a polynomial `Pf(z, z̄) = μ z + O(|z|²)`,
@@ -1099,37 +1182,7 @@ asymptotically stable, `ρ_M > 0` ⇒ unstable (`neimarkSacker_of_normalForm`). 
     have hz : (fun z : ℂ => z) =O[𝓝 0] fun z => ‖z‖ := (isBigO_refl _ _).norm_right
     have hRO : (fun z => ev R z) =O[𝓝 0] fun z => ‖z‖ ^ (N + 1) := isBigO_ev hR hz tendsto_id
     exact ⟨U, a, hU, ha0, haz, by simp_rw [hid]; exact hRO⟩
-  have hPf1 : OrdGE 1 Pf := by
-    have := ((ordGE_X 0).C_mul μ).add (hPf.mono one_le_two)
-    rwa [add_sub_cancel] at this
-  have hU1 : OrdGE 1 U := by
-    have := (ordGE_X 0).add (hU.mono one_le_two)
-    rwa [add_sub_cancel] at this
-  have hc : (fun x : ℝ² => Map.cplx x) =O[𝓝 0] fun x => ‖x‖ :=
-    IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [Map.norm_cplx, norm_norm, one_mul])
-  have hc0 : Tendsto (fun x : ℝ² => Map.cplx x) (𝓝 0) (𝓝 0) :=
-    hc.trans_tendsto (tendsto_norm_zero (E := ℝ²))
-  have hPc : (fun x : ℝ² => ev Pf (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ :=
-    (isBigO_ev hPf1 hc hc0).congr_right fun x => pow_one _
-  have hPc0 : Tendsto (fun x : ℝ² => ev Pf (Map.cplx x)) (𝓝 0) (𝓝 0) := tendsto_ev hPf1 hc0
-  have hFO' : (fun x : ℝ² => Map.cplx (F x)) =O[𝓝 0] fun x => ‖x‖ :=
-    (hF.trans ((Dynamics.isBigO_pow_of_tendsto tendsto_norm_zero (by omega : 1 ≤ N + 1)).congr_right
-      fun x => pow_one _)).add hPc |>.congr_left fun x => sub_add_cancel _ _
-  have hFO : F =O[𝓝 0] fun x => ‖x‖ :=
-    (IsBigO.of_bound 1 (Eventually.of_forall fun x => by rw [← Map.norm_cplx, one_mul])).trans
-      hFO'
-  have hFc0 : Tendsto (fun x : ℝ² => Map.cplx (F x)) (𝓝 0) (𝓝 0) :=
-    hFO'.trans_tendsto (tendsto_norm_zero (E := ℝ²))
-  have hconj : (fun x : ℝ² => ev U (Map.cplx (F x)) - ev (nfPoly a K) (ev U (Map.cplx x)))
-      =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) := by
-    have h1 := isBigO_ev_sub_pow hU1 le_rfl hFO' hPc hFc0 hPc0 hF
-    rw [show 1 - 1 + (N + 1) = N + 1 by omega] at h1
-    have h2 : (fun x : ℝ² => ev U (ev Pf (Map.cplx x)) - ev (nfPoly a K) (ev U (Map.cplx x)))
-        =O[𝓝 0] fun x => ‖x‖ ^ (N + 1) :=
-      (hconjP.comp_tendsto hc0).trans (IsBigO.of_bound 1 (Eventually.of_forall fun x => by
-        simp [Map.norm_cplx]))
-    refine (h1.add h2).congr_left fun x => ?_
-    ring
+  obtain ⟨hFO, hconj⟩ := conj_of_expansion hPf hF hU hconjP
   exact neimarkSacker_of_normalForm hμ hU ha0 hFO hconj hM hMN hρ
 
 /-- **The second Lyapunov coefficient.** Under the hypotheses of `neimarkSacker_higher` with

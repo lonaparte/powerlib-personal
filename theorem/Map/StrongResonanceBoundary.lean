@@ -42,7 +42,7 @@ verdict.
   `C |w|⁸` per step on it (`step_sector`, `rate_off_fast_ray`): off every sector
   `λ S < quartic η` around the fast ray `‖y‖⁴ ≤ B ‖Fᵏ y‖⁴ (1 + B k ‖y‖⁴)`, i.e.
   `‖Fᵏ y‖ ≍ k^{−1/4}`. On a ball only `‖Fᵏ y‖ ≳ k^{−1/2}` holds, and it is sharp: the diagonal of
-  `Map.r14Example μ σ` (`σ ≤ 0`) is the fast ray and decays like `k^{−1/2}`
+  `Map.rayFamily μ (−1) σ 2` (`σ ≤ 0`) is the fast ray and decays like `k^{−1/2}`
   (`r14Example_fast_ray`), so no uniform lower bound `k^{−1/4}` exists. Conversely, in the closed
   sector `quartic η ≤ λ S` the cubic increment of `V` is `≤ −(8|ℓ₁|/(1 + λ)) |w|² V`
   (`step_fast`), so the orbits that stay in it decay like `k^{−1/2}`:
@@ -113,14 +113,16 @@ tools `Map.localAsymptoticStable_of_lyapunov_pow`,
 `Map.unstable_of_add_pow_le`.
 
 Results.
-* `quartic`, `quarticLin`, `cub`, `quint`, `dist4`, `nf14` — the forms and the normal form.
+* `quartic`, `quarticLin`, `cub`, `quint`, `dist4`, `nf14` — the forms and the normal form;
+  `quartic_rot`, `quartic_two_mul_sub`, `quartic_eq_two_im_sq` — rotation, linearity in the
+  coefficient, and the coordinate `z = ξ w²` in which the fast ray is real.
 * **`r14BoundaryCoeff`**, **`resonance14_boundary`** — the decisive quantity and the verdict.
 * **`resonance14_boundary_dichotomy`** — every orbit stays in a closed sector around the fast ray
   or has `liminf k^{1/4} ‖Fᵏ y‖ > 0`; `liminf k^{1/4} ‖Fᵏ y‖ > 0` exactly off the orbits that are
   eventually in every such sector, and those are `≍ k^{−1/2}`; near `0` they are the orbits that
   stay in one sector (tangency); for continuous `F` and `U` they start on every segment across
   each fast half-ray at every small distance.
-* **`r14Example_boundary`** — the family `Map.r14Example` decided for every `σ ≠ 0`.
+* **`r14Example_boundary`** — the family `Map.rayFamily μ (−1) σ 2` decided for every `σ ≠ 0`.
 * **`r14Example_fast_ray`** — its fast ray decays like `k^{−1/2}`: no uniform lower rate
   `k^{−1/4}`.
 
@@ -208,9 +210,31 @@ def quarticLin (γ w δ : ℂ) : ℝ := 4 * ‖w‖ ^ 2 * (conj w * δ).re - 4 *
   rw [abs_le]; constructor <;> nlinarith [abs_le.mp hY, sq_nonneg σ]
 
 /-- `quartic` is invariant under a rotation by a fourth root of unity. -/
-@[tmio T, powerlib_foundation] private theorem quartic_rot {μ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
+@[tmio T, powerlib_foundation] theorem quartic_rot {μ : ℂ} (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
     (γ z : ℂ) : quartic γ (μ * z) = quartic γ z := by
   simp only [quartic, norm_mul, hμ, one_mul, mul_pow, h4]
+
+/-- `quartic` is affine in its coefficient: `quartic (2γ − κ) = 2 quartic γ − quartic κ`. -/
+@[tmio T, powerlib_foundation] theorem quartic_two_mul_sub (γ κ w : ℂ) :
+    quartic (2 * γ - κ) w = 2 * quartic γ w - quartic κ w := by
+  have : ((2 * γ - κ) * w ^ 4).re = 2 * (γ * w ^ 4).re - (κ * w ^ 4).re := by
+    rw [sub_mul, Complex.sub_re, mul_assoc]; simp
+  simp only [quartic]; linarith
+
+/-- **The coordinate `z = ξ w²`.** For `|ξ| = 1` and `ξ² = η`: `|w|⁴ = (Re z)² + (Im z)²` and
+`quartic η w = 2 (Im z)²`. -/
+@[tmio T, powerlib_foundation] theorem quartic_eq_two_im_sq {ξ η : ℂ} (hξ : ‖ξ‖ = 1)
+    (hξη : ξ ^ 2 = η) (w : ℂ) :
+    ‖w‖ ^ 4 = (ξ * w ^ 2).re ^ 2 + (ξ * w ^ 2).im ^ 2 ∧
+      quartic η w = 2 * (ξ * w ^ 2).im ^ 2 := by
+  set z := ξ * w ^ 2 with hz
+  have hzn : ‖w‖ ^ 4 = z.re ^ 2 + z.im ^ 2 := by
+    have : ‖z‖ ^ 2 = ‖w‖ ^ 4 := by rw [hz, norm_mul, norm_pow, hξ]; ring
+    rw [← this, Complex.sq_norm, Complex.normSq_apply]; ring
+  refine ⟨hzn, ?_⟩
+  have e : η * w ^ 4 = z ^ 2 := by rw [hz, mul_pow, hξη]; ring
+  have e2 : (z ^ 2).re = z.re ^ 2 - z.im ^ 2 := by rw [sq, Complex.mul_re]; ring
+  simp only [quartic]; rw [e, e2, hzn]; ring
 
 /-- `|quarticLin γ w δ| ≤ 8 |w|³ |δ|` for `‖γ‖ ≤ 1`. -/
 @[tmio T, powerlib_foundation] private theorem quarticLin_le {γ w δ : ℂ} (hγ : ‖γ‖ ≤ 1) :
@@ -1104,20 +1128,10 @@ fast ray is `Im z = 0` and the neutral ray `Re (A z) = 0`. -/
     rw [norm_mul, norm_pow, norm_neg, norm_mul, Complex.norm_conj, hκn, mul_one] at h
     have hA : 0 < ‖A‖ := norm_pos_iff.2 hA0
     nlinarith
+  have hξ1 : ‖ξ‖ = 1 := by nlinarith [norm_nonneg ξ]
+  obtain ⟨hzn, hq⟩ := quartic_eq_two_im_sq hξ1 hξ w
   set z := ξ * w ^ 2 with hz
-  have hzn : ‖w‖ ^ 4 = z.re ^ 2 + z.im ^ 2 := by
-    have : ‖z‖ ^ 2 = ‖w‖ ^ 4 := by
-      rw [hz, norm_mul, norm_pow, mul_pow, hξn, one_mul]; ring
-    rw [← this, Complex.sq_norm, Complex.normSq_apply]; ring
-  have hz2 : z ^ 2 = (2 * γ - κ) * w ^ 4 := by rw [hz, mul_pow, hξ]; ring
-  refine ⟨hzn, ?_, ?_, by nlinarith [norm_nonneg ξ]⟩
-  · have e : ((2 * γ - κ) * w ^ 4).re = 2 * (γ * w ^ 4).re - (κ * w ^ 4).re := by
-      rw [sub_mul, Complex.sub_re, mul_assoc]; simp
-    have e2 : (z ^ 2).re = z.re ^ 2 - z.im ^ 2 := by
-      rw [sq, Complex.mul_re]; ring
-    simp only [quartic]
-    rw [hz2] at e2
-    linarith
+  refine ⟨hzn, by rw [← quartic_two_mul_sub, hq], ?_, hξ1⟩
   · have hN : ((A.re ^ 2 + A.im ^ 2 : ℝ) : ℂ) = A * conj A := by
       rw [Complex.mul_conj, Complex.normSq_apply]; push_cast; ring
     have e : ((A.re ^ 2 + A.im ^ 2 : ℝ) : ℂ) * (κ * w ^ 4) = -(A * z) ^ 2 := by
@@ -2489,28 +2503,18 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
         have := mul_le_mul_of_nonneg_left hU6 hH0
         have := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 64 * H)
         nlinarith [pow_pos (show (0 : ℝ) < a₀ by positivity) 3]
-      have hF2 : Real.sqrt (quartic γ (U z)) ^ 2 - D * Real.sqrt (quartic γ (U z)) ^ 3 ≤
-          quartic γ (U (F z)) := by
-        rw [hv2]; linarith [hqlow z hz]
-      rcases le_or_gt (Real.sqrt (quartic γ (U z)) - D * Real.sqrt (quartic γ (U z)) ^ 2) 0 with
-        hneg | hpos
-      · exact hneg.trans (Real.sqrt_nonneg _)
-      · rw [Real.le_sqrt hpos.le (hV0 _)]
-        have hDv : D * Real.sqrt (quartic γ (U z)) ≤ 1 := by
-          by_contra hcon
-          push Not at hcon
-          nlinarith [mul_le_mul_of_nonneg_left hcon.le hv0]
-        have h6 : 0 ≤ D * Real.sqrt (quartic γ (U z)) ^ 3 *
-            (1 - D * Real.sqrt (quartic γ (U z))) := mul_nonneg (by positivity) (by linarith)
-        nlinarith [h6]
-    obtain ⟨δ₂, hδ₂, hrate₂⟩ := AlgebraicRate.norm_rate_of_lyapunov_pow (m := 1) hr₂0 hLAS.1
-      ha0 le_rfl (fun y hy => hlowV y (hy.trans_le (min_le_left _ _)))
+      refine Map.sub_le_of_sub_pow_le_sq hD0 hv0 (Real.sqrt_nonneg _) ?_
+      rw [hv2, Real.sq_sqrt (hV0 _)]; linarith [hqlow z hz]
+    set σ := Real.sqrt 32 with hσ
+    have hσ0 : 0 < σ := by positivity
+    obtain ⟨δ₂, hδ₂, hrate₂⟩ := AlgebraicRate.norm_lower_rate_of_step
+      (B := 32 / a₀ ^ 2 + σ / a₀ + 2 * D * σ) hr₂0 hLAS.1 ha0 hσ0 hD0
+      (fun y hy => hlowV y (hy.trans_le (min_le_left _ _)))
       (fun y hy => hupV y (hy.trans_le (min_le_left _ _)))
       (fun y hy => by
         have h := hdecV y (hy.trans_le (min_le_left _ _))
         have : 0 ≤ (-Q / 8) / 2 * Real.sqrt (quartic γ (U y)) ^ 3 := by positivity
-        simp only [zero_mul, sub_zero]
-        linarith)
+        linarith) hincV (by have : 0 ≤ 32 / a₀ ^ 2 := (by positivity); linarith)
     -- the lower rate `k^{−1/4}` off the fast ray (`rate_off_fast_ray`)
     have hηe : μ ^ 2 * conj c / d = 2 * γ - κ := by
       have hAc : conj A = μ * conj c := by rw [hAdef, map_mul, Complex.conj_conj]
@@ -2519,12 +2523,8 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
       rw [e1, hγ, hAc, hκdef, hAdef]
       field_simp
       linear_combination (μ * conj c) * hμc
-    have hη : ∀ z : ℂ, quartic (μ ^ 2 * conj c / d) z = 2 * quartic γ z - quartic κ z := by
-        intro z
-        rw [hηe]; simp only [quartic]
-        have : ((2 * γ - κ) * z ^ 4).re = 2 * (γ * z ^ 4).re - (κ * z ^ 4).re := by
-          rw [sub_mul, Complex.sub_re, mul_assoc]; simp
-        linarith
+    have hη : ∀ z : ℂ, quartic (μ ^ 2 * conj c / d) z = 2 * quartic γ z - quartic κ z :=
+      fun z => by rw [hηe, quartic_two_mul_sub]
     have hsector : ∀ lam > 0, ∃ δ' > 0, ∃ B' > 0, ∀ y : ℝ², ‖y‖ < δ' →
         lam * quartic κ (U y) ≤ quartic (μ ^ 2 * conj c / d) (U y) → ∀ k : ℕ,
           ‖y‖ ^ 4 ≤ B' * ‖F^[k] y‖ ^ 4 * (1 + B' * k * ‖y‖ ^ 4) := by
@@ -2542,9 +2542,7 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
         hl hk hγ hγn hK0 hr₀0 hLAS.1 (fun x hx => (hloc x hx).1) hstep hVrot hlam
       exact ⟨δ', hδ', A', hA', B', hB', fun y hy hsec => h y hy (fun j => by
         rw [← hη]; exact hsec j)⟩
-    set σ := Real.sqrt 32 with hσ
-    have hσ0 : 0 < σ := by positivity
-    refine ⟨hLAS, ⟨min (min δ δ₂) (min 1 (1 / (2 * (D * σ + 1)))), by positivity,
+    refine ⟨hLAS, ⟨min δ δ₂, lt_min hδ hδ₂,
       2 * ((-Q / 8) / 2) * a₀ ^ 2, by positivity, 32 / a₀ ^ 2 + σ / a₀ + 2 * D * σ,
       by positivity, fun y hy k => ⟨?_, ?_⟩⟩, hsector, hfast, ?_⟩
     rotate_right
@@ -2564,7 +2562,7 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
           (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)))))).1
         rw [hκn, sub_self, zero_mul] at this; exact this
       exact (hst j).trans (mul_le_mul_of_nonneg_right (min_le_left _ _) hS)
-    · have hyδ : ‖y‖ < δ := lt_of_lt_of_le hy ((min_le_left _ _).trans (min_le_left _ _))
+    · have hyδ : ‖y‖ < δ := lt_of_lt_of_le hy (min_le_left _ _)
       have h := (hrate y hyδ k).1
       have hb : Real.sqrt 32 ^ 2 = 32 := Real.sq_sqrt (by norm_num)
       rw [hb] at h
@@ -2581,52 +2579,7 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
         have : 0 ≤ 2 * D * σ := by positivity
         linarith
       nlinarith [mul_le_mul_of_nonneg_right hB1 (by positivity : (0 : ℝ) ≤ ‖y‖ ^ 4)]
-    · have hyδ : ‖y‖ < δ₂ := lt_of_lt_of_le hy ((min_le_left _ _).trans (min_le_right _ _))
-      have hy1 : ‖y‖ ≤ 1 := hy.le.trans ((min_le_right _ _).trans (min_le_left _ _))
-      have hyD : ‖y‖ ≤ 1 / (2 * (D * σ + 1)) :=
-        hy.le.trans ((min_le_right _ _).trans (min_le_right _ _))
-      have hsm : ((1 : ℕ) : ℝ) * D * (σ * ‖y‖ ^ 2) ^ 1 ≤ 1 / 2 := by
-        have h1 : ‖y‖ ^ 2 ≤ ‖y‖ := by nlinarith [norm_nonneg y]
-        have h2 : D * σ * ‖y‖ ≤ 1 / 2 := by
-          rw [le_div_iff₀ (by positivity)] at hyD
-          nlinarith [norm_nonneg y, mul_nonneg hD0 hσ0.le]
-        have h3 : D * σ * ‖y‖ ^ 2 ≤ D * σ * ‖y‖ :=
-          mul_le_mul_of_nonneg_left h1 (mul_nonneg hD0 hσ0.le)
-        simp only [Nat.cast_one, one_mul, pow_one]
-        linarith [show D * (σ * ‖y‖ ^ 2) = D * σ * ‖y‖ ^ 2 by ring]
-      have hL' := (hrate₂ y hyδ k).2 D hD0 le_rfl
-        (fun z hz => by simpa using hincV z hz) hsm
-      simp only [pow_one, Nat.cast_one, mul_one] at hL'
-      have hx0 : 0 ≤ ‖F^[k] y‖ ^ 2 := by positivity
-      have hy0 : 0 ≤ ‖y‖ ^ 2 := by positivity
-      have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-      set B := 32 / a₀ ^ 2 + σ / a₀ + 2 * D * σ with hB
-      have hB1 : σ / a₀ ≤ B := by
-        have : 0 ≤ 32 / a₀ ^ 2 := by positivity
-        have : 0 ≤ 2 * D * σ := by positivity
-        linarith
-      have hB2 : 2 * D * σ ≤ B := by
-        have : 0 ≤ 32 / a₀ ^ 2 := by positivity
-        have : 0 ≤ σ / a₀ := by positivity
-        linarith
-      have h1 : ‖y‖ ^ 2 ≤ σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) := by
-        rw [show σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) =
-          σ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) / a₀ by ring,
-          le_div_iff₀ ha0]
-        nlinarith [hL']
-      have h2 : σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) ≤
-          B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2) := by
-        have hfac : 1 + 2 * D * σ * k * ‖y‖ ^ 2 ≤ 1 + B * k * ‖y‖ ^ 2 := by
-          have := mul_le_mul_of_nonneg_right hB2 (mul_nonneg hk0 hy0)
-          nlinarith
-        have hpos : 0 ≤ 1 + 2 * D * σ * k * ‖y‖ ^ 2 := by positivity
-        calc σ / a₀ * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2))
-            ≤ B * (‖F^[k] y‖ ^ 2 * (1 + 2 * D * σ * k * ‖y‖ ^ 2)) :=
-              mul_le_mul_of_nonneg_right hB1 (by positivity)
-          _ ≤ B * (‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2)) :=
-              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hfac hx0) (by positivity)
-          _ = B * ‖F^[k] y‖ ^ 2 * (1 + B * k * ‖y‖ ^ 2) := by ring
-      linarith
+    · exact hrate₂ y (lt_of_lt_of_le hy (min_le_right _ _)) k
   · -- unstable
     have hQpos : 0 < 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 := by
       rw [hQ]
@@ -2801,25 +2754,15 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
       rw [h0, hU0] at hj₀
       simp [quartic] at hj₀
     have hZ : 0 < ‖z‖ ^ 4 := pow_pos (norm_pos_iff.2 hz0) 4
-    filter_upwards [eventually_ge_atTop (j₀ + ⌈1 / (B * ‖z‖ ^ 4)⌉₊)] with k hk
+    obtain ⟨N, hN⟩ := eventually_atTop.1 (AlgebraicRate.lower_of_bound
+      (u := fun m => ‖F^[m] z‖ ^ 4) hZ hB (fun m => by positivity) (hoff z hzδ (le_of_lt hj₀)))
+    filter_upwards [eventually_ge_atTop (j₀ + N)] with k hk
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (le_trans (Nat.le_add_right _ _) hk)
-    have hm : ⌈1 / (B * ‖z‖ ^ 4)⌉₊ ≤ m := by omega
     have hFk : F^[j₀ + m] y = F^[m] z := by
       rw [hz, add_comm, Function.iterate_add_apply]
     rw [hFk]
-    have hlow := hoff z hzδ (le_of_lt hj₀) m
-    have hBm : 1 ≤ B * m * ‖z‖ ^ 4 := by
-      have h1 : 1 / (B * ‖z‖ ^ 4) ≤ m := (Nat.le_ceil _).trans (by exact_mod_cast hm)
-      rw [div_le_iff₀ (mul_pos hB hZ)] at h1
-      linarith
-    have h2 : ‖z‖ ^ 4 ≤ B * ‖F^[m] z‖ ^ 4 * (2 * (B * m * ‖z‖ ^ 4)) :=
-      hlow.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
     have hmk : (m : ℝ) ≤ ((j₀ + m : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left m j₀
-    have h3 : 1 / (2 * B ^ 2) ≤ m * ‖F^[m] z‖ ^ 4 := by
-      rw [div_le_iff₀ (by positivity)]
-      have h4 : ‖z‖ ^ 4 * 1 ≤ ‖z‖ ^ 4 * (m * ‖F^[m] z‖ ^ 4 * (2 * B ^ 2)) := by nlinarith
-      exact le_of_mul_le_mul_left h4 hZ
-    exact h3.trans (mul_le_mul_of_nonneg_right hmk (by positivity))
+    exact (hN m (by omega)).trans (mul_le_mul_of_nonneg_right hmk (by positivity))
   have hpart2 : ∃ δ > 0, ∃ a > 0, ∀ y : ℝ², ‖y‖ < δ →
       ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic (μ ^ 2 * conj c / d) (U (F^[j] y)) ≤
           lam * quartic (-c / d) (U (F^[j] y))) ↔
@@ -3034,16 +2977,17 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
   have h3 : r < δ₁ / 2 := hrr.trans_le (min_le_right _ _)
   nlinarith
 
-/-- **The family `r14Example` on the whole band.** For `μ = ±i` and every real `σ ≠ 0` the maps
-`z ↦ μ (z − z² z̄ + z̄³ + σ z |z|⁴)` (`Map.r14Example`) are exactly the normal form `nf14` with
-`c₁ = −μ`, `d = μ`, `c₂ = σμ`, `e₁ = e₀ = 0` (`ℓ₁ = −1`, `|d| = |c₁|`), their decisive quantity is
-`Λ = −σ`, and `resonance14_boundary` decides them: locally asymptotically stable for `σ < 0`,
-unstable for `σ > 0` (the members `σ = ∓1` are `Map.resonance14_equal_undecided`). -/
+/-- **The family `rayFamily μ (−1) σ 2` on the whole band.** For `μ = ±i` and every real `σ ≠ 0`
+the maps `z ↦ μ (z − z² z̄ + z̄³ + σ z |z|⁴)` (`Map.rayFamily_neg_one_two`) are exactly the
+normal form `nf14` with `c₁ = −μ`, `d = μ`, `c₂ = σμ`, `e₁ = e₀ = 0` (`ℓ₁ = −1`, `|d| = |c₁|`),
+their decisive quantity is `Λ = −σ`, and `resonance14_boundary` decides them: locally
+asymptotically stable for `σ < 0`, unstable for `σ > 0` (the members `σ = ∓1` are
+`Map.resonance14_equal_undecided`). -/
 @[tmio T, powerlib_foundation] theorem r14Example_boundary {μ : ℂ} (hμ : ‖μ‖ = 1)
     (h4 : μ ^ 4 = 1) (σ : ℝ) :
     r14BoundaryCoeff (-μ) μ (σ * μ) 0 0 = -σ ∧
-      (σ < 0 → Map.LocalAsymptoticStable (Map.r14Example μ σ) 0) ∧
-      (0 < σ → Map.Unstable (Map.r14Example μ σ) 0) := by
+      (σ < 0 → Map.LocalAsymptoticStable (Map.rayFamily μ (-1) σ 2) 0) ∧
+      (0 < σ → Map.Unstable (Map.rayFamily μ (-1) σ 2) 0) := by
   have hμc : μ * conj μ = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
   have hΛ : r14BoundaryCoeff (-μ) μ (σ * μ) 0 0 = -σ := by
@@ -3051,22 +2995,23 @@ unstable for `σ > 0` (the members `σ = ∓1` are `Map.resonance14_equal_undeci
       simp only [zero_mul, zero_div, sub_zero, map_neg]
       push_cast; linear_combination (-(σ : ℂ)) * hμc
     rw [r14BoundaryCoeff, this, Complex.ofReal_re]
-  have hnf : ∀ x : ℝ², Map.cplx (Map.r14Example μ σ x) =
+  have hnf : ∀ x : ℝ², Map.cplx (Map.rayFamily μ (-1) σ 2 x) =
       nf14 μ (-μ) μ (σ * μ) 0 0 (Map.cplx x) := fun x => by
-    rw [Map.r14Example, Map.cplx_ofCplx, nf14]
+    rw [Map.rayFamily_neg_one_two, Map.cplx_ofCplx, nf14]
     have h : ((‖x‖ ^ 4 : ℝ) : ℂ) = (Map.cplx x * conj (Map.cplx x)) ^ 2 := by
       rw [← cplx_normSq, Map.norm_cplx]; push_cast; ring
     rw [h]; ring
   have hU : (fun x : ℝ² => Map.cplx x - Map.cplx x) =O[𝓝 0] fun x => ‖x‖ ^ 2 :=
     (isBigO_zero _ _).congr_left fun x => (sub_self _).symm
-  have hD : (fun x => Map.cplx (Map.r14Example μ σ x) -
+  have hD : (fun x => Map.cplx (Map.rayFamily μ (-1) σ 2 x) -
       nf14 μ (-μ) μ (σ * μ) 0 0 (Map.cplx x)) =O[𝓝 0] fun x => ‖x‖ ^ 6 :=
     (isBigO_zero _ _).congr_left fun x => by rw [hnf, sub_self]
-  have hF : Map.r14Example μ σ =O[𝓝 0] fun x => ‖x‖ := by
+  have hF : Map.rayFamily μ (-1) σ 2 =O[𝓝 0] fun x => ‖x‖ := by
     refine IsBigO.of_bound (3 + |σ|) ?_
     filter_upwards [Metric.closedBall_mem_nhds (0 : ℝ²) one_pos] with x hx
     rw [Metric.mem_closedBall, dist_zero_right] at hx
-    rw [Real.norm_eq_abs, abs_norm, Map.r14Example, Map.norm_ofCplx, norm_mul, hμ, one_mul]
+    rw [Real.norm_eq_abs, abs_norm, Map.rayFamily_neg_one_two, Map.norm_ofCplx, norm_mul, hμ,
+      one_mul]
     set z := Map.cplx x
     have hz : ‖z‖ = ‖x‖ := Map.norm_cplx x
     have h3 : ‖x‖ ^ 3 ≤ ‖x‖ := pow_le_of_le_one (norm_nonneg _) hx (by norm_num)
@@ -3089,17 +3034,17 @@ unstable for `σ > 0` (the members `σ = ∓1` are `Map.resonance14_equal_undeci
   refine ⟨hΛ, fun h => (hs (by rw [hΛ]; linarith)).1, fun h => hu (by rw [hΛ]; linarith) ?_⟩
   unfold Map.cplx; fun_prop
 
-/-- The diagonal `u ℝ (1 + i)` (`u⁴ = 1`) of `Map.r14Example μ σ` is invariant:
+/-- The diagonal `u ℝ (1 + i)` (`u⁴ = 1`) of `Map.rayFamily μ (−1) σ 2` is invariant:
 `a ↦ a − 4a³ + 4σa⁵` along it (the fast ray of the cubic flow, `w⁴ ∈ −ℝ₊`). -/
 @[tmio T, powerlib_foundation] private theorem r14Example_diag (μ : ℂ) (σ : ℝ) {u : ℂ}
     (hu : u * conj u = 1) (hu4 : u ^ 4 = 1) (a : ℝ) :
-    Map.r14Example μ σ (Map.ofCplx (u * ((a : ℂ) * (1 + Complex.I)))) =
+    Map.rayFamily μ (-1) σ 2 (Map.ofCplx (u * ((a : ℂ) * (1 + Complex.I)))) =
       Map.ofCplx (μ * u * (((a - 4 * a ^ 3 + 4 * σ * a ^ 5 : ℝ) : ℂ) * (1 + Complex.I))) := by
   have hcu : conj u = u ^ 3 := by
     calc conj u = u ^ 4 * conj u := by rw [hu4, one_mul]
       _ = u ^ 3 * (u * conj u) := by ring
       _ = u ^ 3 := by rw [hu, mul_one]
-  rw [Map.r14Example, Map.cplx_ofCplx, Map.norm_ofCplx]
+  rw [Map.rayFamily_neg_one_two, Map.cplx_ofCplx, Map.norm_ofCplx]
   congr 1
   have hzz : ((‖u * ((a : ℂ) * (1 + Complex.I))‖ ^ 4 : ℝ) : ℂ) =
       (u * ((a : ℂ) * (1 + Complex.I)) * conj (u * ((a : ℂ) * (1 + Complex.I)))) ^ 2 := by
@@ -3117,7 +3062,7 @@ unstable for `σ > 0` (the members `σ = ∓1` are `Map.resonance14_equal_undeci
 set_option maxHeartbeats 1000000 in
 /-- **The lower rate `k^{−1/4}` is not uniform: the fast ray.** For `μ = ±i` (`|μ| = 1`,
 `μ⁴ = 1`) and `σ ≤ 0` (`Λ = −σ ≥ 0`, `r14Example_boundary`), the diagonal `y = t (1 + i)` of
-`Map.r14Example μ σ` is invariant up to the rotation `μ` and `t ↦ t − 4t³ + 4σt⁵` along it, so
+`Map.rayFamily μ (−1) σ 2` is invariant up to the rotation `μ` and `t ↦ t − 4t³ + 4σt⁵` along it, so
 `‖Fᵏ y‖² (1 + 4 k ‖y‖²) ≤ ‖y‖²` for `0 ≤ t`, `t (4 − 4σ) ≤ 1`: `‖Fᵏ y‖ = O(k^{−1/2})`, the order of
 the lower bound of `resonance14_boundary`. Hence no bound `‖y‖⁴ ≤ B ‖Fᵏ y‖⁴ (1 + B k ‖y‖⁴)` holds
 uniformly on a ball (the diagonal is the contracting ray `A + B e^{−4iφ} = 2 Re A` of the cubic
@@ -3126,11 +3071,11 @@ flow, where the form `V − S/2` vanishes; off a sector around it the bound hold
 @[tmio T, powerlib_foundation] theorem r14Example_fast_ray {μ : ℂ} (hμ : ‖μ‖ = 1)
     (h4 : μ ^ 4 = 1) {σ : ℝ} (hσ : σ ≤ 0) :
     (∀ t : ℝ, 0 ≤ t → t * (4 - 4 * σ) ≤ 1 → ∀ k : ℕ,
-      ‖(Map.r14Example μ σ)^[k] (Map.ofCplx ((t : ℂ) * (1 + Complex.I)))‖ ^ 2 *
+      ‖(Map.rayFamily μ (-1) σ 2)^[k] (Map.ofCplx ((t : ℂ) * (1 + Complex.I)))‖ ^ 2 *
           (1 + 4 * k * ‖Map.ofCplx ((t : ℂ) * (1 + Complex.I))‖ ^ 2) ≤
         ‖Map.ofCplx ((t : ℂ) * (1 + Complex.I))‖ ^ 2) ∧
       ¬ ∃ δ > 0, ∃ B > 0, ∀ y : ℝ², ‖y‖ < δ → ∀ k : ℕ,
-        ‖y‖ ^ 4 ≤ B * ‖(Map.r14Example μ σ)^[k] y‖ ^ 4 * (1 + B * k * ‖y‖ ^ 4) := by
+        ‖y‖ ^ 4 ≤ B * ‖(Map.rayFamily μ (-1) σ 2)^[k] y‖ ^ 4 * (1 + B * k * ‖y‖ ^ 4) := by
   have hμc : μ * conj μ = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
   have hn2 : ∀ (w : ℂ) (a : ℝ), w * conj w = 1 →
@@ -3143,7 +3088,7 @@ flow, where the form `V − S/2` vanishes; off a sector around it the bound hold
     push_cast
     linear_combination ((a : ℂ) ^ 2 * (1 - Complex.I ^ 2)) * hw - (a : ℂ) ^ 2 * Complex.I_sq
   have hdiag : ∀ t : ℝ, 0 ≤ t → t * (4 - 4 * σ) ≤ 1 → ∀ k : ℕ,
-      ‖(Map.r14Example μ σ)^[k] (Map.ofCplx ((t : ℂ) * (1 + Complex.I)))‖ ^ 2 *
+      ‖(Map.rayFamily μ (-1) σ 2)^[k] (Map.ofCplx ((t : ℂ) * (1 + Complex.I)))‖ ^ 2 *
           (1 + 4 * k * ‖Map.ofCplx ((t : ℂ) * (1 + Complex.I))‖ ^ 2) ≤
         ‖Map.ofCplx ((t : ℂ) * (1 + Complex.I))‖ ^ 2 := by
     intro t ht0 ht1 k
@@ -3174,7 +3119,7 @@ flow, where the form `V − S/2` vanishes; off a sector around it the bound hold
         constructor
         · linarith
         · nlinarith [pow_nonneg h0 3]
-    have hiter : ∀ j, (Map.r14Example μ σ)^[j] (Map.ofCplx ((t : ℂ) * (1 + Complex.I))) =
+    have hiter : ∀ j, (Map.rayFamily μ (-1) σ 2)^[j] (Map.ofCplx ((t : ℂ) * (1 + Complex.I))) =
         Map.ofCplx (μ ^ j * ((τ j : ℂ) * (1 + Complex.I))) := by
       intro j
       induction j with
@@ -3227,7 +3172,7 @@ flow, where the form `V − S/2` vanishes; off a sector around it the bound hold
   have h1 := hdiag t ht0.le htσ k
   have h2 := hb y hyδ k
   rw [← hydef] at h1
-  set x := ‖(Map.r14Example μ σ)^[k] y‖ with hx
+  set x := ‖(Map.rayFamily μ (-1) σ 2)^[k] y‖ with hx
   -- `8 k t² ≥ M` and `4 B k t⁴ ≤ 1`
   have hkM : M ≤ 8 * k * t ^ 2 := by
     rw [div_le_iff₀ (by positivity)] at hk1; linarith

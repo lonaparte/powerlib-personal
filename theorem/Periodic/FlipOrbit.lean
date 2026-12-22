@@ -60,8 +60,8 @@ monodromy matrix, its Taylor coefficients from the variational equations); the o
 `theorem/Periodic/PeriodMapJet.lean`.
 
 Results.
-* `euclidMap`, `iterate_euclidMap`, `dotCLM`, `dotCLM_apply` — maps and functionals of
-  `Fin n → ℝ` read on `ℝⁿ`.
+* `euclidMap`, `iterate_euclidMap`, `iterate_euclidMap_sub`, `dotCLM`, `dotCLM_apply` — maps and
+  functionals of `Fin n → ℝ` read on `ℝⁿ`.
 * `localAsymptoticStable_of_flipCoeff_pos_coord`, `unstable_of_flipCoeff_neg_coord` — the flip
   reduction (`FlipReduction.localAsymptoticStable_of_flipCoeff_pos_matrix`,
   `FlipReduction.unstable_of_flipCoeff_neg_matrix`) for a map of `Fin n → ℝ` with matrix data.
@@ -116,6 +116,15 @@ def euclidMap (F : (Fin n → ℝ) → Fin n → ℝ) : ℝⁿ → ℝⁿ :=
   | succ k ih =>
     rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply', euclidMap,
       ContinuousLinearEquiv.apply_symm_apply]
+
+/-- Iterates of a map of `Fin n → ℝ` read on `ℝⁿ`, from the fixed point:
+`(ε⁻¹ F ε)ᵏ(ε⁻¹ p + ε⁻¹ z) − ε⁻¹ p = ε⁻¹ (Fᵏ(p + z) − p)`, `ε = EuclideanSpace.equiv`. -/
+@[tmio T, powerlib_foundation] theorem iterate_euclidMap_sub (F : (Fin n → ℝ) → Fin n → ℝ)
+    (p z : Fin n → ℝ) (k : ℕ) :
+    (euclidMap F)^[k] ((EuclideanSpace.equiv (Fin n) ℝ).symm p +
+      (EuclideanSpace.equiv (Fin n) ℝ).symm z) - (EuclideanSpace.equiv (Fin n) ℝ).symm p =
+      (EuclideanSpace.equiv (Fin n) ℝ).symm (F^[k] (p + z) - p) := by
+  rw [iterate_euclidMap, ← map_add, ContinuousLinearEquiv.apply_symm_apply, map_sub]
 
 /-- The linear functional `e ↦ w ⬝ᵥ e` on `Fin n → ℝ`. -/
 def dotCLM (w : Fin n → ℝ) : (Fin n → ℝ) →L[ℝ] ℝ :=

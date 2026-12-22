@@ -79,7 +79,8 @@ restricted map, not formalized"); wave-14 brief H5m, item 3 (whether the surface
 
 Results.
 * Auxiliary: `tendsto_mul_pow_of_shadow`, `iterate_surface`, `restricted_normalForm`,
-  `mem_surface_of_backward`, `iterate_euclidMap_sub` (private).
+  `mem_surface_of_backward` (private); the iterates in coordinates are
+  `FlipOrbit.iterate_euclidMap_sub`.
 * **`ns_rate_of_candidate`**, **`ns_escape_of_candidate`** — the map on `ℝⁿ`.
 * **`ns_rate_of_jet`**, **`ns_escape_of_jet`** — the Poincaré map of a periodic orbit, in
   coordinates `Fin n → ℝ`.
@@ -156,17 +157,18 @@ if `k ‖v_k‖^m → L`, `‖v_k‖ ≤ B` and `‖u_k − v_k‖ ≤ C ϑᵏ` 
 
 /-- Orbits on an invariant surface: if `P(p + V x + y x) = p + V(r x) + y(r x)` whenever
 `‖V x + y x‖ < ρ`, and the `r`-orbit of `x` is read inside that ball for `j < k`, then
-`Pᵏ(p + V x + y x) = p + V(rᵏ x) + y(rᵏ x)`. -/
+`Pᵏ(p + V x + y x) = p + V(rᵏ x) + y(rᵏ x)` (`ReducedMapRate.iterate_surface`, the hypothesis
+read on the `r`-orbit). -/
 @[tmio T, powerlib_foundation] private theorem iterate_surface {P : ℝⁿ → ℝⁿ} {p : ℝⁿ}
     {V : ℝ² →L[ℝ] ℝⁿ} {y : ℝ² → ℝⁿ} {r : ℝ² → ℝ²} {ρ : ℝ}
     (hconj : ∀ x, ‖V x + y x‖ < ρ → P (p + (V x + y x)) = p + (V (r x) + y (r x)))
     {x : ℝ²} {k : ℕ} (hk : ∀ j < k, ‖V (r^[j] x) + y (r^[j] x)‖ < ρ) :
     P^[k] (p + (V x + y x)) = p + (V (r^[k] x) + y (r^[k] x)) := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      ih fun j hj => hk j (hj.trans (Nat.lt_succ_self k)), hconj _ (hk k (Nat.lt_succ_self k))]
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    refine ReducedMapRate.iterate_surface hconj fun j hj => ?_
+    rw [ih j hj fun i hi => hk i (hi.trans hj), add_sub_cancel_left]
+    exact hk j hj
 
 /-! ## A fixed point of a map on `ℝⁿ` -/
 
@@ -219,13 +221,8 @@ common first part of the rate and the escape theorems. -/
       refine (IsBigO.of_bound 1 (Eventually.of_forall fun x => ?_)).trans hrO
       rw [one_mul, ← Map.cplx_sub, Map.norm_cplx]
     exact (h1.add hs).congr_left fun x => by ring
-  obtain ⟨U, a, hU, ha0, haz, R, hR, hid⟩ := exists_normalForm hμ hN hres hPf
-  have hz : (fun z : ℂ => z) =O[𝓝 0] fun z => ‖z‖ := (isBigO_refl _ _).norm_right
-  have hconjP : (fun z => ev U (ev Pf z) - ev (nfPoly a N) (ev U z)) =O[𝓝 0]
-      fun z => ‖z‖ ^ (N + 1) := by
-    simp_rw [hid]; exact isBigO_ev hR hz tendsto_id
   have hVn := norm_nonneg V
-  refine ⟨r, y, ⟨U, a, hU, ha0, haz, hconjP⟩, hF, hLAS, hy, hWy, hyL, hr0, hy0,
+  refine ⟨r, y, (neimarkSacker_higher hμ hN hres hPf hF).1, hF, hLAS, hy, hWy, hyL, hr0, hy0,
     ρ / (‖V‖ + 1), by positivity, ρ, hρ, fun z hz => ?_, hcj, hph⟩
   have hyz : ‖y z‖ ≤ ‖z‖ := by
     have : ‖y z - y 0‖ ≤ (1 : NNReal) * ‖z - 0‖ := hyL.norm_sub_le z 0
@@ -547,14 +544,6 @@ section OrbitLevel
 open Matrix FlipOrbit
 
 local notation "εE" => EuclideanSpace.equiv (Fin n) ℝ
-
-/-- Iterates of a map of `Fin n → ℝ` read on `ℝⁿ`, from the fixed point:
-`(ε⁻¹ F ε)ᵏ(ε⁻¹ p + ε⁻¹ z) − ε⁻¹ p = ε⁻¹ (Fᵏ(p + z) − p)`. -/
-@[tmio T, powerlib_foundation] private theorem iterate_euclidMap_sub
-    (F : (Fin n → ℝ) → Fin n → ℝ) (p z : Fin n → ℝ) (k : ℕ) :
-    (euclidMap F)^[k] ((εE).symm p + (εE).symm z) - (εE).symm p =
-      (εE).symm (F^[k] (p + z) - p) := by
-  rw [iterate_euclidMap, ← map_add, ContinuousLinearEquiv.apply_symm_apply, map_sub]
 
 /-- **The algebraic rate along a periodic orbit, at the Poincaré map.** Let `F` be a map of
 `Fin n → ℝ` with the hypotheses of `NeimarkSackerHigherReduction.orbit_of_neimarkSacker_higher`
