@@ -23,19 +23,22 @@ Scope.
 * The fundamental `v₁` of the third-order response, its forcing `h3f` and the harmonics `R3c`,
   `R3f` of `A₃` in closed form: `Loaded.v1_closed`, `Loaded.h3f_closed`, `Loaded.R3c_closed`,
   `Loaded.R3f_closed` (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThirdClosed.lean`).
-* Not covered: the modal composition of `harmG_two_loaded` in closed form, hence
-  `harmG harmData 2` as one rational expression (a computer-algebra expansion, scratch work
-  outside the library, gives a numerator of 2596 monomials over
-  `σ² ν¹⁴ (σ² + ν²)⁵ (σ² + 4ν²)³ (σ² + 9ν²)² (σ² + 16ν²)`), and its sign.
+* The modal composition of `harmG_two_loaded` in closed form, `harmG harmData 2 = qHR / qHD`
+  (a numerator of 2596 monomials over `σ² ν¹⁴ (σ² + ν²)⁵ (σ² + 4ν²)³ (σ² + 9ν²)² (σ² + 16ν²)`):
+  the chain `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoChain01.lean` …
+  `Chain18.lean`, its inputs `OneAxisFieldLoadedHarmonicTwoLeaves.lean` and the composition
+  `Loaded.harmG_two_closed` (`OneAxisFieldLoadedHarmonicTwoClosed.lean`); positivity
+  certificates towards its sign: `OneAxisFieldLoadedHarmonicTwoSign.lean`.
 
 Source: the item "Not covered: the expansion of the composition into one rational function" of
-`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`; `Loaded.w0`, `Loaded.w1`,
-`Loaded.w2` (`OneAxisFieldLoaded`), `Loaded.v0`, `Loaded.v1`, `Loaded.h3c`, `Loaded.h3f`
-(`OneAxisFieldLoadedThird`), `HopfThree.hopfChar_eq`, `HopfThree.hopfRes`,
+`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`; `Loaded.z`, `Loaded.w0`,
+`Loaded.w1`, `Loaded.w2` (`OneAxisFieldLoaded`), `Loaded.v0`, `Loaded.v1`, `Loaded.h3c`,
+`Loaded.h3f` (`OneAxisFieldLoadedThird`), `HopfThree.hopfChar_eq`, `HopfThree.hopfRes`,
 `HopfThree.hopfForced`; P. Kundur, *Power System Stability and Control* (1994) §12.3.
 
 Results.
 * `Loaded.w0Closed`, `Loaded.w1Closed`, `Loaded.w2Closed`, `Loaded.v0Closed` — the closed forms.
+* `Loaded.zClosed`, `Loaded.z_closed` — the first-order forced response `z` in closed form.
 * `Loaded.response_closed` — `w₀`, `w₁`, `w₂`, `v₀` in closed form.
 
 Corrections.
@@ -180,6 +183,51 @@ def v0Closed (w c e s ν α β γ k V : ℝ) : Fin 3 → ℝ :=
       + 12*w*s^(2:ℕ)*ν^(4:ℕ)*β*k*V^(2:ℕ)) /
       (27*s*(s^(2:ℕ) + 4*ν^(2:ℕ))^(2:ℕ)*ν^(6:ℕ))]
 
+/-- The first-order forced response `z` in the reduced variables
+`w = ω₀`, `c = −K₂/(2H)`, `e = −1/τ`, `s = σ`, `ν`, `V = V̂/T'_{d0}`. -/
+def zClosed (w c e s ν V : ℝ) : Fin 3 → ℂ :=
+  ![(((-w*c*s*V) / (3*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(2:ℕ)) : ℝ) : ℂ) +
+    (((2*w*c*V) / (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I,
+    (((-4*c*V) / (3*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) +
+    (((-2*c*s*V) / (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I,
+    (((-e^(2:ℕ)*s*V - e*s^(2:ℕ)*V - 4*e*ν^(2:ℕ)*V - s*ν^(2:ℕ)*V) /
+      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(2:ℕ)) : ℝ) : ℂ) +
+    (((2*e^(2:ℕ)*V - 2*s^(2:ℕ)*V - 6*ν^(2:ℕ)*V) / (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I]
+
+/-- **The first-order forced response in closed form.** At the Hopf point, in the reduced
+variables of `response_closed`: `z = zClosed` (`Loaded.z`). -/
+@[tmio M, powerlib_domain] theorem z_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau)) (hσ : 0 < m.sigma) :
+    m.z = zClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.Vh / m.Td0) := by
+  have hK : m.K3 ≠ 0 := by
+    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  have h1 : m.ν ^ 2 = -m.D0 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) - m.ω₀ * (-m.K1 / (2 * m.H)) := by
+    simp only [tau] at hβ; rw [hβ]; field_simp; ring
+  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
+    simp only [sigma, tau]; ring
+  rw [hb] at h1
+  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
+      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
+  rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
+  set e := -1 / (m.K3 * m.Td0) with he
+  set c := -m.K2 / (2 * m.H) with hcd
+  set a := -m.K1 / (2 * m.H) with had
+  set V := m.Vh / m.Td0 with hV
+  set w := m.ω₀ with hw
+  set s := m.sigma with hs
+  set ν := m.ν with hνd
+  have hw0 : w ≠ 0 := hω.ne'
+  have hν0 : ν ≠ 0 := hν.ne'
+  have hs0 : s ≠ 0 := hσ.ne'
+  have h4' : s ^ 2 + 4 * ν ^ 2 ≠ 0 := by positivity
+  have ha' : a = ((-s - e) * e - ν ^ 2) / w := by rw [eq_div_iff hw0]; linarith
+  simp only [zClosed, z]; rw [hb]
+  simp only [← he, ← hcd, ← had, ← hw, ← hV, ← hνd]
+  funext j; fin_cases j <;> apply Complex.ext <;>
+    simp [HopfThree.hopfForced, Complex.div_re, Complex.div_im, Complex.normSq, pow_two, ha'] <;>
+        field_simp <;> ring
+
 set_option linter.unusedSimpArgs false in
 set_option maxHeartbeats 400000000 in
 set_option maxRecDepth 20000 in
@@ -202,6 +250,8 @@ Hopf point, in the reduced variables `w = ω₀`, `c = −K₂/(2H)`, `e = −1/
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.Vh / m.Td0) ∧
     m.v0 = v0Closed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
+  have hz := m.z_closed hH hT ha hd hω hν hβ hσ
+  simp only [tau] at hz
   have hK : m.K3 ≠ 0 := by
     simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
   have h1 : m.ν ^ 2 = -m.D0 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) - m.ω₀ * (-m.K1 / (2 * m.H)) := by
@@ -282,23 +332,8 @@ Hopf point, in the reduced variables `w = ω₀`, `c = −K₂/(2H)`, `e = −1/
     simp only [res]; rw [hb]
     simp only [HopfThree.hopfRes, ← he, ← hcd, ← had, ← hdd, ← hw, ← hνd]
     rw [hp]
-  have hz' : m.z = ![(((-w*c*s*V) /
-      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(2:ℕ)) : ℝ) : ℂ) +
-    (((2*w*c*V) /
-      (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I,
-      (((-4*c*V) /
-      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) +
-    (((-2*c*s*V) /
-      (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I,
-      (((-e^(2:ℕ)*s*V - e*s^(2:ℕ)*V - 4*e*ν^(2:ℕ)*V - s*ν^(2:ℕ)*V) /
-      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(2:ℕ)) : ℝ) : ℂ) +
-    (((2*e^(2:ℕ)*V - 2*s^(2:ℕ)*V - 6*ν^(2:ℕ)*V) /
-      (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I] := by
-    simp only [z]; rw [hb]
-    simp only [← he, ← hcd, ← had, ← hdd, ← hw, ← hV, ← hνd]
-    funext j; fin_cases j <;> apply Complex.ext <;>
-      simp [HopfThree.hopfForced, Complex.div_re, Complex.div_im, Complex.normSq, pow_two, ha',
-        hVh] <;> field_simp <;> ring
+  have hz' : m.z = zClosed w c e s ν V := hz
+  simp only [zClosed] at hz'
   have hS : ((((2 * ν : ℝ) : ℂ) * I) ^ 2 + (ν : ℂ) ^ 2) * (((2 * ν : ℝ) : ℂ) * I + (s : ℂ)) =
       ((-3 * ν ^ 2 : ℝ) : ℂ) * ((s : ℂ) + ((2 * ν : ℝ) : ℂ) * I) := by
     push_cast; linear_combination (8 * (ν : ℂ) ^ 3 * I + 4 * (ν : ℂ) ^ 2 * s) * Complex.I_sq

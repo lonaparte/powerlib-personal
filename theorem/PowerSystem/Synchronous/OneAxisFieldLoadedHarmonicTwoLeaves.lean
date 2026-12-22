@@ -12,25 +12,25 @@ reduced variables `w, c, e, s, ν, α, β, γ, α₂, β₂, γ₂, α₃, k, V`
   of `hopfRight` and `p₀, p₁, p₂` of `hopfFieldRight`, at the Hopf point (`b = −s − e`,
   `d = −(e + s)(e² + ν²)/(w c)`);
 * the first-order response `z₀, z₂` and the real and imaginary parts of `z₀, z₂`, through
-  `zClosed` (the first-order forced response in closed form, `Loaded.z_closed`);
+  `zClosed` (the first-order forced response in closed form, `Loaded.z_closed` of
+  `OneAxisFieldLoadedResponse`);
 * the entries of `w0Closed`, `w1Closed`, `w2Closed`, `v0Closed`, `v1Closed`, `kyCClosed`,
   `r3PiecesClosed`.
 
 Scope.
 * Pure algebra in the reduced variables, under the nonvanishing hypotheses each identity needs
-  (`ν ≠ 0`, `s ≠ 0`, `w ≠ 0`, `c ≠ 0`, `e + s ≠ 0`); `Loaded.z_closed` holds at the Hopf point
-  of the loaded one-axis machine (the hypotheses of `response_closed` it uses).
+  (`ν ≠ 0`, `s ≠ 0`, `w ≠ 0`, `c ≠ 0`, `e + s ≠ 0`).
 * The identification of the machine's vectors and amplitudes with these closed forms, and the
   composition of the chain into `harmG harmData 2 = qHR / qHD`, are in
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`.
 
 Source: `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoChain01.lean` (the forms
 `qXD`, `qXR`, `qXI` of the leaves); `Loaded.response_closed`, `Loaded.v1_closed`,
-`Loaded.kyC_closed`, `Loaded.r3_pieces_closed`; `HopfThree.hopfForced`, `HopfThree.hopfLeft`,
-`HopfThree.hopfRight`, `HopfThree.hopfFieldLeft`, `HopfThree.hopfFieldRight`.
+`Loaded.kyC_closed`, `Loaded.r3_pieces_closed`, `Loaded.zClosed`; `HopfThree.hopfForced`,
+`HopfThree.hopfLeft`, `HopfThree.hopfRight`, `HopfThree.hopfFieldLeft`,
+`HopfThree.hopfFieldRight`.
 
 Results.
-* `Loaded.zClosed`, `Loaded.z_closed` — the first-order forced response `z` in closed form.
 * `HarmTwoChain.leaf_u1`, `HarmTwoChain.leaf_u2`, `HarmTwoChain.leaf_l1`, `HarmTwoChain.leaf_l2`,
     `HarmTwoChain.leaf_r0`, `HarmTwoChain.leaf_r1`, `HarmTwoChain.leaf_r2`, `HarmTwoChain.leaf_p0`,
     `HarmTwoChain.leaf_p1`, `HarmTwoChain.leaf_p2`, `HarmTwoChain.leaf_z0`, `HarmTwoChain.leaf_z2`,
@@ -58,57 +58,6 @@ namespace powerlib.Synchronous.OneAxisFieldPumped
 
 open Matrix Complex
 open powerlib.ParametricResonance
-
-namespace Loaded
-
-variable (m : Loaded)
-
-/-- The first-order forced response `z` in the reduced variables
-`w = ω₀`, `c = −K₂/(2H)`, `e = −1/τ`, `s = σ`, `ν`, `V = V̂/T'_{d0}`. -/
-def zClosed (w c e s ν V : ℝ) : Fin 3 → ℂ :=
-  ![(((-w*c*s*V) / (3*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(2:ℕ)) : ℝ) : ℂ) +
-    (((2*w*c*V) / (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I,
-    (((-4*c*V) / (3*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) +
-    (((-2*c*s*V) / (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I,
-    (((-e^(2:ℕ)*s*V - e*s^(2:ℕ)*V - 4*e*ν^(2:ℕ)*V - s*ν^(2:ℕ)*V) /
-      (3*(s^(2:ℕ) + 4*ν^(2:ℕ))*ν^(2:ℕ)) : ℝ) : ℂ) +
-    (((2*e^(2:ℕ)*V - 2*s^(2:ℕ)*V - 6*ν^(2:ℕ)*V) / (3*ν*(s^(2:ℕ) + 4*ν^(2:ℕ))) : ℝ) : ℂ) * I]
-
-/-- **The first-order forced response in closed form.** At the Hopf point, in the reduced
-variables of `response_closed`: `z = zClosed` (`Loaded.z`). -/
-@[tmio M, powerlib_domain] theorem z_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
-    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau)) (hσ : 0 < m.sigma) :
-    m.z = zClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.Vh / m.Td0) := by
-  have hK : m.K3 ≠ 0 := by
-    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
-  have h1 : m.ν ^ 2 = -m.D0 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) - m.ω₀ * (-m.K1 / (2 * m.H)) := by
-    simp only [tau] at hβ; rw [hβ]; field_simp; ring
-  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
-    simp only [sigma, tau]; ring
-  rw [hb] at h1
-  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
-      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
-  rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
-  set e := -1 / (m.K3 * m.Td0) with he
-  set c := -m.K2 / (2 * m.H) with hcd
-  set a := -m.K1 / (2 * m.H) with had
-  set V := m.Vh / m.Td0 with hV
-  set w := m.ω₀ with hw
-  set s := m.sigma with hs
-  set ν := m.ν with hνd
-  have hw0 : w ≠ 0 := hω.ne'
-  have hν0 : ν ≠ 0 := hν.ne'
-  have hs0 : s ≠ 0 := hσ.ne'
-  have h4' : s ^ 2 + 4 * ν ^ 2 ≠ 0 := by positivity
-  have ha' : a = ((-s - e) * e - ν ^ 2) / w := by rw [eq_div_iff hw0]; linarith
-  simp only [zClosed, z]; rw [hb]
-  simp only [← he, ← hcd, ← had, ← hw, ← hV, ← hνd]
-  funext j; fin_cases j <;> apply Complex.ext <;>
-    simp [HopfThree.hopfForced, Complex.div_re, Complex.div_im, Complex.normSq, pow_two, ha'] <;>
-        field_simp <;> ring
-
-end Loaded
 
 namespace HarmTwoChain
 

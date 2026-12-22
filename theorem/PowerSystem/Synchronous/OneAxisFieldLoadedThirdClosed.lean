@@ -26,10 +26,14 @@ Scope.
 * The loaded one-axis machine of `OneAxisFieldLoaded` at its Hopf point, under the hypotheses of
   `response_closed` (`hβ`, `hγ`, `σ > 0`, `ν > 0`, `D₀ ≠ 0`, `H, T'_{d0}, ω₀ > 0`,
   `X'_d + X_e, X_d + X_e > 0`).
-* Not covered: the modal composition of `harmG_two_loaded` expanded into one rational
-  expression `harmG harmData 2 = N/D` (a computer-algebra expansion, scratch work outside the
-  library, gives a numerator of 2596 monomials; a `ring` proof of identities of that size exceeds
-  the recursion depth and the memory of the machine), and its sign.
+* The modal composition of `harmG_two_loaded` as one rational expression
+  `harmG harmData 2 = qHR / qHD` (a numerator of 2596 monomials) is not one `ring` identity: it
+  is the chain of steps `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoChain01.lean`
+  … `Chain18.lean`, each intermediate quantity in the form `X · qXD = qXR + qXI j` and each step
+  an identity of a few hundred monomials, with its inputs in
+  `OneAxisFieldLoadedHarmonicTwoLeaves.lean` and the composition `Loaded.harmG_two_closed` in
+  `OneAxisFieldLoadedHarmonicTwoClosed.lean`. Towards its sign:
+  `OneAxisFieldLoadedHarmonicTwoSign.lean`.
 
 Source: the item "Not covered: the fundamental `v₁`" of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedResponse.lean`; `Loaded.h3f`, `Loaded.v1`,
