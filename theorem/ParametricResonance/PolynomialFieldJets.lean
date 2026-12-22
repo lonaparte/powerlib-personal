@@ -157,14 +157,14 @@ every point and `F` is `C²` at `q₀`, then
   rfl
 
 /-- **The second derivative of `∂ₓF` along a line.** If `F` is `C³`, `D_w(∂ₓF) = 0` at every
-point, `D_x(∂ₓF)(q₀ + s h) h_x = D(s)` for all `s` and the entries of `D` have the derivatives
-`M` at `0`, then the matrix of `D²(∂ₓF)(q₀)[h, h]` is `M`. -/
+point, `D_x(∂ₓF)(q₀ + s h) c_x = D(s)` for all `s` and the entries of `D` have the derivatives
+`M` at `0`, then the matrix of `D²(∂ₓF)(q₀)[h, c]` is `M`. -/
 @[tmio T, powerlib_foundation] theorem toMatrix_fderiv2_jacX_of_line
     {F : (X → ℝ) × ℝ → X → ℝ} {q0 : (X → ℝ) × ℝ} (hF : ContDiff ℝ 3 F)
-    (hM1 : ∀ q, smM1 F q = 0) (h : (X → ℝ) × ℝ) {Dr : ℝ → Matrix X X ℝ}
-    (hDr : ∀ s : ℝ, smDx F (q0 + s • h) h.1 = Dr s) {M : Matrix X X ℝ}
+    (hM1 : ∀ q, smM1 F q = 0) (h c : (X → ℝ) × ℝ) {Dr : ℝ → Matrix X X ℝ}
+    (hDr : ∀ s : ℝ, smDx F (q0 + s • h) c.1 = Dr s) {M : Matrix X X ℝ}
     (hM : ∀ i j, HasDerivAt (fun s => Dr s i j) (M i j) 0) :
-    LinearMap.toMatrix' ((fderiv ℝ (fderiv ℝ (jacX F)) q0 h h : (X → ℝ) →L[ℝ] (X → ℝ)) :
+    LinearMap.toMatrix' ((fderiv ℝ (fderiv ℝ (jacX F)) q0 h c : (X → ℝ) →L[ℝ] (X → ℝ)) :
       (X → ℝ) →ₗ[ℝ] (X → ℝ)) = M := by
   have hJ2 : ContDiff ℝ 1 (fderiv ℝ (jacX F)) :=
     ((hF.fderiv_right (m := 2) (by norm_num)).clm_comp contDiff_const).fderiv_right
@@ -172,10 +172,10 @@ point, `D_x(∂ₓF)(q₀ + s h) h_x = D(s)` for all `s` and the entries of `D` 
   ext i j
   set Λ : ((X → ℝ) × ℝ →L[ℝ] ((X → ℝ) →L[ℝ] (X → ℝ))) →L[ℝ] ℝ :=
     (ContinuousLinearMap.proj i).comp ((ContinuousLinearMap.apply ℝ (X → ℝ) (Pi.single j 1)).comp
-      (ContinuousLinearMap.apply ℝ ((X → ℝ) →L[ℝ] (X → ℝ)) h)) with hΛ
+      (ContinuousLinearMap.apply ℝ ((X → ℝ) →L[ℝ] (X → ℝ)) c)) with hΛ
   have e : ∀ s : ℝ, Λ (fderiv ℝ (jacX F) (q0 + s • h)) = Dr s i j := fun s => by
     rw [← hDr s]
-    have := congrFun (congrFun (toMatrix_fderiv_jacX F (q0 + s • h) h) i) j
+    have := congrFun (congrFun (toMatrix_fderiv_jacX F (q0 + s • h) c) i) j
     rw [hM1, smul_zero, add_zero, LinearMap.toMatrix'_apply] at this
     rw [← this]
     rfl

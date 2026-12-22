@@ -112,6 +112,8 @@ the Jury conditions of a real `2 × 2` matrix (Yakubovich–Starzhinskii, *Linea
 Equations with Periodic Coefficients*).
 
 Results.
+* `LTI.CriticalPairSpectrum` — the multipliers on or outside the unit circle are one non-real
+  semisimple pair.
 * `edge_jury` — the two by two decision at a nilpotent first-order block.
 * `powerBoundedSpectrum_of_pair` — one simple non-real pair, one member of modulus one: a
   power-bounded spectrum.
@@ -145,6 +147,21 @@ None: static evidence on linear periodic systems (Floquet multipliers).
 -/
 
 noncomputable section
+namespace powerlib.LTI
+
+open Matrix
+
+/-- **A critical pair spectrum**: the complex eigenvalues of `Φ` on or outside the unit circle
+are one non-real conjugate pair `μ, μ̄`, and `μ` is semisimple, `ker (Φ − μ)² = ker (Φ − μ)`
+(for the complexified matrix). -/
+def CriticalPairSpectrum {ι : Type*} [Fintype ι] [DecidableEq ι] (Φ : Matrix ι ι ℝ) : Prop :=
+  ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
+    (∀ μ' ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
+    ∀ v : ι → ℂ, (Φ.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
+      (Φ.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0
+
+end powerlib.LTI
+
 namespace powerlib.ParametricResonance.CentreEdge
 
 open Complex Matrix Filter Topology Set
@@ -597,10 +614,7 @@ only other such eigenvalue is `μ̄`, and `μ` is semisimple (a simple root of `
       (P.map (algebraMap ℝ ℂ)).charpoly * (S.map (algebraMap ℝ ℂ)).charpoly)
     (hP : P.trace ^ 2 < 4 * P.det)
     (hS : ∀ μ ∈ spectrum ℂ (S.map (algebraMap ℝ ℂ)), ‖μ‖ < 1) :
-    ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
-      (∀ μ' ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
-      ∀ v : Fin 2 ⊕ Y → ℂ, (Φ.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-        (Φ.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
+    LTI.CriticalPairSpectrum Φ := by
   -- an eigenvalue of `Φ` outside the open unit disc is a root of the critical quadratic
   have hroot : ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ →
       μ ^ 2 - (P.trace : ℂ) * μ + (P.det : ℂ) = 0 ∧
@@ -695,12 +709,7 @@ one. -/
         (S : Matrix Y Y ℝ),
       ‖P + 1 + (ε * T) • G₁ + ε ^ 2 • taylorN T G₁ G₂‖ ≤ C * ε ^ 3 → ‖Q‖ ≤ C * ε ^ 2 →
       ‖R‖ ≤ C * ε ^ 3 → ‖S - E‖ ≤ C * ε →
-      ∀ μ ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
-        (∀ μ' ∈ spectrum ℂ ((fromBlocks P Q R S).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ →
-          μ' = μ ∨ μ' = star μ) ∧
-        ∀ v : Fin 2 ⊕ Y → ℂ,
-          ((fromBlocks P Q R S).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-            ((fromBlocks P Q R S).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) := by
+      LTI.CriticalPairSpectrum (fromBlocks P Q R S)) := by
   set N := taylorN T G₁ G₂ with hN
   have hNe : N = T • G₂ := taylorN_of_nilpotent T G₂ htr hdet
   have hNtr : N.trace = T * G₂.trace := by rw [hNe, Matrix.trace_smul, smul_eq_mul]
@@ -1060,10 +1069,7 @@ subsystem, `Periodic.not_schurStable_of_trace_zero_subsystem`). Then `Φ` has a 
 spectrum and `|μ₀| = 1`. -/
 @[tmio T, powerlib_foundation] theorem powerBoundedSpectrum_of_pair {n : ℕ}
     {Φ : Matrix (Fin n) (Fin n) ℝ}
-    (h : ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
-      (∀ μ' ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
-      ∀ v : Fin n → ℂ, (Φ.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-        (Φ.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0)
+    (h : LTI.CriticalPairSpectrum Φ)
     {μ₀ : ℂ} (hμ₀ : μ₀ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ))) (h1 : 1 ≤ ‖μ₀‖)
     (hu : μ₀.im ≠ 0 → ‖μ₀‖ = 1) :
     LTI.PowerBoundedSpectrum Φ ∧ ‖μ₀‖ = 1 := by
@@ -1274,10 +1280,7 @@ Floquet instability. -/
       (effCoeff (mtc Φ) j).trace + detCoeff (effCoeff (mtc Φ)) (j - 1) = 0) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), (∀ μ ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1) ∧
       (∃ μ ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), ‖μ‖ = 1 ∧ μ.im ≠ 0) ∧
-      ∀ μ ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
-        (∀ μ' ∈ spectrum ℂ ((Φ ε).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
-        ∀ v : Fin 2 ⊕ Y → ℂ, ((Φ ε).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-          ((Φ ε).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
+      LTI.CriticalPairSpectrum (Φ ε) := by
   obtain ⟨-, -, -, -, hE, -⟩ :=
     BlockDecoupling.riccati_eventually (Z := Fin 2) hρ le_rfl le_rfl le_rfl le_rfl
   obtain ⟨X, F, -, hFa, hric, hCF, hFc, hS'c, hS'0⟩ := CriticalBranch.effective_family hΦ h0 hE
@@ -1608,15 +1611,9 @@ passes through a similarity `P Φ Q` (`P Q = Q P = I`). -/
 @[tmio T, powerlib_foundation] private theorem pair_conj {Z : Type*} [Fintype Z] [DecidableEq Z]
     {P : Matrix Z (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) Z ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {Φ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
-    (h : ∀ μ ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
-      (∀ μ' ∈ spectrum ℂ (Φ.map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
-      ∀ v : Fin 2 ⊕ Y → ℂ, (Φ.map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-        (Φ.map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) :
-    ∀ μ ∈ spectrum ℂ ((P * Φ * Q).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
-      (∀ μ' ∈ spectrum ℂ ((P * Φ * Q).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ →
-        μ' = μ ∨ μ' = star μ) ∧
-      ∀ v : Z → ℂ, ((P * Φ * Q).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-        ((P * Φ * Q).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
+    (h : LTI.CriticalPairSpectrum Φ) :
+    LTI.CriticalPairSpectrum (P * Φ * Q) := by
+  unfold LTI.CriticalPairSpectrum at h ⊢
   rw [BlockAveraging.spectrum_conj hPQ hQP Φ]
   intro μ hμ h1
   obtain ⟨him, hpair, hss⟩ := h μ hμ h1
@@ -1660,14 +1657,8 @@ Floquet instability. -/
         (Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε) (2 * Real.pi / ω) 0).map
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
     (0 < secondM (coreData ω As A B) → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
-        (∀ μ' ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
-        ∀ v : Fin 2 ⊕ Y → ℂ, ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-          ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
-            (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) ∧
+      LTI.CriticalPairSpectrum (Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+        (2 * Real.pi / ω) 0)) ∧
     (∀ n, 1 ≤ n → (∀ i, 1 ≤ i → i < n → harmK (coreData ω As A B) i = 0) →
       0 < harmK (coreData ω As A B) n → ∀ k, 1 ≤ k →
       (∀ j, 2 ≤ j → j ≤ k → (aS (coreData ω As A B) j).re = 0) →
@@ -1845,14 +1836,8 @@ unstable. -/
           (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1) ∧
       (∃ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
           (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), ‖μ‖ = 1 ∧ μ.im ≠ 0) ∧
-      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
-        (∀ μ' ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
-        ∀ v : Fin 2 ⊕ Y → ℂ, ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-          ((Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
-            (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0 := by
+      LTI.CriticalPairSpectrum (Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B 0 ε)
+        (2 * Real.pi / ω) 0) := by
   set D := coreData ω As A B with hD
   set T := 2 * Real.pi / ω with hTdef
   have hT : 0 < T := by positivity
@@ -2153,14 +2138,8 @@ instability). -/
           (algebraMap ℝ ℂ) *ᵥ v = μ • v → ‖μ‖ < 1) ∧
     (0 < secondM (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
         (Q * A0' * P)) → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
-        (∀ μ' ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
-        ∀ v : X → ℂ, ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-          ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
-            (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) ∧
+      LTI.CriticalPairSpectrum (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
+        (2 * Real.pi / ω) 0)) ∧
     (∀ n, 1 ≤ n → (∀ i, 1 ≤ i → i < n → harmK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 *
         P.map (algebraMap ℝ ℂ)) (Q * A0' * P)) i = 0) →
       0 < harmK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
@@ -2227,14 +2206,8 @@ The multipliers and their semisimplicity are those of the modal core (`physical_
           (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ 1) ∧
         (∃ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
           (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), ‖μ‖ = 1 ∧ μ.im ≠ 0) ∧
-        ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
-          (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ → μ.im ≠ 0 ∧
-          (∀ μ' ∈ spectrum ℂ ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
-            (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ → μ' = μ ∨ μ' = star μ) ∧
-          ∀ v : X → ℂ, ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
-            (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-            ((Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
-              (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) ∧
+        LTI.CriticalPairSpectrum (Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε)
+          (2 * Real.pi / ω) 0)) ∧
     ((∀ n, harmK (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
         (Q * A0' * P)) n = 0) → ∀ k, 1 ≤ k →
       (∀ j, 2 ≤ j → j ≤ k → (aS (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 *

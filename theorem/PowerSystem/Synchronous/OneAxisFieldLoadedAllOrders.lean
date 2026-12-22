@@ -4,11 +4,11 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedThird
 
 /-! # The loaded one-axis machine on its threshold at every order: `Q = Δ₃ = 0`
 
-`OneAxisFieldLoaded.Loaded.orbit_at_threshold` decides the pumped loaded one-axis machine on its
+`Loaded.orbit_at_threshold` decides the pumped loaded one-axis machine on its
 threshold `|g/2| = |λ₁|` by the sign of `D₀ Q` (`Q = thresholdQuad`), and
 `Loaded.orbit_at_threshold_third` decides `Q = 0` by the sign of the third-order quantity `Δ₃`.
 This file treats `Q = 0` at every order through `SmoothAllOrders.smooth_orbit_all_orders`:
-* the machine field is analytic (`Loaded.contDiff_field` at the order `ω`,
+* the machine field is analytic (`OneAxis.Machine.contDiff_inputField` at the order `ω`,
   `ContDiffAt.analyticAt`), so the variational matrix along the small forced orbits is a power
   series `A + ε(A₀' + Re{A₁ e^{2jνt}}) + ε² ∑ₙ εⁿ Rₙ(t)` (`A₁ = smA1`, the pump matrix);
 * its critical exponent (`Loaded.kappa`, `SeriesAllOrders.seriesKappa` in the machine's modal
@@ -169,55 +169,16 @@ multiplier of the orbit (real eigenvector, no multiplier of modulus `> 1`)
             ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => smJ m.field m.point m.Vh (2 * m.ν)
               m.shiftMatrix ε t (y t)) (2 * Real.pi / (2 * m.ν)) 0).map (algebraMap ℝ ℂ)),
               ‖μ‖ ≤ 1) := by
-  -- the modal data of the machine (`eigen_data`, `BlockAveraging.modal_three`)
-  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := m.eigen_data hH hT ha hq hd hω hν hD0 hβ hγ
-  obtain ⟨hQP, hPQ, hA0', hL, hR⟩ := BlockAveraging.modal_three hν.ne' hr hu hur hr3 hu3 hur3
-  have hA0 : modalQ m.leftVec m.fieldLeft * matX m.field m.point *
-      modalP m.rightVec m.fieldRight = fromBlocks (complexSymm 0 (2 * m.ν / 2)) 0 0
-        !![-m.sigma] := by
-    rw [hA0', mul_div_cancel_left₀ _ two_ne_zero]
-  have hsr := ThreeStateThirdOrder.rho_one hν (neg_lt_zero.2 hσ)
-  obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
+  -- the modal data of the machine (`modal_data`)
+  obtain ⟨hQP, hPQ, hA0, hsr, hL, hR⟩ :=
+    m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
+  obtain ⟨hre, -⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
   have hz := m.forced_response hH hT ha hq hd hν hβ hγ
   have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
-  -- the threshold `|g/2|² = |λ₁|²` from its closed form (`pump_norm_sq`, `thresholdSign_eq`)
-  have hgap : ‖m.pump / 2‖ ^ 2 -
-        (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) =
-      (1 / m.tau ^ 2 + m.ν ^ 2) /
-          (144 * m.ν ^ 6 * (m.ν ^ 2 + m.sigma ^ 2) * (4 * m.ν ^ 2 + m.sigma ^ 2)) *
-        ((m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
-            ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
-              (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
-              4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) -
-          36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2) := by
-    obtain ⟨-, -, hM⟩ := m.thresholdSign_eq hH hT ha hd hν hD0 hβ hγ
-    have h2 : (‖(2 : ℂ)‖ : ℝ) = 2 := by simp
-    rw [norm_div, div_pow, m.pump_norm_sq hH hT ha hd hω hν hD0 hβ hγ hσ, hM, h2]
-    have hν0 : m.ν ≠ 0 := hν.ne'
-    have hH0 : m.H ≠ 0 := hH.ne'
-    have h1 : m.ν ^ 2 + m.sigma ^ 2 ≠ 0 := by positivity
-    have h3 : m.sigma ^ 2 + m.ν ^ 2 ≠ 0 := by positivity
-    field_simp
-    ring
-  have hthr : ‖m.pump / 2‖ ^ 2 =
-      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by
-    rw [← sub_eq_zero, hgap, hthr', sub_self, mul_zero]
-  have hA1 := m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne' m.z
+  -- the boundary data on the threshold (`threshold_boundary_data`)
+  obtain ⟨-, hs, hbd⟩ :=
+    m.threshold_boundary_data hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr'
   obtain ⟨hyp, hyd⟩ := m.second_order_response hH hT ha hq hd hν hβ hγ hσ
-  have hs : (physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
-      physRight (modalP m.rightVec m.fieldRight))).re < 0 := by
-    rw [hL, hR, hre]
-    have : 0 < (m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2) := by positivity
-    have : 0 < m.Dh / (4 * m.H) := by positivity
-    nlinarith
-  have hbd : ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
-      physRight (modalP m.rightVec m.fieldRight))‖ ^ 2 =
-      ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (smA1 m.field m.point m.Vh m.z *ᵥ
-        star (physRight (modalP m.rightVec m.fieldRight))) / 2‖ ^ 2 := by
-    rw [hL, hR, hnorm, hA1]
-    exact hthr.symm
   have hR2 : (fun t => smDx m.field m.point (m.y2 t) +
       smB2 m.field m.point m.Vh (2 * m.ν) m.z t) = m.R2 :=
     funext (m.R2_eq ha.ne' hq.ne' hH.ne' hT.ne')
@@ -225,7 +186,7 @@ multiplier of the orbit (real eigenvector, no multiplier of modulus `> 1`)
   have hΔ := (m.orbit_at_threshold_third hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr' hQ).1
   -- the field is analytic
   have hF : AnalyticAt ℝ m.field m.point :=
-    (m.contDiff_field ha.ne' hq.ne' (n := ω)).contDiffAt.analyticAt
+    ((m.machine 0).contDiff_inputField ha.ne' hq.ne' (n := ω)).contDiffAt.analyticAt
   obtain ⟨R, hRc, hRb, hRJ, c, hc, hverd, hflat⟩ :=
     SmoothAllOrders.smooth_orbit_all_orders hF m.field_point hω2 hPQ hQP _ hA0 hsr hz
       m.shiftMatrix hs hbd

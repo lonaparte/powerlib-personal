@@ -141,16 +141,19 @@ Results.
   `Loaded.sigma`, `Loaded.K1δ`, `Loaded.K1E`, `Loaded.K4δ`, `Loaded.shiftMatrix`,
   `Loaded.rightVec`, `Loaded.leftVec`, `Loaded.fieldRight`, `Loaded.fieldLeft`, `Loaded.z`,
   `Loaded.pumpMatrix`, `Loaded.pump` — the instance; `field_apply`, `field_add_shift_eq`,
-  `contDiff_field`, `field_point`.
-* `Loaded.dxMat`, `Loaded.K1δδ`, `Loaded.K1δE`, `Loaded.K4δδ`, `Loaded.hZero`, `Loaded.hTwo`,
+  `field_point`, `K3_pos`, `tau_pos`.
+* `OneAxis.Machine.curvMat`, `OneAxis.Machine.toMatrix_fderiv2_jacX_inputField` — the mixed
+  second derivative `D²(∂ₓF)(q)[h, c]` of the input field
+  (`OneAxisFieldPumped`: `OneAxis.Machine.inputField` and its first derivatives) at every point.
+* `Loaded.K1δδ`, `Loaded.K1δE`, `Loaded.K4δδ`, `Loaded.hZero`, `Loaded.hTwo`,
   `Loaded.res`, `Loaded.w0`, `Loaded.w1`, `Loaded.w2`, `Loaded.y2`, `Loaded.R2`, `Loaded.R2c`,
   `Loaded.R2f`, `Loaded.R2s`, `Loaded.thresholdMixed`, `Loaded.thresholdPoly`,
   `Loaded.thresholdNum`, `Loaded.pumpPoly`, `Loaded.thresholdSign`, `Loaded.machineQuad`,
   `Loaded.quadXX`, `Loaded.quadXT`, `Loaded.quadTT`, `Loaded.quadOne`, `Loaded.thresholdQuad` —
   the second-order data.
-* `matX_field`, `matX_point`, `fderivW_field`, `smDx_field`, `smDx_point`,
-  `smM1_field`, `smM1_point`, `smA1_point` — the derivatives at every point and at the loaded
-  operating point; `eigen_data`, `forced_response` — the modal data and the forced response;
+* `matX_point`, `smDx_point`, `smM1_point`, `smA1_point` — the derivatives at the loaded
+  operating point; `eigen_data`, `modal_data`, `forced_response` — the modal data and the forced
+  response;
   `shift_eq`, `shift_norm_sq` — `λ₁`, its real part and its modulus; `hopfChar_ne` — the
   resolvents `(jxI − ∂ₓF(q₀))⁻¹`, `x² ≠ ν²`, exist.
 * `fderiv2_point`, `smH2_point`, `smH0_point`, `smH2c_point`, `smB2_point`,
@@ -159,7 +162,9 @@ Results.
   `thresholdMixed_eq` — `Φ` as one real rational expression with sign numerator `N`, and
   `N = (V̂/T'_{d0})² ω₀² S` on the threshold; `pump_norm_sq` — `|g|²` in closed form;
   `thresholdSign_eq` — `S` in the machine data, `S ∝ D₀ Q`, and `M` as a sum of two squares;
-  `machineQuad_sign` — the sign of `Q` in the plane `(ω₀K₁δ/(2H), cot δ₀)`.
+  `machineQuad_sign` — the sign of `Q` in the plane `(ω₀K₁δ/(2H), cot δ₀)`; `threshold_gap` —
+  `|g/2|² − |λ₁|²` in closed form; `threshold_boundary_data` — on the threshold, `|g/2| = |λ₁|`
+  and the modal boundary hypotheses.
 * `orbit_exp_stable`, `orbit_unstable`, `orbit_at_threshold` — the nonlinear forced orbit below,
   above and on the threshold; `orbit_at_threshold_third` — on the threshold with `Q = 0`: `Δ = 0`,
   the third-order response `y₃` exists and is unique, and the sign of `Δ₃` decides.
@@ -174,6 +179,66 @@ membership is stated, so no `connection%` statement arises.
 -/
 
 noncomputable section
+
+namespace powerlib.Synchronous.OneAxis.Machine
+
+open powerlib.ParametricResonance
+open powerlib.ParametricResonance.ForcedOrbit (jacX)
+
+variable (M : Machine)
+
+/-- `D²(∂ₓF)(q)[h, (y, ·)]` at a state with angle `δ` and EMF `E`: the derivative along `h` of
+`D_x(∂ₓF)(q) y = dxMat δ E y`. -/
+def curvMat (δ E : ℝ) (h y : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+  !![0, 0, 0;
+    -((((-(E * M.V * Real.cos δ / (M.Xd' + M.Xe)) +
+        4 * ((M.Xq - M.Xd') * M.V ^ 2 * Real.cos (2 * δ) / ((M.Xq + M.Xe) * (M.Xd' + M.Xe)))) *
+          h 0 - M.V * Real.sin δ / (M.Xd' + M.Xe) * h 2) * y 0 -
+        M.V * Real.sin δ / (M.Xd' + M.Xe) * h 0 * y 2) / (2 * M.H)), 0,
+      M.V * Real.sin δ / (M.Xd' + M.Xe) * h 0 * y 0 / (2 * M.H);
+    (M.Xd - M.Xd') * M.V * Real.sin δ / (M.Xd' + M.Xe) * h 0 * y 0 / M.Td0, 0, 0]
+
+/-- **The mixed second derivative of the Jacobian of the input field at every point**:
+`D²(∂ₓF)(q)[h, c] = curvMat (q₀) (q₂) h_x c_x`
+(`PolynomialField.toMatrix_fderiv2_jacX_of_line` along `q + s h`). -/
+@[tmio M, powerlib_domain] theorem toMatrix_fderiv2_jacX_inputField (ha : M.Xd' + M.Xe ≠ 0)
+    (hq : M.Xq + M.Xe ≠ 0) (hH : M.H ≠ 0) (hT : M.Td0 ≠ 0) (q h c : (Fin 3 → ℝ) × ℝ) :
+    LinearMap.toMatrix' ((fderiv ℝ (fderiv ℝ (jacX M.inputField)) q h c :
+      (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ)) : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ)) =
+      M.curvMat (q.1 0) (q.1 2) h.1 c.1 := by
+  have hδ : HasDerivAt (fun s : ℝ => q.1 0 + s * h.1 0) (h.1 0) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (h.1 0)).const_add (q.1 0)
+  have hE : HasDerivAt (fun s : ℝ => q.1 2 + s * h.1 2) (h.1 2) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (h.1 2)).const_add (q.1 2)
+  refine PolynomialField.toMatrix_fderiv2_jacX_of_line (M.contDiff_inputField ha hq (n := 3))
+    (M.smM1_inputField ha hq hH hT) h c
+    (Dr := fun s => M.dxMat (q.1 0 + s * h.1 0) (q.1 2 + s * h.1 2) c.1)
+    (fun s => by rw [M.smDx_inputField ha hq hH hT]; simp) fun i j => ?_
+  fin_cases i <;> fin_cases j <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.of_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+      Matrix.tail_cons, dxMat, curvMat]
+  · exact hasDerivAt_const _ _
+  · exact hasDerivAt_const _ _
+  · exact hasDerivAt_const _ _
+  · have h1 := ((((hE.mul_const M.V).mul hδ.sin).div_const (M.Xd' + M.Xe)).neg.add
+      ((((hδ.const_mul 2).sin.const_mul ((M.Xq - M.Xd') * M.V ^ 2)).div_const
+        ((M.Xq + M.Xe) * (M.Xd' + M.Xe))).const_mul 2)).mul_const (c.1 0)
+    have h2 := ((hδ.cos.const_mul M.V).div_const (M.Xd' + M.Xe)).mul_const (c.1 2)
+    convert ((h1.add h2).const_mul (1 / (2 * M.H))).neg using 1
+    simp only [zero_mul, add_zero]; field_simp; ring
+  · exact hasDerivAt_const _ _
+  · convert ((((hδ.cos.const_mul M.V).div_const (M.Xd' + M.Xe)).div_const
+      (2 * M.H)).mul_const (c.1 0)).neg using 1
+    simp only [zero_mul, add_zero]; field_simp
+  · convert ((((hδ.cos.const_mul ((M.Xd - M.Xd') * M.V)).div_const (M.Xd' + M.Xe)).div_const
+      M.Td0).mul_const (c.1 0)).neg using 1
+    simp only [zero_mul, add_zero]; field_simp
+  · exact hasDerivAt_const _ _
+  · exact hasDerivAt_const _ _
+
+end powerlib.Synchronous.OneAxis.Machine
+
 namespace powerlib.Synchronous.OneAxisFieldPumped
 
 open Complex Matrix Filter Topology Set
@@ -224,9 +289,9 @@ def Efd0 : ℝ := m.base.fieldEMF m.δ0 m.E0
 def machine (w : ℝ) : OneAxis.Machine :=
   ⟨m.H, m.D0, m.ω₀, m.Td0, m.Xd, m.Xd', m.Xq, m.Xe, m.V, m.Tm0, w⟩
 
-/-- The one-axis field with field voltage `w`, on `(Fin 3 → ℝ) × ℝ`. -/
-def field (q : (Fin 3 → ℝ) × ℝ) : Fin 3 → ℝ :=
-  WithLp.ofLp ((m.machine q.2).field (WithLp.toLp 2 q.1))
+/-- The one-axis field with field voltage `w`, on `(Fin 3 → ℝ) × ℝ`
+(`OneAxis.Machine.inputField`). -/
+abbrev field : (Fin 3 → ℝ) × ℝ → Fin 3 → ℝ := (m.machine 0).inputField
 
 /-- The operating point `((δ₀, 0, E₀), E_fd0)`. -/
 def point : (Fin 3 → ℝ) × ℝ := (![m.δ0, 0, m.E0], m.Efd0)
@@ -248,6 +313,16 @@ def tau : ℝ := m.K3 * m.Td0
 
 /-- The decay rate of the field pole at the Hopf point, `σ = 1/τ + D₀/(2H)`. -/
 def sigma : ℝ := 1 / m.tau + m.D0 / (2 * m.H)
+
+/-- `K₃ > 0` for positive reactance sums. -/
+@[tmio M, powerlib_domain] theorem K3_pos (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) :
+    0 < m.K3 := by
+  simp only [K3, base, OneAxis.Machine.K₃]; exact div_pos ha hd
+
+/-- `τ = K₃T'_{d0} > 0`. -/
+@[tmio M, powerlib_domain] theorem tau_pos (hT : 0 < m.Td0) (ha : 0 < m.Xd' + m.Xe)
+    (hd : 0 < m.Xd + m.Xe) : 0 < m.tau :=
+  mul_pos (m.K3_pos ha hd) hT
 
 /-- `∂K₁/∂δ = −E₀V sin δ₀/(X'_d + X_e) + 2(X_q − X'_d)V² sin 2δ₀/((X_q + X_e)(X'_d + X_e))`. -/
 def K1δ : ℝ :=
@@ -301,8 +376,9 @@ def pump : ℂ := m.leftVec ⬝ᵥ (m.pumpMatrix *ᵥ star m.rightVec)
       (q.2 - m.base.fieldEMF (q.1 0) (q.1 2)) / m.Td0] := by
   funext i
   fin_cases i <;>
-    simp [field, OneAxis.Machine.field, machine, base, OneAxis.Machine.torque,
-      OneAxis.Machine.fieldEMF, OneAxis.Machine.currentD, OneAxis.Machine.currentQ]
+    simp [field, OneAxis.Machine.inputField, OneAxis.Machine.field, machine, base,
+      OneAxis.Machine.torque, OneAxis.Machine.fieldEMF, OneAxis.Machine.currentD,
+      OneAxis.Machine.currentQ]
 
 /-- **The driven field with the residual damping is the one-axis machine with `D = D₀ + εD̂`**:
 `F(x₀ + y, w) + εA₀'y` is the field of `OneAxis.Machine` with damping `D₀ + εD̂`, torque `T_m0`
@@ -319,28 +395,6 @@ and field voltage `w`. -/
       point, dotProduct, Fin.sum_univ_three]
   ring
 
-@[tmio M, powerlib_domain] theorem contDiff_field (ha : m.Xd' + m.Xe ≠ 0)
-    (hq : m.Xq + m.Xe ≠ 0) {n : WithTop ℕ∞} : ContDiff ℝ n m.field := by
-  have e : m.field = fun q => ![m.ω₀ * q.1 1,
-      (m.Tm0 - (q.1 2 * m.V * Real.sin (q.1 0) / (m.Xd' + m.Xe) -
-        (m.Xq - m.Xd') * m.V ^ 2 * Real.sin (2 * q.1 0) / (2 * ((m.Xq + m.Xe) * (m.Xd' + m.Xe))))
-          - m.D0 * q.1 1) / (2 * m.H),
-      (q.2 - (q.1 2 * ((m.Xd + m.Xe) / (m.Xd' + m.Xe)) -
-        (m.Xd - m.Xd') * m.V * Real.cos (q.1 0) / (m.Xd' + m.Xe))) / m.Td0] := by
-    funext q
-    rw [m.field_apply, m.base.torque_eq ha hq, m.base.fieldEMF_eq ha]
-    rfl
-  rw [e]
-  have hx : ∀ i : Fin 3, ContDiff ℝ n fun q : (Fin 3 → ℝ) × ℝ => q.1 i := fun i =>
-    (contDiff_apply ℝ ℝ i).comp contDiff_fst
-  have h0 := hx 0
-  have h1 := hx 1
-  have h2 := hx 2
-  refine contDiff_pi.2 fun i => ?_
-  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-    Matrix.tail_cons] <;> fun_prop
-
 /-- The operating point is an equilibrium: the mechanical torque balances the air-gap torque,
 the field voltage balances the field EMF. -/
 @[tmio M, powerlib_domain] theorem field_point : m.field m.point = 0 := by
@@ -348,83 +402,18 @@ the field voltage balances the field EMF. -/
   funext i
   fin_cases i <;> simp [point, Tm0, Efd0]
 
-/-- **The Jacobian of the field is the Heffron–Phillips state matrix** of the machine with
-damping `D₀` at `(δ, E'_q)` (`OneAxis.Machine.hasFDerivAt_field`). -/
-@[tmio M, powerlib_domain] theorem matX_field (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
-    (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) (q : (Fin 3 → ℝ) × ℝ) :
-    matX m.field q = (m.base.linParams (q.1 0) (q.1 2)).stateMatrix := by
-  refine ForcedOrbit.matX_of_line
-    ((m.contDiff_field ha hq (n := 1)).differentiable (by norm_num) _) fun y => ?_
-  have hF := (m.machine q.2).hasFDerivAt_field ha hq hH hT (WithLp.toLp 2 q.1)
-  have hl : HasDerivAt (fun s : ℝ => WithLp.toLp 2 (q.1 + s • y)) (WithLp.toLp 2 y) 0 := by
-    have h := ((hasDerivAt_id (0 : ℝ)).smul_const (WithLp.toLp 2 y)).const_add
-      (WithLp.toLp 2 q.1)
-    convert h using 1
-    · funext s; simp
-    · simp
-  have h2 := hF.comp_hasDerivAt_of_eq (0 : ℝ) hl (by simp)
-  exact (EuclideanSpace.equiv (Fin 3) ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) h2
-
 /-- **At the loaded operating point the linearization is the Hopf core**
 `[[0, ω₀, 0], [−K₁/(2H), −D₀/(2H), −K₂/(2H)], [−K₄/T'_{d0}, 0, −1/τ]]`. -/
 @[tmio M, powerlib_domain] theorem matX_point (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
     (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) :
     matX m.field m.point = hopfMat m.ω₀ (-m.K1 / (2 * m.H)) (-m.D0 / (2 * m.H))
       (-m.K2 / (2 * m.H)) (-m.K4 / m.Td0) (-1 / (m.K3 * m.Td0)) := by
-  rw [m.matX_field ha hq hH hT]
+  rw [(m.machine 0).matX_inputField ha hq hH hT]
+  change (m.base.linParams _ _).stateMatrix = _
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [point, FluxDecayParametric.Params.stateMatrix, OneAxis.Machine.linParams, hopfMat,
       K1, K2, K3, K4, base]
-
-/-- The matrix `D_x(∂ₓF) y` of the one-axis field at the angle `δ` and the flux `E`. -/
-def dxMat (δ E : ℝ) (y : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![0, 0, 0;
-    -(1 / (2 * m.H) * ((-(E * m.V * Real.sin δ / (m.Xd' + m.Xe)) +
-        2 * ((m.Xq - m.Xd') * m.V ^ 2 * Real.sin (2 * δ) / ((m.Xq + m.Xe) * (m.Xd' + m.Xe)))) *
-          y 0 + m.V * Real.cos δ / (m.Xd' + m.Xe) * y 2)), 0,
-      -(m.V * Real.cos δ / (m.Xd' + m.Xe) / (2 * m.H) * y 0);
-    -((m.Xd - m.Xd') * m.V * Real.cos δ / (m.Xd' + m.Xe) / m.Td0 * y 0), 0, 0]
-
-/-- **The second derivative along the state at every point**: `K₁` varies with `δ` and `E'_q`,
-`K₂` and `K₄` with `δ`. -/
-@[tmio M, powerlib_domain] theorem smDx_field (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
-    (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) (q : (Fin 3 → ℝ) × ℝ) (y : Fin 3 → ℝ) :
-    smDx m.field q y = m.dxMat (q.1 0) (q.1 2) y := by
-  refine ForcedOrbit.smDx_of_line ((m.contDiff_field ha hq (n := 2)).contDiffAt) y
-    (Jr := fun t => (m.base.linParams (q.1 0 + t * y 0) (q.1 2 + t * y 2)).stateMatrix)
-    (Filter.Eventually.of_forall fun t => by
-      rw [m.matX_field ha hq hH hT]
-      simp) fun i j => ?_
-  have hδ : HasDerivAt (fun t : ℝ => q.1 0 + t * y 0) (y 0) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (y 0)).const_add (q.1 0)
-  have hE : HasDerivAt (fun t : ℝ => q.1 2 + t * y 2) (y 2) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (y 2)).const_add (q.1 2)
-  fin_cases i <;> fin_cases j <;>
-    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.of_apply,
-      Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.head_cons, Matrix.tail_cons, Matrix.empty_val', Matrix.cons_val_fin_one,
-      FluxDecayParametric.Params.stateMatrix, OneAxis.Machine.linParams, dxMat]
-  · exact hasDerivAt_const _ _
-  · exact hasDerivAt_const _ _
-  · exact hasDerivAt_const _ _
-  · have h := (((hE.mul_const m.V).mul hδ.cos).div_const (m.Xd' + m.Xe)).sub
-      (((hδ.const_mul 2).cos.mul_const ((m.Xq - m.Xd') * m.V ^ 2)).div_const
-        ((m.Xq + m.Xe) * (m.Xd' + m.Xe)))
-    convert (h.neg.div_const (2 * m.H)) using 1
-    · funext t; simp only [OneAxis.Machine.K₁, base, Pi.sub_apply, Pi.mul_apply,
-        Pi.neg_apply]; ring
-    · simp; field_simp; ring
-  · exact hasDerivAt_const _ _
-  · convert ((hδ.sin.const_mul m.V).div_const (m.Xd' + m.Xe)).neg.div_const (2 * m.H) using 1
-    · funext t; simp [OneAxis.Machine.K₂, base]
-    · simp; field_simp
-  · convert (((hδ.sin.const_mul ((m.Xd - m.Xd') * m.V)).div_const (m.Xd' + m.Xe)).neg.div_const
-      m.Td0) using 1
-    · funext t; simp [OneAxis.Machine.K₄, base]
-    · simp; field_simp
-  · exact hasDerivAt_const _ _
-  · exact hasDerivAt_const _ _
 
 /-- **The second derivative along the state at the loaded operating point**: `K₁` varies with `δ`
 and `E'_q`, `K₂` and `K₄` with `δ`. -/
@@ -434,42 +423,13 @@ and `E'_q`, `K₂` and `K₄` with `δ`. -/
       !![0, 0, 0;
         -(1 / (2 * m.H) * (m.K1δ * y 0 + m.K1E * y 2)), 0, -(m.K1E / (2 * m.H) * y 0);
         -(m.K4δ / m.Td0 * y 0), 0, 0] := by
-  rw [m.smDx_field ha hq hH hT]
+  rw [(m.machine 0).smDx_inputField ha hq hH hT]
   rfl
-
-/-- The field voltage does not enter the Jacobian at any point: `D_w(∂ₓF) = 0`. -/
-@[tmio M, powerlib_domain] theorem smM1_field (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
-    (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) (q : (Fin 3 → ℝ) × ℝ) : smM1 m.field q = 0 := by
-  refine ForcedOrbit.smM1_of_line ((m.contDiff_field ha hq (n := 2)).contDiffAt)
-    (Jr := fun _ => (m.base.linParams (q.1 0) (q.1 2)).stateMatrix)
-    (Filter.Eventually.of_forall fun t => by
-      rw [m.matX_field ha hq hH hT]) fun i j => ?_
-  simpa using hasDerivAt_const (0 : ℝ) ((m.base.linParams (q.1 0) (q.1 2)).stateMatrix i j)
 
 /-- The field voltage does not enter the Jacobian: `D_w(∂ₓF) = 0`. -/
 @[tmio M, powerlib_domain] theorem smM1_point (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
     (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) : smM1 m.field m.point = 0 :=
-  m.smM1_field ha hq hH hT m.point
-
-/-- The input direction `∂_wF(q) = (0, 0, 1/T'_{d0})` at every point. -/
-@[tmio M, powerlib_domain] theorem fderivW_field (ha : m.Xd' + m.Xe ≠ 0)
-    (hq : m.Xq + m.Xe ≠ 0) (q : (Fin 3 → ℝ) × ℝ) :
-    fderiv ℝ m.field q (0, 1) = ![0, 0, 1 / m.Td0] := by
-  refine ForcedOrbit.fderivW_of_line
-    ((m.contDiff_field ha hq (n := 1)).differentiable (by norm_num) _) ?_
-  have e : (fun s : ℝ => m.field (q.1, q.2 + s)) =
-      fun s => m.field (q.1, q.2) + ![0, 0, s * (1 / m.Td0)] := by
-    funext s
-    rw [m.field_apply, m.field_apply]
-    funext i
-    fin_cases i <;> simp
-    ring
-  rw [e]
-  refine HasDerivAt.const_add _ (hasDerivAt_pi.2 fun i => ?_)
-  fin_cases i
-  · exact hasDerivAt_const _ _
-  · exact hasDerivAt_const _ _
-  · simpa using (hasDerivAt_id (0 : ℝ)).mul_const (1 / m.Td0)
+  (m.machine 0).smM1_inputField ha hq hH hT m.point
 
 /-- **The modulation along the forced orbit** at the loaded point: `A₁ = D_x(∂ₓF) z`, the angle
 response `z₀` and the flux response `z₂` modulating `K₁`, `K₂`, `K₄` through the `sin δ₀`,
@@ -520,8 +480,7 @@ response `z₀` and the flux response `z₂` modulating `K₁`, `K₂`, `K₄` t
       matX m.field m.point *ᵥ m.fieldRight = (-m.sigma) • m.fieldRight ∧
       m.fieldLeft ᵥ* matX m.field m.point = (-m.sigma) • m.fieldLeft ∧
       m.fieldLeft ⬝ᵥ m.fieldRight = 1 := by
-  have hK : m.K3 ≠ 0 := by
-    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
   obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
   have hs : -m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0) = -m.sigma := by
     simp only [sigma, tau]; ring
@@ -537,13 +496,13 @@ field flux and, through `K₂`, the angle and the speed. -/
     (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2) :
     (((2 * m.ν : ℝ) : ℂ) * I) • m.z - (matX m.field m.point).map (algebraMap ℝ ℂ) *ᵥ m.z =
       (m.Vh : ℂ) • fun i => ((fderiv ℝ m.field m.point (0, 1) i : ℝ) : ℂ) := by
-  have hK : m.K3 ≠ 0 := by
-    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
   obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
-  rw [m.matX_point ha.ne' hq.ne' hH.ne' hT.ne', m.fderivW_field ha.ne' hq.ne' m.point, z,
+  rw [m.matX_point ha.ne' hq.ne' hH.ne' hT.ne',
+    (m.machine 0).fderivW_inputField ha.ne' hq.ne' m.point, z,
     HopfThree.hopf_forced hν.ne' h1 h2]
   funext i
-  fin_cases i <;> simp [div_eq_mul_inv]
+  fin_cases i <;> simp [div_eq_mul_inv, machine]
 
 /-! ### The second-order data at the loaded operating point -/
 
@@ -595,8 +554,9 @@ Jacobian). -/
 @[tmio M, powerlib_domain] theorem fderiv2_point (ha : m.Xd' + m.Xe ≠ 0)
     (hq : m.Xq + m.Xe ≠ 0) (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) (a c : (Fin 3 → ℝ) × ℝ) :
     fderiv ℝ (fderiv ℝ m.field) m.point a c = smDx m.field m.point a.1 *ᵥ c.1 := by
-  rw [PolynomialField.fderiv2_of_input_const ((m.contDiff_field ha hq (n := 2)).contDiffAt)
-    (m.fderivW_field ha hq) a c, m.smM1_point ha hq hH hT, smul_zero, add_zero]
+  rw [PolynomialField.fderiv2_of_input_const
+    (((m.machine 0).contDiff_inputField ha hq (n := 2)).contDiffAt)
+    ((m.machine 0).fderivW_inputField ha hq) a c, m.smM1_point ha hq hH hT, smul_zero, add_zero]
 
 /-- **The second-order forcing at the loaded operating point** in closed form: with
 `k = Re{z e^{jωt}}`, `h₂ = ½ D²F(q₀)[k, k] + A₀' k =
@@ -648,8 +608,7 @@ Jacobian). -/
     (hσ : 0 < m.sigma) (x : ℝ) (hx : x ^ 2 ≠ m.ν ^ 2) :
     HopfThree.hopfChar m.ω₀ (-m.K1 / (2 * m.H)) (-m.D0 / (2 * m.H)) (-m.K2 / (2 * m.H))
       (-m.K4 / m.Td0) (-1 / (m.K3 * m.Td0)) ((x : ℂ) * I) ≠ 0 := by
-  have hK : m.K3 ≠ 0 := by
-    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
   obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
   rw [HopfThree.hopfChar_eq h1 h2]
   have e1 : ((x : ℂ) * I) ^ 2 + (m.ν : ℂ) ^ 2 = ((m.ν ^ 2 - x ^ 2 : ℝ) : ℂ) := by
@@ -705,7 +664,7 @@ with `w₀ = −∂ₓF(q₀)⁻¹ hZero`, `w₁ = (2jνI − ∂ₓF(q₀))⁻�
 /-- **The second-order part of the Jacobian at the loaded operating point** in closed form: with
 `k = Re{z e^{jωt}}`, `B₂ = ½ D²(∂ₓF)(q₀)[k, k]` has the rows `0`,
 `(−(K₁δδ k₀² + 2K₁δE k₀k₂)/(4H), 0, −K₁δE k₀²/(4H))`, `(−K₄δδ k₀²/(2T'_{d0}), 0, 0)`
-(`PolynomialField.toMatrix_fderiv2_jacX_of_line`). -/
+(`OneAxis.Machine.toMatrix_fderiv2_jacX_inputField`). -/
 @[tmio M, powerlib_domain] theorem smB2_point (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
     (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) (ω : ℝ) (z : Fin 3 → ℂ) (t : ℝ) :
     smB2 m.field m.point m.Vh ω z t =
@@ -714,45 +673,12 @@ with `w₀ = −∂ₓF(q₀)⁻¹ hZero`, `w₁ = (2jνI − ∂ₓF(q₀))⁻�
           0, -(m.K1δE * harm z ω t 0 ^ 2 / (4 * m.H));
         -(m.K4δδ * harm z ω t 0 ^ 2 / (2 * m.Td0)), 0, 0] := by
   set h := ForcedOrbitSecond.smK z m.Vh ω t with hh
-  set k := harm z ω t with hk
-  have hk1 : h.1 = k := rfl
-  have hδ : HasDerivAt (fun s : ℝ => m.δ0 + s * k 0) (k 0) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (k 0)).const_add m.δ0
-  have hE : HasDerivAt (fun s : ℝ => m.E0 + s * k 2) (k 2) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (k 2)).const_add m.E0
-  have hM := PolynomialField.toMatrix_fderiv2_jacX_of_line (m.contDiff_field ha hq (n := 3))
-    (m.smM1_field ha hq hH hT) h (q0 := m.point)
-    (Dr := fun s => m.dxMat (m.δ0 + s * k 0) (m.E0 + s * k 2) k)
-    (fun s => by rw [m.smDx_field ha hq hH hT, hk1]; simp [point, hk1])
-    (M := !![0, 0, 0;
-      -(1 / (2 * m.H) * (m.K1δδ * k 0 ^ 2 + 2 * m.K1δE * k 0 * k 2)), 0,
-        -(m.K1δE / (2 * m.H) * k 0 ^ 2);
-      -(m.K4δδ / m.Td0 * k 0 ^ 2), 0, 0]) (fun i j => by
-      fin_cases i <;> fin_cases j <;>
-        simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.of_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-          Matrix.tail_cons, dxMat]
-      · exact hasDerivAt_const _ _
-      · exact hasDerivAt_const _ _
-      · exact hasDerivAt_const _ _
-      · have h1 := ((((hE.mul_const m.V).mul hδ.sin).div_const (m.Xd' + m.Xe)).neg.add
-          ((((hδ.const_mul 2).sin.const_mul ((m.Xq - m.Xd') * m.V ^ 2)).div_const
-            ((m.Xq + m.Xe) * (m.Xd' + m.Xe))).const_mul 2)).mul_const (k 0)
-        have h2 := ((hδ.cos.const_mul m.V).div_const (m.Xd' + m.Xe)).mul_const (k 2)
-        convert ((h1.add h2).const_mul (1 / (2 * m.H))).neg using 1
-        simp only [zero_mul, add_zero, K1δδ, K1δE]; ring
-      · exact hasDerivAt_const _ _
-      · convert ((((hδ.cos.const_mul m.V).div_const (m.Xd' + m.Xe)).div_const
-          (2 * m.H)).mul_const (k 0)).neg using 1
-        simp only [zero_mul, add_zero, K1δE]; ring
-      · convert ((((hδ.cos.const_mul ((m.Xd - m.Xd') * m.V)).div_const (m.Xd' + m.Xe)).div_const
-          m.Td0).mul_const (k 0)).neg using 1
-        simp only [zero_mul, add_zero, K4δδ]; ring
-      · exact hasDerivAt_const _ _
-      · exact hasDerivAt_const _ _)
-  rw [ForcedOrbitSecond.smB2, ← hh, hM]
+  have hk1 : h.1 = harm z ω t := rfl
+  rw [ForcedOrbitSecond.smB2, ← hh,
+    (m.machine 0).toMatrix_fderiv2_jacX_inputField ha hq hH hT, hk1]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp <;> field_simp <;> ring
+  fin_cases i <;> fin_cases j <;>
+    simp [OneAxis.Machine.curvMat, point, machine, K1δδ, K1δE, K4δδ] <;> field_simp <;> ring
 
 /-- **The residual damping on the pair**: `λ₁ = u A₀' r = −(D̂/(2H))(jν + 1/τ)/(2(jν + σ))`. -/
 @[tmio M, powerlib_domain] theorem shift_eq (hω : m.ω₀ ≠ 0) (hν : m.ν ≠ 0) :
@@ -773,33 +699,6 @@ with `w₀ = −∂ₓF(q₀)⁻¹ hZero`, `w₁ = (2jνI − ∂ₓF(q₀))⁻�
   rw [hne]
   ring
 
-/-- `Re` and `|·|²` of `−c(jν + a)/(2(jν + σ))`. -/
-@[tmio T, powerlib_foundation] private theorem shift_parts (c a σ ν : ℝ) (hσ : 0 < σ) :
-    (-(c : ℂ) * (((ν : ℂ) * I + a) / (2 * ((ν : ℂ) * I + σ)))).re =
-        -(c / 2) * ((σ * a + ν ^ 2) / (σ ^ 2 + ν ^ 2)) ∧
-      ‖-(c : ℂ) * (((ν : ℂ) * I + a) / (2 * ((ν : ℂ) * I + σ)))‖ ^ 2 =
-        (c / 2) ^ 2 * ((a ^ 2 + ν ^ 2) / (σ ^ 2 + ν ^ 2)) := by
-  have hd : σ ^ 2 + ν ^ 2 ≠ 0 := by positivity
-  have e : -(c : ℂ) * (((ν : ℂ) * I + a) / (2 * ((ν : ℂ) * I + σ))) =
-      ((-(c / 2) * ((σ * a + ν ^ 2) / (σ ^ 2 + ν ^ 2)) : ℝ) : ℂ) +
-        ((-(c / 2) * ((σ * ν - a * ν) / (σ ^ 2 + ν ^ 2)) : ℝ) : ℂ) * I := by
-    have hz : (ν : ℂ) * I + σ ≠ 0 := by
-      intro h
-      have := congrArg Complex.re h
-      simp at this
-      exact hσ.ne' this
-    have hdc : ((σ ^ 2 + ν ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hd
-    push_cast at hdc ⊢
-    field_simp
-    ring_nf
-    rw [Complex.I_sq]
-    ring
-  rw [e, Complex.sq_norm, Complex.normSq_add_mul_I, Complex.add_re, Complex.ofReal_re,
-    Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
-  refine ⟨by ring, ?_⟩
-  field_simp
-  ring
-
 /-- **The first-order damping and its modulus**: `Re λ₁ = −(D̂/(4H))(σ/τ + ν²)/(σ² + ν²)` and
 `|λ₁|² = (D̂/(4H))²(1/τ² + ν²)/(σ² + ν²)`; at no load (`σ = 1/τ`) `|λ₁| = |D̂|/(4H)`. -/
 @[tmio M, powerlib_domain] theorem shift_norm_sq (hω : m.ω₀ ≠ 0) (hν : m.ν ≠ 0)
@@ -808,14 +707,15 @@ with `w₀ = −∂ₓF(q₀)⁻¹ hZero`, `w₁ = (2jνI − ∂ₓF(q₀))⁻�
         -(m.Dh / (4 * m.H)) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) ∧
       ‖m.leftVec ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ m.rightVec)‖ ^ 2 =
         (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by
-  obtain ⟨h1, h2⟩ := shift_parts (m.Dh / (2 * m.H)) (1 / m.tau) m.sigma m.ν hσ
+  obtain ⟨h1, h2⟩ :=
+    SpecialFunctions.neg_ofReal_mul_div_parts (m.Dh / (2 * m.H)) (1 / m.tau) m.sigma m.ν hσ.ne'
   rw [m.shift_eq hω hν, h1, h2]
   constructor
   · ring
   · ring
 
 /-- The common hypotheses give the modal data of the instance. -/
-@[tmio M, powerlib_domain] private theorem modal_data (hH : 0 < m.H) (hT : 0 < m.Td0)
+@[tmio M, powerlib_domain] theorem modal_data (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
     (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
     (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
@@ -975,77 +875,6 @@ def thresholdMixed : ℝ :=
   rw [hg, hthr, sub_self, mul_zero, zero_add, thresholdMixed]
   simp only [shift_dot, Pi.star_apply]
 
-@[tmio T, powerlib_foundation] private theorem hopf_closed {w a c d e s ν : ℝ} (hw : w ≠ 0)
-    (hν : 0 < ν) (hs : 0 < s) (hes : e + s ≠ 0) (ha : w * a = (-s - e) * e - ν ^ 2)
-    (hd : w * c * d = -(e + s) * (e ^ 2 + ν ^ 2)) (V : ℝ) :
-    c ≠ 0 ∧
-    hopfRight w d e ν = ![((-e*w : ℝ) : ℂ) + ((ν*w : ℝ) : ℂ) * I, ((-ν^2 : ℝ) : ℂ) + ((-e*ν : ℝ) :
-      ℂ) * I, ((-(e + s)*(e^2 + ν^2)/c : ℝ) : ℂ)] ∧
-    hopfLeft w (-s - e) c e ν = ![((-e/(2*w*(ν^2 + s^2)) : ℝ) : ℂ) + ((-(e*s + ν^2 +
-      s^2)/(2*ν*w*(ν^2 + s^2)) : ℝ) : ℂ) * I, ((-1/(2*(ν^2 + s^2)) : ℝ) : ℂ) + ((-s/(2*ν*(ν^2 +
-      s^2)) : ℝ) : ℂ) * I, ((-c*(-e + s)/(2*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) + ((c*(e*s +
-      ν^2)/(2*ν*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) * I] ∧
-    hopfFieldRight w (-s - e) d e = ![-w*(e + s), s*(e + s), -(e + s)*(e^2 + ν^2)/c] ∧
-    hopfFieldLeft w (-s - e) c e ν = ![e/(w*(ν^2 + s^2)), 1/(ν^2 + s^2), -c/((e + s)*(ν^2 + s^2))] ∧
-    hopfForced w a (-s - e) c e ν (V : ℂ) = ![((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
-      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I, ((-4*V*c/(3*(4*ν^2 + s^2)) : ℝ) : ℂ) +
-      ((-2*V*c*s/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I, ((-V*(e^2*s + 4*e*ν^2 + e*s^2 +
-      ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2 + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ)
-      : ℂ) * I] := by
-  have hν0 : ν ≠ 0 := hν.ne'
-  have he2 : e ^ 2 + ν ^ 2 ≠ 0 := by positivity
-  have hc : c ≠ 0 := by
-    rintro rfl
-    have : -(e + s) * (e ^ 2 + ν ^ 2) = 0 := by rw [← hd]; ring
-    exact mul_ne_zero (neg_ne_zero.2 hes) he2 this
-  have hd' : d = -(e + s) * (e ^ 2 + ν ^ 2) / (w * c) := by field_simp; linarith
-  have ha' : a = ((-s - e) * e - ν ^ 2) / w := by field_simp; linarith
-  subst hd' ha'
-  have hn : ν ^ 2 + s ^ 2 ≠ 0 := by positivity
-  have h4 : 4 * ν ^ 2 + s ^ 2 ≠ 0 := by positivity
-  have hes' : -e - s ≠ 0 := by intro h; apply hes; linarith
-  refine ⟨hc, ?_, ?_, ?_, ?_, ?_⟩
-  · funext k; fin_cases k
-    · apply Complex.ext
-      · simp [hopfRight]; ring
-      · simp [hopfRight]; ring
-    · apply Complex.ext
-      · simp [hopfRight, pow_two]
-      · simp [hopfRight, pow_two]; ring
-    · simp only [hopfRight, Fin.reduceFinMk, Matrix.cons_val]
-      rw [← Complex.ofReal_mul]; congr 1; field_simp
-  · funext k; fin_cases k <;> apply Complex.ext <;>
-      simp [hopfLeft, Complex.div_re, Complex.div_im, Complex.inv_re, Complex.inv_im,
-        Complex.normSq, pow_two] <;> field_simp <;> ring
-  · funext k; fin_cases k <;> simp [hopfFieldRight] <;> field_simp <;> ring
-  · have hb : -s - e ≠ 0 := by intro h; apply hes; linarith
-    funext k; fin_cases k <;> simp [hopfFieldLeft] <;> field_simp <;> ring
-  · funext k; fin_cases k <;> apply Complex.ext <;>
-      simp [hopfForced, Complex.div_re, Complex.div_im, Complex.normSq, pow_two] <;>
-        field_simp <;> ring
-
-@[tmio T, powerlib_foundation] private theorem hopfRes_closed {w a c d e s ν : ℝ}
-    (hc : c ≠ 0) (ha : w * a = (-s - e) * e - ν ^ 2)
-    (hd : w * c * d = -(e + s) * (e ^ 2 + ν ^ 2)) (S : ℂ) (v : Fin 3 → ℂ) (hv : v 0 = 0) :
-    hopfRes w a (-s - e) c d e S v 0 =
-        ((S ^ 2 + (ν : ℂ) ^ 2) * (S + s))⁻¹ * ((w : ℂ) * (S - e) * v 1 + (w : ℂ) * c * v 2) ∧
-      hopfRes w a (-s - e) c d e S v 2 = ((S ^ 2 + (ν : ℂ) ^ 2) * (S + s))⁻¹ *
-        (((-(e + s) * (e ^ 2 + ν ^ 2) / c : ℝ) : ℂ) * v 1 +
-          (S * (S + s + e) - (((-s - e) * e - ν ^ 2 : ℝ) : ℂ)) * v 2) := by
-  have h1 : ν ^ 2 = (-s - e) * e - w * a := by linarith
-  have h2 : w * (a * e - c * d) = -((-s - e) + e) * ν ^ 2 := by linear_combination e * ha - hd
-  have hp : HopfThree.hopfChar w a (-s - e) c d e S = (S ^ 2 + (ν : ℂ) ^ 2) * (S + s) := by
-    rw [HopfThree.hopfChar_eq h1 h2]; push_cast; ring
-  have hwd : ((w * d : ℝ) : ℂ) = ((-(e + s) * (e ^ 2 + ν ^ 2) / c : ℝ) : ℂ) := by
-    congr 1; field_simp; linarith
-  have hwa : ((w * a : ℝ) : ℂ) = (((-s - e) * e - ν ^ 2 : ℝ) : ℂ) := by rw [ha]
-  push_cast at hwd hwa
-  simp only [hopfRes, hp, Pi.smul_apply, smul_eq_mul, hv]
-  constructor
-  · simp
-  · simp only [Fin.isValue, Matrix.cons_val, mul_zero, zero_add]
-    rw [hwd, hwa]; push_cast; ring
-
 /-- The quadratic form `M` of the pump modulus (`pump_norm_sq`) in the slopes `α`, `β`, `γ` of
 the pump. -/
 def pumpPoly (w c e s ν α β γ : ℝ) : ℝ :=
@@ -1057,7 +886,7 @@ def pumpPoly (w c e s ν α β γ : ℝ) : ℝ :=
     β * γ * (-2 * c ^ 2 * w * (2 * e ^ 3 + 2 * e ^ 2 * s - 2 * e * ν ^ 2 + ν ^ 2 * s)) +
     γ ^ 2 * (c ^ 4 * w ^ 2)
 
-/-- The pump `g = u A₁ r̄` of the closed-form modal data (`hopf_closed`) has
+/-- The pump `g = u A₁ r̄` of the closed-form modal data (`HopfThree.hopf_closed`) has
 `|g|² = V² w² M / (36 ν⁶ (ν² + s²)(4ν² + s²))`, `M = pumpPoly`. -/
 @[tmio T, powerlib_foundation] private theorem pump_closed {w c e s ν V α β γ : ℝ}
     (hw : w ≠ 0) (hc : c ≠ 0) (hν : 0 < ν) (hs : 0 < s)
@@ -1111,8 +940,7 @@ So the threshold `|g/2|² = |λ₁|²` reads
     ‖m.pump‖ ^ 2 = (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * pumpPoly m.ω₀ (-m.K2 / (2 * m.H))
       (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H)) (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) /
       (36 * m.ν ^ 6 * (m.ν ^ 2 + m.sigma ^ 2) * (4 * m.ν ^ 2 + m.sigma ^ 2)) := by
-  have hK : m.K3 ≠ 0 := by
-    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
   obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
   have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
     simp only [sigma, tau]; ring
@@ -1135,7 +963,7 @@ So the threshold `|g/2|² = |λ₁|²` reads
   set w := m.ω₀ with hw
   set s := m.sigma with hs
   set ν := m.ν with hνd
-  obtain ⟨hc, hr, hu, -, -, hz⟩ := hopf_closed hω.ne' hν hσ hes hA hD V
+  obtain ⟨hc, hr, hu, -, -, hz⟩ := HopfThree.hopf_closed hω.ne' hν hσ hes hA hD V
   have hu' : m.leftVec = ![((-e/(2*w*(ν^2 + s^2)) : ℝ) : ℂ) + ((-(e*s + ν^2 + s^2)/(2*ν*w*(ν^2 +
       s^2)) : ℝ) : ℂ) * I, ((-1/(2*(ν^2 + s^2)) : ℝ) : ℂ) + ((-s/(2*ν*(ν^2 + s^2)) : ℝ) : ℂ) * I,
       ((-c*(-e + s)/(2*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) + ((c*(e*s + ν^2)/(2*ν*(e^2 + ν^2)*(ν^2 +
@@ -1184,8 +1012,8 @@ def thresholdPoly (w c e s ν α β γ β₂ γ₂ : ℝ) : ℝ :=
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
 /-- The decisive quantity in closed form for the closed-form modal data of the Hopf core
-(`hopf_closed`), the pump matrix, `A₂`'s harmonics `R2c`, `R2f`: a sum of six real rational
-terms, combined over one denominator. -/
+(`HopfThree.hopf_closed`), the pump matrix, `A₂`'s harmonics `R2c`, `R2f`: a sum of six real
+rational terms, combined over one denominator. -/
 @[tmio T, powerlib_foundation] private theorem threshold_core {w c e s ν k V α β γ α₂ β₂ γ₂ : ℝ}
     (hw : w ≠ 0) (hc : c ≠ 0) (hν : 0 < ν) (hs : 0 < s) (hes : e + s ≠ 0)
     {u r : Fin 3 → ℂ} {p l : Fin 3 → ℝ}
@@ -1515,7 +1343,7 @@ terms, combined over one denominator. -/
 
 set_option maxHeartbeats 4000000 in
 /-- `thresholdMixed` as two real rational terms (`threshold_core` with the closed-form modal
-data `hopf_closed`, `hopfRes_closed`). -/
+data `HopfThree.hopf_closed`, `HopfThree.hopfRes_closed`). -/
 @[tmio M, powerlib_domain] private theorem thresholdMixed_two (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
     (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
@@ -1528,8 +1356,7 @@ data `hopf_closed`, `hopfRes_closed`). -/
       m.ν (m.K1δ / (2 * m.H)) (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δE / (2 * m.H)) (m.K4δδ /
       m.Td0) / (1728 * m.ν ^ 6 * m.sigma * (m.ν ^ 2 + m.sigma ^ 2) ^ 3 * (4 * m.ν ^ 2 + m.sigma ^ 2)
       ^ 2 * (9 * m.ν ^ 2 + m.sigma ^ 2)) := by
-  have hK : m.K3 ≠ 0 := by
-    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
   obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
   have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
     simp only [sigma, tau]; ring
@@ -1556,8 +1383,8 @@ data `hopf_closed`, `hopfRes_closed`). -/
   set w := m.ω₀ with hw
   set s := m.sigma with hs
   set ν := m.ν with hνd
-  obtain ⟨hc, hr, hu, hp, hl, hz⟩ := hopf_closed hω.ne' hν hσ hes hA hD V
-  have hres := hopfRes_closed hc hA hD
+  obtain ⟨hc, hr, hu, hp, hl, hz⟩ := HopfThree.hopf_closed hω.ne' hν hσ hes hA hD V
+  have hres := HopfThree.hopfRes_closed hc hA hD
   have hH2 : (2 * m.H) ≠ 0 := by positivity
   have hν0 : ν ≠ 0 := hν.ne'
   have hs0 : s ≠ 0 := hσ.ne'
@@ -1690,10 +1517,10 @@ def thresholdSign : ℝ :=
 the machine parameters.** At the Hopf point, with `c = D̂/(2H)`,
 `Φ = c N / (1728 ν⁶ σ (ν² + σ²)³ (4ν² + σ²)² (9ν² + σ²))`, `N = thresholdNum`: the resolvents of
 `hopfChar = (s² + ν²)(s + σ)` at `0`, `2jν`, `4jν` and of the field pole at `−σ ∓ jν`, `−σ − 3jν`
-are cleared, the modal vectors, `z`, `w₀`, `w₁` are substituted (`hopf_closed`,
-`hopfRes_closed`), and the curvature `K₁δδ = ∂²K₁/∂δ²` and the harmonic `R2s` drop out. The
-denominator is positive, so for `D̂ > 0` the sign of `Φ` is the sign of the polynomial `N`. On the
-threshold `|g/2|² = |λ₁|²` the closed form of `|g|²` (`pump_norm_sq`) eliminates `D̂`:
+are cleared, the modal vectors, `z`, `w₀`, `w₁` are substituted (`HopfThree.hopf_closed`,
+`HopfThree.hopfRes_closed`), and the curvature `K₁δδ = ∂²K₁/∂δ²` and the harmonic `R2s` drop
+out. The denominator is positive, so for `D̂ > 0` the sign of `Φ` is the sign of the polynomial
+`N`. On the threshold `|g/2|² = |λ₁|²` the closed form of `|g|²` (`pump_norm_sq`) eliminates `D̂`:
 `N = (V̂/T'_{d0})² ω₀² S` with `S = thresholdSign`
 `= 6σ(σ − 1/τ)(ν² − 3σ²)(4ν² + σ²)(9ν² + σ²) M + P`. -/
 @[tmio M, powerlib_domain] theorem thresholdMixed_eq (hH : 0 < m.H) (hT : 0 < m.Td0)
@@ -1874,8 +1701,7 @@ so the threshold `|g/2|² = |λ₁|²` reads `(V̂/T'_{d0})² ω₀² (K₂/(2H)
         ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
           (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
           4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) := by
-  have hK : m.K3 ≠ 0 := by
-    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
   obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
   have hes : -1 / m.tau + m.sigma = m.D0 / (2 * m.H) := by simp only [sigma]; ring
   have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
@@ -1922,7 +1748,7 @@ so the threshold `|g/2|² = |λ₁|²` reads `(V̂/T'_{d0})² ω₀² (K₂/(2H)
 `(V̂/T'_{d0})² ω₀² (K₂/(2H))² ((ω₀K₁δ/(2H) − 3 cot δ₀ (1/τ² − σ/τ − ν²))² +
 4ν²(D₀/(2H))² cot²δ₀) − 36 ν⁶ (4ν² + σ²)(D̂/(2H))²` (`pump_norm_sq`, `thresholdSign_eq`,
 `shift_norm_sq`). -/
-@[tmio M, powerlib_domain] private theorem threshold_gap (hH : 0 < m.H) (hT : 0 < m.Td0)
+@[tmio M, powerlib_domain] theorem threshold_gap (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
     (hD0 : m.D0 ≠ 0)
     (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
@@ -1937,8 +1763,7 @@ so the threshold `|g/2|² = |λ₁|²` reads `(V̂/T'_{d0})² ω₀² (K₂/(2H)
               (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
               4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) -
           36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2) := by
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  have hτ := m.tau_pos hT ha hd
   obtain ⟨-, -, hM⟩ := m.thresholdSign_eq hH hT ha hd hν hD0 hβ hγ
   have h2 : (‖(2 : ℂ)‖ : ℝ) = 2 := by simp
   rw [norm_div, div_pow, m.pump_norm_sq hH hT ha hd hω hν hD0 hβ hγ hσ, hM, h2]
@@ -1948,6 +1773,44 @@ so the threshold `|g/2|² = |λ₁|²` reads `(V̂/T'_{d0})² ω₀² (K₂/(2H)
   have h3 : m.sigma ^ 2 + m.ν ^ 2 ≠ 0 := by positivity
   field_simp
   ring
+
+/-- **The boundary data on the threshold.** At the Hopf point, for `D̂ > 0` on the threshold in
+closed form: `|g/2|² = |λ₁|²` (`threshold_gap`), and in the modal coordinates
+`Re(u A₀' r) < 0` and `|u A₀' r|² = |u A₁ r̄/2|²`, the hypotheses of
+`ForcedOrbitSecond.smooth_orbit_boundary`. -/
+@[tmio M, powerlib_domain] theorem threshold_boundary_data (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) (hD : 0 < m.Dh)
+    (hthr' : (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
+        ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
+          (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
+          4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) =
+      36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2) :
+    ‖m.pump / 2‖ ^ 2 =
+        (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) ∧
+      (physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
+        physRight (modalP m.rightVec m.fieldRight))).re < 0 ∧
+      ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
+        physRight (modalP m.rightVec m.fieldRight))‖ ^ 2 =
+        ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (smA1 m.field m.point m.Vh m.z *ᵥ
+          star (physRight (modalP m.rightVec m.fieldRight))) / 2‖ ^ 2 := by
+  obtain ⟨-, -, -, -, hL, hR⟩ := m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
+  obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
+  have hτ := m.tau_pos hT ha hd
+  have hthr : ‖m.pump / 2‖ ^ 2 =
+      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by
+    rw [← sub_eq_zero, m.threshold_gap hH hT ha hd hω hν hD0 hβ hγ hσ, hthr', sub_self,
+      mul_zero]
+  refine ⟨hthr, ?_, ?_⟩
+  · rw [hL, hR, hre]
+    have : 0 < (m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2) := by positivity
+    have : 0 < m.Dh / (4 * m.H) := by positivity
+    nlinarith
+  · rw [hL, hR, hnorm, m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne' m.z]
+    exact hthr.symm
 
 /-- **Below the threshold the nonlinear forced orbit is locally exponentially stable.** At the
 Hopf point, for `D̂ > 0` below the threshold in closed form,
@@ -1980,10 +1843,9 @@ close to it converges to it exponentially (`ForcedOrbit.smooth_orbit_exp_stable`
           ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖ := by
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := m.eigen_data hH hT ha hq hd hω hν hD0 hβ hγ
   obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  have hτ := m.tau_pos hT ha hd
   refine ForcedOrbit.smooth_orbit_exp_stable
-    (m.contDiff_field ha.ne' hq.ne').contDiffAt m.field_point hν
+    ((m.machine 0).contDiff_inputField ha.ne' hq.ne').contDiffAt m.field_point hν
     (BlockAveraging.stable_modal_three hν.ne' (neg_lt_zero.2 hσ) hr hu hur hr3 hu3 hur3
       (by positivity)) (m.forced_response hH hT ha hq hd hν hβ hγ) _ ?_ ?_
   · rw [hre]
@@ -2033,11 +1895,10 @@ solutions starting arbitrarily close to it leave a fixed neighbourhood
             (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖ := by
   obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := m.eigen_data hH hT ha hq hd hω hν hD0 hβ hγ
   obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
-  have hF := (m.contDiff_field ha.ne' hq.ne' (n := 3)).contDiffAt (x := m.point)
+  have hF := ((m.machine 0).contDiff_inputField ha.ne' hq.ne' (n := 3)).contDiffAt (x := m.point)
   have hz := m.forced_response hH hT ha hq hd hν hβ hγ
   have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  have hτ := m.tau_pos hT ha hd
   have hfl : ∃ c, 0 ≤ c ∧ (∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
         (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
         ∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -2128,37 +1989,21 @@ orbit on the threshold is stable exactly when `Q < 0`. -/
             IsIntegralCurveOn x (fun t v => m.field (m.point.1 + v,
               m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ v))
               (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
-  obtain ⟨hPQ, hQP, hA0, hsr, hL, hR⟩ := m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
-  obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
+  obtain ⟨hPQ, hQP, hA0, hsr, -, -⟩ :=
+    m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
   have hz := m.forced_response hH hT ha hq hd hν hβ hγ
   have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
-  have hthr : ‖m.pump / 2‖ ^ 2 =
-      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by
-    rw [← sub_eq_zero, m.threshold_gap hH hT ha hd hω hν hD0 hβ hγ hσ, hthr', sub_self,
-      mul_zero]
+  obtain ⟨hthr, hs, hbd⟩ :=
+    m.threshold_boundary_data hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr'
   have hA1 := m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne' m.z
   obtain ⟨Minv, hML, hMR⟩ := ForcedOrbit.exists_minv_of_modal hω2 hQP hPQ _ hA0 hsr
   obtain ⟨-, -, huniq⟩ := ForcedOrbitSecond.second_response (F := m.field) (q0 := m.point)
     (Vh := m.Vh) hω2 hML hMR m.shiftMatrix m.z
   obtain ⟨hyp, hyd⟩ := m.second_order_response hH hT ha hq hd hν hβ hγ hσ
   refine ⟨hyp, hyd, fun y₂ h₂yp h₂d => (huniq y₂ h₂yp h₂d).trans (huniq _ hyp hyd).symm, ?_⟩
-  have hs : (physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
-      physRight (modalP m.rightVec m.fieldRight))).re < 0 := by
-    rw [hL, hR, hre]
-    have : 0 < (m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2) := by positivity
-    have : 0 < m.Dh / (4 * m.H) := by positivity
-    nlinarith
-  have hbd : ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
-      physRight (modalP m.rightVec m.fieldRight))‖ ^ 2 =
-      ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (smA1 m.field m.point m.Vh m.z *ᵥ
-        star (physRight (modalP m.rightVec m.fieldRight))) / 2‖ ^ 2 := by
-    rw [hL, hR, hnorm, hA1]
-    exact hthr.symm
   have h := ForcedOrbitSecond.smooth_orbit_boundary
-    ((m.contDiff_field ha.ne' hq.ne' (n := 4)).contDiffAt) m.field_point hω2 hQP hPQ _ hA0 hsr hz
-    m.shiftMatrix hyp hyd hs hbd
+    (((m.machine 0).contDiff_inputField ha.ne' hq.ne' (n := 4)).contDiffAt) m.field_point hω2 hQP
+    hPQ _ hA0 hsr hz m.shiftMatrix hyp hyd hs hbd
   have hR2 : (fun t => smDx m.field m.point (m.y2 t) +
       smB2 m.field m.point m.Vh (2 * m.ν) m.z t) = m.R2 :=
     funext (m.R2_eq ha.ne' hq.ne' hH.ne' hT.ne')
@@ -2212,8 +2057,9 @@ and is unique (`ForcedOrbitThird.third_response`); and the sign of
 `Δ₃ = RemainderThird.physThird P Q (−σ) 2ν A₀' A₁ R2 A₃`,
 `A₃ = D_x(∂ₓF)(q₀)[y₃] + ForcedOrbitThird.smB3`, decides: `Δ₃ > 0` gives for all small `ε > 0`
 a locally exponentially stable forced orbit, `Δ₃ < 0` an unstable one
-(`ForcedOrbitThird.smooth_orbit_boundary_third`; the field is `C⁵`, `contDiff_field`). `Δ₃` is
-not reduced to closed form in the machine data here. -/
+(`ForcedOrbitThird.smooth_orbit_boundary_third`; the field is `C⁵`,
+`OneAxis.Machine.contDiff_inputField`). `Δ₃` is not reduced to closed form in the machine data
+here. -/
 @[tmio M, powerlib_domain] theorem orbit_at_threshold_third (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
     (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
@@ -2266,34 +2112,18 @@ not reduced to closed form in the machine data here. -/
               IsIntegralCurveOn x (fun t v => m.field (m.point.1 + v,
                 m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ v))
                 (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
-  obtain ⟨hPQ, hQP, hA0, hsr, hL, hR⟩ := m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
-  obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
+  obtain ⟨hPQ, hQP, hA0, hsr, -, -⟩ :=
+    m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
   have hz := m.forced_response hH hT ha hq hd hν hβ hγ
   have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
-  have hthr : ‖m.pump / 2‖ ^ 2 =
-      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by
-    rw [← sub_eq_zero, m.threshold_gap hH hT ha hd hω hν hD0 hβ hγ hσ, hthr', sub_self,
-      mul_zero]
+  obtain ⟨hthr, hs, hbd⟩ :=
+    m.threshold_boundary_data hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr'
   have hA1 := m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne' m.z
   obtain ⟨Minv, hML, hMR⟩ := ForcedOrbit.exists_minv_of_modal hω2 hQP hPQ _ hA0 hsr
   obtain ⟨hyp, hyd⟩ := m.second_order_response hH hT ha hq hd hν hβ hγ hσ
   have hyc : Continuous m.y2 := continuous_iff_continuousAt.2 fun t => (hyd t).continuousAt
   obtain ⟨g1, g2, g3⟩ := ForcedOrbitThird.third_response (F := m.field) (q0 := m.point)
     (Vh := m.Vh) hω2 hML hMR m.shiftMatrix m.z hyc hyp
-  have hs : (physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
-      physRight (modalP m.rightVec m.fieldRight))).re < 0 := by
-    rw [hL, hR, hre]
-    have : 0 < (m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2) := by positivity
-    have : 0 < m.Dh / (4 * m.H) := by positivity
-    nlinarith
-  have hbd : ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
-      physRight (modalP m.rightVec m.fieldRight))‖ ^ 2 =
-      ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (smA1 m.field m.point m.Vh m.z *ᵥ
-        star (physRight (modalP m.rightVec m.fieldRight))) / 2‖ ^ 2 := by
-    rw [hL, hR, hnorm, hA1]
-    exact hthr.symm
   have hR2 : (fun t => smDx m.field m.point (m.y2 t) +
       smB2 m.field m.point m.Vh (2 * m.ν) m.z t) = m.R2 :=
     funext (m.R2_eq ha.ne' hq.ne' hH.ne' hT.ne')
@@ -2310,7 +2140,8 @@ not reduced to closed form in the machine data here. -/
   refine ⟨hΔ, ⟨_, g1, g2⟩, fun y₃ h3p h3d =>
     ⟨fun y' hp hd' => (g3 y' hp hd').trans (g3 y₃ h3p h3d).symm, ?_⟩⟩
   have h := ForcedOrbitThird.smooth_orbit_boundary_third
-    ((m.contDiff_field ha.ne' hq.ne' (n := 5)).contDiffAt) m.field_point hω2 hQP hPQ _ hA0 hsr
+    (((m.machine 0).contDiff_inputField ha.ne' hq.ne' (n := 5)).contDiffAt) m.field_point hω2 hQP
+    hPQ _ hA0 hsr
     hz m.shiftMatrix hyp hyd h3p h3d hs hbd (by rw [hR2]; exact hΔ)
   rw [hR2] at h
   exact h

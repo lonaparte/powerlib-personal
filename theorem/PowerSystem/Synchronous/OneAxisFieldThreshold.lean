@@ -112,7 +112,7 @@ variable (m : NoLoad)
     (h0 : k.1 0 = 0) (s : ℝ) :
     matX m.field (m.point + s • k) = matX m.field m.point +
       s • !![0, 0, 0; -(m.V / (2 * m.H * (m.Xd' + m.Xe)) * k.1 2), 0, 0; 0, 0, 0] := by
-  rw [m.matX_field ha hq hH hT, m.matX_field ha hq hH hT]
+  rw [(m.machine 0).matX_inputField ha hq hH hT, (m.machine 0).matX_inputField ha hq hH hT]
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [point, h0, FluxDecayParametric.Params.stateMatrix, OneAxis.Machine.linParams,
@@ -132,7 +132,7 @@ variable (m : NoLoad)
       fderiv ℝ (fderiv ℝ (fderiv ℝ m.field)) m.point (smK m.z m.Vh ω t) (smK m.z m.Vh ω t)
         (smK m.z m.Vh ω t) = 0 := by
   obtain ⟨h0, h1⟩ := m.smK_zero ω t
-  have h := (PolynomialField.fderiv_of_affine_line (m.contDiff_field ha hq)
+  have h := (PolynomialField.fderiv_of_affine_line ((m.machine 0).contDiff_inputField ha hq)
     (m.field_line ha _ h0 h1) 0).2
   rw [zero_smul, add_zero] at h
   exact h
@@ -146,8 +146,9 @@ variable (m : NoLoad)
   set k := smK m.z m.Vh ω t with hk
   set M1 : Matrix (Fin 3) (Fin 3) ℝ :=
     !![0, 0, 0; -(m.V / (2 * m.H * (m.Xd' + m.Xe)) * k.1 2), 0, 0; 0, 0, 0] with hM1
-  refine ⟨((m.contDiff_field ha hq (n := 4)).fderiv_right (m := 3) (by norm_num)).clm_comp
-    contDiff_const, LinearMap.toContinuousLinearMap (Matrix.toLin' M1), fun s => ?_⟩
+  refine ⟨(((m.machine 0).contDiff_inputField ha hq (n := 4)).fderiv_right (m := 3)
+    (by norm_num)).clm_comp contDiff_const, LinearMap.toContinuousLinearMap (Matrix.toLin' M1),
+    fun s => ?_⟩
   refine ContinuousLinearMap.ext fun v => ?_
   have e : ∀ q, jacX m.field q v = matX m.field q *ᵥ v := fun q => by
     rw [matX_mulVec]; rfl
@@ -445,7 +446,8 @@ exponentially, for `d̂ > 0` it is unstable from every initial time. For `d̂ �
         rw [m.smH3_point ha.ne' hq.ne', Matrix.mulVec_zero, add_zero]
         exact hasDerivAt_const t 0
     obtain ⟨c, hc, hst, -⟩ := ForcedOrbitThird.smooth_orbit_boundary_third
-      (m.contDiff_field ha.ne' hq.ne').contDiffAt m.field_point hω2 hPQ hQP _ hA0 hsr hz
+      ((m.machine 0).contDiff_inputField ha.ne' hq.ne').contDiffAt m.field_point hω2 hPQ hQP _ hA0
+      hsr hz
       m.weak.shiftMatrix (y₂ := fun _ => 0) (fun _ => rfl) h₂d (y₃ := fun _ => 0) (fun _ => rfl)
       h₃d hs hbd (hΔ.trans (by rw [hdh0]; ring))
     refine ⟨c, hc, fun _ => hst ?_, fun hdh => absurd hdh (by rw [hdh0]; exact lt_irrefl 0)⟩
@@ -453,7 +455,8 @@ exponentially, for `d̂ > 0` it is unstable from every initial time. For `d̂ �
       (pow_pos hD 4)) (by positivity))
       (m.physThird_threshold hH hω hT hV ha hq hd hν hdh0 hthr).symm
   · obtain ⟨c, hc, hst, hun⟩ := ForcedOrbitSecond.smooth_orbit_boundary
-      (m.contDiff_field ha.ne' hq.ne').contDiffAt m.field_point hω2 hPQ hQP _ hA0 hsr hz
+      ((m.machine 0).contDiff_inputField ha.ne' hq.ne').contDiffAt m.field_point hω2 hPQ hQP _ hA0
+      hsr hz
       m.weak.shiftMatrix (y₂ := fun _ => 0) (fun _ => rfl) h₂d hs hbd
     have hpos : 0 < m.Dh ^ 2 + 16 * m.H ^ 2 * m.dh ^ 2 * m.ν ^ 2 := by positivity
     refine ⟨c, hc, fun hdh => hst ?_, fun hdh => hun ?_⟩

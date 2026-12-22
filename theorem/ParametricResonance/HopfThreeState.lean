@@ -40,6 +40,8 @@ Results.
   `hopf_damping` — the action of the `(1, 1)` entry on the pair.
 * `hopfChar`, `hopfRes`, `hopf_res`, `hopfChar_eq` — the characteristic polynomial and the
   resolvent.
+* `hopf_closed`, `hopfRes_closed` — the eigen-data, the forced response and the resolvent in
+  real rectangular form at a Hopf point with field pole `−s`.
 
 Corrections.
 None.
@@ -245,6 +247,85 @@ def hopfRes (w a b c d e : ℝ) (s : ℂ) (v : Fin 3 → ℂ) : Fin 3 → ℂ :=
     have := congrArg (fun x : ℝ => (x : ℂ)) h2; push_cast at this; linear_combination this
   rw [hopfChar]
   linear_combination (-(s : ℂ)) * h1c + h2c
+
+/-- **The Hopf-core eigen-data in real rectangular form.** At a Hopf point written as
+`w a = (−s − e)e − ν²`, `w c d = −(e + s)(e² + ν²)` (`b = −s − e`, field pole `−s`, `s > 0`,
+`e + s ≠ 0`), `c ≠ 0` and the vectors `hopfRight`, `hopfLeft`, `hopfFieldRight`,
+`hopfFieldLeft` and the forced response `hopfForced` (input `V`) have the real and imaginary
+parts below, with `d` and `a` eliminated. -/
+@[tmio T, powerlib_foundation] theorem hopf_closed {w a c d e s ν : ℝ} (hw : w ≠ 0)
+    (hν : 0 < ν) (hs : 0 < s) (hes : e + s ≠ 0) (ha : w * a = (-s - e) * e - ν ^ 2)
+    (hd : w * c * d = -(e + s) * (e ^ 2 + ν ^ 2)) (V : ℝ) :
+    c ≠ 0 ∧
+    hopfRight w d e ν = ![((-e*w : ℝ) : ℂ) + ((ν*w : ℝ) : ℂ) * I, ((-ν^2 : ℝ) : ℂ) + ((-e*ν : ℝ) :
+      ℂ) * I, ((-(e + s)*(e^2 + ν^2)/c : ℝ) : ℂ)] ∧
+    hopfLeft w (-s - e) c e ν = ![((-e/(2*w*(ν^2 + s^2)) : ℝ) : ℂ) + ((-(e*s + ν^2 +
+      s^2)/(2*ν*w*(ν^2 + s^2)) : ℝ) : ℂ) * I, ((-1/(2*(ν^2 + s^2)) : ℝ) : ℂ) + ((-s/(2*ν*(ν^2 +
+      s^2)) : ℝ) : ℂ) * I, ((-c*(-e + s)/(2*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) + ((c*(e*s +
+      ν^2)/(2*ν*(e^2 + ν^2)*(ν^2 + s^2)) : ℝ) : ℂ) * I] ∧
+    hopfFieldRight w (-s - e) d e = ![-w*(e + s), s*(e + s), -(e + s)*(e^2 + ν^2)/c] ∧
+    hopfFieldLeft w (-s - e) c e ν = ![e/(w*(ν^2 + s^2)), 1/(ν^2 + s^2), -c/((e + s)*(ν^2 + s^2))] ∧
+    hopfForced w a (-s - e) c e ν (V : ℂ) = ![((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I, ((-4*V*c/(3*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((-2*V*c*s/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I, ((-V*(e^2*s + 4*e*ν^2 + e*s^2 +
+      ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2 + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I] := by
+  have hν0 : ν ≠ 0 := hν.ne'
+  have he2 : e ^ 2 + ν ^ 2 ≠ 0 := by positivity
+  have hc : c ≠ 0 := by
+    rintro rfl
+    have : -(e + s) * (e ^ 2 + ν ^ 2) = 0 := by rw [← hd]; ring
+    exact mul_ne_zero (neg_ne_zero.2 hes) he2 this
+  have hd' : d = -(e + s) * (e ^ 2 + ν ^ 2) / (w * c) := by field_simp; linarith
+  have ha' : a = ((-s - e) * e - ν ^ 2) / w := by field_simp; linarith
+  subst hd' ha'
+  have hn : ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have h4 : 4 * ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have hes' : -e - s ≠ 0 := by intro h; apply hes; linarith
+  refine ⟨hc, ?_, ?_, ?_, ?_, ?_⟩
+  · funext k; fin_cases k
+    · apply Complex.ext
+      · simp [hopfRight]; ring
+      · simp [hopfRight]; ring
+    · apply Complex.ext
+      · simp [hopfRight, pow_two]
+      · simp [hopfRight, pow_two]; ring
+    · simp only [hopfRight, Fin.reduceFinMk, Matrix.cons_val]
+      rw [← Complex.ofReal_mul]; congr 1; field_simp
+  · funext k; fin_cases k <;> apply Complex.ext <;>
+      simp [hopfLeft, Complex.div_re, Complex.div_im, Complex.inv_re, Complex.inv_im,
+        Complex.normSq, pow_two] <;> field_simp <;> ring
+  · funext k; fin_cases k <;> simp [hopfFieldRight] <;> field_simp <;> ring
+  · have hb : -s - e ≠ 0 := by intro h; apply hes; linarith
+    funext k; fin_cases k <;> simp [hopfFieldLeft] <;> field_simp <;> ring
+  · funext k; fin_cases k <;> apply Complex.ext <;>
+      simp [hopfForced, Complex.div_re, Complex.div_im, Complex.normSq, pow_two] <;>
+        field_simp <;> ring
+
+/-- **The resolvent of the Hopf core in real rectangular form.** At the Hopf point of
+`hopf_closed` (`c ≠ 0`) and for `v` with `v₀ = 0`, the components `0` and `2` of
+`hopfRes w a (−s − e) c d e S v`, with `p(S) = (S² + ν²)(S + s)` and `d`, `a` eliminated. -/
+@[tmio T, powerlib_foundation] theorem hopfRes_closed {w a c d e s ν : ℝ}
+    (hc : c ≠ 0) (ha : w * a = (-s - e) * e - ν ^ 2)
+    (hd : w * c * d = -(e + s) * (e ^ 2 + ν ^ 2)) (S : ℂ) (v : Fin 3 → ℂ) (hv : v 0 = 0) :
+    hopfRes w a (-s - e) c d e S v 0 =
+        ((S ^ 2 + (ν : ℂ) ^ 2) * (S + s))⁻¹ * ((w : ℂ) * (S - e) * v 1 + (w : ℂ) * c * v 2) ∧
+      hopfRes w a (-s - e) c d e S v 2 = ((S ^ 2 + (ν : ℂ) ^ 2) * (S + s))⁻¹ *
+        (((-(e + s) * (e ^ 2 + ν ^ 2) / c : ℝ) : ℂ) * v 1 +
+          (S * (S + s + e) - (((-s - e) * e - ν ^ 2 : ℝ) : ℂ)) * v 2) := by
+  have h1 : ν ^ 2 = (-s - e) * e - w * a := by linarith
+  have h2 : w * (a * e - c * d) = -((-s - e) + e) * ν ^ 2 := by linear_combination e * ha - hd
+  have hp : HopfThree.hopfChar w a (-s - e) c d e S = (S ^ 2 + (ν : ℂ) ^ 2) * (S + s) := by
+    rw [HopfThree.hopfChar_eq h1 h2]; push_cast; ring
+  have hwd : ((w * d : ℝ) : ℂ) = ((-(e + s) * (e ^ 2 + ν ^ 2) / c : ℝ) : ℂ) := by
+    congr 1; field_simp; linarith
+  have hwa : ((w * a : ℝ) : ℂ) = (((-s - e) * e - ν ^ 2 : ℝ) : ℂ) := by rw [ha]
+  push_cast at hwd hwa
+  simp only [hopfRes, hp, Pi.smul_apply, smul_eq_mul, hv]
+  constructor
+  · simp
+  · simp only [Fin.isValue, Matrix.cons_val, mul_zero, zero_add]
+    rw [hwd, hwa]; push_cast; ring
 
 end HopfThree
 end powerlib.ParametricResonance

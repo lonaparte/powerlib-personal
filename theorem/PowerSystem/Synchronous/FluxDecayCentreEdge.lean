@@ -79,7 +79,8 @@ Results.
   monodromy with a unimodular multiplier over every period.
 * `driven_edge_secondM`, `converse_edge_secondM` — `secondM = −d'(η̂ν)²/(64ν)` on the edge.
 * `driven_edge_floquet`, `converse_edge_floquet` — the Floquet verdicts on the edge; for
-  `d' < 0` the multipliers on or outside the unit circle are one simple non-real pair.
+  `d' < 0` the multipliers on or outside the unit circle are one simple non-real pair
+  (`LTI.CriticalPairSpectrum`).
 
 Corrections.
 None: an extension (the centre's edge at zero first-order damping).
@@ -303,16 +304,8 @@ modal data: `a₁ = −jd`, `|b₁| = |c|/4` with `d² = c²/16`, `Re a₂ = r` 
       LTI.SchurStable (Periodic.monodromy (physJ A0c A0' A1 0 (2 * ν) ε)
         (2 * Real.pi / (2 * ν)) 0)) ∧
     (0 < m → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (physJ A0c A0' A1 0 (2 * ν) ε)
-          (2 * Real.pi / (2 * ν)) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ →
-        μ.im ≠ 0 ∧
-        (∀ μ' ∈ spectrum ℂ ((Periodic.monodromy (physJ A0c A0' A1 0 (2 * ν) ε)
-          (2 * Real.pi / (2 * ν)) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ →
-          μ' = μ ∨ μ' = star μ) ∧
-        ∀ v : Fin 3 → ℂ, ((Periodic.monodromy (physJ A0c A0' A1 0 (2 * ν) ε)
-          (2 * Real.pi / (2 * ν)) 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-          ((Periodic.monodromy (physJ A0c A0' A1 0 (2 * ν) ε)
-            (2 * Real.pi / (2 * ν)) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) := by
+      LTI.CriticalPairSpectrum (Periodic.monodromy (physJ A0c A0' A1 0 (2 * ν) ε)
+        (2 * Real.pi / (2 * ν)) 0)) := by
   have hA0' : Q * A0c * P = fromBlocks (Transform.complexSymm 0 (2 * ν / 2)) 0 0 !![l] := by
     rw [hA0, mul_div_cancel_left₀ _ two_ne_zero]
   have hre : (coreData (2 * ν) !![l] (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ))
@@ -379,16 +372,8 @@ alone makes the multipliers on or outside the unit circle one simple non-real pa
     (f.dD < 0 → drivenKappa f < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) ∧
     (f.dD < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-          (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ →
-        μ.im ≠ 0 ∧
-        (∀ μ' ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-          (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ →
-          μ' = μ ∨ μ' = star μ) ∧
-        ∀ v : Fin 3 → ℂ, ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-          (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-          ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-            (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) := by
+      LTI.CriticalPairSpectrum (Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
+        (2 * Real.pi / (2 * f.ν)) 0)) := by
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν.ne' hω hτ
   have hl : f.fieldPole < 0 := by
     rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
@@ -451,6 +436,52 @@ sentence (`theorem/PowerSystem/Synchronous/FluxDecayDecoupled.lean`). -/
       hκ.symm) hneg)
   · exact e1 hpos
 
+/-- A family of decoupled members (`D = 0`, `K₂K₄ = 0`) with eventually a critical pair spectrum
+for `d < 0` and eventual Floquet instability for `0 < d`: no attractive sentence, Lyapunov stable
+for `d < 0` (`FluxDecayDecoupled.decoupled_multiplier`, `CentreEdge.powerBoundedSpectrum_of_pair`)
+and unstable for `0 < d`. -/
+@[tmio TM, powerlib_domain] private theorem decide_decoupled_of_eventually
+    {x : ℝ → FluxDecayPumped.Model} {B : ℝ → ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ d : ℝ}
+    (hB : ∀ ε, (x ε).stateMatrix = B ε) (hτ : ∀ ε, (x ε).period = τ)
+    (hdec : ∀ ε, (x ε).p.D = 0 ∧ (x ε).p.K₂ * (x ε).p.K₄ = 0)
+    (hpair : d < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      LTI.CriticalPairSpectrum (Periodic.monodromy (B ε) τ 0))
+    (hun : 0 < d → ∀ᶠ ε in 𝓝[>] (0 : ℝ), Periodic.FloquetUnstable (B ε) τ)
+    {P : Flow.Property} (hP : P.Attractive ∨ P = .contractive) :
+    connection% (∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ →
+      x ε ∉ family.den (.flow P) ∧
+      (d < 0 → x ε ∈ family.den (.flow .lyapunovStable)) ∧
+      (0 < d → x ε ∈ family.den (.flow .unstable))) := by
+  unfold powerlib.TMIO.Statement
+  have hm : ∀ ε, (x ε).monodromy = Periodic.monodromy (B ε) τ 0 := fun ε => by
+    rw [FluxDecayPumped.Model.monodromy, hB, hτ]
+  have hst : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      (d < 0 → x ε ∈ family.den (.flow .lyapunovStable)) ∧
+      (0 < d → x ε ∈ family.den (.flow .unstable)) := by
+    rcases lt_trichotomy d 0 with hneg | h0 | hpos
+    · filter_upwards [hpair hneg] with ε hε
+      refine ⟨fun _ => ?_, fun h => absurd h (not_lt.2 hneg.le)⟩
+      obtain ⟨μ, hμ, h1, hu⟩ :=
+        (FluxDecayDecoupled.decoupled_multiplier (x ε) (hdec ε).1 (hdec ε).2).1
+      rw [hm ε] at hμ
+      obtain ⟨hpb, hn⟩ := CentreEdge.powerBoundedSpectrum_of_pair hε hμ h1 hu
+      rw [← hm ε] at hpb hμ
+      exact (connection_proof% Periodic.floquet_lyapunovStable_not_attractive
+        (A := FluxDecayPumped.Model.stateMatrix) (T := FluxDecayPumped.Model.period) hpb hμ hn
+        hP).1
+    · exact Filter.Eventually.of_forall fun ε =>
+        ⟨fun h => absurd h (by rw [h0]; exact lt_irrefl 0),
+          fun h => absurd h (by rw [h0]; exact lt_irrefl 0)⟩
+    · filter_upwards [hun hpos] with ε hε
+      refine ⟨fun h => absurd h (not_lt.2 hpos.le), fun _ => ?_⟩
+      refine (connection_proof% FluxDecayPumped.mem_den_unstable _ ?_)
+      rw [hB, hτ]
+      exact hε
+  refine exists_forall_of_eventually_nhdsGT_zero ?_
+  filter_upwards [hst] with ε ⟨h1, h2⟩
+  exact ⟨(connection_proof% FluxDecayDecoupled.decoupled_not_mem_den (x ε) (hdec ε).1 (hdec ε).2
+    hP), h1, h2⟩
+
 /-- **The driven-field machine on the centre's edge with a vanishing flux-decay gain.** For
 `s' = 0`, `d'² = (η̂ν)²/16` and `κ = 0` (`D̂ = 0`, `K₄K̂₂ = 0`,
 `FluxDecayDecoupled.driven_sD_kappa_eq_zero_iff`), for all small `ε > 0` the pumped machine
@@ -472,40 +503,12 @@ unit circle (`CentreEdge.powerBoundedSpectrum_of_pair`). -/
   have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
   obtain ⟨hD, h24⟩ := (FluxDecayDecoupled.driven_sD_kappa_eq_zero_iff f hH hω hK).1 ⟨hs, hκ⟩
   obtain ⟨e1, -, e3⟩ := driven_edge_floquet f hH hω.ne' hν hτ hs he
-  have hsm : ∀ ε, (drivenPumped f hH hω hK hT hν ε).stateMatrix =
-      fun t => (f.machine ε t).stateMatrix := fun _ => rfl
-  have hst : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      (f.dD < 0 → drivenPumped f hH hω hK hT hν ε ∈ family.den (.flow .lyapunovStable)) ∧
-      (0 < f.dD → drivenPumped f hH hω hK hT hν ε ∈ family.den (.flow .unstable)) := by
-    rcases lt_trichotomy f.dD 0 with hneg | h0 | hpos
-    · filter_upwards [e3 hneg] with ε hε
-      refine ⟨fun _ => ?_, fun h => absurd h (not_lt.2 hneg.le)⟩
-      obtain ⟨μ, hμ, h1, hu⟩ := (FluxDecayDecoupled.decoupled_multiplier
-        (drivenPumped f hH hω hK hT hν ε) (by simp [drivenPumped, Driven.params, hD])
-        (by
-          show ε * f.K2h * f.K₄ = 0
-          rw [show ε * f.K2h * f.K₄ = ε * (f.K₄ * f.K2h) by ring, h24, mul_zero])).1
-      have hm : (drivenPumped f hH hω hK hT hν ε).monodromy = Periodic.monodromy
-          (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0 := by
-        rw [FluxDecayPumped.Model.monodromy, hsm]; rfl
-      rw [hm] at hμ
-      obtain ⟨hpb, hn⟩ := CentreEdge.powerBoundedSpectrum_of_pair hε hμ h1 hu
-      rw [← hm] at hpb hμ
-      exact (connection_proof% Periodic.floquet_lyapunovStable_not_attractive
-        (A := FluxDecayPumped.Model.stateMatrix) (T := FluxDecayPumped.Model.period) hpb hμ hn
-        hP).1
-    · exact Filter.Eventually.of_forall fun ε =>
-        ⟨fun h => absurd h (by rw [h0]; exact lt_irrefl 0),
-          fun h => absurd h (by rw [h0]; exact lt_irrefl 0)⟩
-    · filter_upwards [e1 hpos] with ε hε
-      refine ⟨fun h => absurd h (not_lt.2 hpos.le), fun _ => ?_⟩
-      refine (connection_proof% FluxDecayPumped.mem_den_unstable _ ?_)
-      rw [hsm]
-      exact hε
-  refine exists_forall_of_eventually_nhdsGT_zero ?_
-  filter_upwards [hst] with ε ⟨h1, h2⟩
-  exact ⟨(connection_proof% FluxDecayDecoupled.driven_decoupled_not_mem_den f hH hω hK hT hν hD h24
-    hP ε), h1, h2⟩
+  exact decide_decoupled_of_eventually (x := drivenPumped f hH hω hK hT hν)
+    (B := fun ε t => (f.machine ε t).stateMatrix) (τ := 2 * Real.pi / (2 * f.ν))
+    (fun _ => rfl) (fun _ => rfl)
+    (fun ε => ⟨by simp [drivenPumped, Driven.params, hD], by
+      show ε * f.K2h * f.K₄ = 0
+      rw [show ε * f.K2h * f.K₄ = ε * (f.K₄ * f.K2h) by ring, h24, mul_zero]⟩) e3 e1 hP
 
 section ConverseEdge
 
@@ -551,16 +554,8 @@ pair. -/
     (f.dD < 0 → f.coupK < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ), LTI.SchurStable (Periodic.monodromy
         (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0)) ∧
     (f.dD < 0 → ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      ∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-          (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ‖ →
-        μ.im ≠ 0 ∧
-        (∀ μ' ∈ spectrum ℂ ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-          (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ)), 1 ≤ ‖μ'‖ →
-          μ' = μ ∨ μ' = star μ) ∧
-        ∀ v : Fin 3 → ℂ, ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-          (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ) - μ • 1) ^ 2 *ᵥ v = 0 →
-          ((Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
-            (2 * Real.pi / (2 * f.ν)) 0).map (algebraMap ℝ ℂ) - μ • 1) *ᵥ v = 0) := by
+      LTI.CriticalPairSpectrum (Periodic.monodromy (fun t => (f.machine ε t).stateMatrix)
+        (2 * Real.pi / (2 * f.ν)) 0)) := by
   obtain ⟨hQP, hPQ, hQAP, -, -⟩ := f.modal hν.ne' hω hH.ne' hτ
   have hl : f.fieldPole < 0 := by
     rw [Limit.fieldPole]; exact div_neg_of_neg_of_pos (by norm_num) hτ
@@ -639,39 +634,11 @@ satisfies no attractive sentence; it is Lyapunov stable for `d' < 0` and unstabl
   have hτ : 0 < f.K₃ * f.Td0 := mul_pos hK hT
   obtain ⟨hD, h24⟩ := (FluxDecayDecoupled.converse_sD_coupK_eq_zero_iff f hH hω hK).1 ⟨hs, hκ⟩
   obtain ⟨e1, -, e3⟩ := converse_edge_floquet f hH hω.ne' hν hτ hs he
-  have hsm : ∀ ε, (conversePumped f hH hω hK hT hν ε).stateMatrix =
-      fun t => (f.machine ε t).stateMatrix := fun _ => rfl
-  have hst : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      (f.dD < 0 → conversePumped f hH hω hK hT hν ε ∈ family.den (.flow .lyapunovStable)) ∧
-      (0 < f.dD → conversePumped f hH hω hK hT hν ε ∈ family.den (.flow .unstable)) := by
-    rcases lt_trichotomy f.dD 0 with hneg | h0 | hpos
-    · filter_upwards [e3 hneg] with ε hε
-      refine ⟨fun _ => ?_, fun h => absurd h (not_lt.2 hneg.le)⟩
-      obtain ⟨μ, hμ, h1, hu⟩ := (FluxDecayDecoupled.decoupled_multiplier
-        (conversePumped f hH hω hK hT hν ε) (by simp [conversePumped, Converse.params, hD])
-        (by
-          show f.K₂ * (ε * f.K4h) = 0
-          rw [show f.K₂ * (ε * f.K4h) = ε * (f.K₂ * f.K4h) by ring, h24, mul_zero])).1
-      have hm : (conversePumped f hH hω hK hT hν ε).monodromy = Periodic.monodromy
-          (fun t => (f.machine ε t).stateMatrix) (2 * Real.pi / (2 * f.ν)) 0 := by
-        rw [FluxDecayPumped.Model.monodromy, hsm]; rfl
-      rw [hm] at hμ
-      obtain ⟨hpb, hn⟩ := CentreEdge.powerBoundedSpectrum_of_pair hε hμ h1 hu
-      rw [← hm] at hpb hμ
-      exact (connection_proof% Periodic.floquet_lyapunovStable_not_attractive
-        (A := FluxDecayPumped.Model.stateMatrix) (T := FluxDecayPumped.Model.period) hpb hμ hn
-        hP).1
-    · exact Filter.Eventually.of_forall fun ε =>
-        ⟨fun h => absurd h (by rw [h0]; exact lt_irrefl 0),
-          fun h => absurd h (by rw [h0]; exact lt_irrefl 0)⟩
-    · filter_upwards [e1 hpos] with ε hε
-      refine ⟨fun h => absurd h (not_lt.2 hpos.le), fun _ => ?_⟩
-      refine (connection_proof% FluxDecayPumped.mem_den_unstable _ ?_)
-      rw [hsm]
-      exact hε
-  refine exists_forall_of_eventually_nhdsGT_zero ?_
-  filter_upwards [hst] with ε ⟨h1, h2⟩
-  exact ⟨(connection_proof% FluxDecayDecoupled.converse_decoupled_not_mem_den f hH hω hK hT hν hD
-    h24 hP ε), h1, h2⟩
+  exact decide_decoupled_of_eventually (x := conversePumped f hH hω hK hT hν)
+    (B := fun ε t => (f.machine ε t).stateMatrix) (τ := 2 * Real.pi / (2 * f.ν))
+    (fun _ => rfl) (fun _ => rfl)
+    (fun ε => ⟨by simp [conversePumped, Converse.params, hD], by
+      show f.K₂ * (ε * f.K4h) = 0
+      rw [show f.K₂ * (ε * f.K4h) = ε * (f.K₂ * f.K4h) by ring, h24, mul_zero]⟩) e3 e1 hP
 
 end powerlib.Synchronous.FluxDecayCentreEdge

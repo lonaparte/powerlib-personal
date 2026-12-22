@@ -36,7 +36,8 @@ Results.
 * `trig_hom` — the double- and triple-angle formulas in homogeneous form.
 * `pumpRe_add`, `pumpRe_smul` — `NormalForm.pumpRe c ω t = Re{c e^{jωt}}` is real-linear in `c`.
 * `pumpRe_mul`, `pumpRe_mul_two`, `pumpRe_mul_mul` — the products `ω × ω`, `ω × 2ω` and
-  `ω × ω × ω` of pumps as sums of pumps at `0`, `ω`, `2ω`, `3ω` (harmonic balance).
+  `ω × ω × ω` of pumps as sums of pumps at `0`, `ω`, `2ω`, `3ω` (harmonic balance); `cube1`,
+  `cube3` — the amplitudes at `ω` and `3ω` of the triple product.
 * `trigCoeffs`, `trig_three` — a real trigonometric matrix polynomial of degree `3`,
   `c + Re{A e^{jωt}} + Re{B e^{2jωt}} + Re{C e^{3jωt}}`, as the harmonic sum
   `∑_{|h| ≤ 3} e^{jhωt} trigCoeffs c A B C h` that `CoupledThirdOrder.physCoupledN` takes.
@@ -247,15 +248,22 @@ Re{(āb/2) e^{jωt}} + Re{(ab/2) e^{3jωt}}`. -/
   linear_combination ((a.im * b.im * Real.cos (ω * t) + a.im * b.re * Real.sin (ω * t) -
     a.re * b.im * Real.sin (ω * t) + a.re * b.re * Real.cos (ω * t)) / 2) * hsc
 
+/-- `(ab c̄ + a b̄ c + ā b c)/4`: the `e^{jθ}` amplitude of
+`Re{a e^{jθ}} Re{b e^{jθ}} Re{c e^{jθ}}`. -/
+def cube1 (a b c : ℂ) : ℂ := (a * b * star c + a * star b * c + star a * b * c) / 4
+
+/-- `abc/4`: the `e^{3jθ}` amplitude of `Re{a e^{jθ}} Re{b e^{jθ}} Re{c e^{jθ}}`. -/
+def cube3 (a b c : ℂ) : ℂ := a * b * c / 4
+
 /-- **The product of three harmonics of `ωt`**: `Re{a e^{jωt}} Re{b e^{jωt}} Re{c e^{jωt}} =
-Re{((ab c̄ + a b̄ c + ā b c)/4) e^{jωt}} + Re{(abc/4) e^{3jωt}}`. -/
+Re{cube1 a b c e^{jωt}} + Re{cube3 a b c e^{3jωt}}`. -/
 @[tmio T, powerlib_foundation] theorem pumpRe_mul_mul (a b c : ℂ) (ω t : ℝ) :
     NormalForm.pumpRe a ω t * NormalForm.pumpRe b ω t * NormalForm.pumpRe c ω t =
-      NormalForm.pumpRe ((a * b * star c + a * star b * c + star a * b * c) / 4) ω t +
-        NormalForm.pumpRe (a * b * c / 4) (3 * ω) t := by
+      NormalForm.pumpRe (cube1 a b c) ω t + NormalForm.pumpRe (cube3 a b c) (3 * ω) t := by
   obtain ⟨-, -, h3, h3'⟩ := trig_hom ω t
   have hsc := Real.sin_sq_add_cos_sq (ω * t)
-  simp only [NormalForm.pumpRe, h3, h3', Complex.mul_re, Complex.mul_im, Complex.div_re,
+  simp only [cube1, cube3, NormalForm.pumpRe, h3, h3', Complex.mul_re, Complex.mul_im,
+    Complex.div_re,
     Complex.div_im, Complex.star_def, Complex.conj_re, Complex.conj_im, Complex.add_re,
     Complex.add_im]
   norm_num

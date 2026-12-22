@@ -2,7 +2,7 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoaded
 
 /-! # The loaded one-axis threshold quadratic with the Hopf damping implicit
 
-`OneAxisFieldLoaded.Loaded.thresholdSign_eq` reduces the verdict of the loaded one-axis machine on
+`Loaded.thresholdSign_eq` reduces the verdict of the loaded one-axis machine on
 its threshold to the sign of `D₀ Q`, `Q = thresholdQuad = machineQuad (−1/τ) σ ν x t`
 (`x = ω₀K₁δ/(2H)`, `t = cot δ₀`), with the Hopf data `σ = 1/τ + D₀/(2H)` and
 `ν² = ω₀K₁/(2H) + D₀/(2Hτ)` kept. This file removes `σ` and `ν`: in
@@ -291,8 +291,7 @@ forces the `D₀`-free resultant `rawQuadRes e w g x t = e A² + A B (w + e²) +
           (m.ω₀ * (m.K1δ / (2 * m.H))) (Real.cos m.δ0 / Real.sin m.δ0) * (m.D0 / (2 * m.H)) := by
     rw [show (1 / m.tau) ^ 2 = (-1 / m.tau) ^ 2 by ring, thresholdQuad, hs]
     exact raw_core _ _ _ _ _ _ _ hβ' hH
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  have hτ := m.tau_pos hT ha hd
   have hp : 0 < (1 / m.tau) ^ 2 := by positivity
   refine ⟨hH, hq, ?_, ?_, fun h0 => ?_⟩
   · rw [← hq]; exact (mul_pos_iff_of_pos_left hp).symm
@@ -331,8 +330,7 @@ So the verdict `sign(D₀ Q)` of `orbit_at_threshold` is decided by polynomials 
   obtain ⟨hH2, -, hpos, hzero, -⟩ := m.thresholdQuad_raw hT ha hd hβ hγ
   rw [← he, ← hw, ← hg] at hH2
   rw [← he, ← hw, ← hg, ← hx, ← ht] at hpos hzero
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  have hτ := m.tau_pos hT ha hd
   have he0 : e < 0 := he ▸ div_neg_of_neg_of_pos (by norm_num) hτ
   have hν2 : 0 < w - e * (m.D0 / (2 * m.H)) := by
     have : w - e * (m.D0 / (2 * m.H)) = m.ν ^ 2 := by

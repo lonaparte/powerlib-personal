@@ -23,6 +23,7 @@ Results.
 * `norm_ofReal_mul_I_div_two_div_two_sq` — `‖c j/4‖² = c²/16`.
 * `re_ofReal_div_ofReal_add_ofReal_mul_I`, `im_ofReal_div_ofReal_add_ofReal_mul_I` —
   `Re(a/(x + y j)) = a x/(x² + y²)`, `Im(a/(x + y j)) = −a y/(x² + y²)`.
+* `neg_ofReal_mul_div_parts` — `Re` and `‖·‖²` of `−c(νj + a)/(2(νj + σ))`, `σ ≠ 0`.
 
 Corrections.
 None.
@@ -64,6 +65,34 @@ open Complex
   simp only [Complex.div_im, Complex.normSq_apply, Complex.add_re, Complex.add_im,
     Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
     Complex.I_im]
+  ring
+
+/-- `Re` and `‖·‖²` of `−c(νj + a)/(2(νj + σ))` for real `c, a, σ, ν`, `σ ≠ 0`:
+`−(c/2)(σa + ν²)/(σ² + ν²)` and `(c/2)²(a² + ν²)/(σ² + ν²)`. -/
+@[tmio T, powerlib_foundation] theorem neg_ofReal_mul_div_parts (c a σ ν : ℝ) (hσ : σ ≠ 0) :
+    (-(c : ℂ) * (((ν : ℂ) * I + a) / (2 * ((ν : ℂ) * I + σ)))).re =
+        -(c / 2) * ((σ * a + ν ^ 2) / (σ ^ 2 + ν ^ 2)) ∧
+      ‖-(c : ℂ) * (((ν : ℂ) * I + a) / (2 * ((ν : ℂ) * I + σ)))‖ ^ 2 =
+        (c / 2) ^ 2 * ((a ^ 2 + ν ^ 2) / (σ ^ 2 + ν ^ 2)) := by
+  have hd : σ ^ 2 + ν ^ 2 ≠ 0 := by positivity
+  have e : -(c : ℂ) * (((ν : ℂ) * I + a) / (2 * ((ν : ℂ) * I + σ))) =
+      ((-(c / 2) * ((σ * a + ν ^ 2) / (σ ^ 2 + ν ^ 2)) : ℝ) : ℂ) +
+        ((-(c / 2) * ((σ * ν - a * ν) / (σ ^ 2 + ν ^ 2)) : ℝ) : ℂ) * I := by
+    have hz : (ν : ℂ) * I + σ ≠ 0 := by
+      intro h
+      have := congrArg Complex.re h
+      simp at this
+      exact hσ this
+    have hdc : ((σ ^ 2 + ν ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hd
+    push_cast at hdc ⊢
+    field_simp
+    ring_nf
+    rw [Complex.I_sq]
+    ring
+  rw [e, Complex.sq_norm, Complex.normSq_add_mul_I, Complex.add_re, Complex.ofReal_re,
+    Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+  refine ⟨by ring, ?_⟩
+  field_simp
   ring
 
 end powerlib.SpecialFunctions
