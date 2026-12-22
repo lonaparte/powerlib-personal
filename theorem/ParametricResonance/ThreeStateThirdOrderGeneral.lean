@@ -1,5 +1,6 @@
 import theorem.ParametricResonance.ThreeStateThirdOrder
 import theorem.ParametricResonance.ThreeStateCore
+import theorem.ParametricResonance.ModalThirdOrder
 
 /-! # The general three-state core at third order: the coefficients in closed form
 
@@ -167,17 +168,12 @@ mode (`m ≠ 0`). -/
 
 variable {D : HData (Fin 1)} {l : ℝ}
 
-/-- Conjugation symmetry of the modulation passes from `A_p` to `A_m`. -/
+/-- Conjugation symmetry of the modulation passes from `A_p` to `A_m` (the one-mode case of
+`ModalThirdOrder.star_Am`). -/
 @[tmio T, powerlib_foundation] theorem star_Am
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) (i j : Fin 2 ⊕ Fin 1) :
-    star (D.Am i j) = D.Ap (swapPQ i) (swapPQ j) := by
-  have hs : ∀ k : Fin 2 ⊕ Fin 1, swapPQ (swapPQ k) = k := by
-    intro k; rcases k with k | k
-    · fin_cases k <;> rfl
-    · rfl
-  have h := hP (swapPQ i) (swapPQ j)
-  rw [hs, hs] at h
-  rw [← h, star_star]
+    star (D.Am i j) = D.Ap (swapPQ i) (swapPQ j) :=
+  ModalThirdOrder.star_Am D hP i j
 
 /-- The first-order coefficient `a₁ = C_pp`. -/
 @[tmio T, powerlib_foundation] theorem a1_eq : D.a1 = D.C ip ip := by
