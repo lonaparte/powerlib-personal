@@ -346,15 +346,15 @@ and sequences `c`, `c'` with `(1 + |m|)‖cᵢ(m)‖ ≤ W` and `(1 + |m|)‖c�
     (hD : ∀ g ≤ j, ∀ T : Finset ℤ, ∑ h ∈ T, ‖kx G g h - kx G' g h‖ ^ 2 ≤ δ ^ 2)
     (hc : ∀ i ≤ j, ∀ m : ℤ, (1 + |(m : ℝ)|) * ‖c i m‖ ≤ W)
     (hd : ∀ i ≤ j, ∀ m : ℤ, (1 + |(m : ℝ)|) * ‖c i m - c' i m‖ ≤ E * δ) (m : ℤ) :
-    ‖G.drive c j m‖ ≤ (j + 1) * (κ * W * ζ) ∧
-      ‖G.drive c j m - G'.drive c' j m‖ ≤ (j + 1) * ((W + κ * E) * ζ * δ) := by
+    ‖driveL G.linG c j m‖ ≤ (j + 1) * (κ * W * ζ) ∧
+      ‖driveL G.linG c j m - driveL G'.linG c' j m‖ ≤ (j + 1) * ((W + κ * E) * ζ * δ) := by
   set U := hR (max G.L G'.L)
   have hU : hR G.L ⊆ U := fun h hh => by
     simp only [U, hR, Finset.mem_Icc] at hh ⊢; constructor <;> omega
   have hU' : hR G'.L ⊆ U := fun h hh => by
     simp only [U, hR, Finset.mem_Icc] at hh ⊢; constructor <;> omega
   constructor
-  · rw [GData.drive]
+  · rw [driveL]
     refine (norm_sum_le _ _).trans ?_
     have : ∑ g ∈ range (j + 1), ‖G.linG g (c (j - g)) m‖ ≤ ∑ _g ∈ range (j + 1), κ * W * ζ :=
       Finset.sum_le_sum fun g hg => by
@@ -363,7 +363,7 @@ and sequences `c`, `c'` with `(1 + |m|)‖cᵢ(m)‖ ≤ W` and `(1 + |m|)‖c�
         exact norm_conv_le hκ hW hζ0 (hK g hg') (hc (j - g) (Nat.sub_le _ _)) hζ U m
     rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at this
     exact_mod_cast this
-  · rw [GData.drive, GData.drive, ← Finset.sum_sub_distrib]
+  · rw [driveL, driveL, ← Finset.sum_sub_distrib]
     refine (norm_sum_le _ _).trans ?_
     have : ∑ g ∈ range (j + 1), ‖G.linG g (c (j - g)) m - G'.linG g (c' (j - g)) m‖ ≤
         ∑ _g ∈ range (j + 1), (W + κ * E) * ζ * δ :=
@@ -387,11 +387,11 @@ and sequences `c`, `c'` with `(1 + |m|)‖cᵢ(m)‖ ≤ W` and `(1 + |m|)‖c�
 
 /-- The right-hand side of the graded recursion without its vanishing `j = 0` term. -/
 @[tmio T, powerlib_foundation] private theorem rhsG_eq (G : GData Y) (n : ℕ) (m : ℤ) :
-    G.rhsG n m = G.drive G.cG n m - ∑ j ∈ range (n + 1),
-      (G.drive G.cG j 1 (Sum.inl 0) • G.cG (n - j) m +
-        G.drive G.cG j (-1) (Sum.inl 1) • cj (G.cG (n - j) (-m))) := by
-  rw [GData.rhsG, GData.rhsD, Finset.sum_range_succ']
-  simp only [GData.aD, GData.bD, zero_smul, add_zero, Nat.add_sub_add_right]
+    G.rhsG n m = driveL G.linG G.cG n m - ∑ j ∈ range (n + 1),
+      (driveL G.linG G.cG j 1 (Sum.inl 0) • G.cG (n - j) m +
+        driveL G.linG G.cG j (-1) (Sum.inl 1) • cj (G.cG (n - j) (-m))) := by
+  rw [GData.rhsG, rhsL, Finset.sum_range_succ']
+  simp only [aL, bL, zero_smul, add_zero, Nat.add_sub_add_right]
 
 /-- **The graded harmonics are bounded and Lipschitz in the kernels, uniformly in the harmonic
 orders.** Fix `ν ≠ 0`, `A_s` and `κ ≥ 0`. For every order `n` there are `W`, `E` such that for
@@ -450,8 +450,8 @@ grades `g ≤ n` with square sums `∑_h ‖K_{g,h}‖² ≤ κ²` and differenc
       fun i hi m => (hB i hi m).2.1
     have hd : ∀ i ≤ n, ∀ m : ℤ, (1 + |(m : ℝ)|) * ‖G.cG i m - G'.cG i m‖ ≤ E * δ :=
       fun i hi m => (hB i hi m).2.2
-    have hdr : ∀ j ≤ n, ∀ m, ‖G.drive G.cG j m‖ ≤ Dd ∧ ‖G'.drive G'.cG j m‖ ≤ Dd ∧
-        ‖G.drive G.cG j m - G'.drive G'.cG j m‖ ≤ Dd' * δ := by
+    have hdr : ∀ j ≤ n, ∀ m, ‖driveL G.linG G.cG j m‖ ≤ Dd ∧ ‖driveL G'.linG G'.cG j m‖ ≤ Dd ∧
+        ‖driveL G.linG G.cG j m - driveL G'.linG G'.cG j m‖ ≤ Dd' * δ := by
       intro j hj m
       have hjn : ((j : ℝ) + 1) ≤ n + 1 := by exact_mod_cast Nat.succ_le_succ hj
       have e1 := drive_bounds G G' G.cG G'.cG j hκ hδ hW hE hζ0 hζ (fun g hg => hK0 g (by omega))
@@ -474,12 +474,13 @@ grades `g ≤ n` with square sums `∑_h ‖K_{g,h}‖² ≤ κ²` and differenc
         ‖G.rhsG n m - G'.rhsG n m‖ ≤ Rd * δ := by
       intro m
       have term : ∀ (H : GData Y) (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ), (∀ j ≤ n, ∀ m,
-          ‖H.drive c j m‖ ≤ Dd) → (∀ i ≤ n, ∀ m : ℤ, (1 + |(m : ℝ)|) * ‖c i m‖ ≤ W) →
-          ‖H.drive c n m - ∑ j ∈ range (n + 1), (H.drive c j 1 (Sum.inl 0) • c (n - j) m +
-            H.drive c j (-1) (Sum.inl 1) • cj (c (n - j) (-m)))‖ ≤ Rb := by
+          ‖driveL H.linG c j m‖ ≤ Dd) → (∀ i ≤ n, ∀ m : ℤ, (1 + |(m : ℝ)|) * ‖c i m‖ ≤ W) →
+          ‖driveL H.linG c n m - ∑ j ∈ range (n + 1),
+            (driveL H.linG c j 1 (Sum.inl 0) • c (n - j) m +
+              driveL H.linG c j (-1) (Sum.inl 1) • cj (c (n - j) (-m)))‖ ≤ Rb := by
         intro H c hdc hcc
-        have : ∑ j ∈ range (n + 1), ‖H.drive c j 1 (Sum.inl 0) • c (n - j) m +
-            H.drive c j (-1) (Sum.inl 1) • cj (c (n - j) (-m))‖ ≤
+        have : ∑ j ∈ range (n + 1), ‖driveL H.linG c j 1 (Sum.inl 0) • c (n - j) m +
+            driveL H.linG c j (-1) (Sum.inl 1) • cj (c (n - j) (-m))‖ ≤
             ∑ _j ∈ range (n + 1), (Dd * W + Dd * W) := Finset.sum_le_sum fun j hj => by
           have hj' : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
           refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
@@ -515,10 +516,10 @@ grades `g ≤ n` with square sums `∑_h ‖K_{g,h}‖² ≤ κ²` and differenc
           have := mul_le_mul h1 h3 (norm_nonneg _) (by positivity)
           have := mul_le_mul h2 h4 (norm_nonneg _) hDd0
           nlinarith
-        have : ∑ j ∈ range (n + 1), ‖(G.drive G.cG j 1 (Sum.inl 0) • G.cG (n - j) m +
-            G.drive G.cG j (-1) (Sum.inl 1) • cj (G.cG (n - j) (-m))) -
-            (G'.drive G'.cG j 1 (Sum.inl 0) • G'.cG (n - j) m +
-            G'.drive G'.cG j (-1) (Sum.inl 1) • cj (G'.cG (n - j) (-m)))‖ ≤
+        have : ∑ j ∈ range (n + 1), ‖(driveL G.linG G.cG j 1 (Sum.inl 0) • G.cG (n - j) m +
+            driveL G.linG G.cG j (-1) (Sum.inl 1) • cj (G.cG (n - j) (-m))) -
+            (driveL G'.linG G'.cG j 1 (Sum.inl 0) • G'.cG (n - j) m +
+            driveL G'.linG G'.cG j (-1) (Sum.inl 1) • cj (G'.cG (n - j) (-m)))‖ ≤
             ∑ _j ∈ range (n + 1), ((Dd' * W + Dd * E) + (Dd' * W + Dd * E)) * δ :=
           Finset.sum_le_sum fun j hj => by
             have hj' : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
@@ -526,9 +527,10 @@ grades `g ≤ n` with square sums `∑_h ‖K_{g,h}‖² ≤ κ²` and differenc
               fun x y z w => by abel
             rw [e']
             refine (norm_add_le _ _).trans ?_
-            have hA : ∀ r : ℤ, ∀ i, ‖G.drive G.cG j r i - G'.drive G'.cG j r i‖ ≤ Dd' * δ :=
-              fun r i => (norm_le_pi_norm (G.drive G.cG j r - G'.drive G'.cG j r) i).trans
-                (hdr j hj' r).2.2
+            have hA : ∀ r : ℤ, ∀ i,
+                ‖driveL G.linG G.cG j r i - driveL G'.linG G'.cG j r i‖ ≤ Dd' * δ :=
+              fun r i => (norm_le_pi_norm
+                (driveL G.linG G.cG j r - driveL G'.linG G'.cG j r) i).trans (hdr j hj' r).2.2
             have h1 := hsm _ _ _ _ (hA 1 (Sum.inl 0))
               ((norm_le_pi_norm _ (Sum.inl 0)).trans (hdr j hj' 1).2.1)
               (norm_le_of_weighted (hc (n - j) (Nat.sub_le _ _) m))
@@ -583,14 +585,14 @@ kernel differences `≤ δ²` in the grades `g ≤ n`: `‖a_j‖, ‖a'_j‖, �
   have hB := hb G G' hGν hGA hGν' hGA' hK hK' δ hδ hD
   have hC0 : 0 ≤ C := le_max_of_le_left (by positivity)
   rcases j with _ | k
-  · simp only [GData.aG, GData.bG, GData.aD, GData.bD, norm_zero, sub_self]
+  · simp only [GData.aG, GData.bG, aL, bL, norm_zero, sub_self]
     exact ⟨hC0, hC0, mul_nonneg hC0 hδ, hC0, hC0, mul_nonneg hC0 hδ⟩
   have hk : k ≤ n := by omega
   have hkn : ((k : ℝ) + 1) ≤ n + 1 := by exact_mod_cast Nat.succ_le_succ hk
   have hd' : ∀ i ≤ k, ∀ m : ℤ, (1 + |(m : ℝ)|) * ‖G'.cG i m - G.cG i m‖ ≤ E * δ :=
     fun i hi m => by rw [norm_sub_rev]; exact (hB i (by omega) m).2.2
-  have bnd : ∀ r : ℤ, ‖G.drive G.cG k r‖ ≤ C ∧ ‖G'.drive G'.cG k r‖ ≤ C ∧
-      ‖G.drive G.cG k r - G'.drive G'.cG k r‖ ≤ C * δ := by
+  have bnd : ∀ r : ℤ, ‖driveL G.linG G.cG k r‖ ≤ C ∧ ‖driveL G'.linG G'.cG k r‖ ≤ C ∧
+      ‖driveL G.linG G.cG k r - driveL G'.linG G'.cG k r‖ ≤ C * δ := by
     intro r
     have e1 := drive_bounds G G' G.cG G'.cG k hκ hδ hW hE hζ0 hζ (fun g hg => hK g (by omega))
       (fun g hg => hK' g (by omega)) (fun g hg => hD g (by omega))
@@ -606,11 +608,12 @@ kernel differences `≤ δ²` in the grades `g ≤ n`: `‖a_j‖, ‖a'_j‖, �
           (mul_nonneg (mul_nonneg (add_nonneg hW (mul_nonneg hκ hE)) hζ0) hδ)
       _ = ((n : ℝ) + 1) * ((W + κ * E) * ζ) * δ := by ring
       _ ≤ C * δ := mul_le_mul_of_nonneg_right (le_max_right _ _) hδ
-  have comp : ∀ (r : ℤ) (i : Fin 2 ⊕ Y), ‖G.drive G.cG k r i‖ ≤ C ∧
-      ‖G'.drive G'.cG k r i‖ ≤ C ∧ ‖G.drive G.cG k r i - G'.drive G'.cG k r i‖ ≤ C * δ :=
+  have comp : ∀ (r : ℤ) (i : Fin 2 ⊕ Y), ‖driveL G.linG G.cG k r i‖ ≤ C ∧
+      ‖driveL G'.linG G'.cG k r i‖ ≤ C ∧
+        ‖driveL G.linG G.cG k r i - driveL G'.linG G'.cG k r i‖ ≤ C * δ :=
     fun r i => ⟨(norm_le_pi_norm _ i).trans (bnd r).1, (norm_le_pi_norm _ i).trans (bnd r).2.1,
-      (norm_le_pi_norm (G.drive G.cG k r - G'.drive G'.cG k r) i).trans (bnd r).2.2⟩
-  simp only [GData.aG, GData.bG, GData.aD, GData.bD]
+      (norm_le_pi_norm (driveL G.linG G.cG k r - driveL G'.linG G'.cG k r) i).trans (bnd r).2.2⟩
+  simp only [GData.aG, GData.bG, aL, bL]
   exact ⟨(comp 1 _).1, (comp 1 _).2.1, (comp 1 _).2.2, (comp (-1) _).1, (comp (-1) _).2.1,
     (comp (-1) _).2.2⟩
 

@@ -32,6 +32,7 @@ Results.
 * `trace_slowFlowMatrix`, `det_slowFlowMatrix`, `slowFlow_root_iff` — trace `−2α₀`, determinant
   `α₀² + Δ² − |g|²`; characteristic polynomial `s² + 2α₀ s + α₀² + Δ² − |g|²`, whose roots are
   `−α₀ ± √(|g|² − Δ²)` (real when `Δ² ≤ |g|²`).
+* `slowFlowMatrix_zero` — the slow matrix vanishes at `α₀ = Δ = g = 0`.
 * `slowFlow_holds_iff` — every attractive sentence of the
   Flow semantics at `0` (in particular global exponential stability) holds iff `α₀ > 0` and
   `|g|² < α₀² + Δ²`; with `g = ε𝒢/2`, `ε ≥ 0`, `α₀ > 0`: iff `ε |𝒢| < 2 √(α₀² + Δ²)`
@@ -91,6 +92,10 @@ the complex slow flow. -/
     (slowFlowMatrix α₀ Δ g).det = α₀ ^ 2 + Δ ^ 2 - ‖g‖ ^ 2 := by
   rw [Complex.sq_norm, Complex.normSq_apply]
   simp [slowFlowMatrix, Matrix.det_fin_two]; ring
+
+/-- Without damping, detuning and pump the slow matrix vanishes. -/
+@[tmio M, powerlib_foundation] theorem slowFlowMatrix_zero : slowFlowMatrix 0 0 0 = 0 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
 
 /-- Characteristic polynomial `s² + 2α₀ s + α₀² + Δ² − |g|²`. -/
 @[tmio M, powerlib_foundation] theorem det_characteristicMatrix_slowFlow (α₀ Δ : ℝ) (g : ℂ) (s : ℂ) :

@@ -12,8 +12,8 @@ structurally for families analytic in `ε` (a monodromy `Φ_ε(T)` is an entire 
 
 * Taylor coefficients at `0` (`tc`, entrywise `mtc`): the Leibniz rule (`tc_mul`, `mtc_mul`),
   power series (`tc_of_tsum`); the first nonvanishing coefficient fixes the sign on a right
-  neighbourhood of `0` (`eventually_pos_of_tc`, `eventually_neg_of_tc`); a flat analytic function
-  vanishes near `0` (`eventually_eq_zero_of_tc`).
+  neighbourhood of `0` (`eventually_pos_of_tc`, `eventually_neg_of_tc`), so that `f ≠ 0` there
+  (`eventually_ne_of_tc`); a flat analytic function vanishes near `0` (`eventually_eq_zero_of_tc`).
 * The analytic Riccati decoupling (`riccati_analytic`): the implicit function theorem for
   analytic maps (Mathlib `ContDiffAt.contDiffAt_implicitFunction` with `n = ω`; the partial
   derivative in `X` at `(0, 0)` is `X ↦ (I + E) X`) gives `X(ε)` analytic, `X(0) = 0`, solving
@@ -71,7 +71,8 @@ implicit function theorem (`ContDiffAt.implicitFunction`), `AnalyticAt.hasFPower
 Results.
 * Taylor coefficients: `tc`, `tc_zero`, `tc_congr`, `tc_add`, `tc_sub`, `tc_neg`,
   `tc_const_mul`, `tc_const`, `tc_sum`, `tc_mul`, `tc_id_mul`, `tc_id_mul_zero`, `tc_of_tsum`,
-  `eventually_pos_of_tc`, `eventually_neg_of_tc`, `eventually_eq_zero_of_tc`; `mtc`, `mtc_apply`,
+  `eventually_pos_of_tc`, `eventually_neg_of_tc`, `eventually_ne_of_tc`,
+  `eventually_eq_zero_of_tc`; `mtc`, `mtc_apply`,
   `mtc_zero`, `mtc_congr`, `mtc_add`, `mtc_sub`, `mtc_neg`, `mtc_const`, `mtc_id_smul`,
   `analyticAt_mul_entry`, `mtc_mul`.
 * Decoupling and recursion: `riccati_analytic`, `ricCoeff`, `critCoeff`, `effCoeff`,
@@ -255,6 +256,20 @@ vanishes, then `f = 0` near `0`. -/
   have h0 : tc f = 0 := funext h
   rw [h0, FormalMultilinearSeries.ofScalars_series_eq_zero_of_scalar_zero] at hp
   exact hp.eventually_eq_zero
+
+/-- An analytic function with a nonzero Taylor coefficient at `0` has no zero on a right
+neighbourhood of `0`. -/
+@[tmio T, powerlib_foundation] theorem eventually_ne_of_tc {f : ℝ → ℝ}
+    (hf : AnalyticAt ℝ f 0) {k : ℕ} (hk : tc f k ≠ 0) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), f ε ≠ 0 := by
+  classical
+  have hex : ∃ k, tc f k ≠ 0 := ⟨k, hk⟩
+  have hk₀ := Nat.find_spec hex
+  have hlt : ∀ j < Nat.find hex, tc f j = 0 := fun j hj => by
+    by_contra h'; exact Nat.find_min hex hj h'
+  rcases lt_or_gt_of_ne hk₀ with hneg | hpos
+  · filter_upwards [eventually_neg_of_tc hf hlt hneg] with ε hε using hε.ne
+  · filter_upwards [eventually_pos_of_tc hf hlt hpos] with ε hε using hε.ne'
 
 end Taylor
 

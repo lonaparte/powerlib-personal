@@ -134,8 +134,6 @@ averages out. -/
   have hr1 : Continuous fun t : ℝ => rot (-(ω * t / 2)) :=
     Transform.continuous_rot.comp (by fun_prop)
   have hr2 : Continuous fun t : ℝ => rot (ω * t / 2) := Transform.continuous_rot.comp (by fun_prop)
-  have h0 : slowFlowMatrix 0 0 0 = 0 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
   have e : ∀ t, rot (-(ω * t / 2)) *
       (Q * (R0 + modReal R1 ω t + modReal R2 (2 * ω) t) * P).toBlocks₁₁ * rot (ω * t / 2) =
       rot (-(ω * t / 2)) * (Q * R0 * P).toBlocks₁₁ * rot (ω * t / 2) +
@@ -143,7 +141,8 @@ averages out. -/
         rot (-(ω * t / 2)) * modReal (Qc * R2 * Pc).toBlocks₁₁ (2 * ω) t * rot (ω * t / 2) := by
     intro t
     rw [Matrix.mul_add, Matrix.mul_add, Matrix.add_mul, Matrix.add_mul,
-      BlockAveraging.modReal_conj, BlockAveraging.modReal_conj, stdForm, h0, zero_add]
+      BlockAveraging.modReal_conj, BlockAveraging.modReal_conj, stdForm, slowFlowMatrix_zero,
+      zero_add]
     have hb : ∀ (M N K : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ),
         (M + N + K).toBlocks₁₁ = M.toBlocks₁₁ + N.toBlocks₁₁ + K.toBlocks₁₁ := fun _ _ _ => rfl
     rw [hb, Matrix.mul_add, Matrix.mul_add, Matrix.add_mul, Matrix.add_mul]

@@ -10,8 +10,10 @@ stable block to the critical pair. This file builds the subbundle for such grade
 every grade a trigonometric polynomial `M_g(t) = ∑_{|h| ≤ L} e^{j2hνt} K_{g,h}` in complex modal
 coordinates.
 
-* The graded recursion (`GData`, `GData.linG`, `GData.drive`, `GData.cG`, `GData.aG`,
-  `GData.bG`, `GData.rhsG`): `c₀ = e_p` at `m = 1`, the forcing of order `n`
+* The harmonic recursion for any grade actions `lin_g` (`driveL`, `aL`, `bL`, `rhsL`, `cL`; also
+  used over all harmonics by `CoupledUnboundedLimits.IData`), and the graded recursion (`GData`,
+  `GData.linG`, `GData.cG`, `GData.aG`, `GData.bG`, `GData.rhsG`): `c₀ = e_p` at `m = 1`, the
+  forcing of order `n`
   `d_n(m) = ∑_{g ≤ n} ∑_{|h| ≤ L} K_{g,h} c_{n−g}(m − 2h)`, `a_{n+1} = d_n(1)_p`,
   `b_{n+1} = d_n(−1)_q` and
   `c_{n+1}(m) = solve m (d_n(m) − ∑_{j ≤ n+1} (a_j c_{n+1−j}(m) + b_j cj c_{n+1−j}(−m)))`
@@ -45,8 +47,9 @@ Coefficients*; Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
 `BlockThirdOrderClosedForm.norm_sub_transition_le`, `LTI.norm_map_algebraMap`.
 
 Results.
-* `GData`, `GData.base`, `GData.linG`, `GData.drive`, `GData.aD`, `GData.bD`, `GData.rhsD`,
-  `GData.cG`, `GData.aG`, `GData.bG`, `GData.rhsG`, `GData.drive_congr`, `GData.rhsD_congr`,
+* `driveL`, `aL`, `bL`, `rhsL`, `cL`, `driveL_congr`, `rhsL_congr`, `cL_zero`, `cL_succ` — the
+  harmonic recursion for any grade actions.
+* `GData`, `GData.base`, `GData.linG`, `GData.cG`, `GData.aG`, `GData.bG`, `GData.rhsG`,
   `GData.cG_zero`, `GData.cG_succ`, `GData.cG_eq_zero`, `GData.coeffG`, `GData.coeffG_zero` —
   the graded recursion.
 * `GData.modK`, `GData.evR_linG`, `GData.ode_G`, `GData.ode_G_zero` — harmonic sums and the
@@ -93,6 +96,78 @@ structure GData (Y : Type*) where
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
+/-! ## The harmonic recursion for any grade actions -/
+
+section Recursion
+
+variable (base : HData Y) (lin : ℕ → (ℤ → Fin 2 ⊕ Y → ℂ) → ℤ → Fin 2 ⊕ Y → ℂ)
+
+/-- The forcing of order `n` for the grade actions `lin`: `∑_{g ≤ n} (lin_g c_{n−g})(m)`. -/
+def driveL (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
+  ∑ g ∈ range (n + 1), lin g (c (n - g)) m
+
+/-- The shift coefficients of a coefficient sequence (`a₀ = 0`, `a_{j+1} = d_j(1)_p`). -/
+def aL (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) : ℕ → ℂ
+  | 0 => 0
+  | j + 1 => driveL lin c j 1 (Sum.inl 0)
+
+/-- The pump coefficients of a coefficient sequence (`b₀ = 0`, `b_{j+1} = d_j(−1)_q`). -/
+def bL (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) : ℕ → ℂ
+  | 0 => 0
+  | j + 1 => driveL lin c j (-1) (Sum.inl 1)
+
+/-- The right-hand side of order `n + 1` of a coefficient sequence. -/
+def rhsL (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
+  driveL lin c n m - ∑ j ∈ range (n + 2),
+    (aL lin c j • c (n + 1 - j) m + bL lin c j • cj (c (n + 1 - j) (-m)))
+
+/-- **The harmonic coefficients of the grade actions `lin`**: `c₀ = c0`,
+`c_{n+1}(m) = solve m (rhs_n(m))`. -/
+def cL : ℕ → ℤ → Fin 2 ⊕ Y → ℂ
+  | 0 => c0
+  | n + 1 => fun m => base.solve m
+      (rhsL lin (fun i => if _hi : i ≤ n then cL i else 0) n m)
+termination_by n => n
+decreasing_by omega
+
+variable {lin}
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- The forcing of order `n` depends only on the coefficients of order `≤ n`. -/
+@[tmio T, powerlib_foundation] theorem driveL_congr {c c' : ℕ → ℤ → Fin 2 ⊕ Y → ℂ} {n : ℕ}
+    (h : ∀ i ≤ n, c i = c' i) : driveL lin c n = driveL lin c' n := by
+  funext m
+  refine Finset.sum_congr rfl fun g hg => ?_
+  rw [h (n - g) (Nat.sub_le n g)]
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- The right-hand side of order `n + 1` depends only on the coefficients of order `≤ n`. -/
+@[tmio T, powerlib_foundation] theorem rhsL_congr {c c' : ℕ → ℤ → Fin 2 ⊕ Y → ℂ} {n : ℕ}
+    (h : ∀ i ≤ n, c i = c' i) : rhsL lin c n = rhsL lin c' n := by
+  funext m
+  rw [rhsL, rhsL, driveL_congr h]
+  congr 1
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hj' := Finset.mem_range.mp hj
+  rcases j with _ | j
+  · simp [aL, bL]
+  · have hd : ∀ m', driveL lin c j m' = driveL lin c' j m' := fun m' => by
+      rw [driveL_congr fun i hi => h i (by omega)]
+    simp only [aL, bL, hd, h (n + 1 - (j + 1)) (by omega)]
+
+variable (lin)
+
+@[tmio T, powerlib_foundation] theorem cL_zero : cL base lin 0 = c0 := by
+  rw [cL]
+
+@[tmio T, powerlib_foundation] theorem cL_succ (n : ℕ) (m : ℤ) :
+    cL base lin (n + 1) m = base.solve m (rhsL lin (cL base lin) n m) := by
+  rw [cL]
+  beta_reduce
+  rw [rhsL_congr (c' := cL base lin) fun i hi => by simp [hi]]
+
+end Recursion
+
 namespace GData
 
 variable (G : GData Y)
@@ -105,77 +180,23 @@ def base : HData Y := ⟨G.ν, G.As, 0, 0, 0⟩
 def linG (g : ℕ) (c : ℤ → Fin 2 ⊕ Y → ℂ) (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
   ∑ h ∈ hR G.L, G.K g h *ᵥ c (m - 2 * h)
 
-/-- The forcing of order `n`: `∑_{g ≤ n} (lin_g c_{n−g})(m)`. -/
-def drive (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
-  ∑ g ∈ range (n + 1), G.linG g (c (n - g)) m
-
-/-- The shift coefficients of a coefficient sequence (`a₀ = 0`, `a_{j+1} = d_j(1)_p`). -/
-def aD (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) : ℕ → ℂ
-  | 0 => 0
-  | j + 1 => G.drive c j 1 (Sum.inl 0)
-
-/-- The pump coefficients of a coefficient sequence (`b₀ = 0`, `b_{j+1} = d_j(−1)_q`). -/
-def bD (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) : ℕ → ℂ
-  | 0 => 0
-  | j + 1 => G.drive c j (-1) (Sum.inl 1)
-
-/-- The right-hand side of order `n + 1` of a coefficient sequence. -/
-def rhsD (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
-  G.drive c n m - ∑ j ∈ range (n + 2),
-    (G.aD c j • c (n + 1 - j) m + G.bD c j • cj (c (n + 1 - j) (-m)))
-
-/-- **The graded harmonic coefficients**: `c₀ = c0`, `c_{n+1}(m) = solve m (rhs_n(m))`. -/
-def cG : ℕ → ℤ → Fin 2 ⊕ Y → ℂ
-  | 0 => c0
-  | n + 1 => fun m => G.base.solve m
-      (G.rhsD (fun i => if _hi : i ≤ n then cG i else 0) n m)
-termination_by n => n
-decreasing_by omega
+/-- **The graded harmonic coefficients**: `c₀ = c0`, `c_{n+1}(m) = solve m (rhs_n(m))`
+(`cL` with the actions `linG`). -/
+def cG : ℕ → ℤ → Fin 2 ⊕ Y → ℂ := cL G.base G.linG
 
 /-- The shift coefficients `a_n` of the graded recursion. -/
-def aG (j : ℕ) : ℂ := G.aD G.cG j
+def aG (j : ℕ) : ℂ := aL G.linG G.cG j
 
 /-- The pump coefficients `b_n` of the graded recursion. -/
-def bG (j : ℕ) : ℂ := G.bD G.cG j
+def bG (j : ℕ) : ℂ := bL G.linG G.cG j
 
 /-- The right-hand side of order `n + 1` of the graded recursion. -/
-def rhsG (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ := G.rhsD G.cG n m
+def rhsG (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ := rhsL G.linG G.cG n m
 
-variable {G}
-
-omit [DecidableEq Y] in
-/-- The forcing of order `n` depends only on the coefficients of order `≤ n`. -/
-@[tmio T, powerlib_foundation] theorem drive_congr {c c' : ℕ → ℤ → Fin 2 ⊕ Y → ℂ} {n : ℕ}
-    (h : ∀ i ≤ n, c i = c' i) : G.drive c n = G.drive c' n := by
-  funext m
-  refine Finset.sum_congr rfl fun g hg => ?_
-  rw [h (n - g) (Nat.sub_le n g)]
-
-omit [DecidableEq Y] in
-/-- The right-hand side of order `n + 1` depends only on the coefficients of order `≤ n`. -/
-@[tmio T, powerlib_foundation] theorem rhsD_congr {c c' : ℕ → ℤ → Fin 2 ⊕ Y → ℂ} {n : ℕ}
-    (h : ∀ i ≤ n, c i = c' i) : G.rhsD c n = G.rhsD c' n := by
-  funext m
-  rw [rhsD, rhsD, drive_congr h]
-  congr 1
-  refine Finset.sum_congr rfl fun j hj => ?_
-  have hj' := Finset.mem_range.mp hj
-  rcases j with _ | j
-  · simp [aD, bD]
-  · have hd : ∀ m', G.drive c j m' = G.drive c' j m' := fun m' => by
-      rw [drive_congr fun i hi => h i (by omega)]
-    simp only [aD, bD, hd, h (n + 1 - (j + 1)) (by omega)]
-
-variable (G)
-
-@[tmio T, powerlib_foundation] theorem cG_zero : G.cG 0 = c0 := by
-  rw [cG]
+@[tmio T, powerlib_foundation] theorem cG_zero : G.cG 0 = c0 := cL_zero _ _
 
 @[tmio T, powerlib_foundation] theorem cG_succ (n : ℕ) (m : ℤ) :
-    G.cG (n + 1) m = G.base.solve m (G.rhsG n m) := by
-  rw [cG]
-  beta_reduce
-  rw [rhsG, rhsD_congr (c' := G.cG) fun i hi => by simp [hi]]
+    G.cG (n + 1) m = G.base.solve m (G.rhsG n m) := cL_succ _ _ n m
 
 @[tmio T, powerlib_foundation] private theorem odd_of_sub_two_mul {m h : ℤ}
     (ho : Odd (m - 2 * h)) : Odd m := by
@@ -209,7 +230,7 @@ variable (G)
         rcases h with h | h
         · exact Or.inl h
         · right; push_cast at h; nlinarith
-      have e1 : G.drive G.cG n m = 0 := by
+      have e1 : driveL G.linG G.cG n m = 0 := by
         refine Finset.sum_eq_zero fun g hg => Finset.sum_eq_zero fun k hk => ?_
         have hk' := Finset.mem_Icc.mp hk
         rw [hlow (n - g) (Nat.sub_le n g) (m - 2 * k) ?_, Matrix.mulVec_zero]
@@ -220,18 +241,18 @@ variable (G)
           have e : 2 * (G.L : ℤ) * ((n : ℤ) + 1) = 2 * G.L * n + 2 * G.L := by ring
           rw [e] at h
           have := abs_cases m; have := abs_cases (m - 2 * k); omega
-      have e2 : ∀ j ∈ range (n + 2), G.aD G.cG j • G.cG (n + 1 - j) m +
-          G.bD G.cG j • cj (G.cG (n + 1 - j) (-m)) = 0 := by
+      have e2 : ∀ j ∈ range (n + 2), aL G.linG G.cG j • G.cG (n + 1 - j) m +
+          bL G.linG G.cG j • cj (G.cG (n + 1 - j) (-m)) = 0 := by
         intro j hj
         rcases j with _ | j
-        · simp [aD, bD]
+        · simp [aL, bL]
         · have hj' : j ≤ n := by have := Finset.mem_range.mp hj; omega
           rw [hlow (n + 1 - (j + 1)) (by omega) m hm1, hlow (n + 1 - (j + 1)) (by omega) (-m)
             (by
               rcases hm1 with h' | h'
               · left; intro ho; exact h' (by simpa using ho.neg)
               · right; rw [abs_neg]; exact h'), cj_zero, smul_zero, smul_zero, add_zero]
-      rw [rhsG, rhsD, e1, Finset.sum_eq_zero e2, sub_zero, HData.solve_zero]
+      rw [rhsG, rhsL, e1, Finset.sum_eq_zero e2, sub_zero, HData.solve_zero]
 
 @[tmio T, powerlib_foundation] private theorem cG_one_p (n : ℕ) :
     G.cG (n + 1) 1 (Sum.inl 0) = 0 := by
@@ -244,8 +265,8 @@ variable (G)
 /-- Solvability at `m = 1`: the `p`-component of the right-hand side vanishes. -/
 @[tmio T, powerlib_foundation] private theorem rhsG_p (n : ℕ) :
     G.rhsG n 1 (Sum.inl 0) = 0 := by
-  rw [rhsG, rhsD, Pi.sub_apply, Finset.sum_apply, Finset.sum_eq_single (n + 1)]
-  · simp [cG_zero, c0, cj, aD]
+  rw [rhsG, rhsL, Pi.sub_apply, Finset.sum_apply, Finset.sum_eq_single (n + 1)]
+  · simp [cG_zero, c0, cj, aL]
   · intro j hj hne
     have hj' : j ≤ n := by have := Finset.mem_range.mp hj; omega
     obtain ⟨k, hk⟩ : ∃ k, n + 1 - j = k + 1 := ⟨n - j, by omega⟩
@@ -256,9 +277,9 @@ variable (G)
 /-- Solvability at `m = −1`: the `q`-component of the right-hand side vanishes. -/
 @[tmio T, powerlib_foundation] private theorem rhsG_q (n : ℕ) :
     G.rhsG n (-1) (Sum.inl 1) = 0 := by
-  rw [rhsG, rhsD, Pi.sub_apply, Finset.sum_apply, Finset.sum_eq_single (n + 1)]
+  rw [rhsG, rhsL, Pi.sub_apply, Finset.sum_apply, Finset.sum_eq_single (n + 1)]
   · have hr : Fin.rev (1 : Fin 2) = 0 := rfl
-    simp [cG_zero, c0, cj, bD, hr]
+    simp [cG_zero, c0, cj, bL, hr]
   · intro j hj hne
     have hj' : j ≤ n := by have := Finset.mem_range.mp hj; omega
     obtain ⟨k, hk⟩ : ∃ k, n + 1 - j = k + 1 := ⟨n - j, by omega⟩
@@ -268,15 +289,15 @@ variable (G)
 
 @[tmio T, powerlib_foundation] private theorem rhsG_even (n : ℕ) {m : ℤ} (hm : ¬Odd m) :
     G.rhsG n m = 0 := by
-  have e1 : G.drive G.cG n m = 0 := by
+  have e1 : driveL G.linG G.cG n m = 0 := by
     refine Finset.sum_eq_zero fun g _ => Finset.sum_eq_zero fun k _ => ?_
     rw [G.cG_eq_zero _ _ (Or.inl fun ho => hm (odd_of_sub_two_mul ho)), Matrix.mulVec_zero]
-  have e2 : ∀ j ∈ range (n + 2), G.aD G.cG j • G.cG (n + 1 - j) m +
-      G.bD G.cG j • cj (G.cG (n + 1 - j) (-m)) = 0 := by
+  have e2 : ∀ j ∈ range (n + 2), aL G.linG G.cG j • G.cG (n + 1 - j) m +
+      bL G.linG G.cG j • cj (G.cG (n + 1 - j) (-m)) = 0 := by
     intro j _
     rw [G.cG_eq_zero _ m (Or.inl hm), G.cG_eq_zero _ (-m) (Or.inl fun ho => hm (by
       simpa using ho.neg)), cj_zero, smul_zero, smul_zero, add_zero]
-  rw [rhsG, rhsD, e1, Finset.sum_eq_zero e2, sub_zero]
+  rw [rhsG, rhsL, e1, Finset.sum_eq_zero e2, sub_zero]
 
 variable {G}
 
@@ -341,7 +362,7 @@ omit [DecidableEq Y] in
       ∑ j ∈ range (n + 2), (G.aG j • G.cG (n + 1 - j) +
         G.bG j • fun m => cj (G.cG (n + 1 - j) (-m))) := by
     funext m
-    simp [rhsG, rhsD, drive, Finset.sum_apply, aG, bG]
+    simp [rhsG, rhsL, driveL, Finset.sum_apply, aG, bG]
   rw [e1, evR_sub, evR_sum, evR_sum] at h
   convert h using 3
   · refine Finset.sum_congr rfl fun g hg => (evR_linG G R g _ (fun m hm => ?_) t).symm
@@ -425,7 +446,7 @@ variable (G)
   set Z : ℕ → Fin 2 ⊕ Y → ℂ := fun k => G.ZG N k t with hZ
   set w : ℕ → ℕ → Fin 2 ⊕ Y → ℂ := fun j i => G.aG j • Z i + G.bG j • cj (Z i) with hw
   set v : ℕ → ℕ → Fin 2 ⊕ Y → ℂ := fun g i => G.modK g t *ᵥ Z i with hv
-  have hw0 : w 0 0 = 0 := by simp [hw, aG, bG, aD, bD]
+  have hw0 : w 0 0 = 0 := by simp [hw, aG, bG, aL, bL]
   -- the linear part
   have hlin : G.modM N ε t *ᵥ G.zetaG N ε t =
       (G.base.Λ *ᵥ Z 0 + ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • (G.base.Λ *ᵥ Z (k + 1))) +
@@ -912,7 +933,7 @@ def gG (N : ℕ) (ε : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
     G.subGG N ε = ε • G.gG N ε := by
   rw [subGG, aEG, bEG, realify2_sum, Finset.sum_range_succ', gG, Finset.smul_sum]
   have h0 : realify2 ((ε : ℂ) ^ 0 * G.aG 0) ((ε : ℂ) ^ 0 * G.bG 0) = 0 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [realify2, aG, bG, aD, bD]
+    ext i j; fin_cases i <;> fin_cases j <;> simp [realify2, aG, bG, aL, bL]
   rw [h0, add_zero]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [← Complex.ofReal_pow, realify2_ofReal_mul, smul_smul, pow_succ']

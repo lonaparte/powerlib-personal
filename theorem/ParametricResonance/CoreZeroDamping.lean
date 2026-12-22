@@ -665,44 +665,7 @@ If `τ₀ = 0`, `τⱼ + δⱼ₋₁ = 0` for `1 ≤ j < k` and `τₖ + δₖ�
         spectrum ℂ (((Φ ε).toBlocks₂₂ + X ε * (Φ ε).toBlocks₁₂).map (algebraMap ℝ ℂ)) := by
     conv_lhs => rw [← Matrix.fromBlocks_toBlocks (Φ ε)]
     exact BlockDecoupling.spectrum_decoupled _ _ _ _ hr
-  obtain ⟨μ, hμ, h1⟩ : ∃ μ ∈ spectrum ℂ (Cm.map (algebraMap ℝ ℂ)), 1 < ‖μ‖ := by
-    set t := Cm.trace with ht
-    rcases lt_or_ge (t ^ 2) (4 * Cm.det) with hd | hd
-    · set s := Real.sqrt (Cm.det - t ^ 2 / 4) with hsdef
-      have hs2 : s ^ 2 = Cm.det - t ^ 2 / 4 := Real.sq_sqrt (by linarith)
-      refine ⟨⟨t / 2, s⟩, ?_, ?_⟩
-      · refine Periodic.mem_spectrum_iff_root.2 ?_
-        apply Complex.ext <;> simp [pow_two, Complex.mul_re, Complex.mul_im, ← ht] <;> nlinarith
-      · have hn : ‖(⟨t / 2, s⟩ : ℂ)‖ ^ 2 = Cm.det := by
-          rw [Complex.sq_norm, Complex.normSq_mk]; nlinarith
-        by_contra hle
-        rw [not_lt] at hle
-        have := pow_le_pow_left₀ (norm_nonneg _) hle 2
-        linarith
-    · set s := Real.sqrt (t ^ 2 - 4 * Cm.det) with hsdef
-      have hs2 : s ^ 2 = t ^ 2 - 4 * Cm.det := Real.sq_sqrt (by linarith)
-      have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-      rcases le_total 0 t with ht0 | ht0
-      · refine ⟨(((t + s) / 2 : ℝ) : ℂ), ?_, ?_⟩
-        · refine Periodic.mem_spectrum_iff_root.2 ?_
-          have h : ((t + s) / 2) ^ 2 - t * ((t + s) / 2) + Cm.det = 0 := by
-            linear_combination (1 / 4 : ℝ) * hs2
-          exact_mod_cast h
-        · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-          have e : ((t + s) / 2) ^ 2 = Cm.det + (t + s) / 2 * s := by
-            linear_combination (-1 / 4 : ℝ) * hs2
-          have : 0 ≤ (t + s) / 2 * s := by positivity
-          nlinarith
-      · refine ⟨(((t - s) / 2 : ℝ) : ℂ), ?_, ?_⟩
-        · refine Periodic.mem_spectrum_iff_root.2 ?_
-          have h : ((t - s) / 2) ^ 2 - t * ((t - s) / 2) + Cm.det = 0 := by
-            linear_combination (1 / 4 : ℝ) * hs2
-          exact_mod_cast h
-        · rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonpos (by linarith)]
-          have e : ((t - s) / 2) ^ 2 = Cm.det - (t - s) / 2 * s := by
-            linear_combination (-1 / 4 : ℝ) * hs2
-          have : 0 ≤ -((t - s) / 2) * s := mul_nonneg (by linarith) hs0
-          nlinarith
+  obtain ⟨μ, hμ, h1⟩ := Averaging.exists_eig_gt_of_det hdet
   exact ⟨μ, by rw [hsp]; exact Or.inl hμ, h1⟩
 
 open CriticalBranch (tc mtc effCoeff detCoeff) in
@@ -808,9 +771,7 @@ non-real pair). -/
 @[tmio T, powerlib_foundation] theorem add_fromBlocks_slowFlow_zero {Z : Type*}
     (B : Matrix (Fin 2 ⊕ Z) (Fin 2 ⊕ Z) ℝ) :
     B + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = B := by
-  have h : slowFlowMatrix 0 0 0 = 0 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
-  rw [h, Matrix.fromBlocks_zero, add_zero]
+  rw [slowFlowMatrix_zero, Matrix.fromBlocks_zero, add_zero]
 
 /-! ## Cores and physical coordinates -/
 
@@ -976,21 +937,6 @@ end Physical
     (ThreeStateThirdOrderGeneral.modalP_star A)
   exact ⟨h1, h2, h3⟩
 
-/-- The resolvent `(jmν − l)⁻¹` in real and imaginary parts. -/
-@[tmio T, powerlib_foundation] private theorem rs_int {ν l : ℝ} (m : ℤ)
-    (h : l ^ 2 + (m : ℝ) ^ 2 * ν ^ 2 ≠ 0) :
-    ThreeStateThirdOrderGeneral.rs ν l m =
-      ((-l / (l ^ 2 + (m : ℝ) ^ 2 * ν ^ 2) : ℝ) : ℂ) +
-        ((-((m : ℝ) * ν) / (l ^ 2 + (m : ℝ) ^ 2 * ν ^ 2) : ℝ) : ℂ) * I := by
-  rw [ThreeStateThirdOrderGeneral.rs]
-  obtain ⟨p, hp⟩ : ∃ p : ℝ, p = -l / (l ^ 2 + (m : ℝ) ^ 2 * ν ^ 2) := ⟨_, rfl⟩
-  obtain ⟨q, hq⟩ : ∃ q : ℝ, q = -((m : ℝ) * ν) / (l ^ 2 + (m : ℝ) ^ 2 * ν ^ 2) := ⟨_, rfl⟩
-  rw [← hp, ← hq]
-  have h1 : l * p + (m : ℝ) * ν * q = -1 := by rw [hp, hq]; field_simp; ring
-  have h2 : (m : ℝ) * ν * p - l * q = 0 := by rw [hp, hq]; field_simp; ring
-  apply inv_eq_of_mul_eq_one_right
-  apply Complex.ext <;> simp <;> linarith
-
 /-- **The second-order damping of a three-state core in closed form.** For the core with one real
 stable mode `l`, constant part `B = [[B₀₀, B₀₁, β₀], [B₁₀, B₁₁, β₁], [γ₀, γ₁, e]]` and modulation
 `A = [[0, 0, 0], [a, 0, ac], [ak, 0, 0]]` (`a`, `c`, `k` real; pump `A₁₀ = a`, modulated couplings
@@ -1004,25 +950,18 @@ The pair–pair terms of `a₂` are imaginary; only the excursion through the st
         (fromBlocks !![B00, B01; B10, B11] !![β0; β1] !![γ0, γ1] !![e])).a2.re =
       (ν * (β1 * γ0 - β0 * γ1) - l * (β0 * γ0 + β1 * γ1)) / (2 * (l ^ 2 + ν ^ 2)) +
         a ^ 2 * c * k / 8 * (3 * ν / (l ^ 2 + 9 * ν ^ 2) - ν / (l ^ 2 + ν ^ 2)) := by
-  have h1 : l ^ 2 + ((1 : ℤ) : ℝ) ^ 2 * ν ^ 2 ≠ 0 := by
-    have : 0 < ν ^ 2 := by positivity
-    push_cast; nlinarith [sq_nonneg l]
-  have hm1 : l ^ 2 + ((-1 : ℤ) : ℝ) ^ 2 * ν ^ 2 ≠ 0 := by
-    have : 0 < ν ^ 2 := by positivity
-    push_cast; nlinarith [sq_nonneg l]
-  have h3 : l ^ 2 + ((3 : ℤ) : ℝ) ^ 2 * ν ^ 2 ≠ 0 := by
-    have : 0 < ν ^ 2 := by positivity
-    push_cast; nlinarith [sq_nonneg l]
   rw [(three_state_data (by positivity : (2 * ν) ≠ 0) l _ _).2.2,
     show 2 * ν / 2 = ν by ring]
   simp only [ThreeStateThirdOrderGeneral.closedA2]
-  rw [rs_int 1 h1, rs_int (-1) hm1, rs_int 3 h3]
-  generalize hp1 : -l / (l ^ 2 + ((1 : ℤ) : ℝ) ^ 2 * ν ^ 2) = p1
-  generalize hq1 : -(((1 : ℤ) : ℝ) * ν) / (l ^ 2 + ((1 : ℤ) : ℝ) ^ 2 * ν ^ 2) = q1
-  generalize hpm : -l / (l ^ 2 + ((-1 : ℤ) : ℝ) ^ 2 * ν ^ 2) = pm
-  generalize hqm : -(((-1 : ℤ) : ℝ) * ν) / (l ^ 2 + ((-1 : ℤ) : ℝ) ^ 2 * ν ^ 2) = qm
-  generalize hp3 : -l / (l ^ 2 + ((3 : ℤ) : ℝ) ^ 2 * ν ^ 2) = p3
-  generalize hq3 : -(((3 : ℤ) : ℝ) * ν) / (l ^ 2 + ((3 : ℤ) : ℝ) ^ 2 * ν ^ 2) = q3
+  rw [ThreeStateThirdOrderGeneral.rs_eq ν l 1, ThreeStateThirdOrderGeneral.rs_eq ν l (-1),
+    ThreeStateThirdOrderGeneral.rs_eq ν l 3, Complex.mk_eq_add_mul_I, Complex.mk_eq_add_mul_I,
+    Complex.mk_eq_add_mul_I]
+  generalize hp1 : -l / (l ^ 2 + (((1 : ℤ) : ℝ) * ν) ^ 2) = p1
+  generalize hq1 : -(((1 : ℤ) : ℝ) * ν) / (l ^ 2 + (((1 : ℤ) : ℝ) * ν) ^ 2) = q1
+  generalize hpm : -l / (l ^ 2 + (((-1 : ℤ) : ℝ) * ν) ^ 2) = pm
+  generalize hqm : -(((-1 : ℤ) : ℝ) * ν) / (l ^ 2 + (((-1 : ℤ) : ℝ) * ν) ^ 2) = qm
+  generalize hp3 : -l / (l ^ 2 + (((3 : ℤ) : ℝ) * ν) ^ 2) = p3
+  generalize hq3 : -(((3 : ℤ) : ℝ) * ν) / (l ^ 2 + (((3 : ℤ) : ℝ) * ν) ^ 2) = q3
   simp [ThreeStateThirdOrderGeneral.modalC, ThreeStateThirdOrderGeneral.modalP,
     Complex.div_re, Complex.mul_re, Complex.mul_im, Complex.normSq]
   rw [← hp1, ← hq1, ← hqm, ← hq3]

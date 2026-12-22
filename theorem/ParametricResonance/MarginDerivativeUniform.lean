@@ -5,7 +5,7 @@ import theorem.ParametricResonance.ClusterMultiplicity
 
 /-! # The margin rate of the full core at fixed `ε` as a derivative, uniformly in the weakening
 
-`MarginRateUniform.averagingN_margin_secant_rate` gives the slow-flow rate of the exact margin of
+`MarginRate.averagingN_margin_secant_rate` gives the slow-flow rate of the exact margin of
 the `n`-state core (`BlockAveraging.fullN`) only as a secant rate for `ε ≪ |r| ≪ 1`;
 `MarginDerivative.fullN_hasDerivAt_margin` gives the pointwise `r`-derivative at fixed `ε`,
 `m'(ε, r) = −ε Re((w S'_ε v)/(w v) μ̄_c)/|μ_c|`. This file compares the two: for the weakened
@@ -44,8 +44,8 @@ Scope.
 * Generic: the core `fullN` of `MarginRateUniform` (continuous bounded `O(ε²)` remainder
   independent of `r`, `ρ(e^{TA_s}) < 1`, `Δ² < |c|²`), with `A` differentiable everywhere,
   `A'` continuous and pump coefficient `c − r c_e`; `|r| ≤ r₀` with `r₀` the neighbourhood of
-  `averagingN_margin_expansion_uniform`; one constant `K` for all such `r` and all
-  `0 < ε ≤ ε₀`.
+  `BlockMargin.averagingN_margin_expansion_uniform` (both from `BlockMargin.slow_family_bounds`);
+  one constant `K` for all such `r` and all `0 < ε ≤ ε₀`.
 * The sign and the simplicity of the critical multiplier are derived (`block_margin_simple`),
   and so are right and left eigenvectors `v`, `w` with `w v ≠ 0`
   (`Modal.exists_eigenvectors_dotProduct_ne_zero`); no hypothesis is left at `μ_c`.
@@ -55,7 +55,7 @@ Scope.
   margin of every selection of `μ_c` in `fullN_margin_derivative_uniform` is `C¹` at `r`, so its
   derivative `m'(ε, ·)` exists near `r` and is continuous at `r`.
 
-Source: wave-14 briefs H4c and H5c (item 3); `MarginRateUniform.averagingN_margin_secant_rate`
+Source: wave-14 briefs H4c and H5c (item 3); `MarginRate.averagingN_margin_secant_rate`
 (the secant rate), `MarginDerivative.fullN_hasDerivAt_margin`,
 `MarginDerivative.fullN_duhamel_sub_le`, `BlockEigenprojection.block_eigenprojection`,
 `BlockMargin.block_margin`, `ClusterMultiplicity.block_cluster_simple` (the same decoupling
@@ -146,9 +146,7 @@ of `Re{A' e^{jωτ}}` is `(∫₀ᵀ Φ₀(T, τ) Re{A' e^{jωτ}} Φ₀(τ, 0) 
       rw [hTdef]; field_simp; ring
     rw [Psi, Psi, ← fromBlocks_toBlocks (modReal A' ω τ), fromBlocks_multiply,
       fromBlocks_multiply, toBlocks_fromBlocks₁₁, h11, hrot, TwoToOne.stdForm]
-    have h0 : slowFlowMatrix 0 0 0 = 0 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
-    simp [h0]
+    simp [slowFlowMatrix_zero]
   refine (intervalIntegral.integral_congr (fun τ _ => hpt τ)).trans ?_
   rw [intervalIntegral.integral_neg, TwoToOne.integral_stdForm 0 0 hω]
 
@@ -217,11 +215,7 @@ eigenprojection formula `tr(M'(M − λ₂ I))/(λ₁ − λ₂)` with `M' = M_s
   set w := Real.sqrt (‖g r‖ ^ 2 - Δ ^ 2) with hw
   have hw0 : 0 < w := Real.sqrt_pos.2 (by linarith)
   constructor
-  · have h1 := (hg.norm_sq.sub_const (Δ ^ 2)).sqrt (by linarith)
-    have h2 := h1.const_add (-α)
-    refine h2.congr_deriv ?_
-    rw [Complex.inner, ← hw]
-    field_simp
+  · exact (EarlyWarning.hasDerivAt_sqrt_gap hg hΔ).const_add (-α)
   · rw [trace_slowFlowMatrix]
     have e : 2 * (-α + w) - -2 * α = 2 * w := by ring
     rw [e]
@@ -416,43 +410,14 @@ by `BlockThirdOrderClosedForm.norm_modN_le`). -/
     BlockAveraging.continuous_fullN s d ω As (A ρ) B Rm ε hRc
   have hF'c : ∀ ρ, Continuous (F' ρ) := fun ρ =>
     (TwoToOne.continuous_modReal (A' ρ) ω).const_smul ε
-  have hFb : ∀ ρ, ∃ M, ∀ τ, ‖F ρ τ‖ ≤ M := fun ρ => by
-    refine ⟨‖fromBlocks (complexSymm (-(ε * s)) (ω / 2 - ε * d)) 0 0 As‖ +
-      |ε| * (‖A ρ‖ + ‖B‖) + ε ^ 2 * CR, fun τ => ?_⟩
-    simp only [hF, fullN]
-    refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add le_rfl ?_))
-      ?_)
-    · rw [norm_smul, Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans
-        (add_le_add (BlockThirdOrderClosedForm.norm_modN_le _ ω τ) le_rfl)) (abs_nonneg ε)
-    · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg ε)]
-      exact mul_le_mul_of_nonneg_left (hRb τ) (sq_nonneg ε)
+  have hFb : ∀ ρ, ∃ M, ∀ τ, ‖F ρ τ‖ ≤ M := fun ρ =>
+    ⟨_, MarginDerivative.norm_fullN_le s d ω As (A ρ) B Rm hRb⟩
   have hmod : ∀ (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) τ, ‖ε • modReal X ω τ‖ ≤ |ε| * ‖X‖ :=
-    fun X τ => by
-      rw [norm_smul, Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_left (BlockThirdOrderClosedForm.norm_modN_le _ ω τ)
-        (abs_nonneg ε)
+    fun X τ => MarginDerivative.norm_smul_modReal_le ε X ω τ
   have hF'b : ∀ ρ, ∃ M', ∀ τ, ‖F' ρ τ‖ ≤ M' := fun ρ => ⟨|ε| * ‖A' ρ‖, hmod (A' ρ)⟩
   have hd : ∀ ρ, ∀ η > 0, ∀ᶠ h in 𝓝 (0 : ℝ), ∀ τ,
-      ‖F (ρ + h) τ - F ρ τ - h • F' ρ τ‖ ≤ η * |h| := by
-    intro ρ η hη
-    have hlo := hasDerivAt_iff_isLittleO_nhds_zero.mp (hAd ρ)
-    filter_upwards [Asymptotics.isLittleO_iff.mp hlo (show 0 < η / (|ε| + 1) by positivity)]
-      with h hh τ
-    have e1 : F (ρ + h) τ - F ρ τ - h • F' ρ τ =
-        ε • modReal (A (ρ + h) - A ρ - h • A' ρ) ω τ := by
-      rw [MarginDerivative.modReal_sub_sub_smul]
-      simp only [hF, hF', fullN, smul_add, smul_sub, smul_smul, mul_comm h ε]
-      abel
-    rw [e1]
-    rw [Real.norm_eq_abs] at hh
-    calc ‖ε • modReal (A (ρ + h) - A ρ - h • A' ρ) ω τ‖ ≤ |ε| * (η / (|ε| + 1) * |h|) :=
-          (hmod _ τ).trans (mul_le_mul_of_nonneg_left hh (abs_nonneg ε))
-      _ ≤ η * |h| := by
-          rw [← mul_assoc, mul_div_assoc']
-          refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg h)
-          rw [div_le_iff₀ (by positivity)]
-          nlinarith [abs_nonneg ε]
+      ‖F (ρ + h) τ - F ρ τ - h • F' ρ τ‖ ≤ η * |h| := fun ρ =>
+    MarginDerivative.fullN_sub_sub_smul_le s d ω As (hAd ρ) B Rm ε
   have hc : ∀ ρ, ∀ η > 0, ∀ᶠ ρ' in 𝓝 ρ, ∀ τ, ‖F' ρ' τ - F' ρ τ‖ ≤ η := by
     intro ρ η hη
     filter_upwards [Metric.tendsto_nhds.1 (hA'.tendsto ρ) (η / (|ε| + 1)) (by positivity)]
@@ -566,48 +531,8 @@ with `|m' − εT Re(c_e conj(c − r c_e))/w(r)| ≤ Kε²` (right and left eig
   set Δ := d - shiftIm B with hΔ
   set T := 2 * Real.pi / ω with hTdef
   have hT : 0 < T := by positivity
-  -- a neighbourhood of `r = 0` on which the slow exponents stay separated by `γ`
+  obtain ⟨hγ0, r₀, hr₀0, Bm, hBm0, hfam⟩ := BlockMargin.slow_family_bounds α₀ Δ cₑ hsplit
   set γ := ‖c‖ - |Δ| with hγ
-  have hγ0 : 0 < γ := by
-    have h1 : |Δ| < ‖c‖ := by
-      rw [← abs_norm]; exact sq_lt_sq.1 hsplit
-    linarith
-  set r₀ := γ / (2 * (‖cₑ‖ + 1)) with hr₀
-  have hr₀0 : 0 < r₀ := by positivity
-  have hwr : ∀ r : ℝ, |r| ≤ r₀ → γ ^ 2 / 4 ≤ ‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2 := by
-    intro r hr
-    have h1 : |r| * ‖cₑ‖ ≤ γ / 2 := by
-      calc |r| * ‖cₑ‖ ≤ r₀ * (‖cₑ‖ + 1) :=
-            mul_le_mul hr (by linarith) (norm_nonneg _) hr₀0.le
-        _ = γ / 2 := by rw [hr₀]; field_simp
-    have h2 : ‖c‖ - |r| * ‖cₑ‖ ≤ ‖c - (r : ℂ) * cₑ‖ := by
-      have := norm_sub_norm_le c ((r : ℂ) * cₑ)
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs] at this
-      linarith
-    have h3 : |Δ| + γ / 2 ≤ ‖c - (r : ℂ) * cₑ‖ := by linarith
-    have h4 : (|Δ| + γ / 2) ^ 2 ≤ ‖c - (r : ℂ) * cₑ‖ ^ 2 :=
-      pow_le_pow_left₀ (by positivity) h3 2
-    have h5 : Δ ^ 2 = |Δ| ^ 2 := (sq_abs Δ).symm
-    nlinarith [abs_nonneg Δ]
-  -- the slow matrices and exponents are bounded on `[−r₀, r₀]`
-  have hMc : Continuous fun r : ℝ => slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ) := by
-    refine continuous_pi fun i => continuous_pi fun j => ?_
-    fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix] <;> fun_prop
-  have hfc : Continuous fun r : ℝ => ‖slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)‖ +
-      |-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2)| := by
-    refine hMc.norm.add ?_
-    fun_prop
-  obtain ⟨Bd, hBd⟩ := (isCompact_Icc (a := -r₀) (b := r₀)).exists_bound_of_continuousOn
-    hfc.continuousOn
-  set Bm := max Bd 0 with hBm
-  have hBm0 : 0 ≤ Bm := le_max_right _ _
-  have hbnd : ∀ r : ℝ, |r| ≤ r₀ → ‖slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)‖ ≤ Bm ∧
-      |-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2)| ≤ Bm := by
-    intro r hr
-    have h := (hBd r (abs_le.1 hr)).trans (le_max_left Bd 0)
-    rw [Real.norm_of_nonneg (by positivity)] at h
-    exact ⟨by linarith [abs_nonneg (-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2))],
-      by linarith [norm_nonneg (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ))]⟩
   -- bounds on the pump and its derivative
   have hAc : Continuous A := continuous_iff_continuousAt.2 fun r => (hAd r).continuousAt
   obtain ⟨a, ha⟩ := (isCompact_Icc (a := -r₀) (b := r₀)).exists_bound_of_continuousOn
@@ -632,7 +557,7 @@ with `|m' − εT Re(c_e conj(c − r c_e))/w(r)| ≤ Kε²` (right and left eig
   have hB20 : 0 ≤ B2 := hBm0.trans (le_max_left _ _)
   refine ⟨r₀, hr₀0, u / 2, by positivity, Ke + (2 * B2 + 8 * B2 ^ 2 / γ), by positivity,
     fun r hr => ?_⟩
-  have hgr : Δ ^ 2 < ‖c - (r : ℂ) * cₑ‖ ^ 2 := by nlinarith [hwr r hr]
+  obtain ⟨hgr, hMB0, hlB0, hroot, hgap⟩ := hfam r hr
   have hgd : HasDerivAt (fun x : ℝ => c - (x : ℂ) * cₑ) (-cₑ) r := by
     have := ((hasDerivAt_id r).ofReal_comp.mul_const cₑ).const_sub c
     simpa using this
@@ -650,19 +575,8 @@ with `|m' − εT Re(c_e conj(c − r c_e))/w(r)| ≤ Kε²` (right and left eig
   obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ :=
     hblk (A r) ⟨r, abs_le.1 hr, rfl⟩ ε hε hε1'.le hεe.le
   rw [hpump] at hP
-  have hw2 : wr ^ 2 = ‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2 :=
-    Real.sq_sqrt (by nlinarith [hwr r hr])
-  have hwγ : γ / 2 ≤ wr := by
-    rw [hwrdef]
-    refine Real.le_sqrt_of_sq_le ?_
-    nlinarith [hwr r hr]
-  have htr := trace_slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)
-  have hdet := det_slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)
-  have hroot : (-α₀ + wr) ^ 2 - Ms.trace * (-α₀ + wr) + Ms.det = 0 := by
-    rw [htr, hdet]; linear_combination hw2
-  have hgap : Ms.trace + γ ≤ 2 * (-α₀ + wr) := by rw [htr]; linarith
-  have hMsB : ‖Ms‖ ≤ Bt := (hbnd r hr).1.trans (le_max_left _ _)
-  have hlamB : |-α₀ + wr| ≤ Bt := (hbnd r hr).2.trans (le_max_left _ _)
+  have hMsB : ‖Ms‖ ≤ Bt := hMB0.trans (le_max_left _ _)
+  have hlamB : |-α₀ + wr| ≤ Bt := hlB0.trans (le_max_left _ _)
   obtain ⟨hex, huniq⟩ := hmε Ms (-α₀ + wr) hMsB hlamB hroot hgap P Q R S hP hQ hR hS
   have hmap := congrArg (fun M => M.map (algebraMap ℝ ℂ)) heq
   refine ⟨?_, fun μc hμc hμmax => ?_⟩
@@ -716,8 +630,8 @@ with `|m' − εT Re(c_e conj(c − r c_e))/w(r)| ≤ Kε²` (right and left eig
       linarith
     have hb := BlockEigenprojection.abs_trace_proj_le (G := X) (Ms := Ms) (B := B2)
       (fun i j => (LTI.abs_entry_le_norm X i j).trans (hXn.trans (le_max_right _ _)))
-      (fun i j => (LTI.abs_entry_le_norm Ms i j).trans ((hbnd r hr).1.trans (le_max_left _ _)))
-      ((hbnd r hr).2.trans (le_max_left _ _)) hgap hγ0
+      (fun i j => (LTI.abs_entry_le_norm Ms i j).trans (hMB0.trans (le_max_left _ _)))
+      (hlB0.trans (le_max_left _ _)) hgap hγ0
     rw [hXe, abs_mul, abs_of_pos hε, mul_comm]
     exact mul_le_mul_of_nonneg_right hb hε.le
   -- the derivative

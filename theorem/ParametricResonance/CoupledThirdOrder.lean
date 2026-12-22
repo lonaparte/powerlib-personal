@@ -10,8 +10,9 @@ a function of the Picard terms of the frame standard form and of `e^{TA_s}`.
 `TwoStateThird.physThird_decoupled` writes `Δ₃` in closed form when the first-order data do
 not couple the stable block to the critical pair. This file removes that restriction: for
 remainders `R₂`, `R₃` that are trigonometric polynomials in `ωt` (`|h| ≤ L` harmonics), the graded
-harmonic recursion of `theorem/ParametricResonance/GradedHarmonic.lean` (`physCoupled`, grade 0
-the first-order data `A₀'`, `A₁`, grades 1 and 2 the remainders) gives
+harmonic recursion of `theorem/ParametricResonance/GradedHarmonic.lean` (`physCoupledN` with the
+two grades `ser2 R̂₂ R̂₃`; grade 0 the first-order data `A₀'`, `A₁`, grades 1 and 2 the
+remainders) gives
 
 * `tr F̄₁₁ = 2 Re a₁`, `det F̄₁₁ = |a₁|² − |b₁|²` (`F̄₁₁` the mean critical block of the frame
   standard form; the first-order boundary is `harmG 0 = 0`);
@@ -51,9 +52,9 @@ data that couple the stable block to the pair), the wave-14 question of this lib
 `BlockThirdOrderClosedForm.fullB_modal`, `BlockThirdOrderClosedForm.resolvent_of_spectralRadius`.
 
 Results.
-* `grade0`, `coupledData`, `modK_coupled_zero`, `eh_coupled`, `modal_coupled` — the graded data
-  of a block core with remainders.
-* `ser2`, `tsum_ser2`, `norm_le_of_trig`, `physCoupled`, `harmG` — physical data.
+* `grade0`, `coupledDataN`, `modK_coupled_zero`, `eh_coupled`, `modal_coupledN` — the graded
+  data of a block core with `N` remainder grades.
+* `ser2`, `tsum_ser2`, `norm_le_of_trig`, `physCoupledN`, `harmG` — physical data.
 * `coupled_third_order` — `Δ₃` in harmonic closed form.
 
 Corrections.
@@ -88,21 +89,20 @@ variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 def grade0 (D : HData Y) (h : ℤ) : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ :=
   (if h = 0 then D.C else 0) + (if h = 1 then D.Ap else 0) + (if h = -1 then D.Am else 0)
 
-/-- **The graded data of `fullN 0 0 ω A_s A₁ B (S₂ + εS₃) ε`**: grade 0 the core
-`coreData ω A_s A₁ B`, grades 1 and 2 the modal harmonics `K₂`, `K₃` of `S₂`, `S₃`. -/
-def coupledData (ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+/-- **The graded data of `fullN 0 0 ω A_s A₁ B (∑_{n<N} εⁿ Sₙ) ε`**: grade 0 the core
+`coreData ω A_s A₁ B`, grade `n + 1` the modal harmonics `K n` of `Sₙ`. -/
+def coupledDataN (ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (L : ℕ)
-    (K₂ K₃ : ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : GData Y :=
-  ⟨ω / 2, As, L, fun g h => if g = 0 then grade0 (coreData ω As A B) h else
-    if g = 1 then K₂ h else if g = 2 then K₃ h else 0⟩
+    (K : ℕ → ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : GData Y :=
+  ⟨ω / 2, As, L, fun g h => if g = 0 then grade0 (coreData ω As A B) h else K (g - 1) h⟩
 
 /-- The harmonics of the graded data are `e^{jhωt}`. -/
 @[tmio T, powerlib_foundation] theorem eh_coupled (ω : ℝ) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (L : ℕ)
-    (K₂ K₃ : ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (h : ℤ) (t : ℝ) :
-    (coupledData ω As A B L K₂ K₃).base.eh (2 * h) t =
+    (K : ℕ → ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (h : ℤ) (t : ℝ) :
+    (coupledDataN ω As A B L K).base.eh (2 * h) t =
       Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) := by
-  simp only [HData.eh, GData.base, coupledData]
+  simp only [HData.eh, GData.base, coupledDataN]
   congr 1
   push_cast
   ring
@@ -110,67 +110,68 @@ def coupledData (ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 
 /-- Grade 0 of the graded data is the modulation of the core. -/
 @[tmio T, powerlib_foundation] theorem modK_coupled_zero (ω : ℝ) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {L : ℕ}
-    (hL : 1 ≤ L) (K₂ K₃ : ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (t : ℝ) :
-    (coupledData ω As A B L K₂ K₃).modK 0 t = (coreData ω As A B).modC t := by
+    (hL : 1 ≤ L) (K : ℕ → ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (t : ℝ) :
+    (coupledDataN ω As A B L K).modK 0 t = (coreData ω As A B).modC t := by
   have h0 : (0 : ℤ) ∈ hR L := by simp [hR]
   have h1 : (1 : ℤ) ∈ hR L := by simp [hR]; omega
   have h2 : (-1 : ℤ) ∈ hR L := by simp [hR]; omega
-  have e : ∀ h, (coupledData ω As A B L K₂ K₃).K 0 h = grade0 (coreData ω As A B) h :=
+  have e : ∀ h, (coupledDataN ω As A B L K).K 0 h = grade0 (coreData ω As A B) h :=
     fun h => rfl
-  have hLL : (coupledData ω As A B L K₂ K₃).L = L := rfl
+  have hLL : (coupledDataN ω As A B L K).L = L := rfl
   simp only [GData.modK, e, grade0, smul_add, Finset.sum_add_distrib, smul_ite, smul_zero,
     Finset.sum_ite_eq', hLL, h0, h1, h2, ite_true, HData.modC]
-  have b : ∀ m : ℤ, (coupledData ω As A B L K₂ K₃).base.eh m t = (coreData ω As A B).eh m t :=
+  have b : ∀ m : ℤ, (coupledDataN ω As A B L K).base.eh m t = (coreData ω As A B).eh m t :=
     fun m => rfl
   simp only [b]
   simp [HData.eh]
 
-/-- **The modal form of a block core with remainders**: if `modU S_k(t) modV =
-∑_{|h| ≤ L} e^{jhωt} K_k(h)` (`k = 2, 3`), then `modU fullN 0 0 ω A_s A₁ B (S₂ + εS₃) ε modV` is
-the graded system matrix of order `3` of `coupledData`. -/
-@[tmio T, powerlib_foundation] theorem modal_coupled (ω : ℝ) (As : Matrix Y Y ℝ)
+/-- **The modal form of a block core with `N` remainder grades**: if
+`modU Sₙ(t) modV = ∑_{|h| ≤ L} e^{jhωt} K n h` for `n < N`, then
+`modU fullN 0 0 ω A_s A₁ B (∑_{n<N} εⁿ Sₙ) ε modV` is the graded system matrix of order `N + 1`
+of `coupledDataN` (`N = 2`: the remainder `S₂ + εS₃` of `coupled_third_order`). -/
+@[tmio T, powerlib_foundation] theorem modal_coupledN (ω : ℝ) (As : Matrix Y Y ℝ)
     (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {L : ℕ}
-    (hL : 1 ≤ L) {K₂ K₃ : ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
-    {S₂ S₃ : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
-    (hS₂ : ∀ t, modU * (S₂ t).map (algebraMap ℝ ℂ) * modV =
-      ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • K₂ h)
-    (hS₃ : ∀ t, modU * (S₃ t).map (algebraMap ℝ ℂ) * modV =
-      ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • K₃ h) (ε t : ℝ) :
-    modU * (fullN 0 0 ω As A B (fun ε t => S₂ t + ε • S₃ t) ε t).map (algebraMap ℝ ℂ) *
-        modV = (coupledData ω As A B L K₂ K₃).modM 3 ε t := by
-  set G := coupledData ω As A B L K₂ K₃ with hG
-  have hsplit : (fullN 0 0 ω As A B (fun ε t => S₂ t + ε • S₃ t) ε t).map (algebraMap ℝ ℂ) =
-      (fullN 0 0 ω As A B 0 ε t).map (algebraMap ℝ ℂ) +
-        ((ε : ℂ) ^ 2 • (S₂ t).map (algebraMap ℝ ℂ) +
-          (ε : ℂ) ^ 3 • (S₃ t).map (algebraMap ℝ ℂ)) := by
+    (hL : 1 ≤ L) {K : ℕ → ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    {S : ℕ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (N : ℕ)
+    (hS : ∀ n < N, ∀ t, modU * (S n t).map (algebraMap ℝ ℂ) * modV =
+      ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • K n h) (ε t : ℝ) :
+    modU * (fullN 0 0 ω As A B (fun ε t => ∑ n ∈ range N, ε ^ n • S n t) ε t).map
+        (algebraMap ℝ ℂ) * modV = (coupledDataN ω As A B L K).modM (N + 1) ε t := by
+  set G := coupledDataN ω As A B L K with hG
+  have hsplit : (fullN 0 0 ω As A B (fun ε t => ∑ n ∈ range N, ε ^ n • S n t) ε t).map
+      (algebraMap ℝ ℂ) = (fullN 0 0 ω As A B 0 ε t).map (algebraMap ℝ ℂ) +
+        ∑ n ∈ range N, (ε : ℂ) ^ (n + 2) • (S n t).map (algebraMap ℝ ℂ) := by
     ext i j
     simp only [fullN, Pi.zero_apply, smul_zero, add_zero, Matrix.map_apply, Matrix.add_apply,
-      Matrix.smul_apply, smul_eq_mul, Complex.coe_algebraMap]
+      Matrix.smul_apply, smul_eq_mul, Complex.coe_algebraMap, Matrix.sum_apply,
+      Finset.mul_sum]
     push_cast
+    congr 1
+    refine Finset.sum_congr rfl fun n _ => ?_
     ring
-  have hk1 : ∀ t, G.modK 1 t = modU * (S₂ t).map (algebraMap ℝ ℂ) * modV := fun t => by
-    rw [hS₂, GData.modK]
+  have hk : ∀ n < N, ∀ t, G.modK (n + 1) t = modU * (S n t).map (algebraMap ℝ ℂ) * modV :=
+      fun n hn t => by
+    rw [hS n hn, GData.modK]
     refine Finset.sum_congr rfl fun h _ => ?_
     rw [hG, eh_coupled]
     rfl
-  have hk2 : ∀ t, G.modK 2 t = modU * (S₃ t).map (algebraMap ℝ ℂ) * modV := fun t => by
-    rw [hS₃, GData.modK]
-    refine Finset.sum_congr rfl fun h _ => ?_
-    rw [hG, eh_coupled]
-    rfl
+  have h0 : G.modK 0 t = (coreData ω As A B).modC t := modK_coupled_zero ω As A B hL K t
   have hΛ : G.base.Λ = (coreData ω As A B).Λ := rfl
   rw [hsplit, Matrix.mul_add, Matrix.add_mul, BlockThirdOrderClosedForm.fullB_modal,
-    GData.modM, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one, hk1, hk2,
-    hG, modK_coupled_zero ω As A B hL, hΛ]
-  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, zero_add,
-    pow_one, Nat.reduceAdd]
+    GData.modM, Finset.sum_range_succ', h0, hΛ, Matrix.mul_sum, Matrix.sum_mul]
+  have e2 : ∑ n ∈ range N, modU * ((ε : ℂ) ^ (n + 2) • (S n t).map (algebraMap ℝ ℂ)) * modV =
+      ∑ n ∈ range N, (ε : ℂ) ^ (n + 1 + 1) • G.modK (n + 1) t :=
+    Finset.sum_congr rfl fun n hn => by
+      rw [hk n (Finset.mem_range.mp hn) t, Matrix.mul_smul, Matrix.smul_mul]
+  rw [e2, zero_add, pow_one]
   abel
 
 /-! ## Physical data -/
 
-/-- The remainder series `R₂, R₃, 0, 0, …` (coefficients of `ε², ε³, …`). -/
-def ser2 (R₂ R₃ : ℝ → Matrix X X ℝ) (n : ℕ) : ℝ → Matrix X X ℝ :=
-  if n = 0 then R₂ else if n = 1 then R₃ else 0
+/-- The two-term series `a, b, 0, 0, …` (e.g. the remainders `R₂, R₃` as coefficients of
+`ε², ε³, …`, or their harmonics). -/
+def ser2 {α : Type*} [Zero α] (a b : α) (n : ℕ) : α :=
+  if n = 0 then a else if n = 1 then b else 0
 
 omit [Fintype X] [DecidableEq X] in
 @[tmio T, powerlib_foundation] theorem tsum_ser2 (R₂ R₃ : ℝ → Matrix X X ℝ) (ε t : ℝ) :
@@ -191,14 +192,14 @@ omit [Fintype X] [DecidableEq X] in
   rw [norm_smul, Complex.norm_exp]
   simp
 
-/-- **The graded data of a forced orbit**: `coupledData` of the modal core
-`(Q A₁ P, Q A₀' P)` and of the modal harmonics `modU Q R̂_{k,h} P modV` of the remainders. -/
-def physCoupled (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)
-    (ω : ℝ) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (L : ℕ) (R₂h R₃h : ℤ → Matrix X X ℂ) :
+/-- **The graded data of a forced orbit with `N` remainder grades**: `coupledDataN` of the modal
+core `(Q A₁ P, Q A₀' P)` and of the modal harmonics `modU Q R̂_{n,h} P modV` of the
+remainders `Rₙ` (two grades `R₂`, `R₃`: `Rh = ser2 R̂₂ R̂₃`). -/
+def physCoupledN (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)
+    (ω : ℝ) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (L : ℕ) (Rh : ℕ → ℤ → Matrix X X ℂ) :
     GData Y :=
-  coupledData ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) L
-    (fun h => modU * (Q.map (algebraMap ℝ ℂ) * R₂h h * P.map (algebraMap ℝ ℂ)) * modV)
-    (fun h => modU * (Q.map (algebraMap ℝ ℂ) * R₃h h * P.map (algebraMap ℝ ℂ)) * modV)
+  coupledDataN ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) L
+    (fun n h => modU * (Q.map (algebraMap ℝ ℂ) * Rh n h * P.map (algebraMap ℝ ℂ)) * modV)
 
 /-- The harmonic decisive quantities of graded data: the `εᵏ` coefficient of
 `det(∑ εʲ G_{j+1})`, `G_j = realify2 (a_j, b_j)`. -/
@@ -211,7 +212,7 @@ def harmG (G : GData Y) (k : ℕ) : ℝ :=
 `A₀c + ε(A₀' + Re{A₁ e^{jωt}}) + ε²R₂(t) + ε³R₃(t)` with real modal coordinates
 `Q A₀c P = diag(complexSymm(0, ω/2), A_s)`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, and continuous
 remainders with finitely many harmonics `R_k(t) = ∑_{|h| ≤ L} e^{jhωt} R̂_{k,h}` (`L ≥ 1`). With
-the graded recursion `G = physCoupled P Q A_s ω A₀' A₁ L R̂₂ R̂₃` (`a_k = G.aG k`,
+the graded recursion `G = physCoupledN P Q A_s ω A₀' A₁ L (ser2 R̂₂ R̂₃)` (`a_k = G.aG k`,
 `b_k = G.bG k`) and `F̄₁₁` the mean critical block of the frame standard form:
 * `tr F̄₁₁ = 2 Re a₁` and `det F̄₁₁ = harmG G 0 = |a₁|² − |b₁|²`;
 * if `harmG G 0 = 0` (the first-order boundary), `harmG G 1 = 0` and `Re a₁ ≠ 0`, then
@@ -232,17 +233,17 @@ the graded recursion `G = physCoupled P Q A_s ω A₀' A₁ L R̂₂ R̂₃` (`a
       ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • R₃h h) :
     ((2 * Real.pi / ω)⁻¹ • ∫ t in (0 : ℝ)..2 * Real.pi / ω, Fzc 0 0 ω (2 * Real.pi / ω) As
         (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) t).toBlocks₁₁.trace =
-      2 * ((physCoupled P Q As ω A0' A1 L R₂h R₃h).aG 1).re ∧
+      2 * ((physCoupledN P Q As ω A0' A1 L (ser2 R₂h R₃h)).aG 1).re ∧
     ((2 * Real.pi / ω)⁻¹ • ∫ t in (0 : ℝ)..2 * Real.pi / ω, Fzc 0 0 ω (2 * Real.pi / ω) As
         (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) t).toBlocks₁₁.det =
-      harmG (physCoupled P Q As ω A0' A1 L R₂h R₃h) 0 ∧
-    (harmG (physCoupled P Q As ω A0' A1 L R₂h R₃h) 0 = 0 →
-      harmG (physCoupled P Q As ω A0' A1 L R₂h R₃h) 1 = 0 →
-      ((physCoupled P Q As ω A0' A1 L R₂h R₃h).aG 1).re ≠ 0 →
+      harmG (physCoupledN P Q As ω A0' A1 L (ser2 R₂h R₃h)) 0 ∧
+    (harmG (physCoupledN P Q As ω A0' A1 L (ser2 R₂h R₃h)) 0 = 0 →
+      harmG (physCoupledN P Q As ω A0' A1 L (ser2 R₂h R₃h)) 1 = 0 →
+      ((physCoupledN P Q As ω A0' A1 L (ser2 R₂h R₃h)).aG 1).re ≠ 0 →
       physThird P Q As ω A0' A1 R₂ R₃ =
-        (2 * Real.pi / ω) ^ 2 * harmG (physCoupled P Q As ω A0' A1 L R₂h R₃h) 2) := by
+        (2 * Real.pi / ω) ^ 2 * harmG (physCoupledN P Q As ω A0' A1 L (ser2 R₂h R₃h)) 2) := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
-  set G := physCoupled P Q As ω A0' A1 L R₂h R₃h with hGdef
+  set G := physCoupledN P Q As ω A0' A1 L (ser2 R₂h R₃h) with hGdef
   set R := ser2 R₂ R₃ with hRdef
   set E := expS As (2 * Real.pi / ω) with hE
   set F := physSeries P Q As ω A0' A1 R with hFdef
@@ -312,8 +313,23 @@ the graded recursion `G = physCoupled P Q A_s ω A₀' A₁ L R̂₂ R̂₃` (`a
       Matrix.sum_mul]
     refine Finset.sum_congr rfl fun h _ => ?_
     simp only [Matrix.mul_smul, Matrix.smul_mul]
+  have hS2 : ∀ n < 2, ∀ t, modU * (Q * ser2 R₂ R₃ n t * P).map (algebraMap ℝ ℂ) * modV =
+      ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) •
+        (modU * (Q.map (algebraMap ℝ ℂ) * ser2 R₂h R₃h n h * P.map (algebraMap ℝ ℂ)) * modV) := by
+    intro n hn t
+    rcases n with _ | _ | n
+    · exact hSk R₂ R₂h hR₂ t
+    · exact hSk R₃ R₃h hR₃ t
+    · omega
+  have hrem : (fun ε t => ∑ n ∈ range 2, ε ^ n • (Q * ser2 R₂ R₃ n t * P)) =
+      fun (ε : ℝ) t => Q * R₂ t * P + ε • (Q * R₃ t * P) := by
+    funext ε t
+    simp [Finset.sum_range_succ, ser2]
   have h𝒜 : ∀ ε t, modU * (𝒜 ε t).map (algebraMap ℝ ℂ) * modV = G.modM 3 ε t :=
-    fun ε t => modal_coupled ω As Am B hL (hSk R₂ R₂h hR₂) (hSk R₃ R₃h hR₃) ε t
+    fun ε t => by
+      have h := modal_coupledN ω As Am B hL 2 hS2 ε t
+      rw [hrem] at h
+      exact h
   -- the subbundle of order `3`
   have hν : G.ν ≠ 0 := by
     show ω / 2 ≠ 0

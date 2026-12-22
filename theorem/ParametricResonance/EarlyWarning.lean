@@ -63,8 +63,9 @@ Results.
   `monitor_ringdown`, `monitor_yw`.
 * `precursors_flip`, `tendsto_mode_variance_flip`.
 * `margin_budget`, `warning_source`.
-* `elementPower`, `slowFlow_power`, `elementPower_critical`, `sqrt_gap_hasDerivAt` (the rate
-  `−Re(g_e ḡ)/w` of the weakened gap `√(|g − s g_e|² − Δ²)`), `margin_sensitivity`,
+* `elementPower`, `slowFlow_power`, `elementPower_critical`, `hasDerivAt_sqrt_gap` (the rate
+  `Re(g' ḡ)/√(|g|² − Δ²)` of the gap along a differentiable path `g`), `sqrt_gap_hasDerivAt`
+  (the rate `−Re(g_e ḡ)/w` of the weakened gap `√(|g − s g_e|² − Δ²)`), `margin_sensitivity`,
   `elementPower_div_critical`, `tuned_sensitivity`, `detuned_counterexample`.
 
 Corrections.
@@ -437,37 +438,32 @@ flow, `−(α₀ + iΔ)A + gĀ = (w − α₀)A` (the critical mode has `w² = |
   rw [elementPower, eq_div_iff hg2.ne']
   linear_combination 2 * hre
 
+/-- **The rate of the gap along a path.** For `g` differentiable at `r` with `Δ² < |g(r)|²`,
+`x ↦ √(|g(x)|² − Δ²)` has derivative `Re(g' ḡ(r))/√(|g(r)|² − Δ²)` at `r`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_sqrt_gap {Δ : ℝ} {g : ℝ → ℂ} {g' : ℂ} {r : ℝ}
+    (hg : HasDerivAt g g' r) (hΔ : Δ ^ 2 < ‖g r‖ ^ 2) :
+    HasDerivAt (fun x => Real.sqrt (‖g x‖ ^ 2 - Δ ^ 2))
+      ((g' * (starRingEnd ℂ) (g r)).re / Real.sqrt (‖g r‖ ^ 2 - Δ ^ 2)) r := by
+  set w := Real.sqrt (‖g r‖ ^ 2 - Δ ^ 2) with hw
+  have hw0 : 0 < w := Real.sqrt_pos.2 (by linarith)
+  refine ((hg.norm_sq.sub_const (Δ ^ 2)).sqrt (by linarith)).congr_deriv ?_
+  rw [Complex.inner, ← hw]
+  field_simp
+
 /-- **The rate of the weakened gap.** For `w > 0`, `w² = |g|² − Δ²`, weakening the element
-`g_e`, `g ↦ g − s g_e`, moves `√(|g − s g_e|² − Δ²)` at `s = 0` at the rate `−Re(g_e ḡ)/w`. -/
+`g_e`, `g ↦ g − s g_e`, moves `√(|g − s g_e|² − Δ²)` at `s = 0` at the rate `−Re(g_e ḡ)/w`
+(`hasDerivAt_sqrt_gap` along `s ↦ g − s g_e`). -/
 @[tmio T, powerlib_foundation] theorem sqrt_gap_hasDerivAt {Δ w : ℝ} {g gₑ : ℂ} (hw : 0 < w)
     (hw2 : w ^ 2 = ‖g‖ ^ 2 - Δ ^ 2) :
     HasDerivAt (fun s : ℝ => Real.sqrt (‖g - (s : ℂ) * gₑ‖ ^ 2 - Δ ^ 2))
       (-((gₑ * (starRingEnd ℂ) g).re / w)) 0 := by
-  set r := (gₑ * (starRingEnd ℂ) g).re with hr
-  have hsq : ∀ s : ℝ, ‖g - (s : ℂ) * gₑ‖ ^ 2 - Δ ^ 2 =
-      (‖g‖ ^ 2 - Δ ^ 2) + s * (-2 * r) + s ^ 2 * ‖gₑ‖ ^ 2 := by
-    intro s
-    simp only [hr, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.sub_re,
-      Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.conj_re, Complex.conj_im]
-    ring
-  have h1 : HasDerivAt (fun s : ℝ => s * (-2 * r)) (1 * (-2 * r)) 0 :=
-    (hasDerivAt_id (0 : ℝ)).mul_const (-2 * r)
-  have h2 : HasDerivAt (fun s : ℝ => s ^ 2 * ‖gₑ‖ ^ 2) 0 0 := by
-    simpa using (hasDerivAt_pow 2 (0 : ℝ)).mul_const (‖gₑ‖ ^ 2)
-  have hq : HasDerivAt (fun s : ℝ => ‖g - (s : ℂ) * gₑ‖ ^ 2 - Δ ^ 2) (-2 * r) 0 := by
-    have := (h1.const_add (‖g‖ ^ 2 - Δ ^ 2)).add h2
-    convert this using 1
-    · funext s
-      simp only [Pi.add_apply]
-      exact hsq s
-    · ring
-  have hq0 : ‖g - ((0 : ℝ) : ℂ) * gₑ‖ ^ 2 - Δ ^ 2 = w ^ 2 := by
-    simp [hw2]
-  have hsqrt := hq.sqrt (by rw [hq0]; positivity)
-  rw [hq0, Real.sqrt_sq hw.le] at hsqrt
-  refine hsqrt.congr_deriv ?_
-  field_simp
+  have hp : HasDerivAt (fun s : ℝ => g - (s : ℂ) * gₑ) (-gₑ) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).ofReal_comp.mul_const gₑ).const_sub g
+  have h0 : g - ((0 : ℝ) : ℂ) * gₑ = g := by simp
+  have h := hasDerivAt_sqrt_gap (Δ := Δ) hp (by rw [h0]; nlinarith [pow_pos hw 2])
+  rw [h0, ← hw2, Real.sqrt_sq hw.le] at h
+  refine h.congr_deriv ?_
+  rw [neg_mul, Complex.neg_re, neg_div]
 
 /-- **First-order sensitivity of the flip margin to weakening an element.** Let `w > 0`,
 `w² = |g|² − Δ²`. Weakening the element `g_e`, `g ↦ g − s g_e`, changes the flip margin

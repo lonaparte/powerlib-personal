@@ -76,7 +76,8 @@ Differential Equations with Periodic Coefficients*; Nayfeh–Mook, *Nonlinear Os
 Ch. 5).
 
 Results.
-* `ip`, `iq`, `iy`, `swapPQ`, `rs`, `star_rs` — modal indices and resolvents.
+* `ip`, `iq`, `iy`, `swapPQ`, `rs`, `star_rs`, `rs_eq` — modal indices and resolvents (`rs_eq`: real
+  and imaginary parts of `rs`).
 * `solve_eq`, `star_Am`, `a1_eq`, `b1_eq`, `c1_neg_one`, `c1_one`, `c1_three`, `cj_c1_neg_one`,
   `cj_c1_one`, `cj_c1_three`, `a2_poly`, `b2_poly`, `c2_neg_three`, `c2_neg_one`, `c2_one`,
   `c2_three`, `a3_poly`, `b3_poly` — the harmonic recursion for one real stable mode.
@@ -753,7 +754,8 @@ first-order coefficients satisfy `Re a₁ < 0` and `|a₁| = |b₁|`. -/
 
 /-! ## The second-order quantity is half of `blockMixed` -/
 
-@[tmio T, powerlib_foundation] private theorem rs_eq (ν l : ℝ) (m : ℤ) :
+/-- The scalar resolvent `rs ν l m = (jmν − l)⁻¹` in real and imaginary parts. -/
+@[tmio T, powerlib_foundation] theorem rs_eq (ν l : ℝ) (m : ℤ) :
     rs ν l m = ⟨-l / (l ^ 2 + (m * ν) ^ 2), -(m * ν) / (l ^ 2 + (m * ν) ^ 2)⟩ := by
   apply Complex.ext <;> simp [rs, Complex.inv_re, Complex.inv_im, Complex.normSq_apply] <;> ring
 

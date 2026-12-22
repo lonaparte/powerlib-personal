@@ -32,7 +32,7 @@ every piece in closed form in the machine data:
   (`third_order_response`); `A₃ = D_x(∂ₓF)(q₀) y₃ + B₃ = R3c + Re{R3f e^{2jνt}} +
   Re{R3s e^{4jνt}} + Re{R3t e^{6jνt}}` (`R3_harmonic`);
 * `Δ₃` (`delta3_harmonic`): on the threshold with `Q = 0`, with `G = harmData` the graded harmonic
-  recursion (`CoupledAllOrders.physCoupledN`, `L = 3`) of the harmonics `Rh` of `A₂` and `A₃`,
+  recursion (`CoupledThirdOrder.physCoupledN`, `L = 3`) of the harmonics `Rh` of `A₂` and `A₃`,
   `harmG G 0 = harmG G 1 = 0` and `Δ₃ = (π/ν)² harmG G 2`, `harmG G 2 = det G₂ + mixedDet(G₁, G₃)`
   — a finite determinant expression in the harmonic amplitudes above
   (`CoupledOrbitMixed.orbit_mixed_harmonic`, `CoupledOrbitMixed.trig_three`).
@@ -589,9 +589,9 @@ def Rh (n : ℕ) : ℤ → Matrix (Fin 3) (Fin 3) ℂ :=
   else CoupledOrbitMixed.trigCoeffs m.R3c m.R3f m.R3s m.R3t
 
 /-- The graded harmonic recursion of the loaded machine
-(`CoupledAllOrders.physCoupledN` in its modal coordinates, `ω = 2ν`, `L = 3`). -/
+(`CoupledThirdOrder.physCoupledN` in its modal coordinates, `ω = 2ν`, `L = 3`). -/
 def harmData : GradedHarmonic.GData (Fin 1) :=
-  CoupledAllOrders.physCoupledN (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft)
+  CoupledThirdOrder.physCoupledN (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft)
     !![-m.sigma] (2 * m.ν) m.shiftMatrix (smA1 m.field m.point m.Vh m.z) 3 m.Rh
 
 /-- **`Δ₃` of the loaded machine in harmonic closed form.** At the Hopf point, for `D̂ > 0` on the

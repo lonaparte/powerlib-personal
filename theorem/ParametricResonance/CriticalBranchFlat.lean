@@ -242,10 +242,10 @@ other eigenvalue strictly inside the unit circle. -/
   exact hε
 
 /-- Semisimplicity passes through a similarity `P N Q` (`Q P = I`). -/
-@[tmio T, powerlib_foundation] theorem semisimple_conj {Z : Type*} [Fintype Z]
-    [DecidableEq Z]
-    {P : Matrix Z (Fin 2 ⊕ Y) ℂ} {Q : Matrix (Fin 2 ⊕ Y) Z ℂ} (hQP : Q * P = 1)
-    {N : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ} (h : ∀ w, N ^ 2 *ᵥ w = 0 → N *ᵥ w = 0) (v : Z → ℂ)
+@[tmio T, powerlib_foundation] theorem semisimple_conj {Z W : Type*} [Fintype Z]
+    [DecidableEq Z] [Fintype W] [DecidableEq W]
+    {P : Matrix Z W ℂ} {Q : Matrix W Z ℂ} (hQP : Q * P = 1)
+    {N : Matrix W W ℂ} (h : ∀ w, N ^ 2 *ᵥ w = 0 → N *ᵥ w = 0) (v : Z → ℂ)
     (hv : (P * N * Q) ^ 2 *ᵥ v = 0) : (P * N * Q) *ᵥ v = 0 := by
   have hsq : (P * N * Q) ^ 2 = P * N ^ 2 * Q := by
     rw [sq, sq]

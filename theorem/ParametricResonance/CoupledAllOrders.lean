@@ -10,14 +10,14 @@ first-order data couple the stable block to the critical pair, for two remainder
 `R₂`, `R₃` with finitely many harmonics. This file identifies every order: for remainder grades
 `ε² ∑ₙ εⁿ Rₙ(t)` whose first `N` are trigonometric polynomials in `ωt` (`|h| ≤ L`), the graded
 harmonic recursion of `theorem/ParametricResonance/GradedHarmonic.lean` with grades
-`0, 1, …, N` (`coupledDataN`, `physCoupledN`) gives the critical exponent up to order `N`; for
-remainders with infinitely many harmonics it gives it in the limit of trigonometric
-approximations.
+`0, 1, …, N` (`CoupledThirdOrder.coupledDataN`, `CoupledThirdOrder.physCoupledN`) gives the
+critical exponent up to order `N`; for remainders with infinitely many harmonics it gives it in
+the limit of trigonometric approximations.
 
-* `coupledDataN`, `modal_coupledN`: the graded data of `fullN 0 0 ω A_s A₁ B (∑_{n<N} εⁿ Sₙ) ε`,
-  whose modal form is the graded system matrix of order `N + 1` (the `N`-grade version of
-  `CoupledThirdOrder.coupledData`, `CoupledThirdOrder.modal_coupled`).
-* `physCoupledN`: the graded data of a forced orbit (modal harmonics `modU Q R̂_{n,h} P modV`).
+* `CoupledThirdOrder.coupledDataN`, `CoupledThirdOrder.modal_coupledN`: the graded data of
+  `fullN 0 0 ω A_s A₁ B (∑_{n<N} εⁿ Sₙ) ε`, whose modal form is the graded system matrix of
+  order `N + 1`; `CoupledThirdOrder.physCoupledN`: the graded data of a forced orbit (modal
+  harmonics `modU Q R̂_{n,h} P modV`).
 * `detCoeff_pairs`, `harmG_pairs`: the harmonic decisive quantities as determinants at every
   order (for `k ≤ 2` the forms used by `CoupledThirdOrder.coupled_third_order`):
   `harmG G (2m) = |a_{m+1}|² − |b_{m+1}|² + ∑_{i<m} mixedDet(G_{i+1}, G_{2m−i+1})`,
@@ -105,7 +105,7 @@ Scope.
 
 Source: the open items of `theorem/ParametricResonance/CoupledThirdOrder.lean` (Scope: "Only `Δ₃`
 … higher orders need the truncation of an infinite remainder series"), the wave-14 question of
-this library; `CoupledThirdOrder.coupled_third_order`, `CoupledThirdOrder.modal_coupled`,
+this library; `CoupledThirdOrder.coupled_third_order`, `CoupledThirdOrder.modal_coupledN`,
 `SeriesAllOrders.physical_series_frame`, `SeriesAllOrders.physSeries_regular`,
 `SeriesAllOrders.series_frame_family`, `SeriesAllOrders.physical_series_all_orders`,
 `CriticalBranch.kappaCoeff_vanish_iff`, `CriticalBranch.kappaCoeff_eq_of_vanish`,
@@ -120,7 +120,6 @@ this library; `CoupledThirdOrder.coupled_third_order`, `CoupledThirdOrder.modal_
 (Katznelson, *An Introduction to Harmonic Analysis*, Ch. I).
 
 Results.
-* `coupledDataN`, `modal_coupledN`, `physCoupledN` — the graded data with `N` remainder grades.
 * `detCoeff_pairs`, `harmG_pairs` — `harmG G k` as determinants at every order.
 * `coupled_kappa_eq_harmonic` — `κₖ` is the `κₖ` of the harmonic exponent (`k ≤ N`).
 * `coupled_kappa` — the critical exponent at every order `k ≤ N` in harmonic closed form.
@@ -153,72 +152,10 @@ open BlockAllOrdersHarmonic (hR hS QS ypolyS_smul hS_eq_mul QS_zero)
 open GradedHarmonic
 open SeriesAllOrders
 open BlockAveraging (fullN Fzc physJ expS physLeft physRight)
-open CoupledThirdOrder (grade0 coupledData eh_coupled modK_coupled_zero norm_le_of_trig harmG)
+open CoupledThirdOrder (grade0 coupledDataN modal_coupledN physCoupledN norm_le_of_trig harmG)
 open Boundary (mixedDet)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-
-/-! ## Graded data with `N` remainder grades -/
-
-/-- **The graded data of `fullN 0 0 ω A_s A₁ B (∑_{n<N} εⁿ Sₙ) ε`**: grade 0 the core
-`coreData ω A_s A₁ B`, grade `n + 1` the modal harmonics `K n` of `Sₙ`. -/
-def coupledDataN (ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (L : ℕ)
-    (K : ℕ → ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) : GData Y :=
-  ⟨ω / 2, As, L, fun g h => if g = 0 then grade0 (coreData ω As A B) h else K (g - 1) h⟩
-
-/-- **The modal form of a block core with `N` remainder grades**: if
-`modU Sₙ(t) modV = ∑_{|h| ≤ L} e^{jhωt} K n h` for `n < N`, then
-`modU fullN 0 0 ω A_s A₁ B (∑_{n<N} εⁿ Sₙ) ε modV` is the graded system matrix of order `N + 1`
-of `coupledDataN` (`CoupledThirdOrder.modal_coupled` is the case `N = 2`). -/
-@[tmio T, powerlib_foundation] theorem modal_coupledN (ω : ℝ) (As : Matrix Y Y ℝ)
-    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {L : ℕ}
-    (hL : 1 ≤ L) {K : ℕ → ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
-    {S : ℕ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ} (N : ℕ)
-    (hS : ∀ n < N, ∀ t, modU * (S n t).map (algebraMap ℝ ℂ) * modV =
-      ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • K n h) (ε t : ℝ) :
-    modU * (fullN 0 0 ω As A B (fun ε t => ∑ n ∈ range N, ε ^ n • S n t) ε t).map
-        (algebraMap ℝ ℂ) * modV = (coupledDataN ω As A B L K).modM (N + 1) ε t := by
-  set G := coupledDataN ω As A B L K with hG
-  have hsplit : (fullN 0 0 ω As A B (fun ε t => ∑ n ∈ range N, ε ^ n • S n t) ε t).map
-      (algebraMap ℝ ℂ) = (fullN 0 0 ω As A B 0 ε t).map (algebraMap ℝ ℂ) +
-        ∑ n ∈ range N, (ε : ℂ) ^ (n + 2) • (S n t).map (algebraMap ℝ ℂ) := by
-    ext i j
-    simp only [fullN, Pi.zero_apply, smul_zero, add_zero, Matrix.map_apply, Matrix.add_apply,
-      Matrix.smul_apply, smul_eq_mul, Complex.coe_algebraMap, Matrix.sum_apply,
-      Finset.mul_sum]
-    push_cast
-    congr 1
-    refine Finset.sum_congr rfl fun n _ => ?_
-    ring
-  have hk : ∀ n < N, ∀ t, G.modK (n + 1) t = modU * (S n t).map (algebraMap ℝ ℂ) * modV :=
-      fun n hn t => by
-    rw [hS n hn, GData.modK]
-    refine Finset.sum_congr rfl fun h _ => ?_
-    have e : G.base.eh (2 * h) t = (coupledData ω As A B L 0 0).base.eh (2 * h) t := rfl
-    rw [e, eh_coupled]
-    rfl
-  have h0 : G.modK 0 t = (coreData ω As A B).modC t := by
-    have e : G.modK 0 t = (coupledData ω As A B L 0 0).modK 0 t := rfl
-    rw [e, modK_coupled_zero ω As A B hL]
-  have hΛ : G.base.Λ = (coreData ω As A B).Λ := rfl
-  rw [hsplit, Matrix.mul_add, Matrix.add_mul, BlockThirdOrderClosedForm.fullB_modal,
-    GData.modM, Finset.sum_range_succ', h0, hΛ, Matrix.mul_sum, Matrix.sum_mul]
-  have e2 : ∑ n ∈ range N, modU * ((ε : ℂ) ^ (n + 2) • (S n t).map (algebraMap ℝ ℂ)) * modV =
-      ∑ n ∈ range N, (ε : ℂ) ^ (n + 1 + 1) • G.modK (n + 1) t :=
-    Finset.sum_congr rfl fun n hn => by
-      rw [hk n (Finset.mem_range.mp hn) t, Matrix.mul_smul, Matrix.smul_mul]
-  rw [e2, zero_add, pow_one]
-  abel
-
-/-- **The graded data of a forced orbit with `N` remainder grades**: `coupledDataN` of the modal
-core `(Q A₁ P, Q A₀' P)` and of the modal harmonics `modU Q R̂_{n,h} P modV` of the
-remainders `Rₙ` (`CoupledThirdOrder.physCoupled` has the two grades `R₂ = R₀`, `R₃ = R₁`). -/
-def physCoupledN (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)
-    (ω : ℝ) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (L : ℕ) (Rh : ℕ → ℤ → Matrix X X ℂ) :
-    GData Y :=
-  coupledDataN ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) L
-    (fun n h => modU * (Q.map (algebraMap ℝ ℂ) * Rh n h * P.map (algebraMap ℝ ℂ)) * modV)
 
 /-- Remainders with finitely many harmonics, vanishing from grade `N` on, are bounded
 uniformly in the grade. -/
@@ -945,7 +882,7 @@ omit [DecidableEq X] in
     (physCoupledN P Q As ω A0' A1 L Rh).aG 1 =
       (modU * (Q * A0' * P).map (algebraMap ℝ ℂ) * modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
         (Sum.inl 0) (Sum.inl 0) := by
-  simp only [GData.aG, GData.aD, GData.drive, GData.linG]
+  simp only [GData.aG, aL, driveL, GData.linG]
   rw [Finset.sum_range_one, Nat.sub_zero, GData.cG_zero]
   rw [Finset.sum_apply, Finset.sum_eq_single (0 : ℤ)]
   · simp [physCoupledN, coupledDataN, grade0, coreData, c0,
@@ -967,7 +904,7 @@ every truncation and remainder. -/
     (physCoupledN P Q As ω A0' A1 L Rh).bG 1 =
       (modU * ((1 / 2 : ℂ) • (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)).map star) *
         modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 1) (Sum.inl 0) := by
-  simp only [GData.bG, GData.bD, GData.drive, GData.linG]
+  simp only [GData.bG, bL, driveL, GData.linG]
   rw [Finset.sum_range_one, Nat.sub_zero, GData.cG_zero]
   rw [Finset.sum_apply, Finset.sum_eq_single (-1 : ℤ)]
   · simp [physCoupledN, coupledDataN, grade0, coreData, c0, Matrix.mulVec_single]

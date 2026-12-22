@@ -70,7 +70,7 @@ open Matrix Complex Filter Topology Finset
 open BlockThirdOrderClosedForm
 open BlockAllOrdersHarmonic
 open AllOrdersIdentification (harmK harmK_eq)
-open ThreeStateThirdOrderGeneral (ip iq iy rs star_rs)
+open ThreeStateThirdOrderGeneral (ip iq iy rs rs_eq star_rs)
 open ThreeStateThirdOrder (mulVec3 res_one srA srB rho_one)
 
 /-! ## The harmonic recursion for one real stable mode in closed form -/
@@ -154,11 +154,11 @@ private def v3 (p q y : ℂ) : Fin 2 ⊕ Fin 1 → ℂ := Sum.elim ![p, q] ![y]
 
 @[tmio T, powerlib_foundation] private theorem rs_re' (ν l : ℝ) (m : ℤ) : (rs ν l m).re = -l * (l ^
     2 + (m : ℝ) ^ 2 * ν ^ 2)⁻¹ := by
-  simp [rs, Complex.inv_re, Complex.normSq_apply, div_eq_mul_inv]; left; ring
+  simp only [rs_eq, div_eq_mul_inv, mul_pow]
 
 @[tmio T, powerlib_foundation] private theorem rs_im' (ν l : ℝ) (m : ℤ) :
     (rs ν l m).im = -((m : ℝ) * ν) * (l ^ 2 + (m : ℝ) ^ 2 * ν ^ 2)⁻¹ := by
-  simp [rs, Complex.inv_im, Complex.normSq_apply, div_eq_mul_inv]; left; ring
+  simp only [rs_eq, div_eq_mul_inv, mul_pow]
 
 @[tmio T, powerlib_foundation] private theorem rs_re_m9 (ν l : ℝ) : (rs ν l (-9)).re = -l * (l ^ 2 +
     81 * ν ^ 2)⁻¹ := by
@@ -2733,9 +2733,7 @@ is Floquet unstable (`AllOrdersIdentification.core_all_orders_harmonic`, `sr_har
       (2 * Real.pi / (2 * ν)) := by
   have hB : srB s b ρ + fromBlocks (slowFlowMatrix 0 0 0) 0 0 (0 : Matrix (Fin 1) (Fin 1) ℝ) =
       srB s b ρ := by
-    have h : slowFlowMatrix 0 0 0 = 0 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
-    rw [h, Matrix.fromBlocks_zero, add_zero]
+    rw [slowFlowMatrix_zero, Matrix.fromBlocks_zero, add_zero]
   have hω : (0 : ℝ) < 2 * ν := by positivity
   have ha1 : (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).a1.re = -s := by
     rw [← (cS_low _).2.2.2.1, sr_a1_re]

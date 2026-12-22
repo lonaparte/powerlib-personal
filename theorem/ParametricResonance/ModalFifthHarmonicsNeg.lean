@@ -1,19 +1,16 @@
 import theorem.ParametricResonance.ModalFifthThirdHarmonics
 
-/-! # Block cores toward fifth order: the fourth-order harmonics `c₄(-3)`, `c₄(-1)` in resolvent
-        form
+/-! # Block cores toward fifth order: the fourth-order harmonics `c₄(−3)`, `c₄(−1)`, resolvent form
 
 The fifth-order coefficients `a₅ = (lin c₄)(1)_p`, `b₅ = (lin c₄)(−1)_q` of the harmonic recursion
 (`BlockAllOrdersHarmonic.aS D 5`, `bS D 5`) are pair projections of the fourth-order harmonics
-`c₄(m) = BlockFourthOrderClosedForm.c4 D m`, `m = −3, −1, 1, 3`. This file evaluates `c₄(-3)`,
-        `c₄(-1)` for
-every finite stable block, with the matrix resolvents `R(m) = (jmν − A_s)⁻¹` (`HData.res`), for
-real harmonic data (`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `σ = swapS`);
-`theorem/ParametricResonance/ModalFifthHarmonicsPos.lean` evaluates the other two.
+`c₄(m) = BlockFourthOrderClosedForm.c4 D m`, `m = −3, −1, 1, 3`. This file evaluates `c₄(−3)`,
+`c₄(−1)` for every finite stable block, with the matrix resolvents `R(m) = (jmν − A_s)⁻¹`
+(`HData.res`), for real harmonic data (`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`,
+`σ = swapS`); `theorem/ParametricResonance/ModalFifthHarmonicsPos.lean` evaluates the other two.
 
 * `resC4m3`, `resC4m1`: `Sum.elim ![p, q] (R(m) v)`, with `p`, `q` polynomials in the critical
-        entries
-  `X_ab` (`X = C, A₊, A₋`, `a, b ∈ {p, q}`), the critical unit `(jν)⁻¹` and path words
+  entries `X_ab` (`X = C, A₊, A₋`, `a, b ∈ {p, q}`), the critical unit `(jν)⁻¹` and path words
   `u L₁ ⋯ L_k w` (`ModalThirdOrder.path1`, `pathSq`, `path2`, `ModalFourthOrder.pathW`) through at
   most three resolvents, and `v` a combination of the vectors `L₁ ⋯ L_k colS X a` through at most
   three resolvents (`Lᵢ` a resolvent or a stable–stable block `C₂₂`, `P₂₂`, `M₂₂`), so that `y`
@@ -27,7 +24,8 @@ Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Y` (`Y` finite), any real `A_s` and any `ν`
   (Lean's matrix inverse, as in `ModalThirdOrder`), real harmonic data.
 * Used by `theorem/ParametricResonance/ModalFifthOrder.lean` (`a₅`, `b₅`, the fifth-order
-  verdict).
+  verdict), `ModalFifthExpandedA`, `ModalFifthExpandedB`, `ModalFifthModes`, `ModalSixthModes`
+  and `ModalSixthOrder`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the fifth order of block cores with larger stable

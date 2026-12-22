@@ -791,9 +791,7 @@ def cexR3 (b d t : ℝ) : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ := from
     have hm : (1 : Matrix (Fin 2 ⊕ Empty) (Fin 2 ⊕ Empty) ℝ).map (algebraMap ℝ ℂ) = 1 :=
       Matrix.map_one _ (map_zero _) (map_one _)
     rw [hm, Matrix.one_mul, Matrix.mul_one, Matrix.one_mul, Matrix.mul_one, cexF]
-    have hs : slowFlowMatrix 0 0 0 = 0 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
-    rw [hs, zero_add, ← Matrix.add_mul, ← Matrix.mul_add]
+    rw [slowFlowMatrix_zero, zero_add, ← Matrix.add_mul, ← Matrix.mul_add]
     congr 2
     ext i j
     fin_cases i <;> fin_cases j <;>

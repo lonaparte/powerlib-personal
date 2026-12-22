@@ -303,17 +303,8 @@ coefficients. -/
 @[tmio T, powerlib_foundation] private theorem tc_eq_zero_of_eventually {f : ℝ → ℝ}
     (hf : AnalyticAt ℝ f 0) (h : ∀ᶠ ε in 𝓝[>] (0 : ℝ), f ε = 0) (k : ℕ) : tc f k = 0 := by
   by_contra hk
-  have hex : ∃ k, tc f k ≠ 0 := ⟨k, hk⟩
-  classical
-  set k₀ := Nat.find hex
-  have hk₀ : tc f k₀ ≠ 0 := Nat.find_spec hex
-  have hlt : ∀ j < k₀, tc f j = 0 := fun j hj => by
-    by_contra h'; exact Nat.find_min hex hj h'
-  rcases lt_or_gt_of_ne hk₀ with hneg | hpos
-  · obtain ⟨ε, hε1, hε2⟩ := ((eventually_neg_of_tc hf hlt hneg).and h).exists
-    linarith
-  · obtain ⟨ε, hε1, hε2⟩ := ((eventually_pos_of_tc hf hlt hpos).and h).exists
-    linarith
+  obtain ⟨ε, hε1, hε2⟩ := ((eventually_ne_of_tc hf hk).and h).exists
+  exact hε1 hε2
 
 /-- **The reversible critical branch.** Let `κ` be analytic at `0` with `κ(0) = 0` and `t`
 analytic with `t(0) = −2`, `t'(0) > 0` (the trace of a monodromy `−I + O(ε)` whose second

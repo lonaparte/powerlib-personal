@@ -1209,20 +1209,6 @@ injective is that of its upper block. -/
   · intro h v hv
     exact FlatBranch.semisimple_conj hLc h v hv
 
-/-- An analytic function with a nonzero Taylor coefficient at `0` has no zero on a right
-neighbourhood of `0`. -/
-@[tmio T, powerlib_foundation] private theorem eventually_ne_of_tc {f : ℝ → ℝ}
-    (hf : AnalyticAt ℝ f 0) {k : ℕ} (hk : CriticalBranch.tc f k ≠ 0) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), f ε ≠ 0 := by
-  classical
-  have hex : ∃ k, CriticalBranch.tc f k ≠ 0 := ⟨k, hk⟩
-  have hk₀ := Nat.find_spec hex
-  have hlt : ∀ j < Nat.find hex, CriticalBranch.tc f j = 0 := fun j hj => by
-    by_contra h'; exact Nat.find_min hex hj h'
-  rcases lt_or_gt_of_ne hk₀ with hneg | hpos
-  · filter_upwards [CriticalBranch.eventually_neg_of_tc hf hlt hneg] with ε hε using hε.ne
-  · filter_upwards [CriticalBranch.eventually_pos_of_tc hf hlt hpos] with ε hε using hε.ne'
-
 
 /-- **Semisimplicity of `−1` for a critical block `C` with `det(C + I) = 0`.** `−1` is semisimple
 for `C` exactly when `tr(C + I) ≠ 0` or `C = −I`. -/
@@ -1264,7 +1250,7 @@ for `C` exactly when `tr(C + I) ≠ 0` or `C = −I`. -/
 @[tmio T, powerlib_foundation] private theorem det_trace_add_one (C : Matrix (Fin 2) (Fin 2) ℝ) :
     (C + 1).det = C.det + C.trace + 1 ∧ (C + 1).trace = C.trace + 2 := by
   constructor
-  · simp [Matrix.det_fin_two, Matrix.trace_fin_two]; ring
+  · rw [add_comm, ← one_smul ℝ (1 : Matrix (Fin 2) (Fin 2) ℝ), Averaging.det_smul_one_add]; ring
   · simp [Matrix.trace_fin_two]
 
 open CriticalBranch (tc mtc effCoeff detCoeff) in
@@ -1547,7 +1533,7 @@ coefficient of the effective matrix vanishes (`F ≡ 0`, `C = −I`); otherwise 
       by_contra h'
       simp only [not_exists, not_not] at h'
       exact hj (Matrix.ext h')
-    have h := eventually_ne_of_tc (hFa i l) (k := j) (by
+    have h := CriticalBranch.eventually_ne_of_tc (hFa i l) (k := j) (by
       rw [← CriticalBranch.mtc_apply, hFc]; exact hil)
     filter_upwards [h] with ε hε hF
     exact hε (by rw [hF]; rfl)
@@ -2093,7 +2079,7 @@ section Physical
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
 /-- The monodromy of the physical system is that of its modal core, conjugated by the modal
-coordinates (`BlockAveraging.physJ_eq`, `BlockAveraging.transition_conj`). -/
+coordinates (`BlockAveraging.monodromy_physJ` without remainder). -/
 @[tmio T, powerlib_foundation] private theorem physical_monodromy {ω : ℝ} (hω : 0 < ω)
     {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
     (hQP : Q * P = 1) {A0c : Matrix X X ℝ} (As : Matrix Y Y ℝ)
@@ -2102,15 +2088,9 @@ coordinates (`BlockAveraging.physJ_eq`, `BlockAveraging.transition_conj`). -/
     Periodic.monodromy (BlockAveraging.physJ A0c A0' A1 0 ω ε) (2 * Real.pi / ω) 0 =
       P * Periodic.monodromy (BlockAveraging.fullN 0 0 ω As (Q.map (algebraMap ℝ ℂ) * A1 *
         P.map (algebraMap ℝ ℂ)) (Q * A0' * P) 0 ε) (2 * Real.pi / ω) 0 * Q := by
-  have hT : 0 ≤ 2 * Real.pi / ω := by positivity
-  rw [show BlockAveraging.physJ A0c A0' A1 0 ω ε = fun t => P * BlockAveraging.fullN 0 0 ω As
-      (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) 0 ε t * Q from
-    funext fun t => (by
-      rw [BlockAveraging.physJ_eq hPQ hA0 A0' A1 0 ε t]
-      simp only [show (fun ε t => Q * (0 : ℝ → ℝ → Matrix X X ℝ) ε t * P) = 0 from by
-        funext ε t; simp]), Periodic.monodromy, zero_add,
-    BlockAveraging.transition_conj (BlockAveraging.continuous_fullN _ _ _ _ _ _ 0 _
-        continuous_const) hPQ hQP hT, Periodic.monodromy, zero_add]
+  rw [BlockAveraging.monodromy_physJ hω hPQ hQP hA0 A0' A1 0 continuous_const]
+  simp only [show (fun ε t => Q * (0 : ℝ → ℝ → Matrix X X ℝ) ε t * P) = 0 from by
+    funext ε t; simp]
 
 /-- Semisimplicity of an eigenvalue is invariant under a similarity `P Φ Q` (`P Q = Q P = I`). -/
 @[tmio T, powerlib_foundation] private theorem semisimple_conj_iff
@@ -2131,21 +2111,12 @@ coordinates (`BlockAveraging.physJ_eq`, `BlockAveraging.transition_conj`). -/
       Matrix.smul_mul, Matrix.mul_one, hPQc]
   rw [hconj]
   refine ⟨fun h v hv => ?_, fun h v hv => FlatBranch.semisimple_conj hQPc h v hv⟩
-  have hsq : (P.map (algebraMap ℝ ℂ) * N * Q.map (algebraMap ℝ ℂ)) ^ 2 =
-      P.map (algebraMap ℝ ℂ) * N ^ 2 * Q.map (algebraMap ℝ ℂ) := by
-    rw [sq, sq]
-    calc P.map (algebraMap ℝ ℂ) * N * Q.map (algebraMap ℝ ℂ) *
-          (P.map (algebraMap ℝ ℂ) * N * Q.map (algebraMap ℝ ℂ)) =
-        P.map (algebraMap ℝ ℂ) * N * (Q.map (algebraMap ℝ ℂ) * P.map (algebraMap ℝ ℂ)) * N *
-          Q.map (algebraMap ℝ ℂ) := by simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hQPc, Matrix.mul_one]; simp only [Matrix.mul_assoc]
-  have h1 := h (P.map (algebraMap ℝ ℂ) *ᵥ v) (by
-    rw [hsq, Matrix.mulVec_mulVec, Matrix.mul_assoc, hQPc, Matrix.mul_one,
-      ← Matrix.mulVec_mulVec, hv, Matrix.mulVec_zero])
-  have h2 := congrArg (Q.map (algebraMap ℝ ℂ) *ᵥ ·) h1
-  simp only [Matrix.mulVec_mulVec, Matrix.mulVec_zero] at h2
-  simp only [← Matrix.mul_assoc, hQPc, Matrix.one_mul] at h2
-  rwa [Matrix.mul_assoc, hQPc, Matrix.mul_one] at h2
+  have e : Q.map (algebraMap ℝ ℂ) * (P.map (algebraMap ℝ ℂ) * N * Q.map (algebraMap ℝ ℂ)) *
+      P.map (algebraMap ℝ ℂ) = N := by
+    simp only [← Matrix.mul_assoc, hQPc, Matrix.one_mul]
+    rw [Matrix.mul_assoc, hQPc, Matrix.mul_one]
+  have := FlatBranch.semisimple_conj hPQc h v (by rwa [e])
+  rwa [e] at this
 
 /-- **The centre's edge in physical coordinates.** For `A₀c + ε(A₀' + Re{A₁ e^{jωt}})` with real
 modal coordinates `P`, `Q = P⁻¹` (`Q A₀c P = diag(complexSymm(0, ω/2), A_s)`,

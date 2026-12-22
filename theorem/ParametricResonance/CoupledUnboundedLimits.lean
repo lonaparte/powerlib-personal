@@ -5,7 +5,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 /-! # Coupled block cores with unbounded harmonic order: convergence and the limits
 
 `CoupledSecondCoeffs.coupled_bounded_tendsto` shows that the coefficients `a_j`, `b_j` of
-`CoupledAllOrders.physCoupledN` converge along trigonometric approximants `Rᵐₙ` of the remainders
+`CoupledThirdOrder.physCoupledN` converge along trigonometric approximants `Rᵐₙ` of the remainders
 (bounded on a period, pointwise convergent) whose harmonic order `Lₘ` stays bounded, and
 `CoupledUnboundedCoeffs.coeffs_tendsto_of_l2` gives convergence for unbounded `Lₘ` when the modal
 kernels are bounded and Cauchy in `ℓ²`. This file derives that `ℓ²` hypothesis from the
@@ -21,7 +21,7 @@ remainders.
   `ℓ²`; those of the Fourier truncations `F_L = physCoupledN … L R̂`,
   `R̂_{n,h} = CoupledSecondCoeffs.fourierHat ω Rₙ h`, are bounded, and `Gₘ`, `F_L` are `ℓ²`-close
   for large `m`, `L`.
-* `IData`, `IData.cG`, `IData.aG`, `IData.bG`, `IData.cG_zero_succ`: graded data over all
+* `IData`, `IData.cG`, `IData.aG`, `IData.bG`: graded data over all
   harmonics (kernels `K g h`, `h ∈ ℤ`) and its recursion `c₀ = c0`,
   `c_{n+1}(m) = solve m (rhs_n(m))` with the action `∑'_h K_{g,h} c(m − 2h)` of every grade.
 * `IData.trunc_tendsto`: for kernels in `ℓ²` (grades `g ≤ n`), the truncations `|h| ≤ L` have
@@ -57,9 +57,8 @@ Results.
 * `integral_norm_sq_trig` — Parseval's identity for trigonometric polynomials.
 * `kernels_l2` — the modal kernels of the approximants and of the Fourier truncations in `ℓ²`.
 * `IData` — graded data over all harmonics (structure); `IData.trunc`, `IData.base`,
-  `IData.lin`, `IData.drive`, `IData.aD`, `IData.bD`, `IData.rhsD`, `IData.cG`, `IData.aG`,
-  `IData.bG` — its truncations and recursion (definitions).
-* `IData.cG_zero_succ` — the recursion over all harmonics.
+  `IData.lin`, `IData.cG`, `IData.aG`, `IData.bG` — its truncations and recursion
+  (`GradedHarmonic.cL` with the actions `IData.lin`; definitions).
 * `IData.trunc_tendsto` — the truncations converge to the recursion over all harmonics.
 * `physCoupledI` — the coupled block core over all harmonics (definition).
 * `coupled_unbounded_tendsto` — unbounded harmonic order: every `a_j`, `b_j` converges, with the
@@ -81,8 +80,7 @@ open scoped Matrix.Norms.Operator
 open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
-open CoupledThirdOrder (grade0)
-open CoupledAllOrders (coupledDataN physCoupledN)
+open CoupledThirdOrder (grade0 coupledDataN physCoupledN)
 open CoupledSecondCoeffs (fourierHat integral_coeff fourierHat_tendsto continuous_solve)
 open CoupledUnboundedCoeffs (kx coeffs_uniform cG_uniform exists_weight_bound)
 
@@ -538,65 +536,17 @@ def base : HData Y := ⟨G.ν, G.As, 0, 0, 0⟩
 def lin (g : ℕ) (c : ℤ → Fin 2 ⊕ Y → ℂ) (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
   ∑' h, G.K g h *ᵥ c (m - 2 * h)
 
-/-- The forcing of order `n`: `∑_{g ≤ n} (lin_g c_{n−g})(m)`. -/
-def drive (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
-  ∑ g ∈ range (n + 1), G.lin g (c (n - g)) m
-
-/-- The shift coefficients of a coefficient sequence (`a₀ = 0`, `a_{j+1} = d_j(1)_p`). -/
-def aD (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) : ℕ → ℂ
-  | 0 => 0
-  | j + 1 => G.drive c j 1 (Sum.inl 0)
-
-/-- The pump coefficients of a coefficient sequence (`b₀ = 0`, `b_{j+1} = d_j(−1)_q`). -/
-def bD (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) : ℕ → ℂ
-  | 0 => 0
-  | j + 1 => G.drive c j (-1) (Sum.inl 1)
-
-/-- The right-hand side of order `n + 1` of a coefficient sequence. -/
-def rhsD (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
-  G.drive c n m - ∑ j ∈ range (n + 2),
-    (G.aD c j • c (n + 1 - j) m + G.bD c j • cj (c (n + 1 - j) (-m)))
-
 /-- **The graded harmonic coefficients over all harmonics**: `c₀ = c0`,
-`c_{n+1}(m) = solve m (rhs_n(m))`. -/
-def cG : ℕ → ℤ → Fin 2 ⊕ Y → ℂ
-  | 0 => c0
-  | n + 1 => fun m => G.base.solve m
-      (G.rhsD (fun i => if _hi : i ≤ n then cG i else 0) n m)
-termination_by n => n
-decreasing_by omega
+`c_{n+1}(m) = solve m (rhs_n(m))` (`GradedHarmonic.cL` with the actions `lin`). -/
+def cG : ℕ → ℤ → Fin 2 ⊕ Y → ℂ := cL G.base G.lin
 
 /-- The shift coefficients `a_j` over all harmonics. -/
-def aG (j : ℕ) : ℂ := G.aD G.cG j
+def aG (j : ℕ) : ℂ := aL G.lin G.cG j
 
 /-- The pump coefficients `b_j` over all harmonics. -/
-def bG (j : ℕ) : ℂ := G.bD G.cG j
+def bG (j : ℕ) : ℂ := bL G.lin G.cG j
 
 end IData
-
-omit [DecidableEq Y] in
-/-- The right-hand side of order `n + 1` depends only on the coefficients of order `≤ n`. -/
-@[tmio T, powerlib_foundation] private theorem IData.rhsD_congr (G : IData Y)
-    {c c' : ℕ → ℤ → Fin 2 ⊕ Y → ℂ} {n : ℕ} (h : ∀ i ≤ n, c i = c' i) :
-    G.rhsD c n = G.rhsD c' n := by
-  have hd : ∀ k ≤ n, G.drive c k = G.drive c' k := fun k hk => by
-    funext m; exact Finset.sum_congr rfl fun g _ => by rw [h (k - g) (by omega)]
-  funext m
-  rw [IData.rhsD, IData.rhsD, hd n le_rfl]
-  congr 1
-  refine Finset.sum_congr rfl fun j hj => ?_
-  have hj' := Finset.mem_range.mp hj
-  rcases j with _ | j
-  · simp [IData.aD, IData.bD]
-  · simp only [IData.aD, IData.bD, hd j (by omega), h (n + 1 - (j + 1)) (by omega)]
-
-/-- The recursion over all harmonics: `c₀ = c0`, `c_{n+1}(m) = solve m (rhs_n(m))`. -/
-@[tmio T, powerlib_foundation] theorem IData.cG_zero_succ (G : IData Y) (n : ℕ) (m : ℤ) :
-    G.cG 0 = c0 ∧ G.cG (n + 1) m = G.base.solve m (G.rhsD G.cG n m) := by
-  refine ⟨by rw [IData.cG], ?_⟩
-  rw [IData.cG]
-  beta_reduce
-  rw [G.rhsD_congr (c' := G.cG) fun i hi => by simp [hi]]
 
 /-- **Tannery's theorem for one grade**: if the kernel of grade `g` is in `ℓ²`, the coefficients
 `c_L` satisfy `(1 + |m|)‖c_L(m)‖ ≤ W` and converge pointwise to `c`, then the action of grade `g`
@@ -672,9 +622,10 @@ all harmonics with `ν ≠ 0` and kernels of the grades `g ≤ n` in `ℓ²`
       (fun g _ T => by simp) i hi m).1
   have hdrive : ∀ k ≤ n, (∀ i ≤ k, ∀ m,
       Tendsto (fun L => (G.trunc L).cG i m) atTop (𝓝 (G.cG i m))) → ∀ m,
-      Tendsto (fun L => (G.trunc L).drive (G.trunc L).cG k m) atTop (𝓝 (G.drive G.cG k m)) := by
+      Tendsto (fun L => driveL (G.trunc L).linG (G.trunc L).cG k m) atTop
+        (𝓝 (driveL G.lin G.cG k m)) := by
     intro k hk hc m
-    simp only [GData.drive, IData.drive]
+    simp only [driveL]
     refine tendsto_finsetSum _ fun g hg => ?_
     have hg' := Finset.mem_range.1 hg
     exact G.lin_tendsto (hK g (by omega)) (fun L m => hW L (k - g) (by omega) m)
@@ -688,14 +639,14 @@ all harmonics with `ν ≠ 0` and kernels of the grades `g ≤ n` in `ℓ²`
     | _ i ih =>
       intro hi m
       rcases i with _ | k
-      · simp only [GData.cG_zero, (G.cG_zero_succ 0 0).1]
+      · simp only [GData.cG_zero, IData.cG, cL_zero]
         exact tendsto_const_nhds
       · have ih' : ∀ i ≤ k, ∀ m, Tendsto (fun L => (G.trunc L).cG i m) atTop
             (𝓝 (G.cG i m)) := fun i hi' => ih i (by omega) (by omega)
-        simp only [GData.cG_succ, (G.cG_zero_succ k m).2, hbase]
+        simp only [GData.cG_succ, IData.cG, cL_succ, hbase]
         refine ((continuous_solve G.base m).tendsto _).comp ?_
-        simp only [GData.rhsG, GData.rhsD, IData.rhsD, Finset.sum_range_succ' _ (k + 1),
-          GData.aD, GData.bD, IData.aD, IData.bD, zero_smul, add_zero]
+        simp only [GData.rhsG, rhsL, Finset.sum_range_succ' _ (k + 1), aL, bL, zero_smul,
+          add_zero]
         refine (hdrive k (by omega) ih' m).sub (tendsto_finsetSum _ fun j hj => ?_)
         have hj' := Finset.mem_range.1 hj
         have hd := fun r => hdrive j (by omega) (fun i hi => ih' i (by omega)) r
@@ -703,13 +654,13 @@ all harmonics with `ν ≠ 0` and kernels of the grades `g ≤ n` in `ℓ²`
           ((tendsto_pi_nhds.1 (hd (-1)) _).smul ((hcj.tendsto _).comp (ih' _ (by omega) (-m))))
   refine ⟨hc, fun j hj => ?_⟩
   rcases j with _ | k
-  · simp only [GData.aG, GData.bG, GData.aD, GData.bD, IData.aG, IData.bG, IData.aD, IData.bD]
+  · simp only [GData.aG, GData.bG, IData.aG, IData.bG, aL, bL]
     exact ⟨tendsto_const_nhds, tendsto_const_nhds⟩
-  · simp only [GData.aG, GData.bG, GData.aD, GData.bD, IData.aG, IData.bG, IData.aD, IData.bD]
+  · simp only [GData.aG, GData.bG, IData.aG, IData.bG, aL, bL]
     have hd := hdrive k (by omega) fun i hi => hc i (by omega)
     exact ⟨tendsto_pi_nhds.1 (hd 1) _, tendsto_pi_nhds.1 (hd (-1)) _⟩
 
-/-- **The coupled block core over all harmonics**: `CoupledAllOrders.physCoupledN` without
+/-- **The coupled block core over all harmonics**: `CoupledThirdOrder.physCoupledN` without
 truncation. Grade `0` is the modulated core, grade `n + 1` the modal remainder harmonics
 `modU Q R̂_{n,h} P modV` for every `h ∈ ℤ`; its truncation to `|h| ≤ L` is `physCoupledN … L R̂`. -/
 def physCoupledI (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ)

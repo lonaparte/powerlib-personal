@@ -688,9 +688,7 @@ multiplier `μ_c = −1 − (T harmK D k/(2 Re a₁)) ε^{k+1} + O(ε^{k+2})`
             (Q * A0' * P)).a1.re) * ε ^ (k + 1))| ≤ K * ε ^ (k + 2) := by
   have hT : 0 ≤ 2 * Real.pi / ω := by positivity
   have e : Q * A0' * P + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 = Q * A0' * P := by
-    have h0 : slowFlowMatrix 0 0 0 = 0 := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
-    rw [h0, fromBlocks_zero, add_zero]
+    rw [slowFlowMatrix_zero, fromBlocks_zero, add_zero]
   have hsd := core_all_orders_harmonic (s := 0) (d := 0) hω As
     (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) hρ (by rwa [e]) hk1
     (by rwa [e])

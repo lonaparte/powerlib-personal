@@ -6,7 +6,7 @@ import theorem.ParametricResonance.CoupledAllOrders
 a forced orbit through the second-order quantity `Δ = ForcedOrbitSecond.orbitMixed P Q A_s ω A₀'
 A₁ R₂` and the third-order quantity `Δ₃ = RemainderThird.physThird P Q A_s ω A₀' A₁ R₂ R₃`;
 `CoupledAllOrders.coupled_kappa` gives the same coefficients through the graded harmonic
-recursion `G = CoupledAllOrders.physCoupledN P Q A_s ω A₀' A₁ L R̂` once the lower harmonic
+recursion `G = CoupledThirdOrder.physCoupledN P Q A_s ω A₀' A₁ L R̂` once the lower harmonic
 decisive quantities `harmG G i` vanish. This file compares the two on the first-order boundary
 `|λ₁| = |g/2|`, `Re λ₁ < 0` (`λ₁ = u A₀' r`, `g = u A₁ r̄`), for remainders `R₂`, `R₃` with
 finitely many harmonics `R_k(t) = ∑_{|h| ≤ L} e^{jhωt} R̂_{k−2,h}`:
@@ -39,7 +39,7 @@ Results.
   `ω × ω × ω` of pumps as sums of pumps at `0`, `ω`, `2ω`, `3ω` (harmonic balance).
 * `trigCoeffs`, `trig_three` — a real trigonometric matrix polynomial of degree `3`,
   `c + Re{A e^{jωt}} + Re{B e^{2jωt}} + Re{C e^{3jωt}}`, as the harmonic sum
-  `∑_{|h| ≤ 3} e^{jhωt} trigCoeffs c A B C h` that `CoupledAllOrders.physCoupledN` takes.
+  `∑_{|h| ≤ 3} e^{jhωt} trigCoeffs c A B C h` that `CoupledThirdOrder.physCoupledN` takes.
 
 Corrections.
 None: an extension (`CoupledThirdOrder.coupled_third_order` with its hypothesis `harmG G 1 = 0`
@@ -60,8 +60,7 @@ open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 open SeriesAllOrders
 open BlockAveraging (expS physLeft physRight)
-open CoupledThirdOrder (norm_le_of_trig harmG ser2)
-open CoupledAllOrders (physCoupledN)
+open CoupledThirdOrder (norm_le_of_trig harmG ser2 physCoupledN)
 open RemainderThird (physThird)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]

@@ -36,8 +36,8 @@ Results.
   `Q P = I` over any `RCLike` field, from `NormedSpace.map_exp`; also used for complex modal
   coordinates in `CombinationAveraging`); `pump_conj`, `shift_conj` — `g = u A₁ r̄` and
   `λ₁ = u A₀' r = a + jb` in physical coordinates (`physLeft`, `physRight`).
-* `physJ`, `physJ_eq`, `modal_remainder`, `spectrum_monodromy_physJ`, `physical_stable`,
-  `physical_unstable` — the criterion in physical coordinates, from
+* `physJ`, `physJ_eq`, `modal_remainder`, `monodromy_physJ`, `spectrum_monodromy_physJ`,
+  `physical_stable`, `physical_unstable` — the criterion in physical coordinates, from
   `BlockAveraging.averagingN_stable`, `averagingN_unstable` with `s = d = 0`, `B = Q A₀' P`.
 * `real_right_of_cast`, `real_left_of_cast` — a real eigenvector of a real eigenvalue of the
   complexified matrix is a real eigenvector.
@@ -273,6 +273,25 @@ the remainder `Q R_ε P`. -/
         mul_le_mul_of_nonneg_right (Matrix.linfty_opNorm_mul _ _) (norm_nonneg _)
     _ ≤ ‖Q‖ * CR * ‖P‖ := by gcongr; exact hRb ε h0 h1 t
 
+/-- The monodromy of the physical system is the conjugate `P Φ Q` of that of the modal one. -/
+@[tmio T, powerlib_foundation] theorem monodromy_physJ {ω : ℝ} (hω : 0 < ω)
+    {P : Matrix X (Fin 2 ⊕ Y) ℝ} {Q : Matrix (Fin 2 ⊕ Y) X ℝ} (hPQ : P * Q = 1)
+    (hQP : Q * P = 1) {A0c : Matrix X X ℝ} {As : Matrix Y Y ℝ}
+    (hA0 : Q * A0c * P = fromBlocks (complexSymm 0 (ω / 2)) 0 0 As) (A0' : Matrix X X ℝ)
+    (A1 : Matrix X X ℂ) (Rm : ℝ → ℝ → Matrix X X ℝ) {ε : ℝ} (hRc : Continuous (Rm ε)) :
+    Periodic.monodromy (physJ A0c A0' A1 Rm ω ε) (2 * Real.pi / ω) 0 =
+      P * Periodic.monodromy (fullN 0 0 ω As
+        (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)
+        (fun ε t => Q * Rm ε t * P) ε) (2 * Real.pi / ω) 0 * Q := by
+  have hfun : physJ A0c A0' A1 Rm ω ε = fun t => P * fullN 0 0 ω As
+      (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)
+      (fun ε t => Q * Rm ε t * P) ε t * Q :=
+    funext fun t => physJ_eq hPQ hA0 A0' A1 Rm ε t
+  rw [hfun, Periodic.monodromy, zero_add,
+    transition_conj (continuous_fullN _ _ _ _ _ _ _ _
+      ((continuous_const.matrix_mul hRc).matrix_mul continuous_const)) hPQ hQP (by positivity),
+    Periodic.monodromy, zero_add]
+
 /-- On `(0, ε₁]` the monodromy of the physical system is the conjugate of that of the modal one,
 so both have the same Floquet multipliers. -/
 @[tmio T, powerlib_foundation] theorem spectrum_monodromy_physJ {ω : ℝ} (hω : 0 < ω)
@@ -285,14 +304,7 @@ so both have the same Floquet multipliers. -/
       spectrum ℂ ((Periodic.monodromy (fullN 0 0 ω As
         (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)
         (fun ε t => Q * Rm ε t * P) ε) (2 * Real.pi / ω) 0).map (algebraMap ℝ ℂ)) := by
-  have hfun : physJ A0c A0' A1 Rm ω ε = fun t => P * fullN 0 0 ω As
-      (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P)
-      (fun ε t => Q * Rm ε t * P) ε t * Q :=
-    funext fun t => physJ_eq hPQ hA0 A0' A1 Rm ε t
-  rw [hfun, Periodic.monodromy, Periodic.monodromy, zero_add,
-    transition_conj (continuous_fullN _ _ _ _ _ _ _ _
-      ((continuous_const.matrix_mul hRc).matrix_mul continuous_const)) hPQ hQP (by positivity),
-    spectrum_conj hPQ hQP]
+  rw [monodromy_physJ hω hPQ hQP hA0 A0' A1 Rm hRc, spectrum_conj hPQ hQP]
 
 /-- First-order averaging in physical coordinates, stability. The critical state matrix `A₀c`
 has the pair `±jω/2` and a stable remainder `A_s` in real modal coordinates `P`, `Q = P⁻¹`

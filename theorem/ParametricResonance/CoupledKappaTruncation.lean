@@ -45,7 +45,7 @@ Scope.
 
 Source: the wave-14 question of this library (whether a fixed truncation `|h| ≤ H` gives `κₖ`
 exactly, left open in `theorem/ParametricResonance/CoupledAllOrders.lean`, Scope);
-`GradedHarmonic.GData.cG_succ`, `CoupledAllOrders.harmG_pairs`, `CoupledAllOrders.physCoupledN`,
+`GradedHarmonic.GData.cG_succ`, `CoupledAllOrders.harmG_pairs`, `CoupledThirdOrder.physCoupledN`,
 `CoupledSecondCoeffs.rhsG_one`, `CoupledSecondCoeffs.drive_two`, `CoupledAllOrders.coupled_kappa`,
 `CoupledAllOrders.physical_coupled_all_orders`
 (`theorem/ParametricResonance/GradedHarmonic.lean`,
@@ -73,8 +73,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.CoupledKappaTruncation
 
 open Matrix Complex Finset
-open CoupledThirdOrder (grade0)
-open CoupledAllOrders (coupledDataN physCoupledN)
+open CoupledThirdOrder (grade0 coupledDataN physCoupledN)
 open BlockThirdOrderClosedForm (HData modU modV c0 cj realify2)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
@@ -87,25 +86,25 @@ variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 /-- The right-hand side of order one of the graded recursion. -/
 @[tmio T, powerlib_foundation] theorem rhsG_zero (G : GData Y) (m : ℤ) :
     G.rhsG 0 m = G.linG 0 (G.cG 0) m - (G.aG 1 • G.cG 0 m + G.bG 1 • cj (G.cG 0 (-m))) := by
-  simp only [GData.rhsG, GData.rhsD, GData.drive, Finset.sum_range_succ, Finset.sum_range_zero,
+  simp only [GData.rhsG, rhsL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
     zero_add, Nat.reduceSub]
-  simp only [GData.aD, zero_smul, GData.bD, zero_add, GData.aG, GData.bG]
+  simp only [aL, zero_smul, bL, zero_add, GData.aG, GData.bG]
 
 /-- The right-hand side of order three of the graded recursion. -/
 @[tmio T, powerlib_foundation] theorem rhsG_two (G : GData Y) (m : ℤ) :
-    G.rhsG 2 m = G.drive G.cG 2 m - (G.aG 1 • G.cG 2 m + G.bG 1 • cj (G.cG 2 (-m)) +
+    G.rhsG 2 m = driveL G.linG G.cG 2 m - (G.aG 1 • G.cG 2 m + G.bG 1 • cj (G.cG 2 (-m)) +
       (G.aG 2 • G.cG 1 m + G.bG 2 • cj (G.cG 1 (-m))) +
       (G.aG 3 • G.cG 0 m + G.bG 3 • cj (G.cG 0 (-m)))) := by
-  simp only [GData.rhsG, GData.rhsD, Finset.sum_range_succ, Finset.sum_range_zero,
+  simp only [GData.rhsG, rhsL, Finset.sum_range_succ, Finset.sum_range_zero,
     zero_add, Nat.reduceSub, Nat.reduceAdd]
-  simp only [GData.aD, zero_smul, GData.bD, zero_add, GData.aG, GData.bG, add_assoc]
+  simp only [aL, zero_smul, bL, zero_add, GData.aG, GData.bG, add_assoc]
 
 omit [DecidableEq Y] in
 /-- The forcing of order three of a coefficient sequence. -/
 @[tmio T, powerlib_foundation] theorem drive_three (G : GData Y)
-    (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (m : ℤ) : G.drive c 3 m =
+    (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (m : ℤ) : driveL G.linG c 3 m =
       G.linG 0 (c 3) m + G.linG 1 (c 2) m + G.linG 2 (c 1) m + G.linG 3 (c 0) m := by
-  simp only [GData.drive, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+  simp only [driveL, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
 
 /-- **The graded coefficients up to fourth order with a single far remainder harmonic.** Let the
 grade-0 action of `G` be supported on `|h| ≤ 1` with `lin₀ c₀ (m) = a c₀(m) + b conj c₀(−m)`
@@ -143,11 +142,11 @@ grade 1 act as `c ↦ K₊ c(m − 2H) + K₋ c(m + 2H)` with `K₊ e_p = 0`, `K
     · push Not at hh
       rw [hK0 h hh.1 hh.2.1 hh.2.2, Matrix.zero_mulVec]
   have ha1 : G.aG 1 = a := by
-    simp only [GData.aG, GData.aD, GData.drive, zero_add, Finset.sum_range_one, Nat.sub_zero,
+    simp only [GData.aG, aL, driveL, zero_add, Finset.sum_range_one, Nat.sub_zero,
       GData.cG_zero]
     rw [h0, c01, c0e (-(1 : ℤ)) (by norm_num), cj0]; simp
   have hb1 : G.bG 1 = b := by
-    simp only [GData.bG, GData.bD, GData.drive, zero_add, Finset.sum_range_one, Nat.sub_zero,
+    simp only [GData.bG, bL, driveL, zero_add, Finset.sum_range_one, Nat.sub_zero,
       GData.cG_zero]
     rw [h0, c0e (-1) (by norm_num), neg_neg, c01, cjs]; simp
   have hc1 : G.cG 1 = 0 := by
@@ -155,12 +154,12 @@ grade 1 act as `c ↦ K₊ c(m − 2H) + K₋ c(m + 2H)` with `K₊ e_p = 0`, `K
     rw [GData.cG_succ, rhsG_zero, GData.cG_zero, h0, ha1, hb1, sub_self, HData.solve_zero]
     rfl
   have ha2 : G.aG 2 = 0 := by
-    simp only [GData.aG, GData.aD, GData.drive, Finset.sum_range_succ, Finset.sum_range_zero,
+    simp only [GData.aG, aL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
       zero_add, Nat.sub_zero, Nat.sub_self, GData.cG_zero]
     rw [hc1, lz, h1, c0e (1 - 2 * H) (by omega), c0e (1 + 2 * H) (by omega)]
     simp
   have hb2 : G.bG 2 = 0 := by
-    simp only [GData.bG, GData.bD, GData.drive, Finset.sum_range_succ, Finset.sum_range_zero,
+    simp only [GData.bG, bL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
       zero_add, Nat.sub_zero, Nat.sub_self, GData.cG_zero]
     rw [hc1, lz, h1, c0e (-1 - 2 * H) (by omega), c0e (-1 + 2 * H) (by omega)]
     simp
@@ -190,11 +189,11 @@ grade 1 act as `c ↦ K₊ c(m − 2H) + K₋ c(m + 2H)` with `K₊ e_p = 0`, `K
         exact HData.solve_zero _ _
   have c2z : ∀ m, m ≠ 1 - 2 * H → G.cG 2 m = 0 := fun m hm => by rw [hc2, ite_eq_right hm]
   have ha3 : G.aG 3 = 0 := by
-    simp only [GData.aG, GData.aD, drive_two]
+    simp only [GData.aG, aL, drive_two]
     rw [L0 _ _ fun h hh => c2z _ (by omega), hc1, lz, h2 2 le_rfl]
     simp
   have hb3 : G.bG 3 = 0 := by
-    simp only [GData.bG, GData.bD, drive_two]
+    simp only [GData.bG, bL, drive_two]
     rw [L0 _ _ fun h hh => c2z _ (by omega), hc1, lz, h2 2 le_rfl]
     simp
   have hc3 : ∀ m : ℤ, -3 ≤ m → m ≤ 3 → G.cG 3 m = 0 := by
@@ -204,12 +203,12 @@ grade 1 act as `c ↦ K₊ c(m − 2H) + K₋ c(m + 2H)` with `K₊ e_p = 0`, `K
     simp only [Pi.zero_apply, smul_zero, cj0, zero_smul, add_zero, sub_zero]
     exact HData.solve_zero _ _
   refine ⟨ha1, hb1, ha2, hb2, ha3, hb3, ?_, ?_⟩
-  · simp only [GData.aG, GData.aD, drive_three]
+  · simp only [GData.aG, aL, drive_three]
     rw [L0 _ _ fun h hh => hc3 _ (by omega) (by omega), hc1, lz, h2 3 (by norm_num),
       h1, hc2, hc2, ite_eq_left rfl, ite_eq_right (by omega)]
     simp [Matrix.mulVec, dotProduct, Pi.single_apply, hx, hd]
     ring
-  · simp only [GData.bG, GData.bD, drive_three]
+  · simp only [GData.bG, bL, drive_three]
     rw [L0 _ _ fun h hh => hc3 _ (by omega) (by omega), hc1, lz, h2 3 (by norm_num),
       h1, c2z _ (by omega), c2z _ (by omega)]
     simp

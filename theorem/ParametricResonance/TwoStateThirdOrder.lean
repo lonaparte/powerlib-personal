@@ -623,8 +623,6 @@ form `Fzc 0 0 ω T A_s A B`, and its critical block is the rotating-frame critic
     blk (Fzc 0 0 ω T As A B) = critFrame ω T (fun t => TwoToOne.modReal A ω t + B) ∧
       (∀ t, (Fzc 0 0 ω T As A B t).toBlocks₁₂ = 0) ∧
       ∀ t, (Fzc 0 0 ω T As A B t).toBlocks₂₁ = 0 := by
-  have hs : (slowFlowMatrix 0 0 0 : Matrix (Fin 2) (Fin 2) ℝ) = 0 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
   have e : ∀ t, Fzc 0 0 ω T As A B t = fromBlocks (slowFlowMatrix 0 0 0) 0 0 0 +
       PsiInv ω As (clampT T t) * (TwoToOne.modReal A ω (clampT T t) + B) *
         Psi ω As (clampT T t) := fun t => rfl
@@ -632,7 +630,7 @@ form `Fzc 0 0 ω T A_s A B`, and its critical block is the rotating-frame critic
       N.toBlocks₁₁ ∧ (M + N).toBlocks₁₂ = M.toBlocks₁₂ + N.toBlocks₁₂ ∧
       (M + N).toBlocks₂₁ = M.toBlocks₂₁ + N.toBlocks₂₁ := fun _ _ => ⟨rfl, rfl, rfl⟩
   refine ⟨funext fun t => ?_, fun t => ?_, fun t => ?_⟩
-  · rw [blk, e, (ha _ _).1, RemainderSecond.psi_conj_toBlocks₁₁, hs]
+  · rw [blk, e, (ha _ _).1, RemainderSecond.psi_conj_toBlocks₁₁, slowFlowMatrix_zero]
     simp only [toBlocks_fromBlocks₁₁, zero_add, critFrame]
   · obtain ⟨m12, -⟩ := modReal_coupling hA12 hA21 ω (clampT T t)
     rw [Fzc, BlockCoreClosedForm.FzB_toBlocks₁₂, (ha _ _).2.1, m12, hB12]

@@ -27,7 +27,7 @@ Scope.
   within `Kε²` of `−1 − εTλ₁`, the other cluster multiplier near `−1 − εTλ₂`,
   `λ₁ − λ₂ = 2w(r) > 0`; that `μ_c` is simple is `MarginDerivativeUniform.block_margin_simple`.
 * The comparison `m'(ε, r) = −εT w'(r) + O(ε²)` uniformly in `r` (the pointwise form of
-  `MarginRateUniform.averagingN_margin_secant_rate`) is
+  `MarginRate.averagingN_margin_secant_rate`) is
   `MarginDerivativeUniform.fullN_margin_derivative_uniform`: the eigenvector projection of
   `μ_c` is `O(ε)`-close to the slow eigenprojection of `M_slow(r)`
   (`BlockEigenprojection.block_eigenprojection`), `S'_ε = ∂_r S₁ + O(ε)`
@@ -51,6 +51,8 @@ Results.
   the Duhamel compression of `Re{A'(r₀) e^{jωt}}`.
 * `fullN_duhamel_sub_le` — that compression is `∂_r S₁ + O(ε)`, uniformly over bounded `A₁`, `A'`.
 * `modReal_sub_sub_smul` — `Re{· e^{jωt}}` is linear (used for `∂_r fullN = ε Re{A' e^{jωt}}`).
+* `norm_smul_modReal_le`, `norm_fullN_le`, `fullN_sub_sub_smul_le` — the time-uniform bound of
+  the core and its pump derivative `ε Re{A' e^{jωt}}` (little-o uniformly in time).
 
 Corrections.
 * `MarginRateUniform` ("the pointwise `r`-derivative at fixed `ε` is not proved"): at fixed `ε`
@@ -154,6 +156,57 @@ omit [Fintype X] [DecidableEq X] in
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
+/-- `‖ε Re{X e^{jωt}}‖ ≤ |ε| ‖X‖`. -/
+@[tmio T, powerlib_foundation] theorem norm_smul_modReal_le (ε : ℝ)
+    (X₁ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (ω t : ℝ) :
+    ‖ε • modReal X₁ ω t‖ ≤ |ε| * ‖X₁‖ := by
+  rw [norm_smul, Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (BlockThirdOrderClosedForm.norm_modN_le _ ω t) (abs_nonneg ε)
+
+/-- The core is bounded uniformly in time:
+`‖fullN(τ)‖ ≤ ‖diag(S(−εs, ω/2 − εd), A_s)‖ + |ε|(‖A₁‖ + ‖B‖) + ε² C_R` for `‖R_ε‖ ≤ C_R`. -/
+@[tmio T, powerlib_foundation] theorem norm_fullN_le (s d ω : ℝ) (As : Matrix Y Y ℝ)
+    (A₁ : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε CR : ℝ} (hRb : ∀ t, ‖Rm ε t‖ ≤ CR)
+    (τ : ℝ) :
+    ‖fullN s d ω As A₁ B Rm ε τ‖ ≤ ‖fromBlocks (complexSymm (-(ε * s)) (ω / 2 - ε * d)) 0 0 As‖ +
+      |ε| * (‖A₁‖ + ‖B‖) + ε ^ 2 * CR := by
+  simp only [fullN]
+  refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add le_rfl ?_)) ?_)
+  · rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans
+      (add_le_add (BlockThirdOrderClosedForm.norm_modN_le _ ω τ) le_rfl)) (abs_nonneg ε)
+  · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg ε)]
+    exact mul_le_mul_of_nonneg_left (hRb τ) (sq_nonneg ε)
+
+/-- **The pump derivative of the core**, uniformly in time: for `A` differentiable at `ρ`,
+`‖fullN(A(ρ + h))(τ) − fullN(A(ρ))(τ) − h ε Re{A' e^{jωτ}}‖ ≤ η|h|` for all small `h` and all
+`τ`. -/
+@[tmio T, powerlib_foundation] theorem fullN_sub_sub_smul_le (s d ω : ℝ) (As : Matrix Y Y ℝ)
+    {A : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ} {A' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ} {ρ : ℝ}
+    (hAd : HasDerivAt A A' ρ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) (ε : ℝ) :
+    ∀ η > 0, ∀ᶠ h in 𝓝 (0 : ℝ), ∀ τ, ‖fullN s d ω As (A (ρ + h)) B Rm ε τ -
+      fullN s d ω As (A ρ) B Rm ε τ - h • (ε • modReal A' ω τ)‖ ≤ η * |h| := by
+  intro η hη
+  have hlo := hasDerivAt_iff_isLittleO_nhds_zero.mp hAd
+  filter_upwards [Asymptotics.isLittleO_iff.mp hlo (show 0 < η / (|ε| + 1) by positivity)]
+    with h hh τ
+  have e1 : fullN s d ω As (A (ρ + h)) B Rm ε τ - fullN s d ω As (A ρ) B Rm ε τ -
+      h • (ε • modReal A' ω τ) = ε • modReal (A (ρ + h) - A ρ - h • A') ω τ := by
+    rw [modReal_sub_sub_smul]
+    simp only [fullN, smul_add, smul_sub, smul_smul, mul_comm h ε]
+    abel
+  rw [e1]
+  rw [Real.norm_eq_abs] at hh
+  calc ‖ε • modReal (A (ρ + h) - A ρ - h • A') ω τ‖ ≤ |ε| * (η / (|ε| + 1) * |h|) :=
+        (norm_smul_modReal_le ε _ ω τ).trans (mul_le_mul_of_nonneg_left hh (abs_nonneg ε))
+    _ ≤ η * |h| := by
+        rw [← mul_assoc, mul_div_assoc']
+        refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg h)
+        rw [div_le_iff₀ (by positivity)]
+        nlinarith [abs_nonneg ε]
+
 /-- **The exact margin of the `n`-state core at fixed `ε` is differentiable in the pump.** For
 the core `BlockAveraging.fullN` with first-order matrix `A(r)` (pump `Re{A(r) e^{jωt}}`)
 differentiable at `r₀` with derivative `A'`, a fixed `ε`, a continuous remainder `‖R_ε‖ ≤ C_R`,
@@ -190,43 +243,9 @@ multiplier in `B(e, ρ)` the margin `1 − |μ(r)|` is differentiable at `r₀` 
   have hFc : ∀ ρ, Continuous (F ρ) := fun ρ => BlockAveraging.continuous_fullN s d ω As (A ρ) B
     Rm ε hRc
   have hF'c : Continuous F' := (TwoToOne.continuous_modReal A' ω).const_smul ε
-  set M₀ := ‖fromBlocks (complexSymm (-(ε * s)) (ω / 2 - ε * d)) 0 0 As‖ +
-    |ε| * (‖A r₀‖ + ‖B‖) + ε ^ 2 * CR with hM₀
-  have hFb : ∀ τ, ‖F r₀ τ‖ ≤ M₀ := by
-    intro τ
-    simp only [hF, fullN]
-    refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add le_rfl ?_))
-      ?_)
-    · rw [norm_smul, Real.norm_eq_abs]
-      exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans
-        (add_le_add (BlockThirdOrderClosedForm.norm_modN_le _ ω τ) le_rfl)) (abs_nonneg ε)
-    · rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg ε)]
-      exact mul_le_mul_of_nonneg_left (hRb τ) (sq_nonneg ε)
-  have hF'b : ∀ τ, ‖F' τ‖ ≤ |ε| * ‖A'‖ := by
-    intro τ
-    simp only [hF']
-    rw [norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (BlockThirdOrderClosedForm.norm_modN_le _ ω τ) (abs_nonneg ε)
-  have hd : ∀ η > 0, ∀ᶠ h in 𝓝 (0 : ℝ), ∀ τ, ‖F (r₀ + h) τ - F r₀ τ - h • F' τ‖ ≤ η * |h| := by
-    intro η hη
-    have hlo := (hasDerivAt_iff_isLittleO_nhds_zero.mp hAd)
-    filter_upwards [Asymptotics.isLittleO_iff.mp hlo (show 0 < η / (|ε| + 1) by positivity)]
-      with h hh τ
-    have e1 : F (r₀ + h) τ - F r₀ τ - h • F' τ =
-        ε • modReal (A (r₀ + h) - A r₀ - h • A') ω τ := by
-      rw [modReal_sub_sub_smul]
-      simp only [hF, hF', fullN, smul_add, smul_sub, smul_smul, mul_comm h ε]
-      abel
-    rw [e1, norm_smul, Real.norm_eq_abs]
-    rw [Real.norm_eq_abs] at hh
-    have h2 := (BlockThirdOrderClosedForm.norm_modN_le (A (r₀ + h) - A r₀ - h • A') ω τ).trans hh
-    calc |ε| * ‖modReal (A (r₀ + h) - A r₀ - h • A') ω τ‖ ≤ |ε| * (η / (|ε| + 1) * |h|) :=
-          mul_le_mul_of_nonneg_left h2 (abs_nonneg ε)
-      _ ≤ η * |h| := by
-          rw [← mul_assoc, mul_div_assoc']
-          refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg h)
-          rw [div_le_iff₀ (by positivity)]
-          nlinarith [abs_nonneg ε]
+  have hFb := norm_fullN_le s d ω As (A r₀) B Rm hRb
+  have hF'b : ∀ τ, ‖F' τ‖ ≤ |ε| * ‖A'‖ := norm_smul_modReal_le ε A' ω
+  have hd := fullN_sub_sub_smul_le s d ω As hAd B Rm ε
   obtain ⟨ρ, hρ, hmain⟩ := hasDerivAt_margin_multiplier (A := F) (A' := F') hT hFc hF'c hFb
     hF'b hd hv hw hwv hsimple he
   refine ⟨ρ, hρ, fun μ hμ => ?_⟩

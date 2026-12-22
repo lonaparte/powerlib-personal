@@ -2,7 +2,7 @@ import theorem.ParametricResonance.CoupledAllOrders
 
 /-! # Coupled block cores: the coefficients of orders two and three and their limits
 
-`CoupledAllOrders.physCoupledN P Q A_s ω A₀' A₁ L R̂` is the graded harmonic data of a coupled
+`CoupledThirdOrder.physCoupledN P Q A_s ω A₀' A₁ L R̂` is the graded harmonic data of a coupled
 block core with remainder harmonics `R̂_{n,h}` (`|h| ≤ L`). Its first-order coefficients `a₁`,
 `b₁` do not depend on `L ≥ 1` nor on `R̂` (`CoupledAllOrders.aG_one_physCoupledN`,
 `CoupledAllOrders.bG_one_physCoupledN`). This file gives the second-order coefficients `a₂`, `b₂`
@@ -54,10 +54,10 @@ Scope.
 Source: the wave-14 question of this library (convergence of the individual coefficients
 `aG`, `bG` along the approximation, left open by the report on
 `theorem/ParametricResonance/CoupledAllOrders.lean`); `GradedHarmonic.cG_succ`,
-`CoupledAllOrders.physCoupledN` (`theorem/ParametricResonance/GradedHarmonic.lean`,
+`CoupledThirdOrder.physCoupledN` (`theorem/ParametricResonance/GradedHarmonic.lean`,
 `theorem/ParametricResonance/CoupledAllOrders.lean`); dominated convergence
 (`intervalIntegral.tendsto_integral_filter_of_dominated_convergence`, Mathlib); the support bound
-`GradedHarmonic.GData.cG_eq_zero` and the congruence `GradedHarmonic.GData.rhsD_congr`.
+`GradedHarmonic.GData.cG_eq_zero` and the congruence `GradedHarmonic.rhsL_congr`.
 
 Results.
 * `aG_two_physCoupledN` — `a₂` through the mean of the first remainder grade.
@@ -83,8 +83,8 @@ open scoped Matrix.Norms.Operator
 open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
-open CoupledThirdOrder (grade0)
-open CoupledAllOrders (coupledDataN physCoupledN aG_one_physCoupledN bG_one_physCoupledN)
+open CoupledThirdOrder (grade0 coupledDataN physCoupledN)
+open CoupledAllOrders (aG_one_physCoupledN bG_one_physCoupledN)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
@@ -116,13 +116,13 @@ omit [DecidableEq X] in
   let G := physCoupledN P Q As ω A0' A1 L Rh
   let G' := physCoupledN P Q As ω A0' A1 1 Rh'
   show G.cG 1 = G'.cG 1
-  have hd : ∀ k, G.drive G.cG 0 k = G'.drive G'.cG 0 k := fun k => by
-    simp only [GData.drive, zero_add, Finset.sum_range_one, Nat.sub_zero, GData.cG_zero]
+  have hd : ∀ k, driveL G.linG G.cG 0 k = driveL G'.linG G'.cG 0 k := fun k => by
+    simp only [driveL, zero_add, Finset.sum_range_one, Nat.sub_zero, GData.cG_zero]
     exact linG_zero_eq P Q As ω A0' A1 hL Rh Rh' c0 k
   funext m
   have hr : G.rhsG 0 m = G'.rhsG 0 m := by
-    simp only [GData.rhsG, GData.rhsD, Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-      GData.aD, GData.bD, zero_smul, Nat.reduceSub, GData.cG_zero]
+    simp only [GData.rhsG, rhsL, Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
+      aL, bL, zero_smul, Nat.reduceSub, GData.cG_zero]
     rw [hd m, hd 1, hd (-1)]
   have hb : G.base = G'.base := by
     simp only [GData.base, G, G', physCoupledN, coupledDataN]
@@ -145,7 +145,7 @@ grade**: for every harmonic order `L ≥ 1` and remainder harmonics `R̂`,
         (modU * (Q.map (algebraMap ℝ ℂ) * Rh' 0 0 * P.map (algebraMap ℝ ℂ)) * modV :
           Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0) := by
     intro L' Rh' hL'
-    simp only [GData.aG, GData.aD, GData.drive, Finset.sum_range_succ, Finset.sum_range_zero,
+    simp only [GData.aG, aL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
       zero_add, Nat.sub_zero, Nat.sub_self, GData.cG_zero, Pi.add_apply]
     congr 1
     rw [GData.linG, Finset.sum_apply, Finset.sum_eq_single (0 : ℤ)]
@@ -177,7 +177,7 @@ remainder. -/
         (modU * (Q.map (algebraMap ℝ ℂ) * Rh' 0 (-1) * P.map (algebraMap ℝ ℂ)) * modV :
           Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 1) (Sum.inl 0) := by
     intro L' Rh' hL'
-    simp only [GData.bG, GData.bD, GData.drive, Finset.sum_range_succ, Finset.sum_range_zero,
+    simp only [GData.bG, bL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
       zero_add, Nat.sub_zero, Nat.sub_self, GData.cG_zero, Pi.add_apply]
     congr 1
     rw [GData.linG, Finset.sum_apply, Finset.sum_eq_single (-1 : ℤ)]
@@ -200,20 +200,6 @@ of the entries. -/
   simp only [Matrix.mul_sum, Matrix.sum_mul, Matrix.sum_apply, Matrix.mul_smul, Matrix.smul_mul,
     Matrix.smul_apply, smul_eq_mul]
 
-/-- The mean of a harmonic `e^{jnωt}` over the period `2π/ω`: `T` for `n = 0`, else `0`. -/
-@[tmio T, powerlib_foundation] private theorem integral_exp_int {ω : ℝ} (hω : 0 < ω) (n : ℤ) :
-    ∫ t in (0 : ℝ)..2 * Real.pi / ω, Complex.exp (I * (n : ℂ) * (ω : ℂ) * (t : ℂ)) =
-      if n = 0 then ((2 * Real.pi / ω : ℝ) : ℂ) else 0 := by
-  split_ifs with hn
-  · subst hn; simp
-  · have hω' : (ω : ℂ) ≠ 0 := by exact_mod_cast hω.ne'
-    have hc : I * (n : ℂ) * (ω : ℂ) ≠ 0 :=
-      mul_ne_zero (mul_ne_zero I_ne_zero (by exact_mod_cast hn)) (by exact_mod_cast hω.ne')
-    rw [integral_exp_mul_complex hc]
-    have e : I * (n : ℂ) * (ω : ℂ) * ((2 * Real.pi / ω : ℝ) : ℂ) = n * (2 * Real.pi * I) := by
-      push_cast; field_simp
-    rw [e, Complex.exp_int_mul_two_pi_mul_I]; simp
-
 /-- **Fourier coefficients of a trigonometric polynomial**:
 `∫₀ᵀ e^{−jkωt} ∑_{|h| ≤ L} e^{jhωt} aₕ dt = T a_k` for `|k| ≤ L` and `0` otherwise, `T = 2π/ω`. -/
 @[tmio T, powerlib_foundation] theorem integral_coeff {ω : ℝ} (hω : 0 < ω) {L : ℕ}
@@ -223,7 +209,7 @@ of the entries. -/
       ((2 * Real.pi / ω : ℝ) : ℂ) * if k ∈ hR L then a k else 0 := by
   have e : ∀ t : ℝ, Complex.exp (-(I * (k : ℂ) * (ω : ℂ) * (t : ℂ))) *
       ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * a h =
-      ∑ h ∈ hR L, a h * Complex.exp (I * ((h - k : ℤ) : ℂ) * (ω : ℂ) * (t : ℂ)) := by
+      ∑ h ∈ hR L, a h * Complex.exp (((((h - k : ℤ) : ℝ) * ω * t : ℝ) : ℂ) * I) := by
     intro t
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun h _ => ?_
@@ -232,9 +218,10 @@ of the entries. -/
     push_cast; ring
   simp_rw [e]
   rw [intervalIntegral.integral_finsetSum fun h _ => (by fun_prop :
-    Continuous fun t : ℝ => a h * Complex.exp (I * ((h - k : ℤ) : ℂ) * (ω : ℂ) * (t : ℂ)))
+    Continuous fun t : ℝ => a h * Complex.exp (((((h - k : ℤ) : ℝ) * ω * t : ℝ) : ℂ) * I))
       |>.intervalIntegrable _ _]
-  simp_rw [intervalIntegral.integral_const_mul, integral_exp_int hω, sub_eq_zero]
+  simp_rw [intervalIntegral.integral_const_mul,
+    SpecialFunctions.PeriodicWaves.integral_harm hω.ne', sub_eq_zero]
   split_ifs with hk
   · rw [Finset.sum_eq_single k (fun h _ hh => by simp [hh]) (fun h => absurd hk h)]
     simp [mul_comm]
@@ -346,16 +333,16 @@ harmonics `c_i` (`i ≤ n + 1`) and coefficients `a_j`, `b_j` (`j ≤ n + 1`) ag
 @[tmio T, powerlib_foundation] theorem cG_congr {G G' : GData Y} (hν : G.ν = G'.ν)
     (hA : G.As = G'.As) {n : ℕ} (hK : ∀ g ≤ n, G.linG g = G'.linG g) :
     (∀ i ≤ n + 1, G.cG i = G'.cG i) ∧ ∀ j ≤ n + 1, G.aG j = G'.aG j ∧ G.bG j = G'.bG j := by
-  have hd : ∀ k ≤ n, ∀ c, G.drive c k = G'.drive c k := fun k hk c => by
+  have hd : ∀ k ≤ n, ∀ c, driveL G.linG c k = driveL G'.linG c k := fun k hk c => by
     funext m
     refine Finset.sum_congr rfl fun g hg => ?_
     rw [hK g (by have := Finset.mem_range.mp hg; omega)]
-  have hab : ∀ j ≤ n + 1, ∀ c, G.aD c j = G'.aD c j ∧ G.bD c j = G'.bD c j := by
+  have hab : ∀ j ≤ n + 1, ∀ c, aL G.linG c j = aL G'.linG c j ∧ bL G.linG c j = bL G'.linG c j := by
     intro j hj c
     rcases j with _ | j
-    · simp only [GData.aD, GData.bD, and_self]
-    · exact ⟨by rw [GData.aD, GData.aD, hd j (by omega)],
-        by rw [GData.bD, GData.bD, hd j (by omega)]⟩
+    · simp only [aL, bL, and_self]
+    · exact ⟨by rw [aL, aL, hd j (by omega)],
+        by rw [bL, bL, hd j (by omega)]⟩
   have hb : G.base = G'.base := by simp only [GData.base, hν, hA]
   have hc : ∀ i ≤ n + 1, G.cG i = G'.cG i := by
     intro i
@@ -366,9 +353,9 @@ harmonics `c_i` (`i ≤ n + 1`) and coefficients `a_j`, `b_j` (`j ≤ n + 1`) ag
       · rw [GData.cG_zero, GData.cG_zero]
       · funext m
         rw [GData.cG_succ, GData.cG_succ, hb, GData.rhsG, GData.rhsG,
-          GData.rhsD_congr (c' := G'.cG) fun k hk => ih k (by omega) (by omega)]
+          rhsL_congr (c' := G'.cG) fun k hk => ih k (by omega) (by omega)]
         congr 1
-        rw [GData.rhsD, GData.rhsD, hd i (by omega)]
+        rw [rhsL, rhsL, hd i (by omega)]
         congr 1
         refine Finset.sum_congr rfl fun j hj => ?_
         have hj' := Finset.mem_range.mp hj
@@ -376,9 +363,9 @@ harmonics `c_i` (`i ≤ n + 1`) and coefficients `a_j`, `b_j` (`j ≤ n + 1`) ag
   refine ⟨hc, fun j hj => ?_⟩
   have e : ∀ k ≤ n, G.cG k = G'.cG k := fun k hk => hc k (by omega)
   rcases j with _ | j
-  · simp only [GData.aG, GData.bG, GData.aD, GData.bD, and_self]
-  · simp only [GData.aG, GData.bG, GData.aD, GData.bD]
-    rw [hd j (by omega), GData.drive_congr fun k hk => e k (by omega)]
+  · simp only [GData.aG, GData.bG, aL, bL, and_self]
+  · simp only [GData.aG, GData.bG, aL, bL]
+    rw [hd j (by omega), driveL_congr fun k hk => e k (by omega)]
     exact ⟨rfl, rfl⟩
 
 /-- The harmonic solve `HData.solve m` is continuous. -/
@@ -404,9 +391,9 @@ coefficient `a_j`, `b_j` is continuous in `z`. -/
   have hcj : Continuous (cj : (Fin 2 ⊕ Y → ℂ) → (Fin 2 ⊕ Y → ℂ)) :=
     continuous_pi fun i => (continuous_apply _).star
   have hdr : ∀ n, (∀ i ≤ n, ∀ m, Continuous fun z => (G z).cG i m) →
-      ∀ m', Continuous fun z => (G z).drive (G z).cG n m' := by
+      ∀ m', Continuous fun z => driveL (G z).linG (G z).cG n m' := by
     intro n ih m'
-    simp only [GData.drive, GData.linG, hL]
+    simp only [driveL, GData.linG, hL]
     refine continuous_finsetSum _ fun g hg => continuous_finsetSum _ fun h _ => ?_
     exact (hK g h).matrix_mulVec (ih _ (by have := Finset.mem_range.mp hg; omega) _)
   have hc : ∀ n m, Continuous fun z => (G z).cG n m := by
@@ -416,27 +403,27 @@ coefficient `a_j`, `b_j` is continuous in `z`. -/
       intro m
       rcases n with _ | n
       · simp only [GData.cG_zero]; exact continuous_const
-      · have hd : ∀ k ≤ n, ∀ m', Continuous fun z => (G z).drive (G z).cG k m' :=
+      · have hd : ∀ k ≤ n, ∀ m', Continuous fun z => driveL (G z).linG (G z).cG k m' :=
           fun k hk => hdr k fun i hi => ih i (by omega)
-        simp only [GData.cG_succ, hb, GData.rhsG, GData.rhsD]
+        simp only [GData.cG_succ, hb, GData.rhsG, rhsL]
         refine (continuous_solve _ m).comp ((hd n le_rfl m).sub ?_)
-        rw [show (fun z => ∑ j ∈ range (n + 1 + 1), ((G z).aD (G z).cG j •
-            (G z).cG (n + 1 - j) m + (G z).bD (G z).cG j • cj ((G z).cG (n + 1 - j) (-m)))) =
-            fun z => ∑ j ∈ range (n + 1), ((G z).aD (G z).cG (j + 1) • (G z).cG (n - j) m +
-            (G z).bD (G z).cG (j + 1) • cj ((G z).cG (n - j) (-m))) from funext fun z => by
+        rw [show (fun z => ∑ j ∈ range (n + 1 + 1), (aL (G z).linG (G z).cG j •
+            (G z).cG (n + 1 - j) m + bL (G z).linG (G z).cG j • cj ((G z).cG (n + 1 - j) (-m)))) =
+            fun z => ∑ j ∈ range (n + 1), (aL (G z).linG (G z).cG (j + 1) • (G z).cG (n - j) m +
+            bL (G z).linG (G z).cG (j + 1) • cj ((G z).cG (n - j) (-m))) from funext fun z => by
           rw [Finset.sum_range_succ']
-          simp only [GData.aD, GData.bD, zero_smul, add_zero, Nat.add_sub_add_right]]
+          simp only [aL, bL, zero_smul, add_zero, Nat.add_sub_add_right]]
         refine continuous_finsetSum _ fun j hj => ?_
         have hj' := Finset.mem_range.mp hj
-        simp only [GData.aD, GData.bD]
+        simp only [aL, bL]
         exact (((continuous_apply _).comp (hd j (by omega) 1)).smul (ih _ (by omega) _)).add
           (((continuous_apply _).comp (hd j (by omega) (-1))).smul
             (hcj.comp (ih _ (by omega) _)))
   refine ⟨hc, fun j => ?_⟩
   rcases j with _ | j
-  · simp only [GData.aG, GData.bG, GData.aD, GData.bD]
+  · simp only [GData.aG, GData.bG, aL, bL]
     exact ⟨continuous_const, continuous_const⟩
-  · simp only [GData.aG, GData.bG, GData.aD, GData.bD]
+  · simp only [GData.aG, GData.bG, aL, bL]
     exact ⟨(continuous_apply _).comp (hdr j (fun i _ => hc i) 1),
       (continuous_apply _).comp (hdr j (fun i _ => hc i) (-1))⟩
 
@@ -444,16 +431,16 @@ coefficient `a_j`, `b_j` is continuous in `z`. -/
 @[tmio T, powerlib_foundation] theorem rhsG_one (G : GData Y) (m : ℤ) :
     G.rhsG 1 m = G.linG 0 (G.cG 1) m + G.linG 1 (G.cG 0) m - (G.aG 1 • G.cG 1 m +
       G.bG 1 • cj (G.cG 1 (-m)) + (G.aG 2 • G.cG 0 m + G.bG 2 • cj (G.cG 0 (-m)))) := by
-  simp only [GData.rhsG, GData.rhsD, GData.drive, Finset.sum_range_succ, Finset.sum_range_zero,
+  simp only [GData.rhsG, rhsL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
     zero_add, Nat.reduceSub, Nat.reduceAdd]
-  simp only [GData.aD, zero_smul, GData.bD, zero_add, GData.aG, GData.bG]
+  simp only [aL, zero_smul, bL, zero_add, GData.aG, GData.bG]
 
 omit [DecidableEq Y] in
 /-- The forcing of order two of a coefficient sequence. -/
 @[tmio T, powerlib_foundation] theorem drive_two (G : GData Y)
     (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (m : ℤ) :
-    G.drive c 2 m = G.linG 0 (c 2) m + G.linG 1 (c 1) m + G.linG 2 (c 0) m := by
-  simp only [GData.drive, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+    driveL G.linG c 2 m = G.linG 0 (c 2) m + G.linG 1 (c 1) m + G.linG 2 (c 0) m := by
+  simp only [driveL, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
 
 omit [DecidableEq X] in
 /-- Grade `g` of `physCoupledN` at harmonic order `L ≥ L'` acts on coefficients vanishing at
@@ -520,7 +507,7 @@ involve only the remainder harmonics `R̂_{n,h}` with `|h| ≤ 2`. -/
         c0z m h (by simp only [hR, Finset.mem_Icc] at hh; omega)]
   refine fun j hj => ?_
   interval_cases j
-  · simp only [GData.aG, GData.bG, GData.aD, GData.bD, and_self]
+  · simp only [GData.aG, GData.bG, aL, bL, and_self]
   · exact ⟨ea1, eb1⟩
   · exact ⟨ea2, eb2⟩
   have e0 : ∀ m : ℤ, -1 ≤ m → m ≤ 1 → G.linG 0 (G.cG 2) m = G'.linG 0 (G'.cG 2) m := by
@@ -539,7 +526,7 @@ involve only the remainder harmonics `R̂_{n,h}` with `|h| ≤ 2`. -/
     intro m hm1 hm2
     rw [GData.cG_zero, GData.cG_zero, linG_trunc P Q As ω A0' A1 hL Rh 2 c0 m fun h hh =>
       c0z m h (by simp only [hR, Finset.mem_Icc] at hh; omega)]
-  simp only [GData.aG, GData.bG, GData.aD, GData.bD, drive_two]
+  simp only [GData.aG, GData.bG, aL, bL, drive_two]
   rw [e0 1 (by norm_num) le_rfl, e1 1 (by norm_num) le_rfl, e2 1 (by norm_num) le_rfl,
     e0 (-1) le_rfl (by norm_num), e1 (-1) le_rfl (by norm_num), e2 (-1) le_rfl (by norm_num)]
   exact ⟨rfl, rfl⟩

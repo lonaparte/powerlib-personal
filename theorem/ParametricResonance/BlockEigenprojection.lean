@@ -56,17 +56,6 @@ namespace powerlib.ParametricResonance.BlockEigenprojection
 open Matrix Complex Filter Topology Set
 open scoped Matrix.Norms.Operator
 
-/-- `|u ⬝ᵥ y| ≤ (Σᵢ |uᵢ|) ‖y‖`. -/
-@[tmio T, powerlib_foundation] private theorem norm_dotProduct_le_sum' {ι : Type*} [Fintype ι]
-    (u y : ι → ℂ) :
-    ‖u ⬝ᵥ y‖ ≤ (∑ i, ‖u i‖) * ‖y‖ := by
-  unfold dotProduct
-  refine (norm_sum_le _ _).trans ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ => ?_
-  rw [norm_mul]
-  exact mul_le_mul_of_nonneg_left (norm_le_pi_norm y i) (norm_nonneg _)
-
 /-- `Σⱼ |(u M)ⱼ| ≤ (Σᵢ |uᵢ|) ‖M‖` (operator `L∞` norm, rectangular `M`). -/
 @[tmio T, powerlib_foundation] private theorem sum_norm_vecMul_le' {m n : Type*} [Fintype m]
     [Fintype n] (u : m → ℂ)
@@ -704,7 +693,7 @@ set_option maxHeartbeats 1600000 in
     conv_lhs => rw [← Sum.elim_comp_inl_inr w, ← Sum.elim_comp_inl_inr v]
     exact sumElim_dotProduct_sumElim _ _ _ _
   have hw2v2 : ‖w₂ ⬝ᵥ v₂‖ ≤ Kr ^ 2 * C ^ 2 * ε ^ 2 * (L1 * Lv) := by
-    refine (norm_dotProduct_le_sum' _ _).trans ?_
+    refine (SingularPerturbation.norm_dotProduct_le_sum _ _).trans ?_
     calc (∑ i, ‖w₂ i‖) * ‖v₂‖ ≤ L1 * (Kr * C * ε) * (Kr * C * ε * Lv) :=
           mul_le_mul hw₂ hv₂ (norm_nonneg _) (by positivity)
       _ = _ := by ring
@@ -771,7 +760,7 @@ set_option maxHeartbeats 1600000 in
     rw [hYc]
     field_simp
     linear_combination hD
-  have hw1v1 : ‖w₁ ⬝ᵥ v₁‖ ≤ L1 * Lv := norm_dotProduct_le_sum' _ _
+  have hw1v1 : ‖w₁ ⬝ᵥ v₁‖ ≤ L1 * Lv := SingularPerturbation.norm_dotProduct_le_sum _ _
   have hT1 : ‖w₁ ⬝ᵥ (Gc *ᵥ v₁) - (Xs : ℂ) * (w₁ ⬝ᵥ v₁)‖ ≤
       (L1 * Lv) * (K₆ * ε) + 16 * B * Kr * C ^ 2 / (T * g) * ε * (L1 * Lv) := by
     rw [hmain]
@@ -793,7 +782,7 @@ set_option maxHeartbeats 1600000 in
         (norm_nonneg _)
     linarith)
   have hT2 : ‖w₁ ⬝ᵥ (G.toBlocks₁₂.map (algebraMap ℝ ℂ) *ᵥ v₂)‖ ≤ B * Kr * C * ε * (L1 * Lv) := by
-    refine (norm_dotProduct_le_sum' _ _).trans ?_
+    refine (SingularPerturbation.norm_dotProduct_le_sum _ _).trans ?_
     refine (mul_le_mul_of_nonneg_left (linfty_opNorm_mulVec _ _) hL10).trans ?_
     rw [LTI.norm_map_algebraMap]
     calc L1 * (‖G.toBlocks₁₂‖ * ‖v₂‖) ≤ L1 * (B * (Kr * C * ε * Lv)) :=
@@ -801,7 +790,7 @@ set_option maxHeartbeats 1600000 in
       _ = _ := by ring
   have hT3 : ‖w₂ ⬝ᵥ (G.toBlocks₂₁.map (algebraMap ℝ ℂ) *ᵥ v₁ +
       G.toBlocks₂₂.map (algebraMap ℝ ℂ) *ᵥ v₂)‖ ≤ Kr * C * B * (1 + Kr * C) * ε * (L1 * Lv) := by
-    refine (norm_dotProduct_le_sum' _ _).trans ?_
+    refine (SingularPerturbation.norm_dotProduct_le_sum _ _).trans ?_
     have h1 : ‖G.toBlocks₂₁.map (algebraMap ℝ ℂ) *ᵥ v₁ +
         G.toBlocks₂₂.map (algebraMap ℝ ℂ) *ᵥ v₂‖ ≤ B * Lv + B * (Kr * C * Lv) := by
       refine (norm_add_le _ _).trans (add_le_add ?_ ?_)

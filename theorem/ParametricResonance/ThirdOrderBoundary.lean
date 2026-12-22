@@ -667,9 +667,7 @@ Re{b e^{jωt}} J`. -/
           ((A 0 0).im + (A 1 1).im) / 2 * Real.sin (ω * t)) • (1 : Matrix (Fin 2) (Fin 2) ℝ) +
       ((rotCoeff A).re * Real.cos (ω * t) - (rotCoeff A).im * Real.sin (ω * t)) • Transform.J := by
   rw [stdForm_of_antiPump_eq_zero 0 0 ω h, hg, zero_div]
-  have h0 : slowFlowMatrix 0 0 0 = 0 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
-  rw [h0, zero_add]
+  rw [slowFlowMatrix_zero, zero_add]
 
 /-- The primitive of `c cos(ωt) − e sin(ωt)` vanishing at `0`. -/
 @[tmio T, powerlib_foundation] private theorem hasDerivAt_trigPrim {ω : ℝ} (hω : ω ≠ 0)
@@ -783,14 +781,12 @@ boundary `d² = |g/2|²` with `d |g'|² = 0` (where the second-order test of
           mixedDet (slowFlowMatrix 0 0 (Element.pump A left right / 2))
             (thirdTerm (stdForm 0 0 ω A) (2 * Real.pi / ω)) =
         (2 * Real.pi / ω * ‖antiPump A‖ ^ 2 / (8 * ω)) ^ 2 := by
-  have h0 : slowFlowMatrix 0 0 0 = 0 := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [slowFlowMatrix]
   have hN : secondTerm (stdForm 0 0 ω A) (2 * Real.pi / ω) =
       -((2 * Real.pi / ω * ‖antiPump A‖ ^ 2 / (8 * ω)) • Transform.J) := by
-    rw [SecondOrder.secondTerm_stdForm 0 0 hω A, hg, zero_div, h0]
+    rw [SecondOrder.secondTerm_stdForm 0 0 hω A, hg, zero_div, slowFlowMatrix_zero]
     simp
   refine ⟨hN, ?_⟩
-  rw [hN, hg, zero_div, h0]
+  rw [hN, hg, zero_div, slowFlowMatrix_zero]
   simp [mixedDet, Matrix.det_fin_two, Transform.J]
   ring
 

@@ -54,6 +54,8 @@ Equations with Periodic Coefficients*, Ch. VI; Stewart–Sun, *Matrix Perturbati
 Results.
 * `block_margin` — location of the critical multiplier and of its margin to `O(ε²)`.
 * `block_margin_two_sided` — `margin(μ_c) ≍ εT det M_s` with explicit two-sided constants.
+* `slow_family_bounds` — the weakened slow flow `M_slow(α₀, Δ, c − r c_e)` near `r = 0`: bounded,
+  with its larger exponent a root kept `γ = |c| − |Δ|` above the other one.
 * `averagingN_margin_expansion_uniform` — a weakened core `A(r)` (pump `c − r c_e`, `A`
   continuous): `|margin(μ_c) − εT(α₀ − w(r))| ≤ Kε²` for all `|r| ≤ r₀`, `0 < ε ≤ ε₀`
   (`BlockAveraging.monodromy_blocks_uniform`).
@@ -453,33 +455,23 @@ variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 open TwoToOne (left right)
 open BlockAveraging (expS fullN shiftRe shiftIm)
 
-/-- **The margin expansion of a weakened core, uniform in the weakening.** In the setting of
-`averagingN_margin_expansion`, with the first-order matrices `A(r)` continuous in `r` and pump
-coefficient `c − r c_e`, `Δ² < |c|²`: there are `r₀, ε₀ > 0` and `K` such that for all
-`|r| ≤ r₀` and `0 < ε ≤ ε₀` the monodromy of the core has a real critical multiplier `μ_c`
-(every multiplier of modulus `≤ |μ_c|`) with `|margin(μ_c) − εT(α₀ − w(r))| ≤ Kε²`,
-`w(r) = √(|c − r c_e|² − Δ²)`, `T = 2π/ω`. -/
-@[tmio T, powerlib_foundation] theorem averagingN_margin_expansion_uniform {s d ω : ℝ}
-    (hω : 0 < ω) (As : Matrix Y Y ℝ) (A : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hA : Continuous A) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
-    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε1 CR : ℝ} (hε1 : 0 < ε1)
-    (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
-    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) {c cₑ : ℂ}
-    (hpump : ∀ r : ℝ, Element.pump (A r).toBlocks₁₁ left right / 2 = c - (r : ℂ) * cₑ)
-    (hsplit : (d - shiftIm B) ^ 2 < ‖c‖ ^ 2)
-    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
-    ∃ r₀ > 0, ∃ ε₀ > 0, ∃ K, 0 ≤ K ∧ ∀ r, |r| ≤ r₀ → ∀ ε, 0 < ε → ε ≤ ε₀ →
-      ∃ μc : ℝ, (μc : ℂ) ∈ spectrum ℂ
-        ((Periodic.monodromy (fullN s d ω As (A r) B Rm ε) (2 * Real.pi / ω) 0).map
-          (algebraMap ℝ ℂ)) ∧
-      (∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As (A r) B Rm ε) (2 * Real.pi / ω)
-        0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ |μc|) ∧
-      |margin μc - ε * (2 * Real.pi / ω * (s - shiftRe B -
-          Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - (d - shiftIm B) ^ 2)))| ≤ K * ε ^ 2 := by
-  set α₀ := s - shiftRe B with hα₀
-  set Δ := d - shiftIm B with hΔ
-  set T := 2 * Real.pi / ω with hTdef
-  have hT : 0 < T := by positivity
+/-- **The weakened slow flow near `r = 0`.** For `Δ² < |c|²` and `γ = |c| − |Δ| > 0` there are
+`r₀ > 0` and `B ≥ 0` such that for all `|r| ≤ r₀` the slow matrix
+`M(r) = M_slow(α₀, Δ, c − r c_e)` and its larger exponent `λ(r) = −α₀ + √(|c − r c_e|² − Δ²)`
+satisfy `Δ² < |c − r c_e|²`, `‖M(r)‖ ≤ B`, `|λ(r)| ≤ B`, `λ(r)² − tr M(r) λ(r) + det M(r) = 0` and
+`tr M(r) + γ ≤ 2λ(r)` (the two exponents stay `γ` apart). -/
+@[tmio T, powerlib_foundation] theorem slow_family_bounds (α₀ Δ : ℝ) {c : ℂ} (cₑ : ℂ)
+    (hsplit : Δ ^ 2 < ‖c‖ ^ 2) :
+    0 < ‖c‖ - |Δ| ∧ ∃ r₀ > 0, ∃ Bm, 0 ≤ Bm ∧ ∀ r : ℝ, |r| ≤ r₀ →
+      Δ ^ 2 < ‖c - (r : ℂ) * cₑ‖ ^ 2 ∧
+      ‖slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)‖ ≤ Bm ∧
+      |-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2)| ≤ Bm ∧
+      (-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2)) ^ 2 -
+          (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)).trace *
+            (-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2)) +
+          (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)).det = 0 ∧
+      (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)).trace + (‖c‖ - |Δ|) ≤
+        2 * (-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2)) := by
   -- a neighbourhood of `r = 0` on which the slow exponents stay separated by `γ`
   set γ := ‖c‖ - |Δ| with hγ
   have hγ0 : 0 < γ := by
@@ -522,6 +514,49 @@ coefficient `c − r c_e`, `Δ² < |c|²`: there are `r₀, ε₀ > 0` and `K` s
     rw [Real.norm_of_nonneg (by positivity)] at h
     exact ⟨by linarith [abs_nonneg (-α₀ + Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2))],
       by linarith [norm_nonneg (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ))]⟩
+  refine ⟨hγ0, r₀, hr₀0, Bm, hBm0, fun r hr => ?_⟩
+  set w := Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2) with hw
+  have hw2 : w ^ 2 = ‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2 :=
+    Real.sq_sqrt (by nlinarith [hwr r hr])
+  have hwγ : γ / 2 ≤ w := by
+    rw [hw]
+    refine Real.le_sqrt_of_sq_le ?_
+    nlinarith [hwr r hr]
+  have htr := trace_slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)
+  have hdet := det_slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)
+  refine ⟨by nlinarith [hwr r hr, mul_pos hγ0 hγ0], (hbnd r hr).1, (hbnd r hr).2, ?_,
+    by rw [htr]; linarith⟩
+  rw [htr, hdet]; linear_combination hw2
+
+/-- **The margin expansion of a weakened core, uniform in the weakening.** In the setting of
+`averagingN_margin_expansion`, with the first-order matrices `A(r)` continuous in `r` and pump
+coefficient `c − r c_e`, `Δ² < |c|²`: there are `r₀, ε₀ > 0` and `K` such that for all
+`|r| ≤ r₀` and `0 < ε ≤ ε₀` the monodromy of the core has a real critical multiplier `μ_c`
+(every multiplier of modulus `≤ |μ_c|`) with `|margin(μ_c) − εT(α₀ − w(r))| ≤ Kε²`,
+`w(r) = √(|c − r c_e|² − Δ²)`, `T = 2π/ω`. -/
+@[tmio T, powerlib_foundation] theorem averagingN_margin_expansion_uniform {s d ω : ℝ}
+    (hω : 0 < ω) (As : Matrix Y Y ℝ) (A : ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (hA : Continuous A) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
+    (Rm : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {ε1 CR : ℝ} (hε1 : 0 < ε1)
+    (hRc : ∀ ε, 0 < ε → ε ≤ ε1 → Continuous (Rm ε))
+    (hRb : ∀ ε, 0 < ε → ε ≤ ε1 → ∀ t, ‖Rm ε t‖ ≤ CR) {c cₑ : ℂ}
+    (hpump : ∀ r : ℝ, Element.pump (A r).toBlocks₁₁ left right / 2 = c - (r : ℂ) * cₑ)
+    (hsplit : (d - shiftIm B) ^ 2 < ‖c‖ ^ 2)
+    (hρ : spectralRadius ℂ ((expS As (2 * Real.pi / ω)).map (algebraMap ℝ ℂ)) < 1) :
+    ∃ r₀ > 0, ∃ ε₀ > 0, ∃ K, 0 ≤ K ∧ ∀ r, |r| ≤ r₀ → ∀ ε, 0 < ε → ε ≤ ε₀ →
+      ∃ μc : ℝ, (μc : ℂ) ∈ spectrum ℂ
+        ((Periodic.monodromy (fullN s d ω As (A r) B Rm ε) (2 * Real.pi / ω) 0).map
+          (algebraMap ℝ ℂ)) ∧
+      (∀ μ ∈ spectrum ℂ ((Periodic.monodromy (fullN s d ω As (A r) B Rm ε) (2 * Real.pi / ω)
+        0).map (algebraMap ℝ ℂ)), ‖μ‖ ≤ |μc|) ∧
+      |margin μc - ε * (2 * Real.pi / ω * (s - shiftRe B -
+          Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - (d - shiftIm B) ^ 2)))| ≤ K * ε ^ 2 := by
+  set α₀ := s - shiftRe B with hα₀
+  set Δ := d - shiftIm B with hΔ
+  set T := 2 * Real.pi / ω with hTdef
+  have hT : 0 < T := by positivity
+  obtain ⟨hγ0, r₀, hr₀0, Bm, hBm0, hfam⟩ := slow_family_bounds α₀ Δ cₑ hsplit
+  set γ := ‖c‖ - |Δ| with hγ
   -- uniform block estimates over the compact set `A([−r₀, r₀])`
   obtain ⟨C, hC, hblk⟩ := BlockAveraging.monodromy_blocks_uniform s d hω As
     ((isCompact_Icc (a := -r₀) (b := r₀)).image hA) B Rm hRc hRb
@@ -534,20 +569,10 @@ coefficient `c − r c_e`, `Δ² < |c|²`: there are `r₀, ε₀ > 0` and `K` s
   obtain ⟨P, Q, R, S, heq, hP, hQ, hR, hS⟩ :=
     hblk (A r) ⟨r, abs_le.1 hr, rfl⟩ ε hε hεo.le hεe.le
   rw [hpump] at hP
+  obtain ⟨-, hMB, hlB, hroot, hgap⟩ := hfam r hr
   set w := Real.sqrt (‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2) with hw
-  have hw2 : w ^ 2 = ‖c - (r : ℂ) * cₑ‖ ^ 2 - Δ ^ 2 :=
-    Real.sq_sqrt (by nlinarith [hwr r hr])
-  have hwγ : γ / 2 ≤ w := by
-    rw [hw]
-    refine Real.le_sqrt_of_sq_le ?_
-    nlinarith [hwr r hr]
-  have htr := trace_slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)
-  have hdet := det_slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)
-  have hroot : (-α₀ + w) ^ 2 - (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)).trace * (-α₀ + w) +
-      (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)).det = 0 := by
-    rw [htr, hdet]; linear_combination hw2
   obtain ⟨μc, hμc, hcrit, -, hm⟩ := hε' (slowFlowMatrix α₀ Δ (c - (r : ℂ) * cₑ)) (-α₀ + w)
-    (hbnd r hr).1 (hbnd r hr).2 hroot (by rw [htr]; linarith) P Q R S hP hQ hR hS
+    hMB hlB hroot hgap P Q R S hP hQ hR hS
   rw [heq]
   refine ⟨μc, hμc, hcrit, ?_⟩
   have e : margin μc - ε * (T * (α₀ - w)) = margin μc + ε * T * (-α₀ + w) := by ring

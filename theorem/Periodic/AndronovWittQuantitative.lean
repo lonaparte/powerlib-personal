@@ -66,7 +66,8 @@ asymptotic stability with asymptotic phase); Hartman, *Ordinary Differential Equ
 Results.
 * The constants: `speed`, `growth`, `curvature`, `radius`, `sampleGain`, `phaseGain`, `gain`,
   `rate`, `orbitRadius`, `orbitGain`; `radius_pos`, `rate_pos`.
-* `abs_dotProduct_le_sum_abs_mul_norm` — `|w ⬝ y| ≤ (∑ᵢ |wᵢ|) ‖y‖` in the sup norm;
+* `abs_dotProduct_le_sum_abs_mul_norm` — `|w ⬝ y| ≤ (∑ᵢ |wᵢ|) ‖y‖` in the sup norm (the real case of
+  `SingularPerturbation.norm_dotProduct_le_sum`);
   `norm_sub_le_speed` — the orbit moves with speed at most `speed K T ‖f(x_*(0))‖`.
 * `step_bounds` — one step of the time-shift map `F`, with explicit growth and remainder.
 * `block_contraction`, `iterate_contraction` — a map with an explicit second-order remainder at a
@@ -142,11 +143,7 @@ def returnTime (T : ℝ) (w p : Fin n → ℝ) (ξ : Fin n → ℝ) : ℝ := T -
 /-- `|w ⬝ y| ≤ (∑ᵢ |wᵢ|) ‖y‖` in the sup norm. -/
 @[tmio T, powerlib_foundation] theorem abs_dotProduct_le_sum_abs_mul_norm (w y : Fin n → ℝ) :
     |w ⬝ᵥ y| ≤ (∑ i, |w i|) * ‖y‖ := by
-  rw [dotProduct, Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left (by simpa [Real.norm_eq_abs] using norm_le_pi_norm y i)
-    (abs_nonneg _)
+  simpa only [Real.norm_eq_abs] using SingularPerturbation.norm_dotProduct_le_sum w y
 
 /-- The speed along the orbit: `‖f(x_*(t))‖ ≤ ‖f(x_*(0))‖ e^{KT}` (Grönwall for the velocity
 `ż = Df(x_*) z`). -/

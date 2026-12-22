@@ -135,38 +135,12 @@ variable {T c : ℝ} {f φ : ℝ → ℝ}
     intervalIntegral.integral_comp_sub_right]
   congr 2 <;> ring
 
-/-- **A period-geometric function on the half-line.** If `f(kT + σ) = c^k φ(σ)` for every
-`k ∈ ℕ` and `σ ∈ [0, T)`, with `φ` continuous and `|c| < 1`, then `f` is integrable on `(0, ∞)`
-and `∫₀^∞ f = (∫₀ᵀ φ)/(1 − c)` (the sum over the period cells is geometric). -/
-@[tmio T, powerlib_foundation] theorem integral_Ioi_geometric (hT : 0 < T)
-    (hc : |c| < 1) (hφ : Continuous φ)
-    (hf : ∀ (k : ℕ) σ, 0 ≤ σ → σ < T → f (k * T + σ) = c ^ k * φ σ) :
-    IntegrableOn f (Ioi 0) ∧ ∫ τ in Ioi 0, f τ = (∫ σ in (0 : ℝ)..T, φ σ) / (1 - c) := by
-  have hn : ∀ (k : ℕ) σ, 0 ≤ σ → σ < T → |f (k * T + σ)| = |c| ^ k * |φ σ| := fun k σ h0 h1 => by
-    rw [hf k σ h0 h1, abs_mul, abs_pow]
-  have hnorm : ∀ k : ℕ, ∫ τ in Ico (k * T) ((k + 1) * T), ‖f τ‖ =
-      |c| ^ k * ∫ σ in (0 : ℝ)..T, |φ σ| := fun k => by
-    simp only [Real.norm_eq_abs]
-    exact (integral_cell (f := fun τ => |f τ|) hT hφ.abs hn k).2
-  have hint : IntegrableOn f (⋃ k : ℕ, Ico (k * T) ((k + 1) * T)) :=
-    integrableOn_iUnion_of_summable_integral_norm (fun k => (integral_cell hT hφ hf k).1)
-      (by simp only [hnorm]
-          exact (summable_geometric_of_lt_one (abs_nonneg c) hc).mul_right _)
-  rw [iUnion_cells hT] at hint
-  refine ⟨hint.mono_set Ioi_subset_Ici_self, ?_⟩
-  have hs := hasSum_integral_iUnion (fun k : ℕ => measurableSet_Ico) (cells_disjoint hT)
-    (by rwa [iUnion_cells hT])
-  simp only [fun k => (integral_cell hT hφ hf k).2] at hs
-  rw [iUnion_cells hT, integral_Ici_eq_integral_Ioi] at hs
-  have hg := (hasSum_geometric_of_abs_lt_one hc).mul_right (∫ σ in (0 : ℝ)..T, φ σ)
-  rw [hs.unique hg, div_eq_inv_mul]
-
 /-- **A period-geometric function up to a summable remainder.** Let `T > 0`, `|c| < 1`, `φ`
 continuous, `f` integrable on every cell `[a + kT, a + (k + 1)T)` and
 `|f(a + kT + σ) − c^k φ(σ)| ≤ D_k` for every `k ∈ ℕ` and `σ ∈ [0, T)`, with `(D_k)` summable.
 Then `f` is integrable on `(a, ∞)` and
-`|∫_a^∞ f − (∫₀ᵀ φ)/(1 − c)| ≤ T ∑ₖ D_k`: the cell sum of `integral_Ioi_geometric`, with each
-cell integral off its geometric value by at most `T D_k`. -/
+`|∫_a^∞ f − (∫₀ᵀ φ)/(1 − c)| ≤ T ∑ₖ D_k`: the cell sum is geometric, with each cell integral
+off its geometric value by at most `T D_k`. -/
 @[tmio T, powerlib_foundation] theorem integral_Ioi_geometric_approx (hT : 0 < T)
     (hc : |c| < 1) (hφ : Continuous φ) (a : ℝ)
     (hfi : ∀ k : ℕ, IntegrableOn f (Ico (a + k * T) (a + (k + 1) * T))) {D : ℕ → ℝ}
@@ -243,6 +217,22 @@ cell integral off its geometric value by at most `T D_k`. -/
   have hlo := hasSum_le (fun k => (neg_le_abs _).trans (hcell k)) hd.neg hTD
   rw [abs_le]
   constructor <;> [skip; skip] <;> rw [div_eq_inv_mul] <;> linarith
+
+/-- **A period-geometric function on the half-line.** If `f(kT + σ) = c^k φ(σ)` for every
+`k ∈ ℕ` and `σ ∈ [0, T)`, with `φ` continuous and `|c| < 1`, then `f` is integrable on `(0, ∞)`
+and `∫₀^∞ f = (∫₀ᵀ φ)/(1 − c)` (the sum over the period cells is geometric; the case `a = 0`,
+`D = 0` of `integral_Ioi_geometric_approx`). -/
+@[tmio T, powerlib_foundation] theorem integral_Ioi_geometric (hT : 0 < T)
+    (hc : |c| < 1) (hφ : Continuous φ)
+    (hf : ∀ (k : ℕ) σ, 0 ≤ σ → σ < T → f (k * T + σ) = c ^ k * φ σ) :
+    IntegrableOn f (Ioi 0) ∧ ∫ τ in Ioi 0, f τ = (∫ σ in (0 : ℝ)..T, φ σ) / (1 - c) := by
+  have h := integral_Ioi_geometric_approx hT hc hφ 0 (D := 0)
+    (fun k => by simpa only [zero_add] using (integral_cell hT hφ hf k).1) summable_zero
+    (fun k σ h0 h1 => by simp [hf k σ h0 h1])
+  refine ⟨h.1, ?_⟩
+  have h2 := h.2
+  simp only [Pi.zero_apply, tsum_zero, mul_zero] at h2
+  exact sub_eq_zero.1 (abs_nonpos_iff.1 h2)
 
 end Geometric
 
