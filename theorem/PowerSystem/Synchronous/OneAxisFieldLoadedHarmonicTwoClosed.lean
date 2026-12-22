@@ -104,16 +104,6 @@ private def modalPhys (c : Fin 2 ⊕ Fin 1 → ℂ) : Fin 3 → ℂ :=
   push_cast
   ring_nf
 
-/-- The resonant `p`-entry of the solve at frequency `1` is set to zero. -/
-@[tmio M, powerlib_domain] private theorem solve_p1 (v : Fin 2 ⊕ Fin 1 → ℂ) :
-    m.harmData.base.solve 1 v (Sum.inl 0) = 0 := by
-  rw [m.harmData_solve]; simp
-
-/-- The resonant `q`-entry of the solve at frequency `−1` is set to zero. -/
-@[tmio M, powerlib_domain] private theorem solve_qm1 (v : Fin 2 ⊕ Fin 1 → ℂ) :
-    m.harmData.base.solve (-1) v (Sum.inl 1) = 0 := by
-  rw [m.harmData_solve]; simp
-
 /-- The Hopf relations of the loaded machine in the reduced variables:
 `d = −K₄/T'_{d0} = −(e + s)(e² + ν²)/(w c)`, `c ≠ 0`, `e + s ≠ 0`. -/
 @[tmio M, powerlib_domain] private theorem hopf_reduced (hH : 0 < m.H) (hT : 0 < m.Td0)
@@ -1473,7 +1463,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
     simp only [hX_b1, hX_b1_0, hX_mKm1, hX_mKm1_0, hX_mKm1_1, hX_b1_1, hX_mKm2]
     ring
   have hC1p : C1 (Sum.inl 0) = 0 := by
-    simp only [C1, S]; exact m.solve_p1 _
+    simp only [C1, S]; exact m.harmData.base.solve_one_p _
   have hC1q : C1 (Sum.inl 1) = X_C1q := by
     simp only [C1, S]
     rw [m.solve_q 1 _ 2 ν hνv (by norm_num)]
@@ -1518,7 +1508,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
     simp only [hX_Cm1p, hX_Kmep, hX_Kmep_0, hX_mKm1, hX_mKm1_0, hX_mKm1_1, hX_Kmep_1, hX_mKm2]
     ring
   have hCm1q : Cm1 (Sum.inl 1) = 0 := by
-    simp only [Cm1, S]; exact m.solve_qm1 _
+    simp only [Cm1, S]; exact m.harmData.base.solve_neg_one_q _
   have hCm1y : Cm1 (Sum.inr 0) = X_Cm1y := by
     simp only [Cm1, S]
     rw [m.solve_y (-1) _ (-1) ν s hνv hsv (by norm_num)]
@@ -1611,7 +1601,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hX_b2_1, hX_mb22, hX_mb22_0, hX_mb22_1]
     ring
   have hD1p : D1 (Sum.inl 0) = 0 := by
-    simp only [D1, S]; exact m.solve_p1 _
+    simp only [D1, S]; exact m.harmData.base.solve_one_p _
   have hD1q : D1 (Sum.inl 1) = X_D1q := by
     simp only [D1, S]
     rw [m.solve_q 1 _ 2 ν hνv (by norm_num)]
@@ -1666,7 +1656,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hX_mb21_4, hX_Dm1pn_1, hX_mb22, hX_mb22_0, hX_mb22_1, hX_Dm1pn_2, hX_Dm1pn_3]
     ring
   have hDm1q : Dm1 (Sum.inl 1) = 0 := by
-    simp only [Dm1, S]; exact m.solve_qm1 _
+    simp only [Dm1, S]; exact m.harmData.base.solve_neg_one_q _
   have hDm1y : Dm1 (Sum.inr 0) = X_Dm1y := by
     simp only [Dm1, S]
     rw [m.solve_y (-1) _ (-1) ν s hνv hsv (by norm_num)]
