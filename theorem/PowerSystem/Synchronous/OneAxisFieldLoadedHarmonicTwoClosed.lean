@@ -21,7 +21,10 @@ Scope.
   `Loaded.smA1_point`); in the reduced variables `w = ω₀`, `c = −K₂/(2H)`, `e = −1/τ`,
   `s = σ`, `ν`, `α = K₁δ/(2H)`, `β = K₁E/(2H)`, `γ = K₄δ/T'_{d0}`, `α₂ = K₁δδ/(2H)`,
   `β₂ = K₁δE/(2H)`, `γ₂ = K₄δδ/T'_{d0}`, `α₃ = K₁δδδ/(2H)`, `k = D_h/(2H)`, `V = V̂/T'_{d0}`.
-* The sign of `qHR` (hence of `harmG harmData 2`) is not decided here.
+* The sign of `qHR` (hence of `harmG harmData 2`) is not decided here. On the threshold with
+  `Q = 0` and `D₀ < 0` it is positive: `Loaded.harmG_two_pos`
+  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoStable.lean`); for `D₀ > 0` it
+  is not decided.
 
 Source: `Loaded.harmG_two_loaded` (`OneAxisFieldLoadedHarmonicTwo`); the steps
 `HarmTwoChain.g…` of `OneAxisFieldLoadedHarmonicTwoChain01` … `Chain18`; the leaves

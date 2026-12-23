@@ -22,11 +22,16 @@ as `P* > 0` and `Msum > 0`. This file proves these two inequalities, in the vari
 Scope.
 * Polynomial inequalities in the reduced variables `s, u, ν, T`; the polynomials are those of
   the reduction above, rewritten at `e = −s − u`.
-* Not covered here: the reduction itself in Lean — the specialisation of
-  `Loaded.harmG_two_closed` to the one-axis locus and the threshold (`harmG 2 ∝ G̃`), the
-  pseudo-division `a³ G̃ = A · Q + C (q₁ t x + q₀)` and the two root identities for `Msum` and
-  `Mprod`. With them, `pStar_pos` and `mSum_pos` give `harmG harmData 2 > 0` on the threshold
-  for `D₀ < 0`.
+* The reduction itself is in the files that follow: the specialisation of
+  `Loaded.harmG_two_closed` to the one-axis locus and the threshold (`harmG 2 ∝ G̃`,
+  `Loaded.harmG_two_locus`, `OneAxisFieldLoadedHarmonicTwoLocus.lean`), the pseudo-division
+  `a³ G̃ = A · Q + C (q₁ t x + q₀)` (`HarmTwoLocus.division`,
+  `OneAxisFieldLoadedHarmonicTwoDivision.lean`) and the two root identities for `Msum` and
+  `Mprod` (`HarmTwoSign.mSum_eq`, `HarmTwoSign.mProd_eq`,
+  `OneAxisFieldLoadedHarmonicTwoRoots.lean`).
+  With them, `pStar_pos` and `mSum_pos` give `harmG harmData 2 > 0` on the threshold for
+  `D₀ < 0` (`Loaded.harmG_two_pos`, `Loaded.orbit_at_threshold_third_stable`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoStable.lean`).
 
 Source: the reduction of `harmG harmData 2` on the locus, the threshold and the curve `Q = 0`
 (`Loaded.harmG_two_closed`, `OneAxisFieldLoadedHarmonicTwoClosed`); the certificates were found
