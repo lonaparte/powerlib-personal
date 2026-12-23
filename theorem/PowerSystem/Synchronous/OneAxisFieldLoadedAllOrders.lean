@@ -33,7 +33,9 @@ Scope.
 * The coefficients `Rₙ`, and with them every `κₖ`, are determined by the field
   (`SmoothAllOrders.jacobian_series_unique`); `κ₃` is in harmonic closed form in
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThree.lean` (`Loaded.kappa3_harmonic`,
-  with `R₂ = A₄` from `ForcedOrbitFourth.jacobian_coeff_four`); `κₖ` for `k ≥ 4` is not reduced
+  with `R₂ = A₄` from `ForcedOrbitFourth.jacobian_coeff_four`), and `κ₄` when `κ₃ = 0` in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaFour.lean` (`Loaded.kappa4_harmonic`,
+  with `R₃ = A₅` from `ForcedOrbitFifth.jacobian_coeff_five`); `κₖ` for `k ≥ 5` is not reduced
   to closed form;
   `Δ₃`, `y₃` and `B₃` are in harmonic closed form in
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (`Loaded.delta3_harmonic`,

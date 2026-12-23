@@ -1223,5 +1223,8 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoMixed
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedFourth
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedFourthResponse
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThree
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedFifth
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedFifthResponse
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaFour
 import theorem.ParametricResonance.OrbitMixedClosedForm
 import theorem.Dynamics.GlobalSolution

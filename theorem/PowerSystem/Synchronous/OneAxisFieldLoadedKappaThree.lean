@@ -32,8 +32,9 @@ Scope.
   there is not evaluated.
 * `R₀ = A₂`, `R₁ = A₃` (`SmoothAllOrders.jacobian_coeff_low`) and `R₂ = A₄`
   (`ForcedOrbitFourth.jacobian_coeff_four`, the fourth-order expansion of the forced orbit and of
-  its Jacobian for a generic analytic field) are identified; `κ₄` would need `R₃` (fifth-order
-  data) and is not reached here.
+  its Jacobian for a generic analytic field) are identified; `κ₄`, with `R₃ = A₅` from the
+  fifth-order data, is in `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaFour.lean`
+  (`Loaded.kappa4_harmonic`, for the case `harmG harmData4 3 = 0`).
 * `harmG harmData4 3` is a definition-level closed form in the machine data, not expanded into
   one rational expression.
 
