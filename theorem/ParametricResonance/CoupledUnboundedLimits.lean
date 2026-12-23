@@ -79,7 +79,7 @@ namespace powerlib.ParametricResonance.CoupledUnboundedLimits
 
 open Matrix Complex Set Filter Topology Finset
 open scoped Matrix.Norms.Operator
-open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj)
+open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj norm_modal_le)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 open CoupledThirdOrder (grade0 coupledDataN physCoupledN)
@@ -195,14 +195,8 @@ then `∑_{h∈S} ‖modU (Q Mₕ P) modV‖² ≤ (c n² β)²` with `c = ‖mo
       Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ ≤ c * ∑ i, ∑ j, ‖M h i j‖ := by
     intro h
     calc _ ≤ ‖(modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ * (‖Q.map (algebraMap ℝ ℂ)‖ *
-          ‖M h‖ * ‖P.map (algebraMap ℝ ℂ)‖) * ‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ := by
-          refine (Matrix.linfty_opNorm_mul _ _).trans
-            (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-          refine (Matrix.linfty_opNorm_mul _ _).trans
-            (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-          refine (Matrix.linfty_opNorm_mul _ _).trans
-            (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-          exact Matrix.linfty_opNorm_mul _ _
+          ‖M h‖ * ‖P.map (algebraMap ℝ ℂ)‖) * ‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ :=
+          norm_modal_le _ _ _
       _ = c * ‖M h‖ := by rw [hc]; ring
       _ ≤ c * ∑ i, ∑ j, ‖M h i j‖ := mul_le_mul_of_nonneg_left (hnorm _) hc0
   have hs : ∀ y : X → ℝ, (∑ i, y i) ^ 2 ≤ n * ∑ i, y i ^ 2 := fun y => by

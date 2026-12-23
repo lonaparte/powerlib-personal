@@ -939,8 +939,7 @@ at `θ = π/2` has `∇S ≠ 0`, so the constant solution there does not converg
 sentence holds for a model exactly when it holds for the untranslated field at the selected
 point. -/
 local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
-  (f := Model.field) (pt := Model.point)
-  (show family.IsAutonomous Model.translated from fun _ => rfl))
+  (f := Model.field) (pt := Model.point) family_isAutonomous)
 
 /-- **Local asymptotic stability under the non-strict condition** `margin ≥ 0` (the note's
 condition with equality allowed), with `C_dc, L_s, R_s > 0`, `μ u* v₀ > 0` and `η ≠ 0`: the

@@ -121,7 +121,6 @@ def c4 (m : ℤ) : Fin 2 ⊕ Y → ℂ := D.solve m (rhs4 D m)
   have h1 := HData.solve_one_p D (D.rhs1 1)
   have h2 := HData.solve_one_p D (D.rhs2 1)
   have h3 := HData.solve_one_p D (D.rhs3 1)
-  have hc : cj (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ) (Sum.inl 1) = 1 := by simp [cj]
   simp [rhs4, b4, c0, cj, HData.c1, HData.c2, HData.c3, HData.solve_neg_one_q, h1, h2, h3]
 
 @[tmio T, powerlib_foundation] private theorem rhs4_even {m : ℤ} (hm : ¬Odd m) :

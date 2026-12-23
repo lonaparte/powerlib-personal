@@ -291,12 +291,8 @@ exactly when `D̂ > 0` and it lies strictly below the first-order threshold, or 
       (weak_floquetUnstable_of_damping f hH hω.ne' hν hτ hneg)
     refine ⟨e1, he1, fun ε hε hlt => iff_of_false ?_ (fun h => absurd h.1 (not_lt.2 hneg.le))⟩
     have hu := h1 ε hε hlt
-    have e : (weakPumped f hH hω hK hT hν ε).stateMatrix = fun t => (f.machine ε t).stateMatrix :=
-      rfl
-    have hu' : Periodic.FloquetUnstable (weakPumped f hH hω hK hT hν ε).stateMatrix
-        (weakPumped f hH hω hK hT hν ε).period := by rw [e]; exact hu
-    exact (connection_proof% Periodic.floquet_not_mem_den_of_floquetUnstable
-      (A := FluxDecayPumped.Model.stateMatrix) (T := FluxDecayPumped.Model.period) hu' hP)
+    exact FluxDecayPumped.not_mem_den_of_stateMatrix (x := weakPumped f hH hω hK hT hν ε)
+      (B := fun t => (f.machine ε t).stateMatrix) (fun _ => rfl) rfl hu hP
   · obtain ⟨e1, he1, h1⟩ := FluxDecayPumped.weak_mem_den_iff f hH hω hK hT hν hpos hP
     exact ⟨e1, he1, fun ε hε hlt => (h1 ε hε hlt).trans (and_iff_right hpos).symm⟩
 
@@ -402,13 +398,8 @@ the threshold of `Synchronous.FluxDecayPumped.driven_mem_den_iff` (`s' < 0`:
       (driven_floquetUnstable_of_damping f hH hω.ne' hν hτ hneg)
     refine ⟨e1, he1, fun ε hε hlt => iff_of_false ?_ (fun h => absurd h.1 (not_lt.2 hneg.le))⟩
     have hu := h1 ε hε hlt
-    have e : (drivenPumped f hH hω hK hT hν ε).stateMatrix =
-        fun t => (f.machine ε t).stateMatrix :=
-      rfl
-    have hu' : Periodic.FloquetUnstable (drivenPumped f hH hω hK hT hν ε).stateMatrix
-        (drivenPumped f hH hω hK hT hν ε).period := by rw [e]; exact hu
-    exact (connection_proof% Periodic.floquet_not_mem_den_of_floquetUnstable
-      (A := FluxDecayPumped.Model.stateMatrix) (T := FluxDecayPumped.Model.period) hu' hP)
+    exact FluxDecayPumped.not_mem_den_of_stateMatrix (x := drivenPumped f hH hω hK hT hν ε)
+      (B := fun t => (f.machine ε t).stateMatrix) (fun _ => rfl) rfl hu hP
   · obtain ⟨e1, he1, h1⟩ := FluxDecayPumped.driven_mem_den_iff f hH hω hK hT hν hpos (hnd hpos) hP
     exact ⟨e1, he1, fun ε hε hlt => (h1 ε hε hlt).trans (and_iff_right hpos).symm⟩
 
@@ -513,13 +504,8 @@ the threshold of `Synchronous.FluxDecayPumped.converse_mem_den_iff` (`s' < 0`:
       (converse_floquetUnstable_of_damping f hH hω.ne' hν hτ hneg)
     refine ⟨e1, he1, fun ε hε hlt => iff_of_false ?_ (fun h => absurd h.1 (not_lt.2 hneg.le))⟩
     have hu := h1 ε hε hlt
-    have e : (conversePumped f hH hω hK hT hν ε).stateMatrix =
-        fun t => (f.machine ε t).stateMatrix :=
-      rfl
-    have hu' : Periodic.FloquetUnstable (conversePumped f hH hω hK hT hν ε).stateMatrix
-        (conversePumped f hH hω hK hT hν ε).period := by rw [e]; exact hu
-    exact (connection_proof% Periodic.floquet_not_mem_den_of_floquetUnstable
-      (A := FluxDecayPumped.Model.stateMatrix) (T := FluxDecayPumped.Model.period) hu' hP)
+    exact FluxDecayPumped.not_mem_den_of_stateMatrix (x := conversePumped f hH hω hK hT hν ε)
+      (B := fun t => (f.machine ε t).stateMatrix) (fun _ => rfl) rfl hu hP
   · obtain ⟨e1, he1, h1⟩ :=
       FluxDecayPumped.converse_mem_den_iff f hH hω hK hT hν hpos (hnd hpos) hP
     exact ⟨e1, he1, fun ε hε hlt => (h1 ε hε hlt).trans (and_iff_right hpos).symm⟩
@@ -899,19 +885,6 @@ end ConverseBoundary
 
 /-! ## The boundary verdicts as sentences -/
 
-/-- A member whose periodic state matrix `B` has a Floquet multiplier outside the unit circle is
-unstable and satisfies no attractive sentence. -/
-@[tmio TM, powerlib_domain] private theorem pumped_unstable_of_stateMatrix
-    {x : FluxDecayPumped.Model} {B : ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ : ℝ}
-    (hB : ∀ t, x.stateMatrix t = B t) (hτ : x.period = τ) (h : Periodic.FloquetUnstable B τ) :
-    x ∈ family.den (.flow .unstable) ∧
-      ∀ {P : Flow.Property}, (P.Attractive ∨ P = .contractive) → x ∉ family.den (.flow P) := by
-  have h' : Periodic.FloquetUnstable x.stateMatrix x.period := by
-    rw [show x.stateMatrix = B from funext hB, hτ]; exact h
-  refine ⟨(connection_proof% FluxDecayPumped.mem_den_unstable x h'), fun hP => ?_⟩
-  rw [(connection_proof% FluxDecayPumped.mem_den_iff_of_stateMatrix hB hτ hP)]
-  exact Periodic.not_schurStable_of_floquetUnstable h
-
 /-- **The driven-field machines on the first-order boundary, decided at every order.** On the
 boundary `s'² + d'² = (η̂ν)²/16` with `s' > 0`, if `κₖ` (`drivenKappaCoeff`) is the first
 nonvanishing coefficient of the critical exponent of the modal core, then for all small `ε > 0`
@@ -941,8 +914,8 @@ verdict, the sign of `−d'`; with `κ₂ = −T thirdK/(2s')` the third-order o
       fun h' => absurd h' (not_lt.2 hneg.le)⟩⟩
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hun hpos)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
-      ((pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).2 hP) (not_lt.2 hpos.le),
-      fun _ => (pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).1⟩⟩
+      (FluxDecayPumped.not_mem_den_of_stateMatrix (hB ε) rfl (h ε hε hlt) hP) (not_lt.2 hpos.le),
+      fun _ => FluxDecayPumped.mem_den_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)⟩⟩
 
 /-- **The driven-field machines at the doubly degenerate point, decided beyond third order.** On
 the first-order boundary with `s' > 0`, `d' = 0` and `48κν²τ³ = 7s'(1 + 9ν²τ²)`, where the
@@ -1028,8 +1001,8 @@ when `κₖ > 0` (`converse_boundary_all_orders`). -/
       fun h' => absurd h' (not_lt.2 hneg.le)⟩⟩
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hun hpos)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
-      ((pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).2 hP) (not_lt.2 hpos.le),
-      fun _ => (pumped_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)).1⟩⟩
+      (FluxDecayPumped.not_mem_den_of_stateMatrix (hB ε) rfl (h ε hε hlt) hP) (not_lt.2 hpos.le),
+      fun _ => FluxDecayPumped.mem_den_unstable_of_stateMatrix (hB ε) rfl (h ε hε hlt)⟩⟩
 
 /-- **The converse machines at the doubly degenerate point, decided beyond third order.** On the
 first-order boundary with `s' > 0`, `d' = 0` and `48κν²τ³ = 7s'(1 + 9ν²τ²)`
@@ -1147,8 +1120,8 @@ instability under `¬C`. -/
       fun h' => absurd hC h'⟩⟩
   · obtain ⟨e, he, h⟩ := exists_forall_of_eventually_nhdsGT_zero (hu hC)
     exact ⟨e, he, fun ε hε hlt => ⟨iff_of_false
-      ((pumped_unstable_of_stateMatrix (hB ε) (hτ ε) (h ε hε hlt)).2 hP) hC,
-      fun _ => (pumped_unstable_of_stateMatrix (hB ε) (hτ ε) (h ε hε hlt)).1⟩⟩
+      (FluxDecayPumped.not_mem_den_of_stateMatrix (hB ε) (hτ ε) (h ε hε hlt) hP) hC,
+      fun _ => FluxDecayPumped.mem_den_unstable_of_stateMatrix (hB ε) (hτ ε) (h ε hε hlt)⟩⟩
 
 /-- `0 ^ 2 + y < z` from `y < z`. -/
 @[tmio T, powerlib_foundation] private theorem zero_sq_add_lt {y z : ℝ} (h : y < z) :

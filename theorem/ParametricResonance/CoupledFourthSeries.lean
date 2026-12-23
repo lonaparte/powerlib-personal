@@ -58,7 +58,7 @@ namespace powerlib.ParametricResonance.CoupledFourthSeries
 
 open Matrix Complex Filter Topology Finset
 open scoped Matrix.Norms.Operator
-open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj c0_ne)
+open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj c0_ne cj_zero norm_modal_le)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 open CoupledThirdOrder (grade0 physCoupledN)
@@ -124,7 +124,6 @@ forcing of order `3` at `±1` differs from that of the truncation only in its gr
     fun n m => by rw [GData.cG_succ, GData.rhsG]
   have hb : T.base = G.base := rfl
   have hTL : (T.L : ℤ) = 3 := rfl
-  have cj0 : cj (0 : Fin 2 ⊕ Y → ℂ) = 0 := by funext i; simp [cj]
   -- order 1
   have drv0 : ∀ m, driveL G.lin G.cG 0 m = driveL T.linG T.cG 0 m := by
     intro m
@@ -144,7 +143,7 @@ forcing of order `3` at `±1` differs from that of the truncation only in its gr
       aL, bL, cG0, Nat.sub_self, Nat.reduceAdd, Nat.reduceSub, lin0G]
     rw [c0_ne (by omega : m + 2 ≠ 1), c0_ne (by omega : m ≠ 1), c0_ne (by omega : m - 2 ≠ 1),
       c0_ne (by omega : -m ≠ 1)]
-    simp [HData.solve_zero, cj0]
+    simp [HData.solve_zero, cj_zero]
   have e1f : G.cG 1 = T.cG 1 := funext e1
   -- order 2
   have l10 : ∀ m, -5 ≤ m → m ≤ 7 → G.lin 1 c0 m = T.linG 1 c0 m := by
@@ -179,8 +178,7 @@ forcing of order `3` at `±1` differs from that of the truncation only in its gr
       have := mem3 h hh
       rw [lt_abs] at this
       omega
-    simp only [driveL, Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-      Nat.sub_self, Nat.reduceSub, cG0, dG0, e1f, l11, l20, lin0G, lin0T,
+    simp only [driveL_two, cG0, dG0, e1f, l11, l20, lin0G, lin0T,
       e2 (m + 2) (by omega) (by omega), e2 m (by omega) (by omega),
       e2 (m - 2) (by omega) (by omega)]
   have e3 : ∀ m, -3 ≤ m → m ≤ 3 → G.cG 3 m = T.cG 3 m := by
@@ -210,7 +208,7 @@ forcing of order `3` at `±1` differs from that of the truncation only in its gr
       (by omega), c1z (1 + 2 * k - 2) (by omega) (by omega) (by omega),
       c1z (-(1 + 2 * k)) (by omega) (by omega) (by omega), c0_ne (by omega : 1 + 2 * k ≠ 1),
       c0_ne (by omega : -(1 + 2 * k) ≠ 1)]
-    simp [cj0]
+    simp [cj_zero]
   -- the boundary harmonic `−7` of order 2 of the truncation
   have d7 : T.cG 2 (-7) = 0 := by
     rw [dS]
@@ -224,7 +222,7 @@ forcing of order `3` at `±1` differs from that of the truncation only in its gr
     rw [c1z (-7 + 2) (by omega) (by omega) (by omega), c1z (-7) (by omega) (by omega) (by omega),
       c1z (-7 - 2) (by omega) (by omega) (by omega), c1z (-(-7)) (by omega) (by omega) (by omega),
       c0_ne (by omega : (-7 : ℤ) ≠ 1), c0_ne (by omega : -(-7 : ℤ) ≠ 1)]
-    simp [HData.solve_zero, cj0]
+    simp [HData.solve_zero, cj_zero]
   -- order 4 without the grade-1 term
   have drv3 : ∀ m, -1 ≤ m → m ≤ 1 →
       driveL G.lin G.cG 3 m - G.lin 1 (G.cG 2) m =
@@ -241,8 +239,7 @@ forcing of order `3` at `±1` differs from that of the truncation only in its gr
       have := mem3 h hh
       rw [lt_abs] at this
       omega
-    simp only [driveL, Finset.sum_range_succ, Finset.sum_range_zero, zero_add,
-      Nat.sub_self, Nat.sub_zero, Nat.reduceSub, cG0, dG0, l21, l30, lin0G, lin0T,
+    simp only [driveL_three, cG0, dG0, l21, l30, lin0G, lin0T,
       e3 (m + 2) (by omega) (by omega), e3 m (by omega) (by omega),
       e3 (m - 2) (by omega) (by omega)]
     abel
@@ -401,15 +398,7 @@ grade `0` the modulated core (harmonics `0`, `±1`), grade `1` the modal remaind
     refine Summable.of_nonneg_of_le (fun _ => by positivity) (fun h => ?_) (hR0.mul_left (c ^ 2))
     have hk : ‖(physCoupledI P Q As ω A0' A1 Rh).K 1 h‖ ≤ c * ‖Rh 0 h‖ := by
       show ‖modU * (Q' * Rh 0 h * P') * modV‖ ≤ c * ‖Rh 0 h‖
-      calc ‖modU * (Q' * Rh 0 h * P') * modV‖
-          ≤ ‖(modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ * (‖Q'‖ * ‖Rh 0 h‖ * ‖P'‖) *
-            ‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ := by
-            refine (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right
-              ((Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_left
-                ((Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right
-                  (Matrix.linfty_opNorm_mul _ _) (norm_nonneg _))) (norm_nonneg _)))
-              (norm_nonneg _))
-        _ = c * ‖Rh 0 h‖ := by ring
+      exact (norm_modal_le Q' (Rh 0 h) P').trans_eq (by ring)
     calc ‖(physCoupledI P Q As ω A0' A1 Rh).K 1 h‖ ^ 2 ≤ (c * ‖Rh 0 h‖) ^ 2 :=
           pow_le_pow_left₀ (norm_nonneg _) hk 2
       _ = c ^ 2 * ‖Rh 0 h‖ ^ 2 := by ring

@@ -101,8 +101,9 @@ Results.
 Family and connection conclusions.
 * `FluxDecayPumped.family : Family Model Spectral.Requirement 3 0` (`Periodic.floquetFamily`):
   `chain_le_semantics` (every translation is sound), `exact_attractive`, `den_attractive`,
-  `mem_den_unstable`, `mem_den_iff_of_stateMatrix` (a member with a known periodic state
-  matrix); `weakPumped_zero_mem_den_lyapunovStable` and `not_exact_lyapunovStable` (the boundary
+  `mem_den_unstable`, `mem_den_iff_of_stateMatrix`, `mem_den_unstable_of_stateMatrix`,
+  `not_mem_den_of_stateMatrix` (a member with a known periodic state matrix);
+  `weakPumped_zero_mem_den_lyapunovStable` and `not_exact_lyapunovStable` (the boundary
   witness: the Lyapunov translation is sound, not exact).
 * The parametric verdicts as sentences: `weak_mem_den_iff`, `weak_mem_den_unstable`,
   `driven_mem_den_iff`, `driven_mem_den_unstable`, `converse_mem_den_iff`,
@@ -293,20 +294,22 @@ monodromy of `B` over `τ` is Schur stable (`den_attractive` read at the member)
 
 /-- A member whose periodic state matrix `B` has a Floquet multiplier outside the unit circle is
 unstable. -/
-@[tmio TM, powerlib_domain] private theorem mem_den_unstable_of_stateMatrix {x : Model}
+@[tmio TM, powerlib_domain] theorem mem_den_unstable_of_stateMatrix {x : Model}
     {B : ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ : ℝ} (hB : ∀ t, x.stateMatrix t = B t)
     (hτ : x.period = τ) (h : Periodic.FloquetUnstable B τ) :
-    x ∈ family.den (.flow .unstable) := by
+    connection% (x ∈ family.den (.flow .unstable)) := by
+  show x ∈ family.den (.flow .unstable)
   refine (connection_proof% mem_den_unstable x ?_)
   rw [show x.stateMatrix = B from funext hB, hτ]
   exact h
 
 /-- Such a member satisfies no attractive sentence. -/
-@[tmio TM, powerlib_domain] private theorem not_mem_den_of_stateMatrix {x : Model}
+@[tmio TM, powerlib_domain] theorem not_mem_den_of_stateMatrix {x : Model}
     {B : ℝ → Matrix (Fin 3) (Fin 3) ℝ} {τ : ℝ} (hB : ∀ t, x.stateMatrix t = B t)
     (hτ : x.period = τ) (h : Periodic.FloquetUnstable B τ) {P : Flow.Property}
     (hP : P.Attractive ∨ P = .contractive) :
-    x ∉ family.den (.flow P) := by
+    connection% (x ∉ family.den (.flow P)) := by
+  show x ∉ family.den (.flow P)
   rw [(connection_proof% mem_den_iff_of_stateMatrix hB hτ hP)]
   exact Periodic.not_schurStable_of_floquetUnstable h
 

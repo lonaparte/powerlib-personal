@@ -83,9 +83,10 @@ Results.
   recursion.
 * `HData.solve_spec`, `HData.coeff0` … `HData.coeff3`, `HData.c1_eq_zero`, `HData.c2_eq_zero`,
   `HData.c3_eq_zero` — the harmonic equations and supports; `HData.solve_one_p`,
-  `HData.solve_neg_one_q`, `HData.solve_zero`, `c0_ne`, `even_ne`.
-* `cj_zero`, `cj_add`, `cj_sub`, `cj_smul`, `cj_sum`, `cj_ofReal_smul`, `cj_ofReal_pow_smul`,
-  `norm_cj_le`, `norm_ofReal_pow_smul_le` — the conjugation `cj`.
+  `HData.solve_neg_one_q`, `HData.solve_one_add`, `HData.solve_neg_one_add`, `HData.solve_zero`,
+  `c0_ne`, `even_ne`.
+* `cj_zero`, `cj_single`, `cj_add`, `cj_sub`, `cj_smul`, `cj_sum`, `cj_ofReal_smul`,
+  `cj_ofReal_pow_smul`, `norm_cj_le`, `norm_ofReal_pow_smul_le` — the conjugation `cj`.
 * `hr`, `HData.eh`, `HData.ev`, `HData.modC`, `HData.eh_add`, `HData.star_eh`,
   `HData.hasDerivAt_eh`, `HData.hasDerivAt_ev`, `HData.ev_add`, `HData.ev_sub`, `HData.ev_smul`,
   `HData.ev_mulVec`, `HData.ev_lin`, `HData.ev_cj`, `HData.hasDerivAt_ev_of_coeff` — harmonic
@@ -94,8 +95,8 @@ Results.
   `HData.residual_eq`, `HData.norm_eh`, `HData.norm_ev_le`, `HData.norm_modC_le`,
   `HData.resConst`, `HData.resConst_nonneg`, `HData.norm_residual_le`, `HData.continuous_eh`,
   `HData.continuous_ev`, `HData.continuous_modC` — the approximate solution.
-* `modV`, `modU`, `modU_mul_modV`, `modV_mul_modU`, `modV_cj`, `realify`, `realify2`,
-  `realify_add`, `realify_sub`, `realify_mulVec`, `realify_conj`, `norm_realify_le`,
+* `modV`, `modU`, `modU_mul_modV`, `modV_mul_modU`, `modV_cj`, `norm_modal_le`, `realify`,
+  `realify2`, `realify_add`, `realify_sub`, `realify_mulVec`, `realify_conj`, `norm_realify_le`,
   `det_realify2`, `trace_realify2`, `mixedDet_realify2`, `coreData`, `fullB_modal` — real and
   modal coordinates.
 * `norm_sub_transition_le` — variation of constants for an approximate matrix solution.
@@ -257,7 +258,8 @@ omit [Fintype Y] [DecidableEq Y] in
   funext i; simp [cj]
 
 omit [Fintype Y] in
-@[tmio T, powerlib_foundation] private theorem cj_single :
+/-- `cj e_p = e_q`. -/
+@[tmio T, powerlib_foundation] theorem cj_single :
     cj (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ) = Pi.single (Sum.inl 1) 1 := by
   funext i
   rcases i with k | y
@@ -289,6 +291,22 @@ variable (D : HData Y)
 /-- `solve (−1) v` has no `q` component (the kernel direction at `m = −1`). -/
 @[tmio T, powerlib_foundation] theorem solve_neg_one_q (v : Fin 2 ⊕ Y → ℂ) :
     D.solve (-1) v (Sum.inl 1) = 0 := by simp [solve]
+
+/-- At `m = 1` the solve ignores the `p` direction (the kernel of `j·1·ν − Λ`). -/
+@[tmio T, powerlib_foundation] theorem solve_one_add (v : Fin 2 ⊕ Y → ℂ) (x : ℂ) :
+    D.solve 1 (v + x • Pi.single (Sum.inl 0) 1) = D.solve 1 v := by
+  funext i
+  rcases i with k | y
+  · fin_cases k <;> simp [solve]
+  · simp [solve]
+
+/-- At `m = −1` the solve ignores the `q` direction. -/
+@[tmio T, powerlib_foundation] theorem solve_neg_one_add (v : Fin 2 ⊕ Y → ℂ) (x : ℂ) :
+    D.solve (-1) (v + x • Pi.single (Sum.inl 1) 1) = D.solve (-1) v := by
+  funext i
+  rcases i with k | y
+  · fin_cases k <;> simp [solve]
+  · simp [solve]
 
 /-- `solve m 0 = 0`. -/
 @[tmio T, powerlib_foundation] theorem solve_zero (m : ℤ) :
@@ -899,6 +917,19 @@ def modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ := fromBlocks !![1 / 2, I / 2;
   · fin_cases k <;> simp [modV, cj, fromBlocks_mulVec, Matrix.mulVec, dotProduct,
       Fin.sum_univ_two] <;> ring
   · simp [modV, cj, fromBlocks_mulVec]
+
+/-- The modal form of a matrix product is bounded by the product of the norms:
+`‖modU (Q' M P') modV‖ ≤ ‖modU‖ (‖Q'‖ ‖M‖ ‖P'‖) ‖modV‖`. -/
+@[tmio T, powerlib_foundation] theorem norm_modal_le {X : Type*} [Fintype X]
+    (Q' : Matrix (Fin 2 ⊕ Y) X ℂ) (M : Matrix X X ℂ) (P' : Matrix X (Fin 2 ⊕ Y) ℂ) :
+    ‖(modU * (Q' * M * P') * modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ ≤
+      ‖(modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ * (‖Q'‖ * ‖M‖ * ‖P'‖) *
+        ‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ :=
+  (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right
+    ((Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_left
+      ((Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right
+        (Matrix.linfty_opNorm_mul _ _) (norm_nonneg _))) (norm_nonneg _)))
+    (norm_nonneg _))
 
 /-- The real `n × 2` matrix `Z` with `Z (1, −j)ᵀ = v`: columns `Re v`, `−Im v`. -/
 def realify (v : Fin 2 ⊕ Y → ℂ) : Matrix (Fin 2 ⊕ Y) (Fin 2) ℝ :=

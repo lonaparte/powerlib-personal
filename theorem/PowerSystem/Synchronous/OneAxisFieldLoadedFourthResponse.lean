@@ -10,9 +10,9 @@ response `y₂ = w₀ + Re{w₁ e^{2jνt}} + Re{w₂ e^{4jνt}}` (`Loaded.y2`) a
 response `y₃ = v₀ + Re{v₁ e^{2jνt}} + Re{v₂ e^{4jνt}} + Re{v₃ e^{6jνt}}` (`Loaded.y3`):
 * the harmonics of `h₄` (`smH4_harmonic`): `h₄(t) = Re ĥ₀ + ∑_{n=1}^{4} Re{ĥₙ e^{2jnνt}}`
   with `ĥₙ = h4 n`, a linear combination, with the machine constants, of the harmonic
-  amplitudes of the products `k₀⁴`, `k₀³k₂` (`ForcedOrbitFourth.quartAmp`), `k₀²y₀`, `k₀k₂y₀`,
-  `k₀²y₂` (`ForcedOrbitFourth.kkyAmp`), `k₀u₀`, `k₂u₀`, `k₀u₂` (`ForcedOrbitFourth.kuAmp`,
-  `u = y₃`), `y₀²`, `y₀y₂` (`ForcedOrbitFourth.yyAmp`) and of `y₃,₁`;
+  amplitudes of the products `k₀⁴`, `k₀³k₂` (`CoupledOrbitMixed.quartAmp`), `k₀²y₀`, `k₀k₂y₀`,
+  `k₀²y₂` (`CoupledOrbitMixed.kkyAmp`), `k₀u₀`, `k₂u₀`, `k₀u₂` (`CoupledOrbitMixed.kuAmp`,
+  `u = y₃`), `y₀²`, `y₀y₂` (`CoupledOrbitMixed.yyAmp`) and of `y₃,₁`;
 * the fourth-order response (`fourth_order_response`): `y₄ = u₀ + ∑_{n=1}^{4} Re{uₙ e^{2jnνt}}`
   with `u₀ = −∂ₓF(q₀)⁻¹ Re ĥ₀`, `uₙ = (2jnνI − ∂ₓF(q₀))⁻¹ ĥₙ` is a `π/ν`-periodic solution of
   `ẏ₄ = ∂ₓF(q₀) y₄ + h₄`; its harmonics reach `8ν`;
@@ -27,8 +27,8 @@ Scope.
 * The amplitudes are definitions in the machine data, not one expanded rational expression.
 
 Source: `Loaded.smH4_point`, `Loaded.smB4_point`, `Loaded.smDx_point`, `Loaded.third_order_response`
-(the construction of `y₄` is that of `y₃`); `ForcedOrbitFourth.quart_harm`,
-`ForcedOrbitFourth.kky_harm`, `ForcedOrbitFourth.ku_harm`, `ForcedOrbitFourth.yy_harm`,
+(the construction of `y₄` is that of `y₃`); `CoupledOrbitMixed.quart_harm`,
+`CoupledOrbitMixed.kky_harm`, `CoupledOrbitMixed.ku_harm`, `CoupledOrbitMixed.yy_harm`,
 `HopfThree.hopf_res`, `ForcedOrbit.harm_hasDerivAt`; harmonic balance (Nayfeh–Mook,
 *Nonlinear Oscillations*, Ch. 4).
 
@@ -57,7 +57,7 @@ namespace powerlib.Synchronous.OneAxisFieldPumped
 open Matrix Complex
 open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (smDx harm jacX matX)
-open powerlib.ParametricResonance.ForcedOrbitFourth (tsum5 tsum5_add tsum5_smul tsum5_three
+open powerlib.ParametricResonance.CoupledOrbitMixed (tsum5 tsum5_add tsum5_smul tsum5_three
   quartAmp kkyAmp kuAmp yyAmp quart_harm kky_harm ku_harm yy_harm)
 
 namespace Loaded
@@ -95,8 +95,8 @@ def h4 (n : Fin 5) : Fin 3 → ℂ := ![0, m.h4amp1 n, m.h4amp2 n]
 def h4c : Fin 3 → ℝ := fun i => (m.h4 0 i).re
 
 /-- **The harmonics of the fourth-order forcing**: `h₄(t) = h4c + ∑_{n=1}^{4} Re{ĥₙ e^{2jnνt}}`
-(`smH4_point`, `ForcedOrbitFourth.quart_harm`, `ForcedOrbitFourth.kky_harm`,
-`ForcedOrbitFourth.ku_harm`, `ForcedOrbitFourth.yy_harm`). -/
+(`smH4_point`, `CoupledOrbitMixed.quart_harm`, `CoupledOrbitMixed.kky_harm`,
+`CoupledOrbitMixed.ku_harm`, `CoupledOrbitMixed.yy_harm`). -/
 @[tmio M, powerlib_domain] theorem smH4_harmonic (ha : m.Xd' + m.Xe ≠ 0)
     (hq : m.Xq + m.Xe ≠ 0) (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) (t : ℝ) :
     ForcedOrbitFourth.smH4 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z m.y2 m.y3 t =

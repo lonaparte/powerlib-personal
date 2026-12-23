@@ -20,7 +20,7 @@ goes one order further, with the fourth-order data `ForcedOrbitFourth.smH4`,
 * `smooth_B4_bound`: for a `C⁶` field, the variational matrix along it is
   `A + εA₁ + ε²A₂ + ε³A₃ + ε⁴A₄ + O(ε⁵)`, `A₄ = D_x(∂ₓF)(q₀) y₄ + B₄`;
 * `jacobian_coeff_four`: for an analytic field with periodic responses `y₂`, `y₃`, `y₄`, the
-  third coefficient of the variational series is `R₂ = A₄`
+  first three coefficients of the variational series are `R₀ = A₂`, `R₁ = A₃`, `R₂ = A₄`
   (`JacobianApprox.jacobian_coeff_approx` at `m = 2`).
 
 Scope.
@@ -47,7 +47,7 @@ Results.
 * `smooth_h4_bound` — the residual of the fourth-order truncation of the forced orbit is
   `O(ε⁵)`.
 * `smooth_B4_bound` — the Jacobian along it is `A + εA₁ + … + ε⁴A₄ + O(ε⁵)`.
-* `jacobian_coeff_four` — `R₂ = A₄ = D_x(∂ₓF)(q₀) y₄ + B₄`.
+* `jacobian_coeff_four` — `R₀ = A₂`, `R₁ = A₃`, `R₂ = A₄ = D_x(∂ₓF)(q₀) y₄ + B₄`.
 
 Corrections.
 None: an extension (the next order of `ForcedOrbitThird.smooth_h3_bound`,
@@ -583,7 +583,8 @@ variable {X : Type*} [Fintype X] [DecidableEq X]
 `SmoothAllOrders.jacobian_coeff_low` (an analytic field, `T`-periodic second- and third-order
 responses `y₂`, `y₃`, the power series `A + ε(A₀' + Re{A₁ e^{jωt}}) + ε² ∑ₙ εⁿ Rₙ(t)` of the
 variational matrix along the small forced orbits) and a `T`-periodic fourth-order response
-`ẏ₄ = A y₄ + h₄` (`smH4`): `R₂ = A₄ = D_x(∂ₓF)(q₀) y₄ + B₄` (`smB4`). The truncation
+`ẏ₄ = A y₄ + h₄` (`smH4`): `R₀ = A₂`, `R₁ = A₃` (as in `SmoothAllOrders.jacobian_coeff_low`)
+and `R₂ = A₄ = D_x(∂ₓF)(q₀) y₄ + B₄` (`smB4`). The truncation
 `εy₁ + ε²y₂ + ε³y₃ + ε⁴y₄` solves the forced system up to `O(ε⁵)` (`smooth_h4_bound`) and the
 variational matrix along it is `A + εA₁ + ε²A₂ + ε³A₃ + ε⁴A₄ + O(ε⁵)` (`smooth_B4_bound`), so
 `JacobianApprox.jacobian_coeff_approx` at `m = 2` applies. -/
@@ -607,7 +608,9 @@ variational matrix along it is `A + εA₁ + ε²A₂ + ε³A₃ + ε⁴A₄ + O
         ε • (A0' *ᵥ y t)) t) →
       ∀ t, smJ F q0 Vh ω A0' ε t (y t) = physJ (matX F q0) A0' (smA1 F q0 Vh z)
         (fun ε t => ∑' n, ε ^ n • R n t) ω ε t) :
-    R 2 = fun t => smDx F q0 (y₄ t) + smB4 F q0 Vh ω z y₂ y₃ t := by
+    R 0 = (fun t => smDx F q0 (y₂ t) + smB2 F q0 Vh ω z t) ∧
+      R 1 = (fun t => smDx F q0 (y₃ t) + smB3 F q0 Vh ω z y₂ t) ∧
+      R 2 = fun t => smDx F q0 (y₄ t) + smB4 F q0 Vh ω z y₂ y₃ t := by
   have hF3 : ContDiffAt ℝ 3 F q0 := hF.contDiffAt
   have hF5 : ContDiffAt ℝ 5 F q0 := hF.contDiffAt
   have hF6 : ContDiffAt ℝ 6 F q0 := hF.contDiffAt
@@ -737,9 +740,9 @@ variational matrix along it is `A + εA₁ + ε²A₂ + ε³A₃ + ε⁴A₄ + O
     rw [e]
     exact hJ4 ε h0.le (h1.trans hε₀2) t
   have h := JacobianApprox.jacobian_coeff_approx hF hF0 hω A0' hL hR hz hr hRb hRJ 2 hε₀ hyap
-    hρc hρp hya hS 2 le_rfl
-  rw [h, hSd]
-  simp
+    hρc hρp hya hS
+  exact ⟨(h 0 (by norm_num)).trans (by simp [hSd]), (h 1 (by norm_num)).trans (by simp [hSd]),
+    (h 2 le_rfl).trans (by simp [hSd])⟩
 
 end Coeff
 

@@ -29,14 +29,15 @@ Scope.
   grade `1` on `|h| ≤ 2`; the higher grades enter `a₃`, `b₃` only through `κ_a`, `κ_b`.
 * Generic mathematics; no model family.
 
-Source: `GradedHarmonic.GData.cG_succ`, `CoupledSecondCoeffs.rhsG_one`,
-`CoupledSecondCoeffs.drive_two`, `CoupledKappaTruncation.rhsG_zero`,
-`BlockThirdOrderClosedForm.HData.solve` (`theorem/ParametricResonance/GradedHarmonic.lean`,
-`theorem/ParametricResonance/CoupledSecondCoeffs.lean`); the item "`harmG G 2` of the loaded
+Source: `GradedHarmonic.GData.cG_succ`, `GradedHarmonic.GData.rhsG_zero`,
+`GradedHarmonic.GData.rhsG_one`, `GradedHarmonic.driveL_two`,
+`BlockThirdOrderClosedForm.HData.solve`, `BlockThirdOrderClosedForm.HData.solve_one_add`,
+`BlockThirdOrderClosedForm.HData.solve_neg_one_add`
+(`theorem/ParametricResonance/GradedHarmonic.lean`,
+`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`); the item "`harmG G 2` of the loaded
 machine in closed form" of `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean`.
 
 Results.
-* `solve_one_add`, `solve_neg_one_add` — the kernel direction is invisible to the solve.
 * `coeffs_three_explicit` — `a₁, …, b₃` in explicit form.
 * `harmG_two_explicit` — `harmG G 2` in explicit form.
 
@@ -51,29 +52,11 @@ noncomputable section
 namespace powerlib.ParametricResonance.CoupledThirdExplicit
 
 open Matrix Complex Finset
-open BlockThirdOrderClosedForm (HData c0 cj realify2)
+open BlockThirdOrderClosedForm (HData c0 cj cj_zero cj_single realify2)
 open GradedHarmonic
 open CoupledThirdOrder (harmG)
-open CoupledSecondCoeffs (rhsG_one drive_two)
-open CoupledKappaTruncation (rhsG_zero)
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
-
-/-- At `m = 1` the solve ignores the `p` direction (the kernel of `j·1·ν − Λ`). -/
-@[tmio T, powerlib_foundation] theorem solve_one_add (D : HData Y) (v : Fin 2 ⊕ Y → ℂ) (x : ℂ) :
-    D.solve 1 (v + x • Pi.single (Sum.inl 0) 1) = D.solve 1 v := by
-  funext i
-  rcases i with k | y
-  · fin_cases k <;> simp [HData.solve]
-  · simp [HData.solve]
-
-/-- At `m = −1` the solve ignores the `q` direction. -/
-@[tmio T, powerlib_foundation] theorem solve_neg_one_add (D : HData Y) (v : Fin 2 ⊕ Y → ℂ)
-    (x : ℂ) : D.solve (-1) (v + x • Pi.single (Sum.inl 1) 1) = D.solve (-1) v := by
-  funext i
-  rcases i with k | y
-  · fin_cases k <;> simp [HData.solve]
-  · simp [HData.solve]
 
 /-- **The coefficients of the graded recursion to third order in explicit form.** If grade `0`
 acts as `c ↦ K₀c(m) + K₊c(m − 2) + K₋c(m + 2)` and grade `1` as
@@ -111,11 +94,7 @@ acts as `c ↦ K₀c(m) + K₊c(m − 2) + K₋c(m + 2)` and grade `1` as
         (Sum.inl 1) := by
   intro e C3 C1 Cm1 a1 b1 D3 D1 Dm1 Dm3
   have c0' : ∀ m : ℤ, (c0 m : Fin 2 ⊕ Y → ℂ) = if m = 1 then e else 0 := fun m => rfl
-  have cje : cj e = Pi.single (Sum.inl 1) 1 := by
-    funext i; rcases i with i | i
-    · fin_cases i <;> simp [e, cj]
-    · simp [e, cj]
-  have cj0 : cj (0 : Fin 2 ⊕ Y → ℂ) = 0 := by funext i; simp [cj]
+  have cje : cj e = Pi.single (Sum.inl 1) 1 := cj_single
   have sz : ∀ m, G.base.solve m (0 : Fin 2 ⊕ Y → ℂ) = 0 := HData.solve_zero _
   have ha1 : G.aG 1 = a1 := by
     simp only [GData.aG, aL, driveL, zero_add, Finset.sum_range_one, Nat.sub_zero,
@@ -129,25 +108,25 @@ acts as `c ↦ K₀c(m) + K₊c(m − 2) + K₋c(m + 2)` and grade `1` as
   have hc1 : ∀ m, G.cG 1 m = if m = 3 then C3 else if m = 1 then C1 else if m = -1 then Cm1
       else 0 := by
     intro m
-    rw [GData.cG_succ, GData.rhsG, ← GData.rhsG, rhsG_zero, GData.cG_zero, h0, ha1, hb1]
+    rw [GData.cG_succ, GData.rhsG, ← GData.rhsG, GData.rhsG_zero, GData.cG_zero, h0, ha1, hb1]
     by_cases m3 : m = 3
     · subst m3
-      norm_num [c0', C3, cj0]
+      norm_num [c0', C3, cj_zero]
     by_cases m1 : m = 1
     · subst m1
       simp only [c0', ite_true,
         show ¬((1 : ℤ) + 2 = 1) by norm_num, show ¬(-(1 : ℤ) = 1) by norm_num, ite_false,
-        mulVec_zero, add_zero, smul_zero, cj0, sub_eq_add_neg, ← neg_smul]
-      rw [solve_one_add]; simp [C1, m3]
+        mulVec_zero, add_zero, smul_zero, cj_zero, sub_eq_add_neg, ← neg_smul]
+      rw [HData.solve_one_add]; simp [C1, m3]
     by_cases m2 : m = -1
     · subst m2
       simp only [c0', show ¬((-1 : ℤ) = 1) by norm_num,
         show (-1 : ℤ) + 2 = 1 by norm_num, show -(-1 : ℤ) = 1 by norm_num, ite_true, ite_false,
         mulVec_zero, zero_add, smul_zero, cje, sub_eq_add_neg, ← neg_smul]
-      rw [solve_neg_one_add]; simp [Cm1]
+      rw [HData.solve_neg_one_add]; simp [Cm1]
     · simp only [c0', show ¬(m = 1) from m1, show ¬(m - 2 = 1) by omega,
         show ¬(m + 2 = 1) by omega, show ¬(-m = 1) by omega, ite_false, mulVec_zero, add_zero,
-        smul_zero, cj0, sub_zero, sz, m3, m2]
+        smul_zero, cj_zero, sub_zero, sz, m3, m2]
   have c1' : ∀ m, G.cG 1 m = if m = 3 then C3 else if m = 1 then C1 else if m = -1 then Cm1
       else 0 := hc1
   have ha2 : G.aG 2 = (Kp *ᵥ Cm1 + K0 *ᵥ C1 + Km *ᵥ C3 + L0 *ᵥ e) (Sum.inl 0) := by
@@ -163,40 +142,40 @@ acts as `c ↦ K₀c(m) + K₊c(m − 2) + K₋c(m + 2)` and grade `1` as
   have hr : ∀ m, G.cG 2 m = G.base.solve m (G.linG 0 (G.cG 1) m + G.linG 1 (G.cG 0) m -
       (G.aG 1 • G.cG 1 m + G.bG 1 • cj (G.cG 1 (-m)) + (G.aG 2 • G.cG 0 m +
         G.bG 2 • cj (G.cG 0 (-m))))) := fun m => by
-    rw [GData.cG_succ, GData.rhsG, ← GData.rhsG, rhsG_one]
+    rw [GData.cG_succ, GData.rhsG, ← GData.rhsG, GData.rhsG_one]
   have c2_3 : G.cG 2 3 = D3 := by
     rw [hr, h0, h1, GData.cG_zero, ha1, hb1]
     simp only [c1', c0']
-    norm_num [cj0]
+    norm_num [cj_zero]
     simp only [D3]; congr 1; abel
   have c2_1 : G.cG 2 1 = D1 := by
     rw [hr, h0, h1, GData.cG_zero, ha1, hb1]
     simp only [c1', c0']
-    norm_num [cj0]
+    norm_num [cj_zero]
     rw [show K0 *ᵥ C1 + Kp *ᵥ Cm1 + Km *ᵥ C3 + L0 *ᵥ e -
         (a1 • C1 + b1 • cj Cm1 + G.aG 2 • e) =
       (Kp *ᵥ Cm1 + K0 *ᵥ C1 + Km *ᵥ C3 + L0 *ᵥ e - a1 • C1 - b1 • cj Cm1) +
-        (-G.aG 2) • e by rw [neg_smul]; abel, solve_one_add]
+        (-G.aG 2) • e by rw [neg_smul]; abel, HData.solve_one_add]
   have c2_m1 : G.cG 2 (-1) = Dm1 := by
     rw [hr, h0, h1, GData.cG_zero, ha1, hb1]
     simp only [c1', c0']
-    norm_num [cj0, cje]
+    norm_num [cj_zero, cje]
     rw [show K0 *ᵥ Cm1 + Km *ᵥ C1 + Lm1 *ᵥ e -
         (a1 • Cm1 + b1 • cj C1 + G.bG 2 • Pi.single (Sum.inl 1) 1) =
       (K0 *ᵥ Cm1 + Km *ᵥ C1 + Lm1 *ᵥ e - a1 • Cm1 - b1 • cj C1) +
-        (-G.bG 2) • Pi.single (Sum.inl 1) 1 by rw [neg_smul]; abel, solve_neg_one_add]
+        (-G.bG 2) • Pi.single (Sum.inl 1) 1 by rw [neg_smul]; abel, HData.solve_neg_one_add]
   have c2_m3 : G.cG 2 (-3) = Dm3 := by
     rw [hr, h0, h1, GData.cG_zero, ha1, hb1]
     simp only [c1', c0']
-    norm_num [cj0]
+    norm_num [cj_zero]
     rfl
   refine ⟨ha1, hb1, ha2, hb2, ?_, ?_⟩
-  · simp only [GData.aG, aL, drive_two, h0, h1, GData.cG_zero, h2a]
+  · simp only [GData.aG, aL, driveL_two, h0, h1, GData.cG_zero, h2a]
     rw [c2_1, show (1 : ℤ) - 2 = -1 by norm_num, c2_m1, show (1 : ℤ) + 2 = 3 by norm_num, c2_3]
     simp only [c1']
     norm_num
     ring
-  · simp only [GData.bG, bL, drive_two, h0, h1, GData.cG_zero, h2b]
+  · simp only [GData.bG, bL, driveL_two, h0, h1, GData.cG_zero, h2b]
     rw [c2_m1, show (-1 : ℤ) - 2 = -3 by norm_num, c2_m3, show (-1 : ℤ) + 2 = 1 by norm_num,
       c2_1]
     simp only [c1']

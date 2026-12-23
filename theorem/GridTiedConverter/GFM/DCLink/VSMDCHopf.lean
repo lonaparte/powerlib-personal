@@ -76,10 +76,6 @@ def hopfModel (M D C A Is Kp Ki : ℝ) : Model :=
 
 variable (M D C A Is Kp Ki : ℝ)
 
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff' {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.field 0 :=
-  (Spectral.localFamily_isAutonomous _ _ _).mem_den_flow
-
 @[tmio M, powerlib_domain] theorem Model.hopfModel_point :
     (hopfModel M D C A Is Kp Ki).point = WithLp.toLp 2 ![0, 0, 1, 0] := by
   ext i
@@ -537,7 +533,7 @@ violation (`a₁² + a₃² a₀ = a₃ a₂ a₁ = 125/64`). Static evidence on
 @[tmio TM, powerlib_domain] theorem hopfSup_mem_den_locallyAsymptoticallyStable :
     connection% (hopfSup ∈ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff']
+  refine (connection_proof% (Spectral.localFamily_isAutonomous _ _ _).mem_den_flow).mpr ?_
   exact Dynamics.CenterManifold.localAsymptoticStable_of_firstLyapunov_neg_of_charpoly_local
     (isOpen_ne_fun (by fun_prop) continuous_const) (by simp)
     (Model.hopfModel_contDiffOn _ _ _ _ _ _ _)
@@ -549,7 +545,7 @@ violation (`a₁² + a₃² a₀ = a₃ a₂ a₁ = 125/64`). Static evidence on
 @[tmio TM, powerlib_domain] theorem hopfSub_mem_den_unstable :
     connection% (hopfSub ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff']
+  refine (connection_proof% (Spectral.localFamily_isAutonomous _ _ _).mem_den_flow).mpr ?_
   exact Dynamics.CenterManifold.unstable_of_firstLyapunov_pos_of_charpoly_local
     (isOpen_ne_fun (by fun_prop) continuous_const) (by simp)
     (Model.hopfModel_contDiffOn _ _ _ _ _ _ _)

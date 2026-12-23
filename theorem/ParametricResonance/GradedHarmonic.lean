@@ -47,11 +47,11 @@ Coefficients*; Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
 `BlockThirdOrderClosedForm.norm_sub_transition_le`, `LTI.norm_map_algebraMap`.
 
 Results.
-* `driveL`, `aL`, `bL`, `rhsL`, `cL`, `driveL_congr`, `rhsL_congr`, `cL_zero`, `cL_succ` — the
-  harmonic recursion for any grade actions.
+* `driveL`, `aL`, `bL`, `rhsL`, `cL`, `driveL_congr`, `rhsL_congr`, `driveL_two`,
+  `driveL_three`, `cL_zero`, `cL_succ` — the harmonic recursion for any grade actions.
 * `GData`, `GData.base`, `GData.linG`, `GData.cG`, `GData.aG`, `GData.bG`, `GData.rhsG`,
-  `GData.cG_zero`, `GData.cG_succ`, `GData.cG_eq_zero`, `GData.coeffG`, `GData.coeffG_zero` —
-  the graded recursion.
+  `GData.cG_zero`, `GData.cG_succ`, `GData.rhsG_zero`, `GData.rhsG_one`, `GData.rhsG_two`,
+  `GData.cG_eq_zero`, `GData.coeffG`, `GData.coeffG_zero` — the graded recursion.
 * `GData.modK`, `GData.evR_linG`, `GData.ode_G`, `GData.ode_G_zero` — harmonic sums and the
   equations of each order.
 * `GData.ZG`, `GData.zetaG`, `GData.aEG`, `GData.bEG`, `GData.modM`, `GData.zetaG'`,
@@ -155,6 +155,18 @@ omit [Fintype Y] [DecidableEq Y] in
       rw [driveL_congr fun i hi => h i (by omega)]
     simp only [aL, bL, hd, h (n + 1 - (j + 1)) (by omega)]
 
+omit [Fintype Y] [DecidableEq Y] in
+/-- The forcing of order two of a coefficient sequence. -/
+@[tmio T, powerlib_foundation] theorem driveL_two (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (m : ℤ) :
+    driveL lin c 2 m = lin 0 (c 2) m + lin 1 (c 1) m + lin 2 (c 0) m := by
+  simp only [driveL, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- The forcing of order three of a coefficient sequence. -/
+@[tmio T, powerlib_foundation] theorem driveL_three (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (m : ℤ) :
+    driveL lin c 3 m = lin 0 (c 3) m + lin 1 (c 2) m + lin 2 (c 1) m + lin 3 (c 0) m := by
+  simp only [driveL, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+
 variable (lin)
 
 @[tmio T, powerlib_foundation] theorem cL_zero : cL base lin 0 = c0 := by
@@ -197,6 +209,30 @@ def rhsG (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ := rhsL G.linG G.cG n m
 
 @[tmio T, powerlib_foundation] theorem cG_succ (n : ℕ) (m : ℤ) :
     G.cG (n + 1) m = G.base.solve m (G.rhsG n m) := cL_succ _ _ n m
+
+/-- The right-hand side of order one of the graded recursion. -/
+@[tmio T, powerlib_foundation] theorem rhsG_zero (m : ℤ) :
+    G.rhsG 0 m = G.linG 0 (G.cG 0) m - (G.aG 1 • G.cG 0 m + G.bG 1 • cj (G.cG 0 (-m))) := by
+  simp only [GData.rhsG, rhsL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
+    zero_add, Nat.reduceSub]
+  simp only [aL, zero_smul, bL, zero_add, GData.aG, GData.bG]
+
+/-- The right-hand side of order two of the graded recursion. -/
+@[tmio T, powerlib_foundation] theorem rhsG_one (m : ℤ) :
+    G.rhsG 1 m = G.linG 0 (G.cG 1) m + G.linG 1 (G.cG 0) m - (G.aG 1 • G.cG 1 m +
+      G.bG 1 • cj (G.cG 1 (-m)) + (G.aG 2 • G.cG 0 m + G.bG 2 • cj (G.cG 0 (-m)))) := by
+  simp only [GData.rhsG, rhsL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
+    zero_add, Nat.reduceSub, Nat.reduceAdd]
+  simp only [aL, zero_smul, bL, zero_add, GData.aG, GData.bG]
+
+/-- The right-hand side of order three of the graded recursion. -/
+@[tmio T, powerlib_foundation] theorem rhsG_two (m : ℤ) :
+    G.rhsG 2 m = driveL G.linG G.cG 2 m - (G.aG 1 • G.cG 2 m + G.bG 1 • cj (G.cG 2 (-m)) +
+      (G.aG 2 • G.cG 1 m + G.bG 2 • cj (G.cG 1 (-m))) +
+      (G.aG 3 • G.cG 0 m + G.bG 3 • cj (G.cG 0 (-m)))) := by
+  simp only [GData.rhsG, rhsL, Finset.sum_range_succ, Finset.sum_range_zero,
+    zero_add, Nat.reduceSub, Nat.reduceAdd]
+  simp only [aL, zero_smul, bL, zero_add, GData.aG, GData.bG, add_assoc]
 
 @[tmio T, powerlib_foundation] private theorem odd_of_sub_two_mul {m h : ℤ}
     (ho : Odd (m - 2 * h)) : Odd m := by

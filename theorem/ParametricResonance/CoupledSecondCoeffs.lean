@@ -80,7 +80,7 @@ namespace powerlib.ParametricResonance.CoupledSecondCoeffs
 
 open Matrix Complex Set Filter Topology Finset
 open scoped Matrix.Norms.Operator
-open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj)
+open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj norm_modal_le)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 open CoupledThirdOrder (grade0 coupledDataN physCoupledN)
@@ -276,11 +276,8 @@ of the entries. -/
     have hn : ‖Complex.exp (-(I * (k : ℂ) * (ω : ℂ) * (t : ℂ)))‖ = 1 := by
       rw [Complex.norm_exp]; simp
     rw [norm_mul, hn, one_mul, hΦ]
-    refine (LTI.entry_le_opNorm _ i j).trans ?_
-    refine (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-    refine (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-    refine (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-    refine (Matrix.linfty_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+    refine (LTI.entry_le_opNorm _ i j).trans ((norm_modal_le _ _ _).trans ?_)
+    gcongr
     rw [LTI.norm_map_algebraMap]
     exact hb m t (Ioc_subset_Icc_self ht)
   · refine Eventually.of_forall fun t ht => ?_
@@ -427,21 +424,6 @@ coefficient `a_j`, `b_j` is continuous in `z`. -/
     exact ⟨(continuous_apply _).comp (hdr j (fun i _ => hc i) 1),
       (continuous_apply _).comp (hdr j (fun i _ => hc i) (-1))⟩
 
-/-- The right-hand side of order two of the graded recursion. -/
-@[tmio T, powerlib_foundation] theorem rhsG_one (G : GData Y) (m : ℤ) :
-    G.rhsG 1 m = G.linG 0 (G.cG 1) m + G.linG 1 (G.cG 0) m - (G.aG 1 • G.cG 1 m +
-      G.bG 1 • cj (G.cG 1 (-m)) + (G.aG 2 • G.cG 0 m + G.bG 2 • cj (G.cG 0 (-m)))) := by
-  simp only [GData.rhsG, rhsL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
-    zero_add, Nat.reduceSub, Nat.reduceAdd]
-  simp only [aL, zero_smul, bL, zero_add, GData.aG, GData.bG]
-
-omit [DecidableEq Y] in
-/-- The forcing of order two of a coefficient sequence. -/
-@[tmio T, powerlib_foundation] theorem drive_two (G : GData Y)
-    (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (m : ℤ) :
-    driveL G.linG c 2 m = G.linG 0 (c 2) m + G.linG 1 (c 1) m + G.linG 2 (c 0) m := by
-  simp only [driveL, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
-
 omit [DecidableEq X] in
 /-- Grade `g` of `physCoupledN` at harmonic order `L ≥ L'` acts on coefficients vanishing at
 `m − 2h` for `|h| > L'` as at order `L'`. -/
@@ -502,8 +484,8 @@ involve only the remainder harmonics `R̂_{n,h}` with `|h| ≤ 2`. -/
   have hb : G.base = G'.base := by simp only [GData.base, hG, hG', physCoupledN, coupledDataN]
   have c2 : ∀ m : ℤ, -3 ≤ m → m ≤ 3 → G.cG 2 m = G'.cG 2 m := by
     intro m hm1 hm2
-    rw [GData.cG_succ, GData.cG_succ, hb, rhsG_one, rhsG_one, l0, h1, ea1, eb1, ea2, eb2,
-      GData.cG_zero, GData.cG_zero, linG_trunc P Q As ω A0' A1 hL Rh 1 c0 m fun h hh =>
+    rw [GData.cG_succ, GData.cG_succ, hb, GData.rhsG_one, GData.rhsG_one, l0, h1, ea1, eb1,
+      ea2, eb2, GData.cG_zero, GData.cG_zero, linG_trunc P Q As ω A0' A1 hL Rh 1 c0 m fun h hh =>
         c0z m h (by simp only [hR, Finset.mem_Icc] at hh; omega)]
   refine fun j hj => ?_
   interval_cases j
@@ -526,7 +508,7 @@ involve only the remainder harmonics `R̂_{n,h}` with `|h| ≤ 2`. -/
     intro m hm1 hm2
     rw [GData.cG_zero, GData.cG_zero, linG_trunc P Q As ω A0' A1 hL Rh 2 c0 m fun h hh =>
       c0z m h (by simp only [hR, Finset.mem_Icc] at hh; omega)]
-  simp only [GData.aG, GData.bG, aL, bL, drive_two]
+  simp only [GData.aG, GData.bG, aL, bL, driveL_two]
   rw [e0 1 (by norm_num) le_rfl, e1 1 (by norm_num) le_rfl, e2 1 (by norm_num) le_rfl,
     e0 (-1) le_rfl (by norm_num), e1 (-1) le_rfl (by norm_num), e2 (-1) le_rfl (by norm_num)]
   exact ⟨rfl, rfl⟩

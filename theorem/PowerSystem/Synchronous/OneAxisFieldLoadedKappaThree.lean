@@ -8,9 +8,9 @@ import theorem.ParametricResonance.SmoothForcedOrbitFourthBounds
 degenerate case `Q = Δ₃ = 0` (`Loaded.orbit_doubly_degenerate`) of the pumped loaded one-axis
 machine `κ₀ = κ₁ = κ₂ = 0` and the first nonvanishing `κₖ`, `k ≥ 3`, decides the forced orbit.
 This file gives `κ₃` through the graded harmonic recursion of the explicit remainders:
-* the remainder data `Rh4` (`|h| ≤ 4`, `CoupledOrbitMixed`-style harmonic form
-  `ForcedOrbitFourth.trigCoeffs4`): grade `0` the harmonics of `A₂ = R2` (`Loaded.R2_harmonic`),
-  grade `1` those of `A₃ = D_x(∂ₓF)(q₀) y₃ + B₃` (`Loaded.R3_harmonic`), grade `2` those of
+* the remainder data `Rh4` (`|h| ≤ 4`, harmonic form `CoupledOrbitMixed.trigCoeffs4`): grade
+  `0` the harmonics of `A₂ = R2` (`Loaded.R2_harmonic`), grade `1` those of
+  `A₃ = D_x(∂ₓF)(q₀) y₃ + B₃` (`Loaded.R3_harmonic`), grade `2` those of
   `A₄ = D_x(∂ₓF)(q₀) y₄ + B₄` (`Loaded.R4_harmonic`), all real data of the machine; and the
   recursion `harmData4 = physCoupledN P Q (−σ) 2ν A₀' A₁ 4 Rh4` in the machine's modal
   coordinates;
@@ -27,7 +27,7 @@ This file gives `κ₃` through the graded harmonic recursion of the explicit re
 Scope.
 * The loaded one-axis machine in the doubly degenerate case of `Loaded.orbit_doubly_degenerate`
   (same hypotheses: the Hopf point, the threshold in closed form, `Q = 0`, `harmG harmData 2 = 0`).
-* `R₀ = A₂`, `R₁ = A₃` (`SmoothAllOrders.jacobian_coeff_low`) and `R₂ = A₄`
+* `R₀ = A₂`, `R₁ = A₃` and `R₂ = A₄`
   (`ForcedOrbitFourth.jacobian_coeff_four`, the fourth-order expansion of the forced orbit and of
   its Jacobian for a generic analytic field) are identified; `κ₄` would need `R₃` (fifth-order
   data) and is not reached here.
@@ -36,11 +36,10 @@ Scope.
 
 Source: `Loaded.orbit_doubly_degenerate`, `Loaded.fourth_order_response`, `Loaded.R4_harmonic`,
 `Loaded.R3_harmonic`, `Loaded.R2_harmonic`, `Loaded.modal_data`,
-`Loaded.threshold_boundary_data`, `SmoothAllOrders.jacobian_coeff_low`,
-`ForcedOrbitFourth.jacobian_coeff_four`,
+`Loaded.threshold_boundary_data`, `ForcedOrbitFourth.jacobian_coeff_four`,
 `SmoothAllOrders.jacobian_series_unique`, `CoupledAllOrders.coupled_kappa`,
 `CoupledAllOrders.harmG_pairs`, `CoupledOrbitMixed.first_coeffs`,
-`ForcedOrbitFourth.trig_four`.
+`CoupledOrbitMixed.trig_four`.
 
 Results.
 * `Loaded.Rh4`, `Loaded.harmData4` — the graded harmonic data of `A₂`, `A₃`, `A₄`.
@@ -73,11 +72,11 @@ namespace Loaded
 variable (m : Loaded)
 
 /-- The harmonic data `R̂` of the remainders with `|h| ≤ 4`: grade `0` the harmonics of `A₂`,
-grade `1` those of `A₃`, grade `2` those of `A₄` (`ForcedOrbitFourth.trigCoeffs4`). -/
+grade `1` those of `A₃`, grade `2` those of `A₄` (`CoupledOrbitMixed.trigCoeffs4`). -/
 def Rh4 (n : ℕ) : ℤ → Matrix (Fin 3) (Fin 3) ℂ :=
-  if n = 0 then ForcedOrbitFourth.trigCoeffs4 m.R2c m.R2f m.R2s 0 0
-  else if n = 1 then ForcedOrbitFourth.trigCoeffs4 m.R3c m.R3f m.R3s m.R3t 0
-  else ForcedOrbitFourth.trigCoeffs4 m.R4c (m.r4Mat 1) (m.r4Mat 2) (m.r4Mat 3) (m.r4Mat 4)
+  if n = 0 then CoupledOrbitMixed.trigCoeffs4 m.R2c m.R2f m.R2s 0 0
+  else if n = 1 then CoupledOrbitMixed.trigCoeffs4 m.R3c m.R3f m.R3s m.R3t 0
+  else CoupledOrbitMixed.trigCoeffs4 m.R4c (m.r4Mat 1) (m.r4Mat 2) (m.r4Mat 3) (m.r4Mat 4)
 
 /-- The graded harmonic recursion of the loaded machine with the remainders `A₂`, `A₃`, `A₄`
 (`CoupledThirdOrder.physCoupledN` in its modal coordinates, `ω = 2ν`, `L = 4`). -/
@@ -101,9 +100,9 @@ def harmData4 : GradedHarmonic.GData (Fin 1) :=
 /-- **`κ₃` of the loaded machine in the doubly degenerate case.** At the Hopf point, for
 `D̂ > 0` on the threshold in closed form with `Q = 0` and `harmG harmData 2 = 0` (the hypotheses
 of `orbit_doubly_degenerate`): the variational series `R` of the forced orbits has
-`κ₀ = κ₁ = κ₂ = 0`, `R₀ = A₂ = R2` and `R₁ = A₃ = D_x(∂ₓF)(q₀) y₃ + B₃`
-(`SmoothAllOrders.jacobian_coeff_low`), `R₂ = A₄ = D_x(∂ₓF)(q₀) y₄ + B₄`
-(`ForcedOrbitFourth.jacobian_coeff_four` with `fourth_order_response`), and for the graded
+`κ₀ = κ₁ = κ₂ = 0`, `R₀ = A₂ = R2`, `R₁ = A₃ = D_x(∂ₓF)(q₀) y₃ + B₃` and
+`R₂ = A₄ = D_x(∂ₓF)(q₀) y₄ + B₄` (`ForcedOrbitFourth.jacobian_coeff_four` with
+`fourth_order_response`), and for the graded
 harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG G 1 = harmG G 2 = 0`,
 `κ₃ = −T harmG G 3/(2s)` (`T = π/ν`, `s = (D̂/(4H))(σ/τ + ν²)/(σ² + ν²)`), and
 `harmG G 3 > 0`: the forced orbit is locally exponentially stable for all small `ε > 0`;
@@ -175,13 +174,11 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
   obtain ⟨Minv, hML, hMR⟩ := ForcedOrbit.exists_minv_of_modal hω2 hPQ hQP _ hA0 hsr
   obtain ⟨hyp, hyd⟩ := m.second_order_response hH hT ha hq hd hν hβ hγ hσ
   obtain ⟨h3p, h3d⟩ := m.third_order_response hH hT ha hq hd hν hβ hγ hσ
-  obtain ⟨hR0, hR1⟩ := SmoothAllOrders.jacobian_coeff_low hF m.field_point hω2 m.shiftMatrix hML
-    hMR hz hyp hyd h3p h3d hr0 hRb hRJ
+  obtain ⟨h4p, h4d⟩ := m.fourth_order_response hH hT ha hq hd hν hβ hγ hσ
+  obtain ⟨hR0, hR1, hR2⟩ := ForcedOrbitFourth.jacobian_coeff_four hF m.field_point hω2
+    m.shiftMatrix hML hMR hz hyp hyd h3p h3d h4p h4d hr0 hRb hRJ
   have hR0' : R 0 = m.R2 := by
     rw [hR0]; exact funext (m.R2_eq ha.ne' hq.ne' hH.ne' hT.ne')
-  obtain ⟨h4p, h4d⟩ := m.fourth_order_response hH hT ha hq hd hν hβ hγ hσ
-  have hR2 := ForcedOrbitFourth.jacobian_coeff_four hF m.field_point hω2 m.shiftMatrix hML hMR hz
-    hyp hyd h3p h3d h4p h4d hr0 hRb hRJ
   refine ⟨R, hRc, ⟨C, r, hr0, hRb⟩, hRJ, k0, k1, k2, hR0', hR1, hR2, ?_⟩
   -- the remainders as trigonometric polynomials of degree `4` in `2νt`
   have hm0 : ∀ w t, TwoToOne.modReal (0 : Matrix (Fin 3) (Fin 3) ℂ) w t = 0 :=
@@ -194,18 +191,18 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
           TwoToOne.modReal m.R2s (2 * (2 * m.ν)) t + TwoToOne.modReal 0 (3 * (2 * m.ν)) t +
           TwoToOne.modReal 0 (4 * (2 * m.ν)) t := by
         rw [hm0, hm0, add_zero, add_zero, hR0', m.R2_harmonic]
-      rw [e, ForcedOrbitFourth.trig_four]
+      rw [e, CoupledOrbitMixed.trig_four]
       rfl
     · have e : R 1 t = m.R3c + TwoToOne.modReal m.R3f (2 * m.ν) t +
           TwoToOne.modReal m.R3s (2 * (2 * m.ν)) t + TwoToOne.modReal m.R3t (3 * (2 * m.ν)) t +
           TwoToOne.modReal 0 (4 * (2 * m.ν)) t := by
         rw [hm0, add_zero, hR1]
         exact m.R3_harmonic ha.ne' hq.ne' hH.ne' hT.ne' t
-      rw [e, ForcedOrbitFourth.trig_four]
+      rw [e, CoupledOrbitMixed.trig_four]
       rfl
     · rw [hR2]
       beta_reduce
-      rw [m.R4_harmonic ha.ne' hq.ne' hH.ne' hT.ne', ForcedOrbitFourth.trig_four]
+      rw [m.R4_harmonic ha.ne' hq.ne' hH.ne' hT.ne', CoupledOrbitMixed.trig_four]
       rfl
   -- the first coefficients (`CoupledOrbitMixed.first_coeffs`)
   obtain ⟨ha1, -, hG0⟩ := CoupledOrbitMixed.first_coeffs (modalP m.rightVec m.fieldRight)

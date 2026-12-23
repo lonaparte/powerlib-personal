@@ -9,8 +9,6 @@ limit over truncations. This file shows that the limit is needed from `k = 3` on
 harmonic pair `R̂_{0,±H}` of the first remainder grade, `harmG 0 … harmG 2` do not see it, but
 `harmG 3` does, through `a₄ = x y/(j(2 − 2H)ν)`, so every truncation `|h| ≤ L < H` misses `κ₃`.
 
-* `rhsG_zero`, `rhsG_two`, `drive_three`: the right-hand sides of orders one and three and the
-  forcing of order three of the graded recursion (generic graded data).
 * `coeffs_far_harmonic` (generic graded data): grade 0 supported on `|h| ≤ 1` with critical column
   `lin₀ c₀(m) = a c₀(m) + b conj c₀(−m)`, grade 1 acting as `c ↦ K₊ c(m − 2H) + K₋ c(m + 2H)`
   (`K₊ e_p = 0`, `(K₊)_{pq} = x`, `K₋ e_p = y e_q`), higher grades `0`, `H ≥ 4`: then `c₁ = 0`,
@@ -46,14 +44,14 @@ Scope.
 Source: the wave-14 question of this library (whether a fixed truncation `|h| ≤ H` gives `κₖ`
 exactly, left open in `theorem/ParametricResonance/CoupledAllOrders.lean`, Scope);
 `GradedHarmonic.GData.cG_succ`, `CoupledAllOrders.harmG_pairs`, `CoupledThirdOrder.physCoupledN`,
-`CoupledSecondCoeffs.rhsG_one`, `CoupledSecondCoeffs.drive_two`, `CoupledAllOrders.coupled_kappa`,
+`GradedHarmonic.GData.rhsG_zero`, `GradedHarmonic.GData.rhsG_one`, `GradedHarmonic.GData.rhsG_two`,
+`GradedHarmonic.driveL_two`, `GradedHarmonic.driveL_three`, `CoupledAllOrders.coupled_kappa`,
 `CoupledAllOrders.physical_coupled_all_orders`
 (`theorem/ParametricResonance/GradedHarmonic.lean`,
 `theorem/ParametricResonance/CoupledAllOrders.lean`,
-`theorem/ParametricResonance/CoupledSecondCoeffs.lean`).
+`theorem/ParametricResonance/CoupledThirdOrder.lean`).
 
 Results.
-* `rhsG_zero`, `rhsG_two`, `drive_three` — the recursion at orders one to three.
 * `coeffs_far_harmonic` — the coefficients up to fourth order with one far harmonic.
 * `harmG_far_harmonic` — the harmonic decisive quantities up to third order.
 * `farRem` — a single far harmonic pair of the first remainder grade (definition).
@@ -74,37 +72,13 @@ namespace powerlib.ParametricResonance.CoupledKappaTruncation
 
 open Matrix Complex Finset
 open CoupledThirdOrder (grade0 coupledDataN physCoupledN)
-open BlockThirdOrderClosedForm (HData modU modV c0 cj realify2)
+open BlockThirdOrderClosedForm (HData modU modV c0 cj cj_zero cj_single realify2)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 open CoupledThirdOrder (harmG)
 open CoupledAllOrders (harmG_pairs)
-open CoupledSecondCoeffs (rhsG_one drive_two)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
-
-/-- The right-hand side of order one of the graded recursion. -/
-@[tmio T, powerlib_foundation] theorem rhsG_zero (G : GData Y) (m : ℤ) :
-    G.rhsG 0 m = G.linG 0 (G.cG 0) m - (G.aG 1 • G.cG 0 m + G.bG 1 • cj (G.cG 0 (-m))) := by
-  simp only [GData.rhsG, rhsL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
-    zero_add, Nat.reduceSub]
-  simp only [aL, zero_smul, bL, zero_add, GData.aG, GData.bG]
-
-/-- The right-hand side of order three of the graded recursion. -/
-@[tmio T, powerlib_foundation] theorem rhsG_two (G : GData Y) (m : ℤ) :
-    G.rhsG 2 m = driveL G.linG G.cG 2 m - (G.aG 1 • G.cG 2 m + G.bG 1 • cj (G.cG 2 (-m)) +
-      (G.aG 2 • G.cG 1 m + G.bG 2 • cj (G.cG 1 (-m))) +
-      (G.aG 3 • G.cG 0 m + G.bG 3 • cj (G.cG 0 (-m)))) := by
-  simp only [GData.rhsG, rhsL, Finset.sum_range_succ, Finset.sum_range_zero,
-    zero_add, Nat.reduceSub, Nat.reduceAdd]
-  simp only [aL, zero_smul, bL, zero_add, GData.aG, GData.bG, add_assoc]
-
-omit [DecidableEq Y] in
-/-- The forcing of order three of a coefficient sequence. -/
-@[tmio T, powerlib_foundation] theorem drive_three (G : GData Y)
-    (c : ℕ → ℤ → Fin 2 ⊕ Y → ℂ) (m : ℤ) : driveL G.linG c 3 m =
-      G.linG 0 (c 3) m + G.linG 1 (c 2) m + G.linG 2 (c 1) m + G.linG 3 (c 0) m := by
-  simp only [driveL, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
 
 /-- **The graded coefficients up to fourth order with a single far remainder harmonic.** Let the
 grade-0 action of `G` be supported on `|h| ≤ 1` with `lin₀ c₀ (m) = a c₀(m) + b conj c₀(−m)`
@@ -123,11 +97,6 @@ grade 1 act as `c ↦ K₊ c(m − 2H) + K₋ c(m + 2H)` with `K₊ e_p = 0`, `K
       y • Pi.single (Sum.inl 1) 1) (hx : Kp (Sum.inl 0) (Sum.inl 1) = x) :
     G.aG 1 = a ∧ G.bG 1 = b ∧ G.aG 2 = 0 ∧ G.bG 2 = 0 ∧ G.aG 3 = 0 ∧ G.bG 3 = 0 ∧
       G.aG 4 = x * y / (I * ((2 - 2 * H : ℤ) : ℂ) * (G.ν : ℂ)) ∧ G.bG 4 = 0 := by
-  have cjs : cj (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ) = Pi.single (Sum.inl 1) 1 := by
-    funext i; rcases i with i | i
-    · fin_cases i <;> simp [cj]
-    · simp [cj]
-  have cj0 : cj (0 : Fin 2 ⊕ Y → ℂ) = 0 := by funext i; simp [cj]
   have c0e : ∀ m : ℤ, m ≠ 1 → (c0 m : Fin 2 ⊕ Y → ℂ) = 0 := fun m hm => by simp [c0, hm]
   have c01 : (c0 1 : Fin 2 ⊕ Y → ℂ) = Pi.single (Sum.inl 0) 1 := by simp [c0]
   have lz : ∀ g m, G.linG g (0 : ℤ → Fin 2 ⊕ Y → ℂ) m = 0 := fun g m => by
@@ -144,14 +113,14 @@ grade 1 act as `c ↦ K₊ c(m − 2H) + K₋ c(m + 2H)` with `K₊ e_p = 0`, `K
   have ha1 : G.aG 1 = a := by
     simp only [GData.aG, aL, driveL, zero_add, Finset.sum_range_one, Nat.sub_zero,
       GData.cG_zero]
-    rw [h0, c01, c0e (-(1 : ℤ)) (by norm_num), cj0]; simp
+    rw [h0, c01, c0e (-(1 : ℤ)) (by norm_num), cj_zero]; simp
   have hb1 : G.bG 1 = b := by
     simp only [GData.bG, bL, driveL, zero_add, Finset.sum_range_one, Nat.sub_zero,
       GData.cG_zero]
-    rw [h0, c0e (-1) (by norm_num), neg_neg, c01, cjs]; simp
+    rw [h0, c0e (-1) (by norm_num), neg_neg, c01, cj_single]; simp
   have hc1 : G.cG 1 = 0 := by
     funext m
-    rw [GData.cG_succ, rhsG_zero, GData.cG_zero, h0, ha1, hb1, sub_self, HData.solve_zero]
+    rw [GData.cG_succ, GData.rhsG_zero, GData.cG_zero, h0, ha1, hb1, sub_self, HData.solve_zero]
     rfl
   have ha2 : G.aG 2 = 0 := by
     simp only [GData.aG, aL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
@@ -166,8 +135,8 @@ grade 1 act as `c ↦ K₊ c(m − 2H) + K₋ c(m + 2H)` with `K₊ e_p = 0`, `K
   set d := y / (I * ((2 - 2 * H : ℤ) : ℂ) * (G.ν : ℂ)) with hd
   have hc2 : ∀ m, G.cG 2 m = if m = 1 - 2 * H then d • Pi.single (Sum.inl 1) 1 else 0 := by
     intro m
-    rw [GData.cG_succ, rhsG_one, hc1, GData.cG_zero, ha2, hb2, lz, h1]
-    simp only [Pi.zero_apply, smul_zero, cj0, zero_smul, add_zero, zero_add, sub_zero]
+    rw [GData.cG_succ, GData.rhsG_one, hc1, GData.cG_zero, ha2, hb2, lz, h1]
+    simp only [Pi.zero_apply, smul_zero, cj_zero, zero_smul, add_zero, zero_add, sub_zero]
     by_cases hm1 : m = 1 - 2 * H
     · rw [ite_eq_left hm1, hm1, c0e (1 - 2 * H - 2 * H) (by omega),
         show 1 - 2 * H + 2 * H = 1 by ring, c01, hm, Matrix.mulVec_zero, zero_add]
@@ -189,26 +158,26 @@ grade 1 act as `c ↦ K₊ c(m − 2H) + K₋ c(m + 2H)` with `K₊ e_p = 0`, `K
         exact HData.solve_zero _ _
   have c2z : ∀ m, m ≠ 1 - 2 * H → G.cG 2 m = 0 := fun m hm => by rw [hc2, ite_eq_right hm]
   have ha3 : G.aG 3 = 0 := by
-    simp only [GData.aG, aL, drive_two]
+    simp only [GData.aG, aL, driveL_two]
     rw [L0 _ _ fun h hh => c2z _ (by omega), hc1, lz, h2 2 le_rfl]
     simp
   have hb3 : G.bG 3 = 0 := by
-    simp only [GData.bG, bL, drive_two]
+    simp only [GData.bG, bL, driveL_two]
     rw [L0 _ _ fun h hh => c2z _ (by omega), hc1, lz, h2 2 le_rfl]
     simp
   have hc3 : ∀ m : ℤ, -3 ≤ m → m ≤ 3 → G.cG 3 m = 0 := by
     intro m hm1 hm2
-    rw [GData.cG_succ, rhsG_two, drive_two, L0 _ _ fun h hh => c2z _ (by omega), hc1, lz,
+    rw [GData.cG_succ, GData.rhsG_two, driveL_two, L0 _ _ fun h hh => c2z _ (by omega), hc1, lz,
       h2 2 le_rfl, c2z m (by omega), c2z (-m) (by omega), ha3, hb3]
-    simp only [Pi.zero_apply, smul_zero, cj0, zero_smul, add_zero, sub_zero]
+    simp only [Pi.zero_apply, smul_zero, cj_zero, zero_smul, add_zero, sub_zero]
     exact HData.solve_zero _ _
   refine ⟨ha1, hb1, ha2, hb2, ha3, hb3, ?_, ?_⟩
-  · simp only [GData.aG, aL, drive_three]
+  · simp only [GData.aG, aL, driveL_three]
     rw [L0 _ _ fun h hh => hc3 _ (by omega) (by omega), hc1, lz, h2 3 (by norm_num),
       h1, hc2, hc2, ite_eq_left rfl, ite_eq_right (by omega)]
     simp [Matrix.mulVec, dotProduct, Pi.single_apply, hx, hd]
     ring
-  · simp only [GData.bG, bL, drive_three]
+  · simp only [GData.bG, bL, driveL_three]
     rw [L0 _ _ fun h hh => hc3 _ (by omega) (by omega), hc1, lz, h2 3 (by norm_num),
       h1, c2z _ (by omega), c2z _ (by omega)]
     simp
@@ -302,11 +271,6 @@ truncation `|h| ≤ L < H` gives `κ₃ = T harmG 3/(2 Re a) = 0`
   have hHm : ((H : ℤ) ∈ hR L) ↔ H ≤ L := by simp only [hR, Finset.mem_Icc]; omega
   have hHm' : (-(H : ℤ) ∈ hR L) ↔ H ≤ L := by simp only [hR, Finset.mem_Icc]; omega
   have hH0 : H ≠ 0 := by omega
-  have cjs : cj (Pi.single (Sum.inl 0) 1 : Fin 2 ⊕ Y → ℂ) = Pi.single (Sum.inl 1) 1 := by
-    funext i; rcases i with i | i
-    · fin_cases i <;> simp [cj]
-    · simp [cj]
-  have cj0 : cj (0 : Fin 2 ⊕ Y → ℂ) = 0 := by funext i; simp [cj]
   have c0e : ∀ m : ℤ, m ≠ 1 → (c0 m : Fin 2 ⊕ Y → ℂ) = 0 := fun m hm => by simp [c0, hm]
   have c01 : (c0 1 : Fin 2 ⊕ Y → ℂ) = Pi.single (Sum.inl 0) 1 := by simp [c0]
   have hν : G.ν = ω / 2 := rfl
@@ -327,19 +291,19 @@ truncation `|h| ≤ L < H` gives `κ₃ = T harmG 3/(2 Re a) = 0`
     by_cases e1 : m = 1
     · subst e1
       rw [c01, c0e (1 - 2) (by norm_num), c0e (1 + 2) (by norm_num), c0e (-1) (by norm_num), hC,
-        cj0]
+        cj_zero]
       simp
     by_cases e3 : m = 3
     · subst e3
       rw [c0e 3 (by norm_num), show (3 : ℤ) - 2 = 1 by norm_num, c01, c0e (3 + 2) (by norm_num),
-        c0e (-3) (by norm_num), hAp, cj0]
+        c0e (-3) (by norm_num), hAp, cj_zero]
       simp
     by_cases e5 : m = -1
     · subst e5
       rw [c0e (-1) (by norm_num), c0e (-1 - 2) (by norm_num), show (-1 : ℤ) + 2 = 1 by norm_num,
-        c01, neg_neg, c01, hAm, cjs]
+        c01, neg_neg, c01, hAm, cj_single]
       simp
-    · rw [c0e m e1, c0e (m - 2) (by omega), c0e (m + 2) (by omega), c0e (-m) (by omega), cj0]
+    · rw [c0e m e1, c0e (m - 2) (by omega), c0e (m + 2) (by omega), c0e (-m) (by omega), cj_zero]
       simp
   have hK0 : ∀ h, h ≠ 0 → h ≠ 1 → h ≠ -1 → G.K 0 h = 0 := by
     intro h e0 e1 e2
