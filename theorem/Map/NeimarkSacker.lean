@@ -58,7 +58,8 @@ multipliers [is] not treated").
 
 Results.
 * Complex coordinate: `cplx`, `norm_cplx`, `cplx_add`, `cplx_sub`, `ofCplx`, `cplx_ofCplx`,
-  `norm_ofCplx`.
+  `norm_ofCplx`, `cplx_eq_repr_symm`, `contDiff_cplx`, `ofCplx_add`, `ofCplx_sub`,
+  `ofCplx_smul`.
 * Small complex functions: `isBigO_conj` (`ā = O(g)`), `isBigO_mul_sub_mul`,
   `isBigO_mul_mul_sub_mul_mul` (products of factors `O(g)` differing by `O(g')`),
   `isBigO_monomial_conj` (`C uᵃ ūᵇ = O(g^{a+b})`).
@@ -534,6 +535,26 @@ def ofCplx (z : ℂ) : ℝ² := Complex.orthonormalBasisOneI.repr z
 
 @[tmio T, powerlib_foundation] theorem norm_ofCplx (z : ℂ) : ‖ofCplx z‖ = ‖z‖ :=
   Complex.orthonormalBasisOneI.repr.norm_map z
+
+@[tmio T, powerlib_foundation] theorem cplx_eq_repr_symm (x : ℝ²) :
+    cplx x = Complex.orthonormalBasisOneI.repr.symm x := by
+  unfold cplx; simp
+
+@[tmio T, powerlib_foundation] theorem contDiff_cplx {n : WithTop ℕ∞} : ContDiff ℝ n cplx := by
+  rw [funext cplx_eq_repr_symm]
+  exact Complex.orthonormalBasisOneI.repr.symm.contDiff
+
+@[tmio T, powerlib_foundation] theorem ofCplx_add (z w : ℂ) :
+    ofCplx (z + w) = ofCplx z + ofCplx w :=
+  map_add Complex.orthonormalBasisOneI.repr z w
+
+@[tmio T, powerlib_foundation] theorem ofCplx_sub (z w : ℂ) :
+    ofCplx (z - w) = ofCplx z - ofCplx w :=
+  map_sub Complex.orthonormalBasisOneI.repr z w
+
+@[tmio T, powerlib_foundation] theorem ofCplx_smul (a : ℝ) (z : ℂ) :
+    ofCplx (a • z) = a • ofCplx z :=
+  map_smul Complex.orthonormalBasisOneI.repr a z
 
 variable {Z : Type*} {l : Filter Z}
 

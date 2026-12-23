@@ -117,6 +117,8 @@ Results.
 * `quartic`, `quarticLin`, `cub`, `quint`, `dist4`, `nf14` — the forms and the normal form;
   `quartic_rot`, `quartic_two_mul_sub`, `quartic_eq_two_im_sq` — rotation, linearity in the
   coefficient, and the coordinate `z = ξ w²` in which the fast ray is real.
+* `nf14_frame_data`, `norm_fast_root` — the rotating frame `A = μ̄ c₁`, `κ = −c₁/d` of `nf14` on
+  the band and the unit norm of the fast directions (`norm_eq_one_of_mul_pow_four`, private).
 * **`r14BoundaryCoeff`**, **`resonance14_boundary`** — the decisive quantity and the verdict.
 * **`resonance14_boundary_dichotomy`** — every orbit stays in a closed sector around the fast ray
   or has `liminf k^{1/4} ‖Fᵏ y‖ > 0`; `liminf k^{1/4} ‖Fᵏ y‖ > 0` exactly off the orbits that are
@@ -1489,6 +1491,55 @@ slope `Im A/Re A` of the centre direction of the blown-up flow). -/
 def r14BoundaryCoeff (c d c₂ e₁ e₀ : ℂ) : ℝ :=
   (conj c * (c₂ - e₁ * c / d - e₀ * conj c / conj d)).re
 
+/-- **The rotating frame of `nf14` on the band `|d| = |c₁|`**: for `‖μ‖ = 1`, `Re(μ̄ c) < 0` and
+`|d| = |c|`, with `A = μ̄ c`, `κ = −c/d`, `η = μ² c̄/d`: `μ μ̄ = 1`, `c, d ≠ 0`, `κ κ̄ = 1`,
+`‖κ‖ = ‖η‖ = 1`, `μ̄ nf14(w) − w = cub A κ w + quint (μ̄ c₂) (μ̄ e₁) (μ̄ e₀) w` and
+`A η = −Ā κ`. -/
+@[tmio T, powerlib_foundation] theorem nf14_frame_data {μ c d : ℂ} (c₂ e₁ e₀ : ℂ)
+    (hμ : ‖μ‖ = 1) (hl : (conj μ * c).re < 0) (hdc : ‖d‖ = ‖c‖) :
+    μ * conj μ = 1 ∧ c ≠ 0 ∧ d ≠ 0 ∧ -c / d * conj (-c / d) = 1 ∧ ‖-c / d‖ = 1 ∧
+      ‖μ ^ 2 * conj c / d‖ = 1 ∧
+      (∀ w : ℂ, conj μ * nf14 μ c d c₂ e₁ e₀ w - w =
+        cub (conj μ * c) (-c / d) w + quint (conj μ * c₂) (conj μ * e₁) (conj μ * e₀) w) ∧
+      conj μ * c * (μ ^ 2 * conj c / d) = -(conj (conj μ * c) * (-c / d)) := by
+  have hμc : μ * conj μ = 1 := by
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  have hc0 : c ≠ 0 := fun h => by rw [h, mul_zero, Complex.zero_re] at hl; exact lt_irrefl _ hl
+  have hd0 : d ≠ 0 := fun h => hc0 (norm_eq_zero.mp (by rw [← hdc, h, norm_zero]))
+  have hdb0 : conj d ≠ 0 := (map_ne_zero _).mpr hd0
+  have hcd : c * conj c = d * conj d := by
+    rw [Complex.mul_conj, Complex.mul_conj, Complex.normSq_eq_norm_sq,
+      Complex.normSq_eq_norm_sq, hdc]
+  have hk : -c / d * conj (-c / d) = 1 := by
+    rw [map_div₀, map_neg]; field_simp; linear_combination hcd
+  refine ⟨hμc, hc0, hd0, hk, ?_, ?_, fun w => ?_, ?_⟩
+  · have h1 : ‖-c / d‖ ^ 2 = 1 := by
+      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
+    nlinarith [norm_nonneg (-c / d)]
+  · rw [norm_div, norm_mul, norm_pow, hμ, Complex.norm_conj, hdc, one_pow, one_mul,
+      div_self (norm_ne_zero_iff.2 hc0)]
+  · have hB : conj μ * c * conj (-c / d) = -(conj μ * d) := by
+      rw [map_div₀, map_neg]; field_simp; linear_combination (-conj μ) * hcd
+    simp only [nf14, cub, quint]
+    linear_combination w * hμc + (conj w ^ 3) * hB
+  · rw [map_mul, Complex.conj_conj]
+    field_simp
+    linear_combination (μ * conj c) * hμc
+
+/-- A fourth root of a unit-norm number has norm `1`. -/
+@[tmio T, powerlib_foundation] private theorem norm_eq_one_of_mul_pow_four {η ζ : ℂ}
+    (hη : ‖η‖ = 1) (h : η * ζ ^ 4 = 1) : ‖ζ‖ = 1 := by
+  have h' := congrArg norm h
+  rw [norm_mul, hη, one_mul, norm_pow, norm_one] at h'
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).1 h'
+
+/-- **A fast half-ray has unit direction**: under the hypotheses of `nf14_frame_data`,
+`μ² c̄/d · ζ⁴ = 1` gives `‖ζ‖ = 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_fast_root {μ c d ζ : ℂ} (hμ : ‖μ‖ = 1)
+    (hl : (conj μ * c).re < 0) (hdc : ‖d‖ = ‖c‖) (hζ : μ ^ 2 * conj c / d * ζ ^ 4 = 1) :
+    ‖ζ‖ = 1 :=
+  norm_eq_one_of_mul_pow_four (nf14_frame_data 0 0 0 hμ hl hdc).2.2.2.2.2.1 hζ
+
 set_option maxHeartbeats 2000000 in
 /-- **The lower rate off the fast ray.** In the rotating frame of `resonance14_boundary`
 (`U(F x) = μ (U x + δ)`, `δ = cub A κ w + quint p q s w + O(|w|⁶)`, `Re A < 0`, `|γ| < 1`, `0`
@@ -1991,10 +2042,7 @@ forever once the orbit leaves (`step_side`), so no orbit leaves on both sides;
     nlinarith
   refine ⟨min (min (δL / 4) (ρ / 4)) (1 / (40 * K₀ + 1)), lt_min (lt_min (by positivity)
     (by positivity)) (by positivity), fun ζ hζ r hr0 hrr => ?_⟩
-  have hζn : ‖ζ‖ = 1 := by
-    have h := congrArg norm hζ
-    rw [norm_mul, hη1, one_mul, norm_pow, norm_one] at h
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h
+  have hζn : ‖ζ‖ = 1 := norm_eq_one_of_mul_pow_four hη1 hζ
   have hζc : ζ * conj ζ = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hζn]; norm_num
   -- the coordinate `ξ w²` in which the fast ray `ℝ₊ ζ` is real
@@ -2245,23 +2293,11 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
                 (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I))))))) ∧
       (r14BoundaryCoeff c d c₂ e₁ e₀ < 0 → Continuous U → Map.Unstable F 0) := by
   -- the parameters of the rotating frame
-  have hμc : μ * conj μ = 1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  obtain ⟨hμc, hc0, hd0, hk, hκn, -, hnf, -⟩ := nf14_frame_data c₂ e₁ e₀ hμ hl hdc
   set A := conj μ * c with hAdef
   have hA0 : A ≠ 0 := fun h => by rw [h, Complex.zero_re] at hl; exact lt_irrefl _ hl
-  have hc0 : c ≠ 0 := fun h => hA0 (by rw [hAdef, h, mul_zero])
-  have hd0 : d ≠ 0 := fun h => hc0 (norm_eq_zero.mp (by rw [← hdc, h, norm_zero]))
   have hdb0 : conj d ≠ 0 := (map_ne_zero _).mpr hd0
-  have hcd : c * conj c = d * conj d := by
-    rw [Complex.mul_conj, Complex.mul_conj, Complex.normSq_eq_norm_sq,
-      Complex.normSq_eq_norm_sq, hdc]
   set κ := -c / d with hκdef
-  have hk : κ * conj κ = 1 := by
-    rw [hκdef, map_div₀, map_neg]; field_simp; linear_combination hcd
-  have hκn : ‖κ‖ = 1 := by
-    have h1 : ‖κ‖ ^ 2 = 1 := by
-      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
-    nlinarith [norm_nonneg κ]
   set γ := (A - conj A) * κ / (2 * A) with hγdef
   have hγ : 2 * A * γ = (A - conj A) * κ := by rw [hγdef]; field_simp
   have hγn : ‖γ‖ < 1 := by
@@ -2281,12 +2317,6 @@ of `U = ` the ray arbitrarily close to `0` (`exists_ray_point`). -/
     linear_combination (conj c * (c₂ * d * conj d - e₁ * c * conj d - e₀ * conj c * d)) * hμc
   have hQ : 4 * A.re * (conj A * (p + q * κ + s * conj κ)).re / ‖A‖ ^ 2 =
       4 * A.re * r14BoundaryCoeff c d c₂ e₁ e₀ / ‖A‖ ^ 2 := by rw [hΛ]
-  have hnf : ∀ w : ℂ, conj μ * nf14 μ c d c₂ e₁ e₀ w - w = cub A κ w + quint p q s w := by
-    intro w
-    have hB : A * conj κ = -(conj μ * d) := by
-      rw [hAdef, hκdef, map_div₀, map_neg]; field_simp; linear_combination (-conj μ) * hcd
-    simp only [nf14, cub, quint]
-    linear_combination w * hμc + (conj w ^ 3) * hB
   -- local bounds
   obtain ⟨K₀, hK₀⟩ := hUx.bound
   obtain ⟨K₁, hK₁⟩ := hD.bound
@@ -2960,14 +2990,7 @@ contains a point of `𝓕` (`resonance14_boundary` with `λ = 1`, Ważewski, and
   refine ⟨min r₁ (δ₁ / 2), lt_min hr₁ (half_pos hδ₁), fun ζ hζ r hr0 hrr => ?_⟩
   obtain ⟨τ, hτ, hst⟩ := hr ζ hζ r hr0 (hrr.trans_le (min_le_left _ _))
   refine ⟨τ, hτ, (hl1 _ ?_).2 hst⟩
-  have hc0 : c ≠ 0 := fun h => by rw [h, mul_zero, Complex.zero_re] at hl; exact lt_irrefl _ hl
-  have hη1 : ‖μ ^ 2 * conj c / d‖ = 1 := by
-    rw [norm_div, norm_mul, norm_pow, hμ, one_pow, one_mul, Complex.norm_conj, hdc,
-      div_self (norm_ne_zero_iff.2 hc0)]
-  have hζn : ‖ζ‖ = 1 := by
-    have h := congrArg norm hζ
-    rw [norm_mul, hη1, one_mul, norm_pow, norm_one] at h
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).mp h
+  have hζn : ‖ζ‖ = 1 := norm_fast_root hμ hl hdc hζ
   rw [Map.norm_ofCplx, norm_mul, norm_mul, Complex.norm_real, hζn, mul_one,
     Real.norm_of_nonneg hr0.le]
   have h2 : ‖1 + (τ : ℂ) * Complex.I‖ ≤ 2 := by
@@ -3032,8 +3055,8 @@ asymptotically stable for `σ < 0`, unstable for `σ > 0` (the members `σ = ∓
     rw [mul_neg, mul_comm, hμc]; norm_num
   have hdc : ‖μ‖ = ‖-μ‖ := by rw [norm_neg]
   obtain ⟨hs, hu⟩ := resonance14_boundary hμ h4 hU hD hF hl hdc
-  refine ⟨hΛ, fun h => (hs (by rw [hΛ]; linarith)).1, fun h => hu (by rw [hΛ]; linarith) ?_⟩
-  unfold Map.cplx; fun_prop
+  exact ⟨hΛ, fun h => (hs (by rw [hΛ]; linarith)).1,
+    fun h => hu (by rw [hΛ]; linarith) (Map.contDiff_cplx (n := 0)).continuous⟩
 
 /-- The diagonal `u ℝ (1 + i)` (`u⁴ = 1`) of `Map.rayFamily μ (−1) σ 2` is invariant:
 `a ↦ a − 4a³ + 4σa⁵` along it (the fast ray of the cubic flow, `w⁴ ∈ −ℝ₊`). -/

@@ -26,7 +26,7 @@ leaving open that every point of the section starts one. This module closes that
   `AndronovWittDegenerateField.exists_jet_poincareMap` at the cycle (fixed point
   `p = (1, 0, 0, 0)`, strict derivative `sectionMatrix M f̃(p)`, jet expansion of every order `N`
   with the coefficients `PoincareMapJet.poincareJet`); its section is `{Im z₁ = 0}` near `p`,
-  solutions from it stay in the ball of radius `6` (`norm_le_six_of_solution`), so they solve
+  solutions from it stay in the ball of radius `6` (`norm_le_of_solution`), so they solve
   the cut-off field, and the return time of `Π̃` is `2π` there (`sin τ = 0`, `|τ − 2π| < π`):
   on the section `Π̃ = Π`, with the expansion of `nsField_return` (`ℓ₁ = 2πc`); off the section
   near `p`, `|τ − 2π| < π` and `Π̃` maps into the section, and the first return time is exactly
@@ -52,8 +52,8 @@ Scope.
   (`NeimarkSackerRateReduction.ns_rate_of_jet`) is instantiated for it, for every `p ≥ 1`, in
   `NeimarkSackerCyclesRate.nsField_rate`, which also gives the escape time (`c > 0`) on the
   invariant plane, an admissible surface (`Map.NeimarkSackerEscape.escape_bounds` for the planar
-  return map; `ns_escape_of_jet` is not needed there, and is instantiated for it in
-  `NeimarkSackerCyclesRate.nsField_escape_surface`).
+  return map; `ns_escape_of_jet` is not needed there (it is instantiated for `nsField` in
+  `NeimarkSackerCyclesRate.nsField_escape_surface`)).
 * Generic mathematics; no model family.
 
 Source: `LocalField.localField`, `AndronovWittDegenerateField.exists_jet_poincareMap`;
@@ -68,13 +68,17 @@ diagonal window stated in the theorem) and 3 (the exact threshold `4a²(a² − 
 invariant squares).
 
 Results.
-* `contDiff_nsField`; `exists_solution_pr1`, `exists_solution_pr2` (private).
+* `contDiff_nsField`; `nsCycle_zero`, `norm_nsCycle_le`, `hasDerivAt_nsCycle_cutoff` — the cycle
+  `p₀ = (1, 0, 0, 0)` in the unit ball, a solution of the cut-off field;
+  `exists_solution_pr1`, `exists_solution_pr2` (private).
 * **`nsField_exists_unique`** — existence and uniqueness from `|z₂|² < 1`.
 * `not_mem_ray_of_lt` — no return to the ray before `2π`.
 * **`nsField_returnMap`** — the return map as the time-`2π` solution map, with its expansion.
 * `norm_le_of_planar_unit` — the invariant squares of the `z₁`-plane, with the exact threshold
   `4a²(a² − 1) ≥ 1`.
-* `norm_le_six_of_solution`, `norm_le_iff_window`, `returnTime_eq_arg` (private);
+* `norm_le_of_solution` — solutions from `‖z₁‖ ≤ a`, `a ≥ 2`, `|z₂|² < 1` stay in the ball of
+  radius `a`.
+* `norm_le_iff_window`, `returnTime_eq_arg` (private);
   `isIntegralCurveOn_of_cutoff` (iff, with the diagonal window);
   **`nsField_poincareMap`** — the smooth Poincaré map of the cut-off field is the return map on
   the section, with the first return time `2π − arg Z₁` off it.
@@ -100,6 +104,23 @@ open scoped Matrix
   fin_cases i <;>
     simp [nsField, NeimarkSackerCycles.join, planarField, sqr, Transform.J, dotProduct,
       Fin.sum_univ_two] <;> fun_prop
+
+/-- The cycle starts at `p₀ = (1, 0, 0, 0)`. -/
+@[tmio T, powerlib_foundation] theorem nsCycle_zero : nsCycle 0 = ![1, 0, 0, 0] := by
+  funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join, unitCycle]
+
+/-- The cycle lies in the unit ball (sup norm). -/
+@[tmio T, powerlib_foundation] theorem norm_nsCycle_le (t : ℝ) : ‖nsCycle t‖ ≤ 1 := by
+  rw [nsCycle]
+  refine (norm_join_le _ _).trans ?_
+  rw [norm_zero, add_zero]
+  exact norm_unitCycle_le t
+
+/-- The cycle solves the field cut off outside the ball of radius `6`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_nsCycle_cutoff (ω c : ℝ) (p : ℕ) (t : ℝ) :
+    HasDerivAt nsCycle (LocalField.localField (fun _ => nsField ω c p) 6 0 (nsCycle t)) t := by
+  rw [LocalField.localField_eq ((norm_nsCycle_le t).trans (by norm_num))]
+  exact hasDerivAt_nsCycle ω c p t
 
 /-- Every point of the `z₁`-plane starts a solution (`CriticalCycles.exists_solution_planar`). -/
 @[tmio T, powerlib_foundation] private theorem exists_solution_pr1 (ξ : Fin 2 → ℝ) :
@@ -367,40 +388,26 @@ solution is not on the ray through `z₁(ξ)` for `0 < t < 2π` and is back on i
     have hab : a ^ 2 < b ^ 2 := pow_lt_pow_left₀ hb ha.le two_ne_zero
     nlinarith [mul_pos (sub_pos.2 hab) (show 0 < b ^ 2 + a ^ 2 - 1 by linarith)]
 
-/-- Solutions from `‖z₁‖ ≤ 6` (sup norm), `|z₂|² < 1` stay in the ball `‖x‖ ≤ 6` (sup norm):
-the square `‖z₁‖ ≤ 6` is invariant (`norm_le_of_planar_unit`), and `|z₂(t)|² ≤ 5`. -/
-@[tmio T, powerlib_foundation] private theorem norm_le_six_of_solution {ω c : ℝ} {p : ℕ}
-    {x : ℝ → Fin 4 → ℝ} (hx : IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0))
-    (h1 : ‖pr1 (x 0)‖ ≤ 6) (h2 : sqr (pr2 (x 0)) < 1) : ∀ t, 0 ≤ t → ‖x t‖ ≤ 6 := by
+/-- Solutions from `‖z₁‖ ≤ a` (sup norm, `a ≥ 2`), `|z₂|² < 1` stay in the ball `‖x‖ ≤ a`
+(sup norm): the square `‖z₁‖ ≤ a` is invariant (`norm_le_of_planar_unit`, `4a²(a² − 1) ≥ 1`),
+and `|z₂(t)|² < 1` (`NeimarkSackerCyclesReturn.sqr_lt_one`). -/
+@[tmio T, powerlib_foundation] theorem norm_le_of_solution {ω c : ℝ} {p : ℕ}
+    {x : ℝ → Fin 4 → ℝ} (hx : IsIntegralCurveOn x (fun _ => nsField ω c p) (Ici 0)) {a : ℝ}
+    (ha : 2 ≤ a) (h1 : ‖pr1 (x 0)‖ ≤ a) (h2 : sqr (pr2 (x 0)) < 1) :
+    ∀ t, 0 ≤ t → ‖x t‖ ≤ a := by
   obtain ⟨hx1, hx2⟩ := isIntegralCurveOn_pr hx
-  have hb : ∀ z : Fin 2 → ℝ, sqr z ≤ 36 → ‖z‖ ≤ 6 := fun z hz => by
-    have := sq_norm_le_sqr z
-    nlinarith [norm_nonneg z]
   intro t ht
-  have hs2 : sqr (pr2 (x t)) ≤ 5 := by
-    have h0 := sqr_nonneg (pr2 (x 0))
-    rcases le_or_gt 0 c with hc | hc
-    · have h := lyapunov_le hx2 hasFDerivAt_sqr_sub_one_sq (c' := 2) (fun z _ => by
-        rw [_root_.smul_apply, sqrD_planarField, smul_eq_mul]
-        have h2 := sqr_nonneg z
-        have h3 : 0 ≤ c * sqr z ^ p * sqr z * (sqr z - 1) ^ 2 :=
-          mul_nonneg (mul_nonneg (mul_nonneg hc (pow_nonneg h2 p)) h2) (sq_nonneg _)
-        nlinarith) (by nlinarith) t ht
-      nlinarith
-    · have h := lyapunov_le hx2 hasFDerivAt_sqr (c' := 1) (fun z hz => by
-        rw [sqrD_planarField]
-        have h2 := sqr_nonneg z
-        have h3 : 0 ≤ sqr z ^ p * sqr z * (1 - sqr z) :=
-          mul_nonneg (mul_nonneg (pow_nonneg h2 p) h2) (by linarith)
-        nlinarith) h2 t ht
-      linarith
-  have ha := (norm_le_of_planar_unit (a := 6) (by norm_num)).1.2 (by norm_num) _ hx1 h1 t ht
-  have hb2 := hb _ (by linarith)
+  have ha1 := (norm_le_of_planar_unit (a := a) (by linarith)).1.2
+    (by nlinarith [mul_le_mul ha ha (by norm_num) (by linarith)]) _ hx1 h1 t ht
+  have hs := sqr_lt_one hx2 h2 ht
+  have hb2 : ‖pr2 (x t)‖ ≤ a := by
+    have := sq_norm_le_sqr (pr2 (x t))
+    nlinarith [norm_nonneg (pr2 (x t))]
   rw [← join_pr (x t)]
-  refine (pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i => ?_
+  refine (pi_norm_le_iff_of_nonneg (by linarith)).2 fun i => ?_
   fin_cases i
-  · exact (norm_le_pi_norm (pr1 (x t)) 0).trans ha
-  · exact (norm_le_pi_norm (pr1 (x t)) 1).trans ha
+  · exact (norm_le_pi_norm (pr1 (x t)) 0).trans ha1
+  · exact (norm_le_pi_norm (pr1 (x t)) 1).trans ha1
   · exact (norm_le_pi_norm (pr2 (x t)) 0).trans hb2
   · exact (norm_le_pi_norm (pr2 (x t)) 1).trans hb2
 
@@ -507,7 +514,7 @@ off outside the ball of radius `6` (sup norm) with `|z₂(0)|² < 1`, and `ψ = 
 * for `|z₁(0)|² > 36` it is the **diagonal window** `|ψ − (π/4 + kπ/2)| ≤ π/4 − arccos (6/|z₁(0)|)`
   for some `k ∈ ℤ` (`norm_le_iff_window`; the window is empty for `|z₁(0)|² > 72`);
 * if it holds, `X` solves `nsField ω c p` on `[0, ∞)` (uniqueness for the smooth cut-off field
-  and `norm_le_six_of_solution`). Outside the ball the cut-off field depends on the bump, and
+  and `norm_le_of_solution`). Outside the ball the cut-off field depends on the bump, and
   a start outside the ball is not in it at `t = 0`. -/
 @[tmio T, powerlib_foundation] theorem isIntegralCurveOn_of_cutoff (ω c : ℝ) (p : ℕ)
     {X : ℝ → Fin 4 → ℝ}
@@ -527,7 +534,8 @@ off outside the ball of radius `6` (sup norm) with `|z₂(0)|² < 1`, and `ψ = 
       (∀ t, 0 ≤ t → ‖X t‖ ≤ 6) ∧ IsIntegralCurveOn X (fun _ => nsField ω c p) (Ici 0) := by
     intro h1
     obtain ⟨x, hx0, hx, -⟩ := nsField_exists_unique ω c p h2
-    have hbd := norm_le_six_of_solution hx (by rw [hx0]; exact h1) (by rw [hx0]; exact h2)
+    have hbd := norm_le_of_solution hx (a := 6) (by norm_num) (by rw [hx0]; exact h1)
+      (by rw [hx0]; exact h2)
     have hf1 : ContDiff ℝ 1 f := LocalField.contDiff_localField (contDiff_nsField ω c p)
     have hGd : ∀ (t : ℝ) (z : Fin 4 → ℝ), DifferentiableAt ℝ ((fun _ : ℝ => f) t) z :=
       fun _ z => (hf1.differentiable one_ne_zero) z
@@ -587,8 +595,7 @@ unit speed, `NeimarkSackerCyclesReturn.toComplex_planar_eq`), so `|τ ξ − 2π
     τ ξ = 2 * Real.pi - Complex.arg (toComplex (pr1 ξ)) ∧
       |τ ξ - 2 * Real.pi| ≤ Real.pi * ‖ξ - nsCycle 0‖ := by
   set f := LocalField.localField (fun _ : ℝ => nsField ω c p) 6 0 with hfdef
-  have hp0 : nsCycle 0 = ![1, 0, 0, 0] := by
-    funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join, unitCycle]
+  have hp0 := nsCycle_zero
   have hco : ∀ i, |ξ i - nsCycle 0 i| < 1 / 2 := fun i =>
     (norm_le_pi_norm (ξ - nsCycle 0) i).trans_lt hξ
   have h0 := hco 0
@@ -607,7 +614,7 @@ unit speed, `NeimarkSackerCyclesReturn.toComplex_planar_eq`), so `|τ ξ − 2π
   have h1'' : sqr (pr1 ξ) ≤ 36 := by rw [hs1]; nlinarith
   have h2' : sqr (pr2 ξ) < 1 := by rw [hs2]; nlinarith
   obtain ⟨x, hx0, hx, -⟩ := nsField_exists_unique ω c p h2'
-  have hbd := norm_le_six_of_solution hx (by
+  have hbd := norm_le_of_solution hx (a := 6) (by norm_num) (by
     rw [hx0]
     exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num : (0 : ℝ) ≤ 6) two_ne_zero).1
       ((sq_norm_le_sqr _).trans (h1''.trans (by norm_num)))) (by rw [hx0]; exact h2')
@@ -768,17 +775,10 @@ satisfies `|τ ξ − 2π| < π` and `Π ξ` lies on the section, with `τ ξ = 
     have h := LocalField.contDiff_localField (G := fun _ : ℝ => nsField ω c p) (R := 6) (t := 0)
       (k := ((N + 1 : ℕ) : ℕ∞)) (contDiff_nsField ω c p)
     exact_mod_cast h
-  have hcyc : ∀ t, ‖nsCycle t‖ ≤ 6 := fun t => by
-    rw [nsCycle]
-    refine (norm_join_le _ _).trans ?_
-    rw [norm_zero, add_zero]
-    linarith [norm_unitCycle_le t]
   have hfe : ∀ t, f (nsCycle t) = nsField ω c p (nsCycle t) := fun t =>
-    LocalField.localField_eq (hcyc t)
-  have hxs : ∀ t, HasDerivAt nsCycle (f (nsCycle t)) t := fun t => by
-    rw [hfe]; exact hasDerivAt_nsCycle ω c p t
-  have hp0 : nsCycle 0 = ![1, 0, 0, 0] := by
-    funext i; fin_cases i <;> simp [nsCycle, NeimarkSackerCycles.join, unitCycle]
+    LocalField.localField_eq ((norm_nsCycle_le t).trans (by norm_num))
+  have hxs : ∀ t, HasDerivAt nsCycle (f (nsCycle t)) t := hasDerivAt_nsCycle_cutoff ω c p
+  have hp0 := nsCycle_zero
   have hf0 : f (nsCycle 0) = ![0, 1, 0, 0] := by
     rw [hfe, hp0]
     funext i
@@ -825,7 +825,7 @@ satisfies `|τ ξ − 2π| < π` and `Π ξ` lies on the section, with `τ ξ = 
   have h1'' : sqr (pr1 ξ) ≤ 36 := by rw [hs1]; nlinarith
   have h2' : sqr (pr2 ξ) < 1 := by rw [hs2]; nlinarith
   obtain ⟨x, hx0, hx, huniq⟩ := nsField_exists_unique ω c p h2'
-  have hbd := norm_le_six_of_solution hx (by
+  have hbd := norm_le_of_solution hx (a := 6) (by norm_num) (by
     rw [hx0]
     exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by norm_num : (0 : ℝ) ≤ 6) two_ne_zero).1
       ((sq_norm_le_sqr _).trans (h1''.trans (by norm_num)))) (by rw [hx0]; exact h2')

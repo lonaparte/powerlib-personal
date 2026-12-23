@@ -19,7 +19,8 @@ and `|φ r| ≤ C r`, and that `φ` need not be differentiable under its hypothe
   `Im(ζ^{−2} (U y)²) = 2 r² τ + 2 r³ Im(ζ̄ B(ζ, ζ)) + o(r³)` (`im_sq_expansion`; `τ = O(r)`).
 * **No slope with `U` only `C¹`** (**`resonance14_fast_curve_no_slope`**): for the shear
   `U = cplx + i g(Re cplx x)`, `g u = u² sin log |u|` (`C¹`, not twice differentiable at `0`),
-  `F = U⁻¹ ∘ nf14 ∘ U` (`μ = 1`, `c₁ = d = c₂ = −1`, `e₁ = e₀ = 0`), `F` and `U` are `C¹`,
+  `F = U⁻¹ ∘ nf14 ∘ U` (`μ = 1`, `c₁ = d = c₂ = −1`, `e₁ = e₀ = 0`;
+  `StrongResonanceFastCurve.shear_r14`), `F` and `U` are `C¹`,
   `U ∘ F = nf14 ∘ U` exactly (the remainder is `0`, of every class), all hypotheses of
   `resonance14_fast_curve` hold, and `φ r = −r sin log r` near `0`: `φ` is smooth on `(0, ε)`
   but neither `φ r / r = −sin log r` nor `φ' = −(sin + cos)(log r)` has a limit at `0⁺`, and no
@@ -47,7 +48,6 @@ Results.
 * `im_sq_expansion` — `Im(ξ u²)` for `u = r ζ (1 + iτ) + r² q + E`, `ξ ζ² = 1` (private).
 * `ofCplx_segment` — the segment point as `r ζ + r τ (iζ)` in `ℝ²` (private).
 * `no_limit_of_two_seq` — two sequences to `0⁺` with different constant values (private).
-* `exp_seq_tendsto` — `e^{c − 2πk} → 0⁺` (private).
 * **`resonance14_fast_curve_slope`** — `φ r / r → −Im(ζ̄ B(ζ, ζ))`, and the limit of `φ'` at
   `0⁺`, if any, is this value.
 * **`resonance14_fast_curve_no_slope`** — the `C¹` counterexample: `φ r = −r sin log r`, no
@@ -81,9 +81,8 @@ and `u = r ζ (1 + iτ) + r² q + E`, then
   set X₃ := ξ * ((r : ℂ) ^ 2 * q + E) ^ 2 with hX₃
   have e : ξ * u ^ 2 = ((r ^ 2 * (1 - τ ^ 2) : ℝ) : ℂ) + ((2 * r ^ 2 * τ : ℝ) : ℂ) * Complex.I +
       ((2 * r ^ 3 : ℝ) : ℂ) * (ξ * ζ * q) + X₁ + X₂ + X₃ := by
-    rw [hu, hX₁, hX₂, hX₃]; push_cast
-    linear_combination ((r : ℂ) ^ 2 * (1 + (τ : ℂ) * Complex.I) ^ 2) * hξζ +
-      ((r : ℂ) ^ 2 * (τ : ℂ) ^ 2) * Complex.I_sq
+    have h := sq_segment hξζ r τ
+    rw [hu, hX₁, hX₂, hX₃]; push_cast at h ⊢; linear_combination h
   have him : (ξ * u ^ 2).im - 2 * r ^ 2 * τ - 2 * r ^ 3 * (ξ * ζ * q).im = (X₁ + X₂ + X₃).im := by
     rw [e]
     simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
@@ -122,9 +121,7 @@ and `u = r ζ (1 + iτ) + r² q + E`, then
       r • Map.ofCplx ζ + (r * τ) • Map.ofCplx (ζ * Complex.I) := by
   have e : (r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I) = r • ζ + (r * τ) • (ζ * Complex.I) := by
     rw [Complex.real_smul, Complex.real_smul]; push_cast; ring
-  rw [e]
-  unfold Map.ofCplx
-  rw [map_add, map_smul, map_smul]
+  rw [e, Map.ofCplx_add, Map.ofCplx_smul, Map.ofCplx_smul]
 
 /-- Two sequences tending to `0⁺` along which `f` is eventually `a` and `b`, `a ≠ b`: `f` has
 no limit at `0⁺`. -/
@@ -169,15 +166,7 @@ second-order expansion the slope need not exist (`resonance14_fast_curve_no_slop
     (DifferentiableOn ℝ φ (Set.Ioo 0 r₁) → ∀ L : ℝ, Tendsto (deriv φ) (𝓝[>] 0) (𝓝 L) →
       L = -(conj ζ * B (Map.ofCplx ζ) (Map.ofCplx ζ)).im) := by
   obtain ⟨r₂, hr₂, C, hrate⟩ := fast_tau_rate hμ h4 hUx hD hFx hl hdc hΛ
-  have hc0 : c ≠ 0 := fun h => by
-    rw [h, mul_zero, Complex.zero_re] at hl; exact lt_irrefl _ hl
-  have hηn : ‖μ ^ 2 * conj c / d‖ = 1 := by
-    rw [norm_div, norm_mul, norm_pow, hμ, Complex.norm_conj, hdc, one_pow, one_mul,
-      div_self (norm_ne_zero_iff.2 hc0)]
-  have hζn : ‖ζ‖ = 1 := by
-    have h := congrArg norm hζ
-    rw [norm_mul, hηn, one_mul, norm_pow, norm_one] at h
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).1 h
+  have hζn : ‖ζ‖ = 1 := norm_fast_root hμ hl hdc hζ
   have hζ0 : ζ ≠ 0 := fun h => by rw [h, norm_zero] at hζn; exact zero_ne_one hζn
   set ξ := (ζ ^ 2)⁻¹ with hξdef
   have hξ : ‖ξ‖ = 1 := by rw [hξdef, norm_inv, norm_pow, hζn, one_pow, inv_one]
@@ -349,16 +338,6 @@ second-order expansion the slope need not exist (`resonance14_fast_curve_no_slop
     (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id) (by simpa using hL)
   exact tendsto_nhds_unique (by simpa only [id] using hlh) hpart1
 
-/-- The sequences `exp(c − 2πk)` tend to `0⁺`. -/
-@[tmio T, powerlib_foundation] private theorem exp_seq_tendsto (c : ℝ) :
-    Tendsto (fun k : ℕ => Real.exp (c - k * (2 * Real.pi))) atTop (𝓝[>] 0) := by
-  have h := (tendsto_natCast_atTop_atTop (R := ℝ)).atTop_mul_const Real.two_pi_pos
-  have h2 : Tendsto (fun k : ℕ => c - k * (2 * Real.pi)) atTop atBot := by
-    simp_rw [sub_eq_add_neg]
-    exact tendsto_atBot_add_const_left _ c (tendsto_neg_atTop_atBot.comp h)
-  exact tendsto_nhdsWithin_iff.2 ⟨Real.tendsto_exp_atBot.comp h2,
-    Eventually.of_forall fun k => Real.exp_pos _⟩
-
 /-- **No slope at `0` with `U` only `C¹`** (counterexample to `C¹` up to `r = 0`). For `μ = 1`,
 `c₁ = d = c₂ = −1`, `e₁ = e₀ = 0` (`Re(μ̄ c₁) = −1 < 0`, `|d| = |c₁|`, `Λ = 1 > 0`, fast
 half-ray `ζ = 1`) take the shear `U x = cplx x + i g(u)`, `u = Re cplx x`, `g u = u² sin log |u|`,
@@ -450,134 +429,20 @@ in `lipschitz_of_jet` too; but `U − cplx` has no second-order expansion `B(x, 
     have := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
       (fun v _ => (hgd v).hasDerivWithinAt) hs (convex_Icc _ _) hu hu'
     simpa [Real.norm_eq_abs] using this
-  have hcplx : ∀ x : ℝ², Map.cplx x = Complex.orthonormalBasisOneI.repr.symm x := fun x => by
-    unfold Map.cplx; simp
-  have hcd : ContDiff ℝ 1 (fun x : ℝ² => Map.cplx x) := by
-    rw [show (fun x : ℝ² => Map.cplx x) = fun x => Complex.orthonormalBasisOneI.repr.symm x from
-      funext hcplx]
-    exact Complex.orthonormalBasisOneI.repr.symm.contDiff
-  -- the shear and the map
+  -- the shear and the map (`shear_r14`)
   set U : ℝ² → ℂ := fun x => Map.cplx x + (g (Map.cplx x).re : ℂ) * Complex.I with hU
-  set V : ℂ → ℝ² := fun w => Map.ofCplx (w - (g w.re : ℂ) * Complex.I) with hV
-  set N : ℂ → ℂ := fun w => nf14 1 (-1) (-1) (-1) 0 0 w with hN
-  set F : ℝ² → ℝ² := fun x => V (N (U x)) with hF
-  have hUV : ∀ w, U (V w) = w := fun w => by
-    simp only [hU, hV, Map.cplx_ofCplx]
-    have : (w - (g w.re : ℂ) * Complex.I).re = w.re := by simp
-    rw [this]; ring
-  have hUF : ∀ x, U (F x) = N (U x) := fun x => hUV _
-  have hgre : ContDiff ℝ 1 (fun w : ℂ => ((g w.re : ℝ) : ℂ)) :=
-    Complex.ofRealCLM.contDiff.comp (hgC.comp Complex.reCLM.contDiff)
-  have hU1 : ContDiff ℝ 1 U := hcd.add ((hgre.comp hcd).mul contDiff_const)
-  have hV1 : ContDiff ℝ 1 V := by
-    have : V = fun w => Complex.orthonormalBasisOneI.repr (w - (g w.re : ℂ) * Complex.I) := by
-      funext w; rfl
-    rw [this]
-    exact Complex.orthonormalBasisOneI.repr.contDiff.comp
-      (contDiff_id.sub (hgre.mul contDiff_const))
-  have hNe : ∀ w : ℂ, N w = w - w ^ 2 * conj w - conj w ^ 3 - w ^ 3 * conj w ^ 2 := fun w => by
-    simp only [hN, nf14]; ring
-  have hN1 : ContDiff ℝ 1 N := by
-    have hcj : ContDiff ℝ 1 (fun w : ℂ => conj w) := Complex.conjCLE.contDiff
-    rw [show N = fun w => w - w ^ 2 * conj w - conj w ^ 3 - w ^ 3 * conj w ^ 2 from funext hNe]
-    exact ((contDiff_id.sub ((contDiff_id.pow 2).mul hcj)).sub (hcj.pow 3)).sub
-      ((contDiff_id.pow 3).mul (hcj.pow 2))
-  have hF1 : ContDiff ℝ 1 F := hV1.comp (hN1.comp hU1)
-  have hUcx : ∀ x, U x - Map.cplx x = (g (Map.cplx x).re : ℂ) * Complex.I := fun x => by
-    simp only [hU]; ring
-  have hre : ∀ x : ℝ², |(Map.cplx x).re| ≤ ‖x‖ := fun x =>
-    (Complex.abs_re_le_norm _).trans_eq (Map.norm_cplx x)
-  have hNr : ∀ t : ℝ, N t = ((t - 2 * t ^ 3 - t ^ 5 : ℝ) : ℂ) := fun t => by
-    simp only [hN, nf14, Complex.conj_ofReal]; push_cast; ring
-  have hiter : ∀ x : ℝ², ∀ t : ℝ, U x = t → ∀ j : ℕ, ∃ s : ℝ, U (F^[j] x) = s := by
-    intro x t hx j
-    induction j with
-    | zero => exact ⟨t, by simpa using hx⟩
-    | succ j ih =>
-      obtain ⟨s, hs⟩ := ih
-      refine ⟨s - 2 * s ^ 3 - s ^ 5, ?_⟩
-      rw [Function.iterate_succ_apply', hUF, hs, hNr]
-  have hrI : ∀ u : ℝ, ‖(u : ℂ) * Complex.I‖ = |u| := fun u => by
-    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
-  have hsq : ∀ (u : ℝ) (a : ℝ), |u| ≤ a → u ^ 2 ≤ a ^ 2 := fun u a hua => by
-    rw [← sq_abs u]; exact pow_le_pow_left₀ (abs_nonneg u) hua 2
-  have hUn : ∀ x : ℝ², ‖U x‖ ≤ ‖x‖ + ‖x‖ ^ 2 := fun x => by
-    have h1 := norm_add_le (Map.cplx x) ((g (Map.cplx x).re : ℂ) * Complex.I)
-    rw [Map.norm_cplx, hrI] at h1
-    have h2 := (hgsq (Map.cplx x).re).trans (hsq _ _ (hre x))
-    simp only [hU]; linarith
-  have hVn : ∀ w : ℂ, ‖V w‖ ≤ ‖w‖ + ‖w‖ ^ 2 := fun w => by
-    have h1 := norm_sub_le w ((g w.re : ℂ) * Complex.I)
-    rw [hrI] at h1
-    have h2 := (hgsq w.re).trans (hsq _ _ (Complex.abs_re_le_norm w))
-    simp only [hV, Map.norm_ofCplx]; linarith
-  have hNn : ∀ w : ℂ, ‖N w‖ ≤ ‖w‖ + 2 * ‖w‖ ^ 3 + ‖w‖ ^ 5 := fun w => by
-    rw [hNe]
-    have h1 := norm_sub_le (w - w ^ 2 * conj w - conj w ^ 3) (w ^ 3 * conj w ^ 2)
-    have h2 := norm_sub_le (w - w ^ 2 * conj w) (conj w ^ 3)
-    have h3 := norm_sub_le w (w ^ 2 * conj w)
-    simp only [norm_mul, norm_pow, Complex.norm_conj] at h1 h2 h3
-    have e3 : ‖w‖ ^ 2 * ‖w‖ = ‖w‖ ^ 3 := by ring
-    have e5 : ‖w‖ ^ 3 * ‖w‖ ^ 2 = ‖w‖ ^ 5 := by ring
-    linarith
-  have hsmall : ∀ t : ℝ, 0 ≤ t → t ≤ 1 → t + t ^ 2 ≤ 2 * t ∧ t + 2 * t ^ 3 + t ^ 5 ≤ 4 * t :=
-    fun t h0 h1 => by
-      have a2 := pow_le_of_le_one h0 h1 (two_ne_zero)
-      have a3 := pow_le_of_le_one h0 h1 (by norm_num : (3 : ℕ) ≠ 0)
-      have a5 := pow_le_of_le_one h0 h1 (by norm_num : (5 : ℕ) ≠ 0)
-      constructor <;> linarith
-  have hUx : (fun x => U x - Map.cplx x) =O[𝓝 0] (fun x => ‖x‖ ^ 2) := by
-    refine Asymptotics.IsBigO.of_bound 1 (Eventually.of_forall fun x => ?_)
-    rw [hUcx, hrI, one_mul, norm_pow, norm_norm]
-    exact (hgsq _).trans (hsq _ _ (hre x))
+  obtain ⟨F, hUF, -, -, hC1, hUx, hFx, hlip, hmem, hφg⟩ :=
+    shear_r14 (U := U) hgC.continuous hgsq hglip fun x => rfl
+  obtain ⟨hF1, hU1⟩ := hC1 hgC
   have hD : (fun x => U (F x) - nf14 1 (-1) (-1) (-1) 0 0 (U x)) =O[𝓝 0]
       (fun x => ‖x‖ ^ 6) := by
     have : (fun x => U (F x) - nf14 1 (-1) (-1) (-1) 0 0 (U x)) = fun _ => (0 : ℂ) :=
       funext fun x => by rw [hUF, sub_self]
     rw [this]; exact Asymptotics.isBigO_zero _ _
-  have hFx : F =O[𝓝 0] (fun x => ‖x‖) := by
-    refine Asymptotics.IsBigO.of_bound 16 (Metric.eventually_nhds_iff.2 ⟨1 / 8, by norm_num,
-      fun x hx => ?_⟩)
-    rw [dist_zero_right] at hx
-    rw [Real.norm_eq_abs, abs_norm]
-    have a0 := norm_nonneg x
-    have hb := (hUn x).trans (hsmall _ a0 (by linarith)).1
-    have hb1 : ‖U x‖ ≤ 1 := by linarith
-    have hc := (hNn (U x)).trans (hsmall _ (norm_nonneg _) hb1).2
-    have hc1 : ‖N (U x)‖ ≤ 1 := by linarith
-    have hd := (hVn (N (U x))).trans (hsmall _ (norm_nonneg _) hc1).1
-    show ‖V (N (U x))‖ ≤ 16 * ‖x‖
-    linarith
-  -- the points `r (1 − i r sin log r)` are in `𝓕`
+  -- on `𝓕`, `τ = −g r / r = −r sin log r`
   set φ₀ : ℝ → ℝ := fun r => -(r * Real.sin (Real.log r)) with hφ₀
-  have hφ₀m : ∀ r ∈ Set.Ioo (0 : ℝ) 1, φ₀ r ∈ Set.Icc (-1 : ℝ) 1 := fun r hr => by
-    have h := Real.abs_sin_le_one (Real.log r)
-    have : |r * Real.sin (Real.log r)| ≤ 1 := by
-      rw [abs_mul, abs_of_pos hr.1]; nlinarith [abs_nonneg (Real.sin (Real.log r)), hr.2]
-    exact ⟨by simp only [hφ₀]; linarith [le_abs_self (r * Real.sin (Real.log r))],
-      by simp only [hφ₀]; linarith [neg_abs_le (r * Real.sin (Real.log r))]⟩
-  have hfast : ∀ r ∈ Set.Ioo (0 : ℝ) 1, ∀ lam > 0, ∀ᶠ j : ℕ in atTop,
-      quartic ((1 : ℂ) ^ 2 * conj (-1 : ℂ) / (-1))
-        (U (F^[j] (Map.ofCplx ((r : ℂ) * 1 * (1 + (φ₀ r : ℂ) * Complex.I))))) ≤
-      lam * quartic (-(-1 : ℂ) / (-1))
-        (U (F^[j] (Map.ofCplx ((r : ℂ) * 1 * (1 + (φ₀ r : ℂ) * Complex.I))))) := by
-    intro r hr lam hlam
-    refine Eventually.of_forall fun j => ?_
-    have hst : U (Map.ofCplx ((r : ℂ) * 1 * (1 + (φ₀ r : ℂ) * Complex.I))) = (r : ℂ) := by
-      simp only [hU, Map.cplx_ofCplx]
-      have : ((r : ℂ) * 1 * (1 + (φ₀ r : ℂ) * Complex.I)).re = r := by simp
-      rw [this]; simp only [hg, hφ₀]; push_cast; ring
-    obtain ⟨s, hs⟩ := hiter _ r hst j
-    rw [hs]
-    have e1 : ((1 : ℂ) ^ 2 * conj (-1 : ℂ) / (-1)) = 1 := by simp
-    have e2 : (-(-1 : ℂ) / (-1)) = -1 := by norm_num
-    rw [e1, e2]
-    unfold quartic
-    rw [Complex.norm_real, Real.norm_eq_abs, ← Complex.ofReal_pow, one_mul,
-      Complex.ofReal_re, neg_one_mul, Complex.neg_re, Complex.ofReal_re, pow_abs]
-    have : 0 ≤ s ^ 4 := by positivity
-    rw [abs_of_nonneg this]
-    nlinarith
+  have hgφ : ∀ r : ℝ, 0 < r → -(g r / r) = φ₀ r := fun r hr => by
+    simp only [hg, hφ₀]; field_simp [hr.ne']
   -- `φ₀ r / r = −sin log r` and `φ₀' = −(sin + cos)(log r)` oscillate
   have hsin0 : ∀ k : ℕ, Real.sin (Real.log (Real.exp (0 - k * (2 * Real.pi)))) = 0 := fun k => by
     rw [Real.log_exp, Real.sin_sub_nat_mul_two_pi, Real.sin_zero]
@@ -605,32 +470,21 @@ in `lipschitz_of_jet` too; but `U − cplx` has no second-order expansion `B(x, 
     simp only [id]
     field_simp
   refine ⟨F, U, by simp, by unfold r14BoundaryCoeff; norm_num, hUx, hUF, hFx, hF1, hU1,
-    ⟨3, 1, one_pos, fun x x' _ _ => ?_⟩, ?_, ?_⟩
-  · rw [hUcx, hUcx, ← sub_mul, ← Complex.ofReal_sub, hrI]
-    refine (hglip _ _).trans ?_
-    have hd : |(Map.cplx x').re - (Map.cplx x).re| ≤ ‖x' - x‖ := by
-      rw [← Complex.sub_re, ← Map.cplx_sub]; exact hre _
-    have hm : max |(Map.cplx x).re| |(Map.cplx x').re| ≤ max ‖x‖ ‖x'‖ :=
-      max_le_max (hre x) (hre x')
-    have := mul_le_mul hm hd (abs_nonneg _) (by positivity)
-    nlinarith
+    ⟨3, 1, one_pos, fun x x' _ _ => hlip x x'⟩, ?_, ?_⟩
   · -- no second-order expansion: it would give `φ₀ r / r = −sin log r` a limit
     rintro ⟨B, hB⟩
     have hζ : (1 : ℂ) ^ 2 * conj (-1 : ℂ) / (-1) * 1 ^ 4 = 1 := by simp
     obtain ⟨hlim, -⟩ := resonance14_fast_curve_slope (μ := 1) (c := -1) (d := -1) (c₂ := -1)
       (e₁ := 0) (e₀ := 0) (by simp) (by simp) hUx hD hFx (by simp) rfl
-      (by unfold r14BoundaryCoeff; norm_num) B hB hζ one_pos
-      fun r hr => ⟨hφ₀m r hr, hfast r hr⟩
-    exact hratio (fun r => φ₀ r / r) 1 one_pos (fun r hr => by
-      simp only [hφ₀]; field_simp [hr.1.ne']) ⟨_, hlim⟩
+      (by unfold r14BoundaryCoeff; norm_num) B hB hζ one_pos (φ := fun r => -(g r / r)) hmem
+    exact hratio (fun r => -(g r / r) / r) 1 one_pos (fun r hr => by
+      simp only [hgφ r hr.1, hφ₀]; field_simp [hr.1.ne']) ⟨_, hlim⟩
   -- every `φ` describing `𝓕` is `φ₀` near `0`
   intro r₁ hr₁ φ hφ
   set ε := min r₁ 1 with hε
   have hε0 : 0 < ε := lt_min hr₁ one_pos
   have hφeq : ∀ r ∈ Set.Ioo 0 ε, φ r = φ₀ r := fun r hr => by
-    have hr1 : r ∈ Set.Ioo (0 : ℝ) 1 := ⟨hr.1, hr.2.trans_le (min_le_right _ _)⟩
-    exact ((hφ r ⟨hr.1, hr.2.trans_le (min_le_left _ _)⟩ (φ₀ r) (hφ₀m r hr1)).1
-      (hfast r hr1)).symm
+    rw [hφg r₁ hr₁ φ hφ r hr, hgφ r hr.1]
   have hφd : ∀ r ∈ Set.Ioo 0 ε,
       HasDerivAt φ (-(Real.sin (Real.log r) + Real.cos (Real.log r))) r := fun r hr => by
     refine (hφ₀d r hr.1).congr_of_eventuallyEq ?_

@@ -43,8 +43,8 @@ half-ray.
   compact), `r ↦ r φ r` is `3`-Lipschitz on `(0, r₁)` (the two-radius bound, chained over
   radii, `chain_ratio`), `φ` itself is Lipschitz on `(0, r₁)` with a uniform constant
   (`transversal_unique`, chained over radii; near `0` the constant is explicit,
-  `11610 (20 S + 4 K + 2 (6 ‖c₁‖ + 5 S + K)²) / |Re(μ̄ c₁)| + 3 C₅ + 40 K₀ + 50 K₄`, in the
-  constants `K₀, K₁, K₃, K₄` of the four bounds, `K = 64 K₁ + 32 K₃`,
+  `11610 (20 S + 4 K + 2 (6 ‖c₁‖ + 5 S + K)²) / |Re(μ̄ c₁)| + 3 C₅ + 40 |K₀| + 50 |K₄|`, in
+  the constants `K₀, K₁, K₃, K₄` of the four bounds, `K = 64 |K₁| + 32 |K₃|`,
   `S = ‖c₂‖ + ‖e₁‖ + ‖e₀‖`, and any rate constant `C₅` of `φ`), and `|φ r| ≤ C r`: the curve is
   tangent to the half-ray at rate `O(r)`
   (`fast_tau_rate`: along a fast orbit `Im zₙ` moves only by the fifth-order part of the step,
@@ -88,15 +88,22 @@ the remainder"); Arnold, *Geometrical Methods in the Theory of Ordinary Differen
 theorem `continuous_of_isClosed_graph`.
 
 Results.
-* `cub_lip`, `quint_lip`, `rest_lip`, `step_z`, `one_step`, `pair_unique`, `pair_step`,
-  `pair_lin` — two orbits in the sector (private).
+* `cub_lip`, `quint_lip`, `rest_lip`, `step_z`, `lin_pair`, `cone_real`, `growth_real`,
+  `one_step`, `pair_unique`, `pair_step`, `pair_lin` — two orbits in the sector (private).
+* `sq_segment` — the segment `r ζ (1 + iτ)` in the coordinate `ξ w²`.
 * `im_sq_le_of_quartic`, `nf14_frame`, `quartic_conj_pow`, `tau_small`,
   `transversal_geom`, `transversal_pair`, `transversal_lin`, `transversal_unique`, `cube_tele`,
-  `tau_le_of_im`, `chain_ratio` — the transversal (private).
+  `tau_le_of_im`, `chain_ratio` — the transversal (private); the rotating frame itself is
+  `StrongResonanceBoundary.nf14_frame_data`.
 * `fast_tau_rate` — the rate of tangency: on `𝓕`, `Im (ζ^{−2} (U y)²) = O(r⁴)` and `τ = O(r)`.
 * **`resonance14_fast_curve`** — `𝓕` meets each segment across a fast half-ray in exactly one
   point `φ r`, `φ` continuous and Lipschitz (explicit constant near `0`), `r ↦ r φ r`
   `3`-Lipschitz, `|φ r| ≤ C r`, `φ r → 0` as `r → 0⁺`.
+* `exp_seq_tendsto` — `e^{c − 2πk} → 0⁺`.
+* `shear_r14` — the shear `U = cplx + i g(Re cplx x)` conjugating `F` to `nf14` (`μ = 1`,
+  `c₁ = d = c₂ = −1`, `e₁ = e₀ = 0`): all hypotheses of `resonance14_fast_curve`, and `𝓕` is
+  the graph of `−g r / r` near `0` (shared with
+  `StrongResonanceFastCurveSlope.resonance14_fast_curve_no_slope`).
 * `resonance14_fast_curve_not_differentiable` — under the same hypotheses `φ` need not be
   differentiable (`deriv_eq_zero_of_differentiableAt_abs`, `kink_lip`, `kink_lip_abs`, private).
 * `lipschitz_of_fderiv` — its two Lipschitz hypotheses from derivative bounds of the remainders
@@ -1880,6 +1887,15 @@ forces `|τ| ≤ s` and `Re z > 0`. -/
   have h7 : sg / 2 * r ^ 2 ≤ 1 / 32 * r ^ 2 := mul_le_mul_of_nonneg_right (by linarith) hr2.le
   nlinarith
 
+/-- **The segment in the coordinate `ξ w²`**: for `ξ ζ² = 1`,
+`ξ (r ζ (1 + iτ))² = r² (1 − τ²) + 2 r² τ i`. -/
+@[tmio T, powerlib_foundation] theorem sq_segment {ξ ζ : ℂ} (hξζ : ξ * ζ ^ 2 = 1) (r τ : ℝ) :
+    ξ * ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)) ^ 2 =
+      ((r ^ 2 * (1 - τ ^ 2) : ℝ) : ℂ) + ((2 * r ^ 2 * τ : ℝ) : ℂ) * Complex.I := by
+  push_cast
+  linear_combination ((r : ℂ) ^ 2 * (1 + (τ : ℂ) * Complex.I) ^ 2) * hξζ +
+    ((r : ℂ) ^ 2 * (τ : ℂ) ^ 2) * Complex.I_sq
+
 /-- **The transversal at small radius.** A point `w` within `4 C₀ r²` of `r ζ (1 + i τ)`
 (`ξ ζ² = 1`, `|τ| ≤ 1`) in the sector `|Im ξw²| ≤ sg |Re ξw²|` has `Re ξw² > 0` and `|τ| ≤ sg`
 (`tau_small`; two such points are compared by `transversal_pair`). -/
@@ -1899,11 +1915,7 @@ forces `|τ| ≤ s` and `Re z > 0`. -/
     rw [norm_one, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs] at h1
     rw [norm_mul, norm_mul, hζ, Complex.norm_real, Real.norm_of_nonneg hr.le, mul_one]
     nlinarith [mul_le_mul_of_nonneg_left h1 hr.le]
-  have hq : ξ * ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)) ^ 2 =
-      ((r ^ 2 * (1 - τ ^ 2) : ℝ) : ℂ) + ((2 * r ^ 2 * τ : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    linear_combination ((r : ℂ) ^ 2 * (1 + (τ : ℂ) * Complex.I) ^ 2) * hξζ +
-      ((r : ℂ) ^ 2 * (τ : ℂ) ^ 2) * Complex.I_sq
+  have hq := sq_segment hξζ r τ
   generalize (r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I) = cc at he hcc2 hq
   obtain ⟨e, rfl⟩ : ∃ e, w = cc + e := ⟨w - cc, by ring⟩
   rw [add_sub_cancel_left] at he
@@ -2012,11 +2024,7 @@ forces `|r' τ' − r τ| ≤ 3 (r' − r)`. -/
     rw [hcc, hncc r τ hr]; have := mul_le_mul_of_nonneg_left n2 hr.le; nlinarith
   have hcc2' : ‖cc'‖ ≤ 2 * r' := by
     rw [hcc', hncc r' τ' hr']; have := mul_le_mul_of_nonneg_left n2' hr'.le; linarith
-  have hsq : ∀ (ρ t : ℝ), ξ * ((ρ : ℂ) * ζ * (1 + (t : ℂ) * Complex.I)) ^ 2 =
-      ((ρ ^ 2 * (1 - t ^ 2) : ℝ) : ℂ) + ((2 * ρ ^ 2 * t : ℝ) : ℂ) * Complex.I := fun ρ t => by
-    push_cast
-    linear_combination ((ρ : ℂ) ^ 2 * (1 + (t : ℂ) * Complex.I) ^ 2) * hξζ +
-      ((ρ : ℂ) ^ 2 * (t : ℂ) ^ 2) * Complex.I_sq
+  have hsq := sq_segment hξζ
   -- the errors
   obtain ⟨e, rfl⟩ : ∃ e, w = cc + e := ⟨w - cc, by ring⟩
   obtain ⟨e', rfl⟩ : ∃ e', w' = cc' + e' := ⟨w' - cc', by ring⟩
@@ -2218,11 +2226,7 @@ and the rate `|τ| ≤ C₅ r`: `Re ξw² ≥ r²/2`, `|Re D| + |Im D| ≤ 18 r'
     rw [hcc', hncc r' τ' hr']
     have := mul_le_mul_of_nonneg_left (hnt τ' hτ') hr'.le
     linarith
-  have hsq : ∀ (ρ t : ℝ), ξ * ((ρ : ℂ) * ζ * (1 + (t : ℂ) * Complex.I)) ^ 2 =
-      ((ρ ^ 2 * (1 - t ^ 2) : ℝ) : ℂ) + ((2 * ρ ^ 2 * t : ℝ) : ℂ) * Complex.I := fun ρ t => by
-    push_cast
-    linear_combination ((ρ : ℂ) ^ 2 * (1 + (t : ℂ) * Complex.I) ^ 2) * hξζ +
-      ((ρ : ℂ) ^ 2 * (t : ℂ) ^ 2) * Complex.I_sq
+  have hsq := sq_segment hξζ
   -- the errors
   obtain ⟨e, rfl⟩ : ∃ e, w = cc + e := ⟨w - cc, by ring⟩
   obtain ⟨e', rfl⟩ : ∃ e', w' = cc' + e' := ⟨w' - cc', by ring⟩
@@ -2475,41 +2479,14 @@ One rotating-frame setup serves both bounds. -/
           2 * (6 * ‖c‖ + 5 * (‖c₂‖ + ‖e₁‖ + ‖e₀‖) + (64 * |K₁| + 32 * |K₃|)) ^ 2) /
             -(conj μ * c).re +
           3 * C₅ + 40 * |K₀| + 50 * |K₄|) * (r' - r)) := by
-  -- the rotating frame (as in `resonance14_boundary`)
-  have hμc : μ * conj μ = 1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  -- the rotating frame (`nf14_frame_data`)
+  obtain ⟨hμc, -, -, hk, hκn, -, hnf, hAη⟩ := nf14_frame_data c₂ e₁ e₀ hμ hl hdc
   set A := conj μ * c with hAdef
-  have hA0 : A ≠ 0 := fun h => by rw [h, Complex.zero_re] at hl; exact lt_irrefl _ hl
-  have hc0 : c ≠ 0 := fun h => hA0 (by rw [hAdef, h, mul_zero])
-  have hd0 : d ≠ 0 := fun h => hc0 (norm_eq_zero.mp (by rw [← hdc, h, norm_zero]))
-  have hdb0 : conj d ≠ 0 := (map_ne_zero _).mpr hd0
-  have hcd : c * conj c = d * conj d := by
-    rw [Complex.mul_conj, Complex.mul_conj, Complex.normSq_eq_norm_sq,
-      Complex.normSq_eq_norm_sq, hdc]
   set κ := -c / d with hκdef
-  have hk : κ * conj κ = 1 := by
-    rw [hκdef, map_div₀, map_neg]; field_simp; linear_combination hcd
-  have hκn : ‖κ‖ = 1 := by
-    have h1 : ‖κ‖ ^ 2 = 1 := by
-      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
-    nlinarith [norm_nonneg κ]
   set p := conj μ * c₂
   set q := conj μ * e₁
   set s := conj μ * e₀
-  have hnf : ∀ w : ℂ, conj μ * nf14 μ c d c₂ e₁ e₀ w - w = cub A κ w + quint p q s w := by
-    intro w
-    have hB : A * conj κ = -(conj μ * d) := by
-      rw [hAdef, hκdef, map_div₀, map_neg]; field_simp; linear_combination (-conj μ) * hcd
-    simp only [nf14, cub, quint]
-    linear_combination w * hμc + (conj w ^ 3) * hB
   set η := μ ^ 2 * conj c / d with hηdef
-  have hηn : ‖η‖ = 1 := by
-    rw [hηdef, norm_div, norm_mul, norm_pow, hμ, Complex.norm_conj, hdc, one_pow, one_mul,
-      div_self (norm_ne_zero_iff.2 hc0)]
-  have hAη : A * η = -(conj A * κ) := by
-    rw [hAdef, hηdef, hκdef, map_mul, Complex.conj_conj]
-    field_simp
-    linear_combination (μ * conj c) * hμc
   -- local bounds
   set C₀ := |K₀| with hC₀
   set r₀ := min (ρ / 2) (1 / (2 * C₀ + 2)) with hr₀
@@ -2614,10 +2591,7 @@ One rotating-frame setup serves both bounds. -/
   have hr5 : 2 * r ≤ sg / (48 * C₀ + 1) := h2r.le.trans ((min_le_right _ _).trans
     ((min_le_left _ _).trans (min_le_right _ _)))
   -- the half-ray and the coordinate `ξ`
-  have hζn : ‖ζ‖ = 1 := by
-    have h := congrArg norm hζ
-    rw [norm_mul, hηn, one_mul, norm_pow, norm_one] at h
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).1 h
+  have hζn : ‖ζ‖ = 1 := norm_fast_root hμ hl hdc hζ
   have hζ0 : ζ ≠ 0 := fun h => by rw [h, norm_zero] at hζn; exact zero_ne_one hζn
   set ξ := (ζ ^ 2)⁻¹ with hξdef
   have hξ : ‖ξ‖ = 1 := by rw [hξdef, norm_inv, norm_pow, hζn, one_pow, inv_one]
@@ -2778,9 +2752,7 @@ One rotating-frame setup serves both bounds. -/
       2 * C₄ * r * ‖Map.cplx y' - Map.cplx y‖ := by
     have h := hUL y y' (hyn.trans_lt hr4) (hyn'.trans_lt hr4)
     have hyy : ‖y' - y‖ = ‖Map.cplx y' - Map.cplx y‖ := by
-      rw [hyc, hyc', hy, hy']
-      unfold Map.ofCplx
-      rw [← map_sub, LinearIsometryEquiv.norm_map]
+      rw [hyc, hyc', hy, hy', ← Map.ofCplx_sub, Map.norm_ofCplx]
     rw [hyy] at h
     have hm : max ‖y‖ ‖y'‖ ≤ 2 * r := max_le hyn hyn'
     calc _ ≤ K₄ * max ‖y‖ ‖y'‖ * ‖Map.cplx y' - Map.cplx y‖ := h
@@ -2921,41 +2893,14 @@ makes `∑ ‖wₙ‖⁶ = O(‖y‖⁴)` (`cube_tele`) while `Im zₙ → 0`: `
         lam * quartic (-c / d) (U (F^[j] (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)))))) →
       |((ζ ^ 2)⁻¹ * U (Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I))) ^ 2).im| ≤
         C * r ^ 4 ∧ |τ| ≤ C * r := by
-  -- the rotating frame (as in `resonance14_boundary`)
-  have hμc : μ * conj μ = 1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hμ]; norm_num
+  -- the rotating frame (`nf14_frame_data`)
+  obtain ⟨hμc, -, -, hk, -, -, hnf, hAη⟩ := nf14_frame_data c₂ e₁ e₀ hμ hl hdc
   set A := conj μ * c with hAdef
-  have hA0 : A ≠ 0 := fun h => by rw [h, Complex.zero_re] at hl; exact lt_irrefl _ hl
-  have hc0 : c ≠ 0 := fun h => hA0 (by rw [hAdef, h, mul_zero])
-  have hd0 : d ≠ 0 := fun h => hc0 (norm_eq_zero.mp (by rw [← hdc, h, norm_zero]))
-  have hdb0 : conj d ≠ 0 := (map_ne_zero _).mpr hd0
-  have hcd : c * conj c = d * conj d := by
-    rw [Complex.mul_conj, Complex.mul_conj, Complex.normSq_eq_norm_sq,
-      Complex.normSq_eq_norm_sq, hdc]
   set κ := -c / d with hκdef
-  have hk : κ * conj κ = 1 := by
-    rw [hκdef, map_div₀, map_neg]; field_simp; linear_combination hcd
-  have hκn : ‖κ‖ = 1 := by
-    have h1 : ‖κ‖ ^ 2 = 1 := by
-      rw [Complex.sq_norm, ← Complex.ofReal_inj, ← Complex.mul_conj, hk, Complex.ofReal_one]
-    nlinarith [norm_nonneg κ]
   set p := conj μ * c₂
   set q := conj μ * e₁
   set s := conj μ * e₀
-  have hnf : ∀ w : ℂ, conj μ * nf14 μ c d c₂ e₁ e₀ w - w = cub A κ w + quint p q s w := by
-    intro w
-    have hB : A * conj κ = -(conj μ * d) := by
-      rw [hAdef, hκdef, map_div₀, map_neg]; field_simp; linear_combination (-conj μ) * hcd
-    simp only [nf14, cub, quint]
-    linear_combination w * hμc + (conj w ^ 3) * hB
   set η := μ ^ 2 * conj c / d with hηdef
-  have hηn : ‖η‖ = 1 := by
-    rw [hηdef, norm_div, norm_mul, norm_pow, hμ, Complex.norm_conj, hdc, one_pow, one_mul,
-      div_self (norm_ne_zero_iff.2 hc0)]
-  have hAη : A * η = -(conj A * κ) := by
-    rw [hAdef, hηdef, hκdef, map_mul, Complex.conj_conj]
-    field_simp
-    linear_combination (μ * conj c) * hμc
   -- local bounds
   obtain ⟨K₀, hK₀⟩ := hUx.bound
   obtain ⟨K₁, hK₁⟩ := hD.bound
@@ -3029,10 +2974,7 @@ makes `∑ ‖wₙ‖⁶ = O(‖y‖⁴)` (`cube_tele`) while `Im zₙ → 0`: `
     linarith
   have hC0r : 4 * C₀ * r ≤ 1 := by linarith
   -- the half-ray and the coordinate `ξ`
-  have hζn : ‖ζ‖ = 1 := by
-    have h := congrArg norm hζ
-    rw [norm_mul, hηn, one_mul, norm_pow, norm_one] at h
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).1 h
+  have hζn : ‖ζ‖ = 1 := norm_fast_root hμ hl hdc hζ
   have hζ0 : ζ ≠ 0 := fun h => by rw [h, norm_zero] at hζn; exact zero_ne_one hζn
   set ξ := (ζ ^ 2)⁻¹ with hξdef
   have hξ : ‖ξ‖ = 1 := by rw [hξdef, norm_inv, norm_pow, hζn, one_pow, inv_one]
@@ -3225,9 +3167,7 @@ makes `∑ ‖wₙ‖⁶ = O(‖y‖⁴)` (`cube_tele`) while `Im zₙ → 0`: `
       _ = _ := by ring
   have hsq : ξ * cc ^ 2 =
       ((r ^ 2 * (1 - τ ^ 2) : ℝ) : ℂ) + ((2 * r ^ 2 * τ : ℝ) : ℂ) * Complex.I := by
-    rw [hcc]; push_cast
-    linear_combination ((r : ℂ) ^ 2 * (1 + (τ : ℂ) * Complex.I) ^ 2) * hξζ +
-      ((r : ℂ) ^ 2 * (τ : ℂ) ^ 2) * Complex.I_sq
+    rw [hcc]; exact sq_segment hξζ r τ
   have hsqi : (ξ * cc ^ 2).im = 2 * r ^ 2 * τ := by
     rw [hsq]
     simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
@@ -3384,15 +3324,7 @@ from derivative bounds of the remainders (`lipschitz_of_fderiv`) or from `C²`/`
   set r₁ := min (min rE rU) (δ / 2) with hr₁
   have hr₁0 : 0 < r₁ := lt_min (lt_min hrE hrU) (by positivity)
   refine ⟨r₁, hr₁0, fun ζ hζ => ?_⟩
-  have hζn : ‖ζ‖ = 1 := by
-    have h := congrArg norm hζ
-    have hηn : ‖μ ^ 2 * conj c / d‖ = 1 := by
-      have hc0 : c ≠ 0 := fun h => by
-        rw [h, mul_zero, Complex.zero_re] at hl; exact lt_irrefl _ hl
-      rw [norm_div, norm_mul, norm_pow, hμ, Complex.norm_conj, hdc, one_pow, one_mul,
-        div_self (norm_ne_zero_iff.2 hc0)]
-    rw [norm_mul, hηn, one_mul, norm_pow, norm_one] at h
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) (by norm_num)).1 h
+  have hζn : ‖ζ‖ = 1 := norm_fast_root hμ hl hdc hζ
   -- the transversal points and their size
   set y : ℝ → ℝ → ℝ² := fun r τ => Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I))
     with hydef
@@ -3734,6 +3666,190 @@ slopes of `|f|` are the absolute values of those of `f`). -/
     rw [abs_of_nonneg (sub_nonneg.2 h)] at hab'
     rw [abs_sub_comm, abs_sub_comm u' u]
     linarith
+
+/-- The sequences `exp(c − 2πk)` tend to `0⁺`. -/
+@[tmio T, powerlib_foundation] theorem exp_seq_tendsto (c : ℝ) :
+    Tendsto (fun k : ℕ => Real.exp (c - k * (2 * Real.pi))) atTop (𝓝[>] 0) := by
+  have h := (tendsto_natCast_atTop_atTop (R := ℝ)).atTop_mul_const Real.two_pi_pos
+  have h2 : Tendsto (fun k : ℕ => c - k * (2 * Real.pi)) atTop atBot := by
+    simp_rw [sub_eq_add_neg]
+    exact tendsto_atBot_add_const_left _ c (tendsto_neg_atTop_atBot.comp h)
+  exact tendsto_nhdsWithin_iff.2 ⟨Real.tendsto_exp_atBot.comp h2,
+    Eventually.of_forall fun k => Real.exp_pos _⟩
+
+/-- **The shear conjugate of `nf14` on the real axis** (the common part of the counterexamples
+`resonance14_fast_curve_not_differentiable` and
+`StrongResonanceFastCurveSlope.resonance14_fast_curve_no_slope`). For `μ = 1`,
+`c₁ = d = c₂ = −1`, `e₁ = e₀ = 0` and a continuous profile `g` with `|g u| ≤ u²` and
+`|g u' − g u| ≤ 3 max(|u|, |u'|) |u' − u|`, the shear `U x = cplx x + i g(Re cplx x)` and
+`F = U⁻¹ ∘ nf14 ∘ U` satisfy `U ∘ F = nf14 ∘ U` exactly; `F`, `U` are continuous (`C¹` if `g`
+is), `U − cplx = O(‖x‖²)` is Lipschitz with constant `3 max(‖x‖, ‖x'‖)`, `F = O(‖x‖)`. The real
+axis is invariant under `nf14` and `quartic 1 s = 0 ≤ λ quartic (−1) s` on it, so the points
+`r (1 − i g r / r)`, `0 < r < 1`, are in `𝓕`, and every `φ` describing `𝓕` across the half-ray
+`ℝ₊` is `−g r / r` on `(0, min r₁ 1)`. -/
+@[tmio T, powerlib_foundation] theorem shear_r14 {g : ℝ → ℝ} {U : ℝ² → ℂ} (hgc : Continuous g)
+    (hgsq : ∀ u, |g u| ≤ u ^ 2) (hglip : ∀ u u', |g u' - g u| ≤ 3 * max |u| |u'| * |u' - u|)
+    (hU : ∀ x, U x = Map.cplx x + (g (Map.cplx x).re : ℂ) * Complex.I) :
+    ∃ F : ℝ² → ℝ², (∀ x, U (F x) = nf14 1 (-1) (-1) (-1) 0 0 (U x)) ∧ Continuous F ∧
+      Continuous U ∧ (ContDiff ℝ 1 g → ContDiff ℝ 1 F ∧ ContDiff ℝ 1 U) ∧
+      (fun x => U x - Map.cplx x) =O[𝓝 0] (fun x => ‖x‖ ^ 2) ∧
+      F =O[𝓝 0] (fun x => ‖x‖) ∧
+      (∀ x x' : ℝ², ‖(U x' - Map.cplx x') - (U x - Map.cplx x)‖ ≤
+        3 * max ‖x‖ ‖x'‖ * ‖x' - x‖) ∧
+      (∀ r ∈ Set.Ioo (0 : ℝ) 1, -(g r / r) ∈ Set.Icc (-1 : ℝ) 1 ∧
+        ∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic ((1 : ℂ) ^ 2 * conj (-1 : ℂ) / (-1))
+            (U (F^[j] (Map.ofCplx ((r : ℂ) * 1 * (1 + ((-(g r / r) : ℝ) : ℂ) * Complex.I))))) ≤
+          lam * quartic (-(-1 : ℂ) / (-1))
+            (U (F^[j] (Map.ofCplx ((r : ℂ) * 1 * (1 + ((-(g r / r) : ℝ) : ℂ) * Complex.I)))))) ∧
+      ∀ r₁ : ℝ, 0 < r₁ → ∀ φ : ℝ → ℝ, (∀ r ∈ Set.Ioo (0 : ℝ) r₁, ∀ τ ∈ Set.Icc (-1 : ℝ) 1,
+        ((∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic ((1 : ℂ) ^ 2 * conj (-1 : ℂ) / (-1))
+            (U (F^[j] (Map.ofCplx ((r : ℂ) * 1 * (1 + (τ : ℂ) * Complex.I))))) ≤
+          lam * quartic (-(-1 : ℂ) / (-1))
+            (U (F^[j] (Map.ofCplx ((r : ℂ) * 1 * (1 + (τ : ℂ) * Complex.I)))))) ↔ τ = φ r)) →
+        ∀ r ∈ Set.Ioo 0 (min r₁ 1), φ r = -(g r / r) := by
+  have hUe : U = fun x => Map.cplx x + (g (Map.cplx x).re : ℂ) * Complex.I := funext hU
+  set V : ℂ → ℝ² := fun w => Map.ofCplx (w - (g w.re : ℂ) * Complex.I) with hV
+  set N : ℂ → ℂ := fun w => nf14 1 (-1) (-1) (-1) 0 0 w with hN
+  set F : ℝ² → ℝ² := fun x => V (N (U x)) with hF
+  have hUV : ∀ w, U (V w) = w := fun w => by
+    simp only [hU, hV, Map.cplx_ofCplx]
+    have : (w - (g w.re : ℂ) * Complex.I).re = w.re := by simp
+    rw [this]; ring
+  have hUF : ∀ x, U (F x) = N (U x) := fun x => hUV _
+  have hNe : ∀ w : ℂ, N w = w - w ^ 2 * conj w - conj w ^ 3 - w ^ 3 * conj w ^ 2 := fun w => by
+    simp only [hN, nf14]; ring
+  -- regularity
+  have hcc : Continuous Map.cplx := (Map.contDiff_cplx (n := 0)).continuous
+  have hUc : Continuous U := by
+    rw [hUe]
+    exact hcc.add ((Complex.continuous_ofReal.comp (hgc.comp (Complex.continuous_re.comp hcc))).mul
+      continuous_const)
+  have hNc : Continuous N := by simp only [hN]; unfold nf14; fun_prop
+  have hVc : Continuous V := by
+    simp only [hV]
+    refine Complex.orthonormalBasisOneI.repr.continuous.comp ?_
+    exact continuous_id.sub ((Complex.continuous_ofReal.comp (hgc.comp Complex.continuous_re)).mul
+      continuous_const)
+  have hC1 : ContDiff ℝ 1 g → ContDiff ℝ 1 F ∧ ContDiff ℝ 1 U := fun hgC => by
+    have hgre : ContDiff ℝ 1 (fun w : ℂ => ((g w.re : ℝ) : ℂ)) :=
+      Complex.ofRealCLM.contDiff.comp (hgC.comp Complex.reCLM.contDiff)
+    have hcd : ContDiff ℝ 1 Map.cplx := Map.contDiff_cplx
+    have hU1 : ContDiff ℝ 1 U := by
+      rw [hUe]; exact hcd.add ((hgre.comp hcd).mul contDiff_const)
+    have hV1 : ContDiff ℝ 1 V := by
+      have : V = fun w => Complex.orthonormalBasisOneI.repr (w - (g w.re : ℂ) * Complex.I) := by
+        funext w; rfl
+      rw [this]
+      exact Complex.orthonormalBasisOneI.repr.contDiff.comp
+        (contDiff_id.sub (hgre.mul contDiff_const))
+    have hN1 : ContDiff ℝ 1 N := by
+      have hcj : ContDiff ℝ 1 (fun w : ℂ => conj w) := Complex.conjCLE.contDiff
+      rw [show N = fun w => w - w ^ 2 * conj w - conj w ^ 3 - w ^ 3 * conj w ^ 2 from funext hNe]
+      exact ((contDiff_id.sub ((contDiff_id.pow 2).mul hcj)).sub (hcj.pow 3)).sub
+        ((contDiff_id.pow 3).mul (hcj.pow 2))
+    exact ⟨hV1.comp (hN1.comp hU1), hU1⟩
+  have hUcx : ∀ x, U x - Map.cplx x = (g (Map.cplx x).re : ℂ) * Complex.I := fun x => by
+    rw [hU]; ring
+  have hre : ∀ x : ℝ², |(Map.cplx x).re| ≤ ‖x‖ := fun x =>
+    (Complex.abs_re_le_norm _).trans_eq (Map.norm_cplx x)
+  -- real starts stay real
+  have hNr : ∀ t : ℝ, N t = ((t - 2 * t ^ 3 - t ^ 5 : ℝ) : ℂ) := fun t => by
+    simp only [hN, nf14, Complex.conj_ofReal]; push_cast; ring
+  have hiter : ∀ x : ℝ², ∀ t : ℝ, U x = t → ∀ j : ℕ, ∃ s : ℝ, U (F^[j] x) = s := by
+    intro x t hx j
+    induction j with
+    | zero => exact ⟨t, by simpa using hx⟩
+    | succ j ih =>
+      obtain ⟨s, hs⟩ := ih
+      refine ⟨s - 2 * s ^ 3 - s ^ 5, ?_⟩
+      rw [Function.iterate_succ_apply', hUF, hs, hNr]
+  have hrI : ∀ u : ℝ, ‖(u : ℂ) * Complex.I‖ = |u| := fun u => by
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
+  have hsq : ∀ (u : ℝ) (a : ℝ), |u| ≤ a → u ^ 2 ≤ a ^ 2 := fun u a hua => by
+    rw [← sq_abs u]; exact pow_le_pow_left₀ (abs_nonneg u) hua 2
+  -- the bounds on the plane
+  have hUn : ∀ x : ℝ², ‖U x‖ ≤ ‖x‖ + ‖x‖ ^ 2 := fun x => by
+    have h1 := norm_add_le (Map.cplx x) ((g (Map.cplx x).re : ℂ) * Complex.I)
+    rw [Map.norm_cplx, hrI] at h1
+    have h2 := (hgsq (Map.cplx x).re).trans (hsq _ _ (hre x))
+    rw [hU]; linarith
+  have hVn : ∀ w : ℂ, ‖V w‖ ≤ ‖w‖ + ‖w‖ ^ 2 := fun w => by
+    have h1 := norm_sub_le w ((g w.re : ℂ) * Complex.I)
+    rw [hrI] at h1
+    have h2 := (hgsq w.re).trans (hsq _ _ (Complex.abs_re_le_norm w))
+    simp only [hV, Map.norm_ofCplx]; linarith
+  have hNn : ∀ w : ℂ, ‖N w‖ ≤ ‖w‖ + 2 * ‖w‖ ^ 3 + ‖w‖ ^ 5 := fun w => by
+    rw [hNe]
+    have h1 := norm_sub_le (w - w ^ 2 * conj w - conj w ^ 3) (w ^ 3 * conj w ^ 2)
+    have h2 := norm_sub_le (w - w ^ 2 * conj w) (conj w ^ 3)
+    have h3 := norm_sub_le w (w ^ 2 * conj w)
+    simp only [norm_mul, norm_pow, Complex.norm_conj] at h1 h2 h3
+    have e3 : ‖w‖ ^ 2 * ‖w‖ = ‖w‖ ^ 3 := by ring
+    have e5 : ‖w‖ ^ 3 * ‖w‖ ^ 2 = ‖w‖ ^ 5 := by ring
+    linarith
+  have hsmall : ∀ t : ℝ, 0 ≤ t → t ≤ 1 → t + t ^ 2 ≤ 2 * t ∧ t + 2 * t ^ 3 + t ^ 5 ≤ 4 * t :=
+    fun t h0 h1 => by
+      have a2 := pow_le_of_le_one h0 h1 (two_ne_zero)
+      have a3 := pow_le_of_le_one h0 h1 (by norm_num : (3 : ℕ) ≠ 0)
+      have a5 := pow_le_of_le_one h0 h1 (by norm_num : (5 : ℕ) ≠ 0)
+      constructor <;> linarith
+  -- the points `r (1 − i g r / r)` are in `𝓕`
+  have hmem : ∀ r ∈ Set.Ioo (0 : ℝ) 1, -(g r / r) ∈ Set.Icc (-1 : ℝ) 1 ∧
+      ∀ lam > 0, ∀ᶠ j : ℕ in atTop, quartic ((1 : ℂ) ^ 2 * conj (-1 : ℂ) / (-1))
+          (U (F^[j] (Map.ofCplx ((r : ℂ) * 1 * (1 + ((-(g r / r) : ℝ) : ℂ) * Complex.I))))) ≤
+        lam * quartic (-(-1 : ℂ) / (-1))
+          (U (F^[j] (Map.ofCplx ((r : ℂ) * 1 * (1 + ((-(g r / r) : ℝ) : ℂ) * Complex.I))))) := by
+    intro r hr
+    have h1 : |g r / r| ≤ 1 := by
+      rw [abs_div, abs_of_pos hr.1, div_le_one hr.1]
+      nlinarith [hgsq r, hr.1, hr.2]
+    refine ⟨⟨by linarith [(abs_le.1 h1).2], by linarith [(abs_le.1 h1).1]⟩, fun lam hlam =>
+      Eventually.of_forall fun j => ?_⟩
+    have hst : U (Map.ofCplx ((r : ℂ) * 1 * (1 + ((-(g r / r) : ℝ) : ℂ) * Complex.I))) =
+        (r : ℂ) := by
+      rw [hU, Map.cplx_ofCplx]
+      have : ((r : ℂ) * 1 * (1 + ((-(g r / r) : ℝ) : ℂ) * Complex.I)).re = r := by simp
+      rw [this]; push_cast; field_simp [hr.1.ne']; ring
+    obtain ⟨s, hs⟩ := hiter _ r hst j
+    rw [hs]
+    have e1 : ((1 : ℂ) ^ 2 * conj (-1 : ℂ) / (-1)) = 1 := by simp
+    have e2 : (-(-1 : ℂ) / (-1)) = -1 := by norm_num
+    rw [e1, e2]
+    unfold quartic
+    rw [Complex.norm_real, Real.norm_eq_abs, ← Complex.ofReal_pow, one_mul,
+      Complex.ofReal_re, neg_one_mul, Complex.neg_re, Complex.ofReal_re, pow_abs]
+    have : 0 ≤ s ^ 4 := by positivity
+    rw [abs_of_nonneg this]
+    nlinarith
+  refine ⟨F, hUF, hVc.comp (hNc.comp hUc), hUc, hC1, ?_, ?_, fun x x' => ?_, hmem, ?_⟩
+  · refine Asymptotics.IsBigO.of_bound 1 (Filter.Eventually.of_forall fun x => ?_)
+    rw [hUcx, hrI, one_mul, norm_pow, norm_norm]
+    exact (hgsq _).trans (hsq _ _ (hre x))
+  · refine Asymptotics.IsBigO.of_bound 16 (Metric.eventually_nhds_iff.2 ⟨1 / 8, by norm_num,
+      fun x hx => ?_⟩)
+    rw [dist_zero_right] at hx
+    rw [Real.norm_eq_abs, abs_norm]
+    have a0 := norm_nonneg x
+    have hb := (hUn x).trans (hsmall _ a0 (by linarith)).1
+    have hb1 : ‖U x‖ ≤ 1 := by linarith
+    have hc := (hNn (U x)).trans (hsmall _ (norm_nonneg _) hb1).2
+    have hc1 : ‖N (U x)‖ ≤ 1 := by linarith
+    have hd := (hVn (N (U x))).trans (hsmall _ (norm_nonneg _) hc1).1
+    show ‖V (N (U x))‖ ≤ 16 * ‖x‖
+    linarith
+  · rw [hUcx, hUcx, ← sub_mul, ← Complex.ofReal_sub, hrI]
+    refine (hglip _ _).trans ?_
+    have hd : |(Map.cplx x').re - (Map.cplx x).re| ≤ ‖x' - x‖ := by
+      rw [← Complex.sub_re, ← Map.cplx_sub]; exact hre _
+    have hm : max |(Map.cplx x).re| |(Map.cplx x').re| ≤ max ‖x‖ ‖x'‖ :=
+      max_le_max (hre x) (hre x')
+    have := mul_le_mul hm hd (abs_nonneg _) (by positivity)
+    nlinarith
+  · intro r₁ hr₁ φ hφ r hr
+    have hr1 : r ∈ Set.Ioo (0 : ℝ) 1 := ⟨hr.1, hr.2.trans_le (min_le_right _ _)⟩
+    exact ((hφ r ⟨hr.1, hr.2.trans_le (min_le_left _ _)⟩ _ (hmem r hr1).1).1
+      (hmem r hr1).2).symm
+
 /-- **The curve need not be differentiable** (counterexample to a `C¹` curve under the
 hypotheses of `resonance14_fast_curve`). For `μ = 1`, `c₁ = d = c₂ = −1`, `e₁ = e₀ = 0`
 (`Re(μ̄ c₁) = −1 < 0`, `|d| = |c₁|`, `Λ = 1 > 0`, fast half-ray `ζ = 1`) take the shear
@@ -3741,10 +3857,10 @@ hypotheses of `resonance14_fast_curve`). For `μ = 1`, `c₁ = d = c₂ = −1`,
 All hypotheses of `resonance14_fast_curve` hold (`U ∘ F − nf14 ∘ U = 0`; `U − cplx = O(‖x‖²)`
 is Lipschitz with constant `3 max(‖x‖, ‖x'‖)`), and the real axis is invariant under `nf14`, on
 which `quartic η = 0`; so `r (1 + iτ) ∈ 𝓕` for `τ = −h r`, and every `φ` describing `𝓕` across
-the half-ray is `−h` near `0`. It has a corner at each `r = exp(−2πk)`: on no interval
-`(0, r₂)` is `φ` differentiable. The value and Lipschitz hypotheses control `U − cplx` only to
-first order; differentiability of the curve needs derivative control of `U` (and `F`) beyond
-them. -/
+the half-ray is `−h` near `0` (`shear_r14`). It has a corner at each `r = exp(−2πk)`: on no
+interval `(0, r₂)` is `φ` differentiable. The value and Lipschitz hypotheses control `U − cplx`
+only to first order; differentiability of the curve needs derivative control of `U` (and `F`)
+beyond them. -/
 @[tmio T, powerlib_foundation] theorem resonance14_fast_curve_not_differentiable :
     ∃ (F : ℝ² → ℝ²) (U : ℝ² → ℂ), (conj (1 : ℂ) * -1).re < 0 ∧
       0 < r14BoundaryCoeff (-1) (-1) (-1) 0 0 ∧
@@ -3792,162 +3908,38 @@ them. -/
     rw [Real.dist_eq, Real.dist_eq, NNReal.coe_ofNat]
     exact kink_lip_abs u' u
   have hgc : Continuous g := continuous_id.mul hhc
-  have hcplx : ∀ x : ℝ², Map.cplx x = Complex.orthonormalBasisOneI.repr.symm x := fun x => by
-    unfold Map.cplx; simp
-  have hcc : Continuous Map.cplx := by
-    have : Map.cplx = fun x => Complex.orthonormalBasisOneI.repr.symm x := funext hcplx
-    rw [this]; exact Complex.orthonormalBasisOneI.repr.symm.continuous
   set U : ℝ² → ℂ := fun x => Map.cplx x + (g (Map.cplx x).re : ℂ) * Complex.I with hU
-  set V : ℂ → ℝ² := fun w => Map.ofCplx (w - (g w.re : ℂ) * Complex.I) with hV
-  set N : ℂ → ℂ := fun w => nf14 1 (-1) (-1) (-1) 0 0 w with hN
-  set F : ℝ² → ℝ² := fun x => V (N (U x)) with hF
-  have hUV : ∀ w, U (V w) = w := fun w => by
-    simp only [hU, hV, Map.cplx_ofCplx]
-    have : (w - (g w.re : ℂ) * Complex.I).re = w.re := by simp
-    rw [this]; ring
-  have hUF : ∀ x, U (F x) = N (U x) := fun x => hUV _
-  have hUc : Continuous U := by
-    simp only [hU]
-    exact hcc.add ((Complex.continuous_ofReal.comp (hgc.comp (Complex.continuous_re.comp hcc))).mul
-      continuous_const)
-  have hNc : Continuous N := by simp only [hN]; unfold nf14; fun_prop
-  have hVc : Continuous V := by
-    simp only [hV]
-    refine Complex.orthonormalBasisOneI.repr.continuous.comp ?_
-    exact continuous_id.sub ((Complex.continuous_ofReal.comp (hgc.comp Complex.continuous_re)).mul
-      continuous_const)
-  have hUcx : ∀ x, U x - Map.cplx x = (g (Map.cplx x).re : ℂ) * Complex.I := fun x => by
-    simp only [hU]; ring
-  have hre : ∀ x : ℝ², |(Map.cplx x).re| ≤ ‖x‖ := fun x =>
-    (Complex.abs_re_le_norm _).trans_eq (Map.norm_cplx x)
-  -- real starts stay real
-  have hNr : ∀ t : ℝ, N t = ((t - 2 * t ^ 3 - t ^ 5 : ℝ) : ℂ) := fun t => by
-    simp only [hN, nf14, Complex.conj_ofReal]; push_cast; ring
-  have hiter : ∀ x : ℝ², ∀ t : ℝ, U x = t → ∀ j : ℕ, ∃ s : ℝ, U (F^[j] x) = s := by
-    intro x t hx j
-    induction j with
-    | zero => exact ⟨t, by simpa using hx⟩
-    | succ j ih =>
-      obtain ⟨s, hs⟩ := ih
-      refine ⟨s - 2 * s ^ 3 - s ^ 5, ?_⟩
-      rw [Function.iterate_succ_apply', hUF, hs, hNr]
-  have hrI : ∀ u : ℝ, ‖(u : ℂ) * Complex.I‖ = |u| := fun u => by
-    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
-  have hgI : ∀ u : ℝ, ‖(g u : ℂ) * Complex.I‖ = |g u| := fun u => by
-    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
-  have hsq : ∀ (u : ℝ) (a : ℝ), |u| ≤ a → u ^ 2 ≤ a ^ 2 := fun u a hua => by
-    rw [← sq_abs u]; exact pow_le_pow_left₀ (abs_nonneg u) hua 2
-  -- the bounds on the plane
-  have hUn : ∀ x : ℝ², ‖U x‖ ≤ ‖x‖ + ‖x‖ ^ 2 := fun x => by
-    have h1 := norm_add_le (Map.cplx x) ((g (Map.cplx x).re : ℂ) * Complex.I)
-    rw [Map.norm_cplx, hgI] at h1
-    have h2 := (hgsq (Map.cplx x).re).trans (hsq _ _ (hre x))
-    simp only [hU]; linarith
-  have hVn : ∀ w : ℂ, ‖V w‖ ≤ ‖w‖ + ‖w‖ ^ 2 := fun w => by
-    have h1 := norm_sub_le w ((g w.re : ℂ) * Complex.I)
-    rw [hgI] at h1
-    have h2 := (hgsq w.re).trans (hsq _ _ (Complex.abs_re_le_norm w))
-    simp only [hV, Map.norm_ofCplx]; linarith
-  have hNn : ∀ w : ℂ, ‖N w‖ ≤ ‖w‖ + 2 * ‖w‖ ^ 3 + ‖w‖ ^ 5 := fun w => by
-    have e : N w = w - w ^ 2 * conj w - conj w ^ 3 - w ^ 3 * conj w ^ 2 := by
-      simp only [hN, nf14]; ring
-    rw [e]
-    have h1 := norm_sub_le (w - w ^ 2 * conj w - conj w ^ 3) (w ^ 3 * conj w ^ 2)
-    have h2 := norm_sub_le (w - w ^ 2 * conj w) (conj w ^ 3)
-    have h3 := norm_sub_le w (w ^ 2 * conj w)
-    simp only [norm_mul, norm_pow, Complex.norm_conj] at h1 h2 h3
-    have e3 : ‖w‖ ^ 2 * ‖w‖ = ‖w‖ ^ 3 := by ring
-    have e5 : ‖w‖ ^ 3 * ‖w‖ ^ 2 = ‖w‖ ^ 5 := by ring
-    linarith
-  have hsmall : ∀ t : ℝ, 0 ≤ t → t ≤ 1 → t + t ^ 2 ≤ 2 * t ∧ t + 2 * t ^ 3 + t ^ 5 ≤ 4 * t :=
-    fun t h0 h1 => by
-      have a2 := pow_le_of_le_one h0 h1 (two_ne_zero)
-      have a3 := pow_le_of_le_one h0 h1 (by norm_num : (3 : ℕ) ≠ 0)
-      have a5 := pow_le_of_le_one h0 h1 (by norm_num : (5 : ℕ) ≠ 0)
-      constructor <;> linarith
-  refine ⟨F, U, by simp, ?_, ?_, ?_, ?_, hVc.comp (hNc.comp hUc), hUc, ?_, ?_, ?_⟩
-  · unfold r14BoundaryCoeff; norm_num
-  · refine Asymptotics.IsBigO.of_bound 1 (Filter.Eventually.of_forall fun x => ?_)
-    rw [hUcx, hgI, one_mul, norm_pow, norm_norm]
-    exact (hgsq _).trans (hsq _ _ (hre x))
-  · have : (fun x => U (F x) - N (U x)) = fun _ => (0 : ℂ) := funext fun x => by
-      rw [hUF, sub_self]
+  obtain ⟨F, hUF, hFc, hUc, -, hUx, hFx, hlip, -, hφg⟩ := shear_r14 (U := U) hgc hgsq hglip
+    fun x => rfl
+  refine ⟨F, U, by simp, by unfold r14BoundaryCoeff; norm_num, hUx, ?_, hFx, hFc, hUc, ?_,
+    ⟨3, 1, one_pos, fun x x' _ _ => hlip x x'⟩, ?_⟩
+  · have : (fun x => U (F x) - nf14 1 (-1) (-1) (-1) 0 0 (U x)) = fun _ => (0 : ℂ) :=
+      funext fun x => by rw [hUF, sub_self]
     rw [this]; exact Asymptotics.isBigO_zero _ _
-  · refine Asymptotics.IsBigO.of_bound 16 (Metric.eventually_nhds_iff.2 ⟨1 / 8, by norm_num,
-      fun x hx => ?_⟩)
-    rw [dist_zero_right] at hx
-    rw [Real.norm_eq_abs, abs_norm]
-    have a0 := norm_nonneg x
-    have hb := (hUn x).trans (hsmall _ a0 (by linarith)).1
-    have hb1 : ‖U x‖ ≤ 1 := by linarith
-    have hc := (hNn (U x)).trans (hsmall _ (norm_nonneg _) hb1).2
-    have hc1 : ‖N (U x)‖ ≤ 1 := by linarith
-    have hd := (hVn (N (U x))).trans (hsmall _ (norm_nonneg _) hc1).1
-    show ‖V (N (U x))‖ ≤ 16 * ‖x‖
-    linarith
   · refine ⟨0, 1, one_pos, fun x x' _ _ => ?_⟩
     rw [hUF, hUF, sub_self, sub_self, sub_self, norm_zero]
     simp
-  · refine ⟨3, 1, one_pos, fun x x' _ _ => ?_⟩
-    rw [hUcx, hUcx, ← sub_mul, ← Complex.ofReal_sub, hrI]
-    refine (hglip _ _).trans ?_
-    have hd : |(Map.cplx x').re - (Map.cplx x).re| ≤ ‖x' - x‖ := by
-      rw [← Complex.sub_re, ← Map.cplx_sub]; exact hre _
-    have hm : max |(Map.cplx x).re| |(Map.cplx x').re| ≤ max ‖x‖ ‖x'‖ :=
-      max_le_max (hre x) (hre x')
-    have := mul_le_mul hm hd (abs_nonneg _) (by positivity)
-    nlinarith
   -- the curve is the graph of `−h`, which has a corner at every `exp (−2πk)`
   intro r₁ hr₁ φ hφ r₂ hr₂ hdiff
   set ε := min (min r₁ 1) r₂ with hε
   have hε0 : 0 < ε := lt_min (lt_min hr₁ one_pos) hr₂
-  have hφeq : ∀ r ∈ Set.Ioo 0 ε, φ r = -h r := by
-    intro r hr
-    have hr1 : r < r₁ := hr.2.trans_le ((min_le_left _ _).trans (min_le_left _ _))
-    have hr1' : r ≤ 1 := hr.2.le.trans ((min_le_left _ _).trans (min_le_right _ _))
-    have hhr : h r ≤ r := (hhu r).trans_eq (abs_of_pos hr.1)
-    have hτ : -h r ∈ Set.Icc (-1 : ℝ) 1 := ⟨by linarith, by linarith [hh0 r]⟩
-    refine ((hφ r ⟨hr.1, hr1⟩ (-h r) hτ).1 fun lam hlam => Filter.Eventually.of_forall
-      fun j => ?_).symm
-    have hst : U (Map.ofCplx ((r : ℂ) * 1 * (1 + ((-h r : ℝ) : ℂ) * Complex.I))) = (r : ℂ) := by
-      simp only [hU, Map.cplx_ofCplx]
-      have : ((r : ℂ) * 1 * (1 + ((-h r : ℝ) : ℂ) * Complex.I)).re = r := by simp
-      rw [this]; simp only [hg]; push_cast; ring
-    obtain ⟨s, hs⟩ := hiter _ r hst j
-    rw [hs]
-    have e1 : ((1 : ℂ) ^ 2 * conj (-1 : ℂ) / (-1)) = 1 := by simp
-    have e2 : (-(-1 : ℂ) / (-1)) = -1 := by norm_num
-    rw [e1, e2]
-    unfold quartic
-    rw [Complex.norm_real, Real.norm_eq_abs, ← Complex.ofReal_pow, one_mul,
-      Complex.ofReal_re, neg_one_mul, Complex.neg_re, Complex.ofReal_re, pow_abs]
-    have : 0 ≤ s ^ 4 := by positivity
-    rw [abs_of_nonneg this]
-    nlinarith
-  obtain ⟨k, hk⟩ := exists_nat_gt (1 / ε)
-  set t := Real.exp (-(k * (2 * Real.pi))) with ht
-  have ht0 : 0 < t := Real.exp_pos _
-  have htε : t < ε := by
-    have h1 := Real.add_one_le_exp (k * (2 * Real.pi))
-    have hpi := Real.two_le_pi
-    have hk0 : (0 : ℝ) < k := lt_trans (by positivity) hk
-    have h2 : 1 / ε < Real.exp (k * (2 * Real.pi)) := by nlinarith
-    rw [ht, Real.exp_neg, inv_lt_comm₀ (Real.exp_pos _) hε0, ← one_div]
-    exact h2
+  have hφeq : ∀ r ∈ Set.Ioo 0 ε, φ r = -h r := fun r hr => by
+    rw [hφg r₁ hr₁ φ hφ r ⟨hr.1, hr.2.trans_le (min_le_left _ _)⟩]
+    simp only [hg]; field_simp [hr.1.ne']
+  have hev : ∀ᶠ k : ℕ in atTop, Real.exp (0 - k * (2 * Real.pi)) ∈ Set.Ioo 0 ε :=
+    exp_seq_tendsto 0 (Ioo_mem_nhdsGT hε0)
+  obtain ⟨k, ht0, htε⟩ := hev.exists
+  set t := Real.exp (0 - k * (2 * Real.pi)) with ht
   have hd : DifferentiableAt ℝ φ t :=
     hdiff.differentiableAt (Ioo_mem_nhds ht0 (htε.trans_le (min_le_right _ _)))
   have heq : (fun x => |x * Real.sin (Real.log x)|) =ᶠ[𝓝 t] fun x => -φ x := by
     filter_upwards [Ioo_mem_nhds ht0 htε] with x hx
     rw [hφeq x hx, neg_neg, abs_mul]
   have hdab := hd.neg.congr_of_eventuallyEq heq
-  have hlog : Real.log t = -(k * (2 * Real.pi)) := Real.log_exp _
   have hsin : Real.sin (Real.log t) = 0 := by
-    rw [hlog, Real.sin_neg, neg_eq_zero]
-    have := Real.sin_nat_mul_pi (2 * k)
-    push_cast at this
-    rw [← this]; ring_nf
+    rw [ht, Real.log_exp, Real.sin_sub_nat_mul_two_pi, Real.sin_zero]
   have hcos : Real.cos (Real.log t) = 1 := by
-    rw [hlog, Real.cos_neg]; exact Real.cos_nat_mul_two_pi k
+    rw [ht, Real.log_exp, Real.cos_sub_nat_mul_two_pi, Real.cos_zero]
   have hder := (hasDerivAt_id' t).mul ((Real.hasDerivAt_log ht0.ne').sin)
   have h0 := deriv_eq_zero_of_differentiableAt_abs hder (by simp [hsin]) hdab
   rw [hsin, hcos, mul_zero, zero_add, one_mul, mul_inv_cancel₀ ht0.ne'] at h0

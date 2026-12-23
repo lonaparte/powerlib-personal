@@ -473,7 +473,7 @@ hypotheses of `StrongResonanceBoundary.resonance14_boundary`). -/
   refine ⟨(isBigO_ev hU hc hc0).congr_left fun x => by simp, ?_, hFO, ?_⟩
   · exact hconj.congr_left fun x => by rw [ev_nfSeq_four hμ h4 h2 hPf]
   · have hv : Continuous fun x : ℝ² => (![Map.cplx x, conj (Map.cplx x)] : Fin 2 → ℂ) := by
-      have hcx : Continuous fun x : ℝ² => Map.cplx x := by unfold Map.cplx; fun_prop
+      have hcx : Continuous fun x : ℝ² => Map.cplx x := (Map.contDiff_cplx (n := 0)).continuous
       refine continuous_pi fun i => ?_
       fin_cases i
       · exact hcx
