@@ -19,9 +19,10 @@ threshold verdict joins the stable side `D₀ Q ≤ 0`, and `Δ₃ = 0` does not
 
 Scope.
 * The loaded one-axis machine at its Hopf point, on the threshold with `D̂ > 0`, `Q = 0`, under
-  the hypotheses of `orbit_at_threshold_third`, with `D₀ < 0`. Not covered here: `D₀ > 0`
-  (`e > −s`), where the sign of `G̃` on `Q = 0` is not decided by this certificate (the
-  certificates `pStar_pos`, `mSum_pos` are for `u = −e − s > 0`).
+  the hypotheses of `orbit_at_threshold_third`, with `D₀ < 0`. The certificates `pStar_pos`,
+  `mSum_pos` are for `u = −e − s > 0`; for `D₀ > 0` (`e > −s`) the sign of `G̃` on `Q = 0` is not
+  constant (both signs and zero occur):
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoMixed.lean`.
 
 Source: `Loaded.orbit_at_threshold_third` (`OneAxisFieldLoaded`); `Loaded.delta3_harmonic`,
 `Loaded.third_order_response` (`OneAxisFieldLoadedThird`); `Loaded.harmG_two_locus`

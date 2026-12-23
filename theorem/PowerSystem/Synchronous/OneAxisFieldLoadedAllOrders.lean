@@ -42,7 +42,9 @@ Scope.
   (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`). For `D₀ < 0`
   it is positive on `Q = 0` (`Loaded.harmG_two_pos`,
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoStable.lean`), so the doubly
-  degenerate case `Q = Δ₃ = 0` occurs only for `D₀ > 0`.
+  degenerate case `Q = Δ₃ = 0` occurs only for `D₀ > 0`; there it does occur
+  (`Loaded.exists_threshold_harmG_two_sign`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoMixed.lean`).
 * Conclusions for all sufficiently small `ε > 0`; constants and radii are existential.
 
 Source: the open items of `theorem/PowerSystem/Synchronous/OneAxisFieldLoaded.lean` (Model

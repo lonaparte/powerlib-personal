@@ -27,6 +27,9 @@ This file gives `κ₃` through the graded harmonic recursion of the explicit re
 Scope.
 * The loaded one-axis machine in the doubly degenerate case of `Loaded.orbit_doubly_degenerate`
   (same hypotheses: the Hopf point, the threshold in closed form, `Q = 0`, `harmG harmData 2 = 0`).
+  Machines in this case exist, all with `D₀ > 0` (`Loaded.exists_threshold_harmG_two_sign`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoMixed.lean`); the sign of `κ₃`
+  there is not evaluated.
 * `R₀ = A₂`, `R₁ = A₃` (`SmoothAllOrders.jacobian_coeff_low`) and `R₂ = A₄`
   (`ForcedOrbitFourth.jacobian_coeff_four`, the fourth-order expansion of the forced orbit and of
   its Jacobian for a generic analytic field) are identified; `κ₄` would need `R₃` (fifth-order
