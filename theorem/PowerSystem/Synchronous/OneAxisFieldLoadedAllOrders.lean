@@ -37,8 +37,10 @@ Scope.
   to closed form;
   `Δ₃`, `y₃` and `B₃` are in harmonic closed form in
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (`Loaded.delta3_harmonic`,
-  `Loaded.third_order_response`, `Loaded.smB3_point`); `harmG G 2` is not expanded into one
-  rational expression in the machine data.
+  `Loaded.third_order_response`, `Loaded.smB3_point`); `harmG G 2` as one rational expression
+  `qHR / qHD` in the reduced machine data is `Loaded.harmG_two_closed`
+  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`); the sign of `qHR`
+  is not decided (partial certificates in `OneAxisFieldLoadedHarmonicTwoSign.lean`).
 * Conclusions for all sufficiently small `ε > 0`; constants and radii are existential.
 
 Source: the open items of `theorem/PowerSystem/Synchronous/OneAxisFieldLoaded.lean` (Model

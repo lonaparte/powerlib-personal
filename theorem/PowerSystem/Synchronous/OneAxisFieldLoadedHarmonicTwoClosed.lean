@@ -25,8 +25,8 @@ Scope.
 
 Source: `Loaded.harmG_two_loaded` (`OneAxisFieldLoadedHarmonicTwo`); the steps
 `HarmTwoChain.g…` of `OneAxisFieldLoadedHarmonicTwoChain01` … `Chain14`; the leaves
-`HarmTwoChain.leaf_…` and `Loaded.z_closed`; `Loaded.response_closed`, `Loaded.R3c_closed`,
-`Loaded.R3f_closed`, `Loaded.smA1_point`.
+`HarmTwoChain.leaf_…` and `Loaded.z_closed`; `Loaded.hopf_reduced`, `Loaded.response_closed`,
+`Loaded.R3c_closed`, `Loaded.R3f_closed`, `Loaded.smA1_point`.
 
 Results.
 * `Loaded.harmG_two_closed` — `harmG harmData 2 = qHR / qHD` in the reduced variables.
@@ -104,47 +104,6 @@ private def modalPhys (c : Fin 2 ⊕ Fin 1 → ℂ) : Fin 3 → ℂ :=
   push_cast
   ring_nf
 
-/-- The Hopf relations of the loaded machine in the reduced variables:
-`d = −K₄/T'_{d0} = −(e + s)(e² + ν²)/(w c)`, `c ≠ 0`, `e + s ≠ 0`. -/
-@[tmio M, powerlib_domain] private theorem hopf_reduced (hH : 0 < m.H) (hT : 0 < m.Td0)
-    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2) :
-    -m.K4 / m.Td0 = -(-1 / m.tau + m.sigma) * ((-1 / m.tau) ^ 2 + m.ν ^ 2) /
-      (m.ω₀ * (-m.K2 / (2 * m.H))) ∧ -m.K2 / (2 * m.H) ≠ 0 ∧ -1 / m.tau + m.sigma ≠ 0 := by
-  have hK : m.K3 ≠ 0 := by
-    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
-  have h1 : m.ν ^ 2 = -m.D0 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) - m.ω₀ * (-m.K1 / (2 * m.H)) := by
-    simp only [tau] at hβ; rw [hβ]; field_simp; ring
-  have h2 : m.ω₀ * (-m.K1 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) -
-        -m.K2 / (2 * m.H) * (-m.K4 / m.Td0)) =
-        -(-m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0)) * m.ν ^ 2 := by
-    simp only [tau, sigma] at hγ
-    rw [show -(-m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0)) = 1 / (m.K3 * m.Td0) + m.D0 / (2 * m.H)
-      by ring, ← hγ]
-    field_simp
-  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
-    simp only [sigma, tau]; ring
-  have hes : -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 := by
-    rw [show -1 / (m.K3 * m.Td0) + m.sigma = m.D0 / (2 * m.H) by simp only [sigma, tau]; ring]
-    exact div_ne_zero hD0 (by positivity)
-  rw [hb] at h1 h2
-  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
-      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
-  have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
-      -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) := by
-    linear_combination (-1 / (m.K3 * m.Td0)) * hA - h2
-  have he2 : (-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2 ≠ 0 := by have := hν.ne'; positivity
-  have hc : -m.K2 / (2 * m.H) ≠ 0 := by
-    intro hc0
-    rw [hc0, mul_zero, zero_mul] at hD
-    exact mul_ne_zero (neg_ne_zero.2 hes) he2 (by linarith)
-  refine ⟨?_, hc, hes⟩
-  simp only [tau]
-  rw [eq_div_iff (mul_ne_zero hω.ne' hc)]
-  linear_combination hD
-
 set_option maxHeartbeats 20000000 in
 /-- **`harmG harmData 2` of the loaded one-axis machine in closed form.** At the Hopf point,
 in the reduced variables of `response_closed` and the curvatures of `R3f_closed`:
@@ -161,7 +120,11 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
           (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
           (m.K4δδ / m.Td0) (m.K1δδδ / (2 * m.H)) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) /
         qHD m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν := by
-  obtain ⟨hdp, hc0, hes0⟩ := m.hopf_reduced hH hT ha hd hω hν hD0 hβ hγ
+  obtain ⟨-, -, hes0, hD, hc0⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
+  have hdp : -m.K4 / m.Td0 = -(-1 / m.tau + m.sigma) * ((-1 / m.tau) ^ 2 + m.ν ^ 2) /
+      (m.ω₀ * (-m.K2 / (2 * m.H))) := by
+    simp only [tau]; rw [eq_div_iff (mul_ne_zero hω.ne' hc0)]; linear_combination hD
+  replace hes0 : -1 / m.tau + m.sigma ≠ 0 := hes0
   obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hβ hγ hσ
   have hzv := m.z_closed hH hT ha hd hω hν hβ hσ
   have hR3c := m.R3c_closed hH hT ha hd hω hν hD0 hβ hγ hσ

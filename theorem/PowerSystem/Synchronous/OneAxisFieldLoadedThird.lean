@@ -25,8 +25,9 @@ every piece in closed form in the machine data:
   only nonzero entries of `B₃` are
   `(1,0) = −(K₁δδδ k₀³ − 3K₁E k₀²k₂)/(12H) − ((K₁δδ k₀ + K₁δE k₂) y₀ + K₁δE k₀ y₂)/(2H)`,
   `(1,2) = K₁E k₀³/(12H) − K₁δE k₀ y₀/(2H)` and `(2,0) = K₄δ k₀³/(6T'_{d0}) − K₄δδ k₀ y₀/T'_{d0}`
-  (the mixed second derivative of the Jacobian is `OneAxis.Machine.curvMat`,
-  `OneAxis.Machine.toMatrix_fderiv2_jacX_inputField`);
+  (the mixed second and third derivatives of the Jacobian are `OneAxis.Machine.curvMat`,
+  `OneAxis.Machine.curv3Mat`, `OneAxis.Machine.toMatrix_fderiv2_jacX_inputField`,
+  `OneAxis.Machine.toMatrix_fderiv3_jacX_inputField`);
 * harmonic balance at the Hopf point, `ω = 2ν`: `h₃ = h3c + Re{h3f e^{2jνt}} + Re{h3s e^{4jνt}}
   + Re{h3t e^{6jνt}}` (`smH3_harmonic`); the third-order response
   `y₃ = y3 = v₀ + Re{v₁ e^{2jνt}} + Re{v₂ e^{4jνt}} + Re{v₃ e^{6jνt}}`,
@@ -58,11 +59,14 @@ boundary: "Not covered: `Δ₃` … in closed form"); `ForcedOrbitThird.smH3`, `
 `PolynomialField.fderiv_line`, `PolynomialField.fderiv2_of_input_const`,
 `OneAxis.Machine.smDx_inputField`, `OneAxis.Machine.smM1_inputField`,
 `OneAxis.Machine.fderivW_inputField`, `OneAxis.Machine.toMatrix_fderiv2_jacX_inputField`,
-`Loaded.fderiv2_point`, `HopfThree.hopf_res`,
+`OneAxis.Machine.toMatrix_fderiv3_jacX_inputField`, `Loaded.fderiv2_point`, `HopfThree.hopf_res`,
 `CoupledOrbitMixed.orbit_mixed_harmonic`; P. Kundur, *Power System Stability and Control* (1994)
 §12.3.
 
 Results.
+* `OneAxis.Machine.curv3Mat`, `OneAxis.Machine.toMatrix_fderiv3_jacX_inputField` — the third
+  derivative `D³(∂ₓF)(q)[g, h, c]` of the input field at every point (the derivative along `g`
+  of `OneAxis.Machine.toMatrix_fderiv2_jacX_inputField`).
 * `Loaded.fderiv3_point` — the third derivative of the field at the operating point.
 * `Loaded.smH3_point` — the third-order forcing in closed form.
 * `Loaded.smB3_point` — the third-order part of the Jacobian in closed form.
@@ -81,6 +85,90 @@ None: derivatives and harmonic data of the machine field; no family membership i
 noncomputable section
 
 set_option maxSynthPendingDepth 3
+
+namespace powerlib.Synchronous.OneAxis.Machine
+
+open powerlib.ParametricResonance
+open powerlib.ParametricResonance.ForcedOrbit (jacX)
+
+variable (M : Machine)
+
+/-- `D³(∂ₓF)(q)[g, h, (y, ·)]` at a state with angle `δ` and EMF `E`: the derivative along `g` of
+`curvMat δ E h y`. -/
+def curv3Mat (δ E : ℝ) (g h y : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
+  !![0, 0, 0;
+    -((((E * M.V * Real.sin δ / (M.Xd' + M.Xe) * g 0 - M.V * Real.cos δ / (M.Xd' + M.Xe) * g 2 -
+        8 * ((M.Xq - M.Xd') * M.V ^ 2 * Real.sin (2 * δ) / ((M.Xq + M.Xe) * (M.Xd' + M.Xe))) *
+          g 0) * h 0 - M.V * Real.cos δ / (M.Xd' + M.Xe) * g 0 * h 2) * y 0 -
+        M.V * Real.cos δ / (M.Xd' + M.Xe) * g 0 * h 0 * y 2) / (2 * M.H)), 0,
+      M.V * Real.cos δ / (M.Xd' + M.Xe) * g 0 * h 0 * y 0 / (2 * M.H);
+    (M.Xd - M.Xd') * M.V * Real.cos δ / (M.Xd' + M.Xe) * g 0 * h 0 * y 0 / M.Td0, 0, 0]
+
+/-- **The third derivative of the Jacobian of the input field at every point**:
+`D³(∂ₓF)(q)[g, h, c] = curv3Mat (q₀) (q₂) g_x h_x c_x` (`PolynomialField.fderiv_line` along
+`q + s g` of `toMatrix_fderiv2_jacX_inputField`). -/
+@[tmio M, powerlib_domain] theorem toMatrix_fderiv3_jacX_inputField (ha : M.Xd' + M.Xe ≠ 0)
+    (hq : M.Xq + M.Xe ≠ 0) (hH : M.H ≠ 0) (hT : M.Td0 ≠ 0) (q g h c : (Fin 3 → ℝ) × ℝ) :
+    LinearMap.toMatrix' ((fderiv ℝ (fderiv ℝ (fderiv ℝ (jacX M.inputField))) q g h c :
+      (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ)) : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ)) =
+      M.curv3Mat (q.1 0) (q.1 2) g.1 h.1 c.1 := by
+  set y := c.1 with hy
+  have hJ : ContDiff ℝ 1 (fderiv ℝ (fderiv ℝ (jacX M.inputField))) :=
+    ((((M.contDiff_inputField ha hq (n := 4)).fderiv_right (m := 3)
+      (by norm_num)).clm_comp contDiff_const).fderiv_right (m := 2) (by norm_num)).fderiv_right
+      (by norm_num)
+  have hδ : HasDerivAt (fun s : ℝ => q.1 0 + s * g.1 0) (g.1 0) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (g.1 0)).const_add (q.1 0)
+  have hE : HasDerivAt (fun s : ℝ => q.1 2 + s * g.1 2) (g.1 2) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (g.1 2)).const_add (q.1 2)
+  ext i j
+  set Λ : ((Fin 3 → ℝ) × ℝ →L[ℝ] (Fin 3 → ℝ) × ℝ →L[ℝ]
+      ((Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ))) →L[ℝ] ℝ :=
+    (ContinuousLinearMap.proj i).comp ((ContinuousLinearMap.apply ℝ (Fin 3 → ℝ)
+      (Pi.single j 1)).comp ((ContinuousLinearMap.apply ℝ ((Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ))
+        c).comp (ContinuousLinearMap.apply ℝ ((Fin 3 → ℝ) × ℝ →L[ℝ]
+          ((Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ))) h))) with hΛ
+  have e : ∀ s : ℝ, Λ (fderiv ℝ (fderiv ℝ (jacX M.inputField)) (q + s • g)) =
+      M.curvMat (q.1 0 + s * g.1 0) (q.1 2 + s * g.1 2) h.1 y i j := fun s => by
+    have := congrFun (congrFun (M.toMatrix_fderiv2_jacX_inputField ha hq hH hT
+      (q + s • g) h c) i) j
+    rw [LinearMap.toMatrix'_apply] at this
+    simp only [Prod.fst_add, Prod.smul_fst, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at this
+    rw [← this]
+    rfl
+  have hM : HasDerivAt
+      (fun s => M.curvMat (q.1 0 + s * g.1 0) (q.1 2 + s * g.1 2) h.1 y i j)
+      (M.curv3Mat (q.1 0) (q.1 2) g.1 h.1 y i j) 0 := by
+    fin_cases i <;> fin_cases j <;>
+      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.of_apply,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+        Matrix.tail_cons, curvMat, curv3Mat]
+    · exact hasDerivAt_const _ _
+    · exact hasDerivAt_const _ _
+    · exact hasDerivAt_const _ _
+    · have hA := ((hE.mul_const M.V).mul hδ.cos).div_const (M.Xd' + M.Xe)
+      have hB := (((hδ.const_mul 2).cos.const_mul ((M.Xq - M.Xd') * M.V ^ 2)).div_const
+        ((M.Xq + M.Xe) * (M.Xd' + M.Xe))).const_mul 4
+      have hC := (hδ.sin.const_mul M.V).div_const (M.Xd' + M.Xe)
+      convert ((((((hA.neg.add hB).mul_const (h.1 0)).sub (hC.mul_const (h.1 2))).mul_const
+        (y 0)).sub ((hC.mul_const (h.1 0)).mul_const (y 2))).div_const (2 * M.H)).neg using 1
+      simp only [zero_mul, add_zero]; field_simp; ring
+    · exact hasDerivAt_const _ _
+    · have hC := (hδ.sin.const_mul M.V).div_const (M.Xd' + M.Xe)
+      convert ((hC.mul_const (h.1 0)).mul_const (y 0)).div_const (2 * M.H) using 1
+      simp only [zero_mul, add_zero]; field_simp
+    · have hC := (hδ.sin.const_mul ((M.Xd - M.Xd') * M.V)).div_const (M.Xd' + M.Xe)
+      convert ((hC.mul_const (h.1 0)).mul_const (y 0)).div_const M.Td0 using 1
+      simp only [zero_mul, add_zero]; field_simp
+    · exact hasDerivAt_const _ _
+    · exact hasDerivAt_const _ _
+  have h1 := PolynomialField.fderiv_line (hJ.differentiable one_ne_zero q) Λ g
+    (w := M.curv3Mat (q.1 0) (q.1 2) g.1 h.1 y i j) (by simpa only [e] using hM)
+  rw [LinearMap.toMatrix'_apply, ← h1]
+  rfl
+
+end powerlib.Synchronous.OneAxis.Machine
+
 namespace powerlib.Synchronous.OneAxisFieldPumped
 
 open Matrix Complex
@@ -192,83 +280,18 @@ def K1δδδ : ℝ :=
         m.K4δ * harm z ω t 0 ^ 3 / (6 * m.Td0) - m.K4δδ * harm z ω t 0 * y₂ t 0 / m.Td0, 0,
           0] := by
   set h := ForcedOrbitSecond.smK z m.Vh ω t with hh
-  set k := harm z ω t with hk
-  have hk1 : h.1 = k := rfl
-  have hJ : ContDiff ℝ 3 (jacX m.field) :=
-    (((m.machine 0).contDiff_inputField ha hq (n := 4)).fderiv_right (m := 3)
-      (by norm_num)).clm_comp
-      contDiff_const
-  have hJ2 : ContDiff ℝ 1 (fderiv ℝ (fderiv ℝ (jacX m.field))) :=
-    (hJ.fderiv_right (m := 2) (by norm_num)).fderiv_right (m := 1) (by norm_num)
-  have hδ : HasDerivAt (fun s : ℝ => m.δ0 + s * k 0) (k 0) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (k 0)).const_add m.δ0
-  have hE : HasDerivAt (fun s : ℝ => m.E0 + s * k 2) (k 2) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (k 2)).const_add m.E0
-  -- the third derivative along the line `q₀ + s h`
-  have h3 : ∀ i j, LinearMap.toMatrix' ((fderiv ℝ (fderiv ℝ (fderiv ℝ (jacX m.field))) m.point
-      h h h : (Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ)) : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ)) i j =
-      (!![0, 0, 0;
-        -((m.K1δδδ * k 0 ^ 3 - 3 * m.K1E * k 0 ^ 2 * k 2) / (2 * m.H)), 0,
-          m.K1E * k 0 ^ 3 / (2 * m.H);
-        m.K4δ * k 0 ^ 3 / m.Td0, 0, 0] : Matrix (Fin 3) (Fin 3) ℝ) i j := by
-    intro i j
-    set Λ : ((Fin 3 → ℝ) × ℝ →L[ℝ] (Fin 3 → ℝ) × ℝ →L[ℝ]
-        ((Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ))) →L[ℝ] ℝ :=
-      (ContinuousLinearMap.proj i).comp ((ContinuousLinearMap.apply ℝ (Fin 3 → ℝ)
-        (Pi.single j 1)).comp ((ContinuousLinearMap.apply ℝ ((Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ))
-          h).comp (ContinuousLinearMap.apply ℝ ((Fin 3 → ℝ) × ℝ →L[ℝ]
-            ((Fin 3 → ℝ) →L[ℝ] (Fin 3 → ℝ))) h))) with hΛ
-    have e : ∀ s : ℝ, Λ (fderiv ℝ (fderiv ℝ (jacX m.field)) (m.point + s • h)) =
-        (m.machine 0).curvMat (m.δ0 + s * k 0) (m.E0 + s * k 2) k k i j := fun s => by
-      have := congrFun (congrFun ((m.machine 0).toMatrix_fderiv2_jacX_inputField ha hq hH hT
-        (m.point + s • h) h h) i) j
-      rw [LinearMap.toMatrix'_apply] at this
-      simp only [Prod.fst_add, Prod.smul_fst, Pi.add_apply, Pi.smul_apply, smul_eq_mul, point,
-        hk1] at this
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.tail_cons,
-        Matrix.head_cons] at this
-      rw [← this]
-      rfl
-    have hd : HasDerivAt (fun s : ℝ => Λ (fderiv ℝ (fderiv ℝ (jacX m.field)) (m.point + s • h)))
-        ((!![0, 0, 0;
-          -((m.K1δδδ * k 0 ^ 3 - 3 * m.K1E * k 0 ^ 2 * k 2) / (2 * m.H)), 0,
-            m.K1E * k 0 ^ 3 / (2 * m.H);
-          m.K4δ * k 0 ^ 3 / m.Td0, 0, 0] : Matrix (Fin 3) (Fin 3) ℝ) i j) 0 := by
-      simp only [e]
-      fin_cases i <;> fin_cases j <;>
-        simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, Matrix.of_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-          Matrix.tail_cons, OneAxis.Machine.curvMat, machine]
-      · exact hasDerivAt_const _ _
-      · exact hasDerivAt_const _ _
-      · exact hasDerivAt_const _ _
-      · have hA := ((hE.mul_const m.V).mul hδ.cos).div_const (m.Xd' + m.Xe)
-        have hB := (((hδ.const_mul 2).cos.const_mul ((m.Xq - m.Xd') * m.V ^ 2)).div_const
-          ((m.Xq + m.Xe) * (m.Xd' + m.Xe))).const_mul 4
-        have hC := (hδ.sin.const_mul m.V).div_const (m.Xd' + m.Xe)
-        convert ((((((hA.neg.add hB).mul_const (k 0)).sub (hC.mul_const (k 2))).mul_const
-          (k 0)).sub ((hC.mul_const (k 0)).mul_const (k 2))).div_const (2 * m.H)).neg using 1
-        simp only [K1δδδ, K1E, zero_mul, add_zero]; field_simp; ring
-      · exact hasDerivAt_const _ _
-      · have hC := (hδ.sin.const_mul m.V).div_const (m.Xd' + m.Xe)
-        convert ((hC.mul_const (k 0)).mul_const (k 0)).div_const (2 * m.H) using 1
-        simp only [K1E, zero_mul, add_zero]; field_simp
-      · have hC := (hδ.sin.const_mul ((m.Xd - m.Xd') * m.V)).div_const (m.Xd' + m.Xe)
-        convert ((hC.mul_const (k 0)).mul_const (k 0)).div_const m.Td0 using 1
-        simp only [K4δ, zero_mul, add_zero]; field_simp
-      · exact hasDerivAt_const _ _
-      · exact hasDerivAt_const _ _
-    have h1 := PolynomialField.fderiv_line (hJ2.differentiable one_ne_zero m.point) Λ h hd
-    rw [LinearMap.toMatrix'_apply, ← h1]
-    rfl
+  have hk1 : h.1 = harm z ω t := rfl
+  have h3 := (m.machine 0).toMatrix_fderiv3_jacX_inputField ha hq hH hT m.point h h h
   have h2 := (m.machine 0).toMatrix_fderiv2_jacX_inputField ha hq hH hT m.point h
     ((y₂ t, 0) : (Fin 3 → ℝ) × ℝ)
-  rw [ForcedOrbitThird.smB3, ← hh, ContinuousLinearMap.toLinearMap_add,
-    ContinuousLinearMap.toLinearMap_smul, map_add, map_smul, h2]
+  rw [ForcedOrbitThird.smB3, ← hh]
+  simp only [ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_smul, map_add,
+    map_smul, h3, h2]
   ext i j
-  rw [Matrix.add_apply, Matrix.smul_apply, h3 i j]
   fin_cases i <;> fin_cases j <;>
-    simp [OneAxis.Machine.curvMat, machine, point, hk1, K1δδ, K1δE, K4δδ] <;> field_simp <;> ring
+    simp [OneAxis.Machine.curv3Mat, OneAxis.Machine.curvMat, machine, point, hk1, K1δδδ, K1δδ,
+      K1δE, K4δδ, K1E, K4δ] <;>
+    field_simp <;> ring
 
 /-- The constant part of `Re{a e^{2jνt}} y₂(t)_j`: `Re(a w̄₁ⱼ)/2`. -/
 def kyC (a : ℂ) (j : Fin 3) : ℝ := (a * star (m.w1 j)).re / 2

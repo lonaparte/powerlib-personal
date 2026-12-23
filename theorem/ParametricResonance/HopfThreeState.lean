@@ -40,8 +40,9 @@ Results.
   `hopf_damping` — the action of the `(1, 1)` entry on the pair.
 * `hopfChar`, `hopfRes`, `hopf_res`, `hopfChar_eq` — the characteristic polynomial and the
   resolvent.
-* `hopf_closed`, `hopfRes_closed` — the eigen-data, the forced response and the resolvent in
-  real rectangular form at a Hopf point with field pole `−s`.
+* `hopf_closed`, `hopfChar_closed`, `hopfRes_closed` — the eigen-data, the forced response, the
+  characteristic polynomial and the resolvent in real rectangular form at a Hopf point with field
+  pole `−s`.
 
 Corrections.
 None.
@@ -248,6 +249,16 @@ def hopfRes (w a b c d e : ℝ) (s : ℂ) (v : Fin 3 → ℂ) : Fin 3 → ℂ :=
   rw [hopfChar]
   linear_combination (-(s : ℂ)) * h1c + h2c
 
+/-- **The characteristic polynomial at a Hopf point with field pole `−s`**: with
+`w a = (−s − e)e − ν²`, `w c d = −(e + s)(e² + ν²)` (`b = −s − e`),
+`p(S) = (S² + ν²)(S + s)`. -/
+@[tmio T, powerlib_foundation] theorem hopfChar_closed {w a c d e s ν : ℝ}
+    (ha : w * a = (-s - e) * e - ν ^ 2) (hd : w * c * d = -(e + s) * (e ^ 2 + ν ^ 2)) (S : ℂ) :
+    hopfChar w a (-s - e) c d e S = (S ^ 2 + (ν : ℂ) ^ 2) * (S + s) := by
+  have h1 : ν ^ 2 = (-s - e) * e - w * a := by linarith
+  have h2 : w * (a * e - c * d) = -((-s - e) + e) * ν ^ 2 := by linear_combination e * ha - hd
+  rw [hopfChar_eq h1 h2]; push_cast; ring
+
 /-- **The Hopf-core eigen-data in real rectangular form.** At a Hopf point written as
 `w a = (−s − e)e − ν²`, `w c d = −(e + s)(e² + ν²)` (`b = −s − e`, field pole `−s`, `s > 0`,
 `e + s ≠ 0`), `c ≠ 0` and the vectors `hopfRight`, `hopfLeft`, `hopfFieldRight`,
@@ -313,10 +324,7 @@ parts below, with `d` and `a` eliminated. -/
       hopfRes w a (-s - e) c d e S v 2 = ((S ^ 2 + (ν : ℂ) ^ 2) * (S + s))⁻¹ *
         (((-(e + s) * (e ^ 2 + ν ^ 2) / c : ℝ) : ℂ) * v 1 +
           (S * (S + s + e) - (((-s - e) * e - ν ^ 2 : ℝ) : ℂ)) * v 2) := by
-  have h1 : ν ^ 2 = (-s - e) * e - w * a := by linarith
-  have h2 : w * (a * e - c * d) = -((-s - e) + e) * ν ^ 2 := by linear_combination e * ha - hd
-  have hp : HopfThree.hopfChar w a (-s - e) c d e S = (S ^ 2 + (ν : ℂ) ^ 2) * (S + s) := by
-    rw [HopfThree.hopfChar_eq h1 h2]; push_cast; ring
+  have hp := hopfChar_closed ha hd S
   have hwd : ((w * d : ℝ) : ℂ) = ((-(e + s) * (e ^ 2 + ν ^ 2) / c : ℝ) : ℂ) := by
     congr 1; field_simp; linarith
   have hwa : ((w * a : ℝ) : ℂ) = (((-s - e) * e - ν ^ 2 : ℝ) : ℂ) := by rw [ha]

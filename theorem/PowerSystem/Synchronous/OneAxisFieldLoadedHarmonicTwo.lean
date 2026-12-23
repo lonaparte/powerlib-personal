@@ -37,8 +37,9 @@ Scope.
   `Loaded.harmG_two_closed` (`OneAxisFieldLoadedHarmonicTwoClosed.lean`). Its sign is not
   decided; positivity certificates towards it: `OneAxisFieldLoadedHarmonicTwoSign.lean`.
 
-Source: the item "Not covered: `harmG G 2` expanded into one rational expression" of
-`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean`;
+Source: the former open item "`harmG G 2` expanded into one rational expression" of
+`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (`Loaded.delta3_harmonic`;
+closed by `Loaded.harmG_two_closed`);
 `CoupledThirdExplicit.coeffs_three_explicit`, `CoupledThirdExplicit.harmG_two_explicit`,
 `CoupledThirdOrder.physCoupledN`, `CoupledOrbitMixed.trigCoeffs`.
 

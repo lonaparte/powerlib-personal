@@ -119,8 +119,11 @@ Model boundary.
   `Q = 0` at every order and the doubly degenerate case `Q = Δ₃ = 0` (decided by the first
   nonvanishing coefficient `κₖ`, `k ≥ 3`, of the critical exponent) are in
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedAllOrders.lean`.
-  Not covered: `Δ₃` expanded into one rational expression in the machine data, `κₖ` (`k ≥ 3`)
-  in closed form, detuning, AVR, PSS, saturation.
+  `Δ₃ = (π/ν)² qHR/qHD` as one rational expression in the reduced machine data
+  (`Loaded.harmG_two_closed`, `OneAxisFieldLoadedHarmonicTwoClosed.lean`) and `κ₃` in harmonic
+  closed form (`Loaded.kappa3_harmonic`, `OneAxisFieldLoadedKappaThree.lean`).
+  Not covered: `κₖ` (`k ≥ 4`) in closed form, the sign of `qHR`, detuning, AVR, PSS,
+  saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the
@@ -155,7 +158,8 @@ Results.
   operating point; `eigen_data`, `modal_data`, `forced_response` — the modal data and the forced
   response;
   `shift_eq`, `shift_norm_sq` — `λ₁`, its real part and its modulus; `hopfChar_ne` — the
-  resolvents `(jxI − ∂ₓF(q₀))⁻¹`, `x² ≠ ν²`, exist.
+  resolvents `(jxI − ∂ₓF(q₀))⁻¹`, `x² ≠ ν²`, exist; `hopf_reduced`, `res_reduced` — the Hopf
+  relations and the resolvent in the reduced variables `ω₀`, `−K₂/(2H)`, `−1/τ`, `σ`, `ν`.
 * `fderiv2_point`, `smH2_point`, `smH0_point`, `smH2c_point`, `smB2_point`,
   `second_order_response`, `R2_eq`, `R2_harmonic`, `shift_dot` — the second-order data in closed
   form; `orbitMixed_eq` — the decisive quantity `Δ = (π/ν) Φ` on the threshold;
@@ -466,6 +470,37 @@ response `z₀` and the flux response `z₂` modulating `K₁`, `K₂`, `K₄` t
       by ring, ← hγ]
     field_simp
 
+/-- **The Hopf relations in the reduced variables** `w = ω₀`, `a = −K₁/(2H)`, `c = −K₂/(2H)`,
+`d = −K₄/T'_{d0}`, `e = −1/τ`, `s = σ`: `−D₀/(2H) = −s − e`, `w a = (−s − e)e − ν²`,
+`e + s ≠ 0`, `w c d = −(e + s)(e² + ν²)` and `c ≠ 0`. -/
+@[tmio M, powerlib_domain] theorem hopf_reduced (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2) :
+    -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) ∧
+      m.ω₀ * (-m.K1 / (2 * m.H)) =
+        (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 ∧
+      -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 ∧
+      m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
+        -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) ∧
+      -m.K2 / (2 * m.H) ≠ 0 := by
+  obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' (m.K3_pos ha hd).ne' hβ hγ
+  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
+    simp only [sigma, tau]; ring
+  have hes : -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 := by
+    rw [show -1 / (m.K3 * m.Td0) + m.sigma = m.D0 / (2 * m.H) by simp only [sigma, tau]; ring]
+    exact div_ne_zero hD0 (by positivity)
+  rw [hb] at h1 h2
+  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
+      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
+  have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
+      -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) := by
+    linear_combination (-1 / (m.K3 * m.Td0)) * hA - h2
+  refine ⟨hb, hA, hes, hD, fun hc0 => ?_⟩
+  have he2 : (-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2 ≠ 0 := by have := hν.ne'; positivity
+  rw [hc0, mul_zero, zero_mul] at hD
+  exact mul_ne_zero (neg_ne_zero.2 hes) he2 (by linarith)
+
 /-- **The modal data at the Hopf point**: the eigen-data of `HopfThree.hopf_eigen` for
 `∂ₓF(x₀, w₀)`, the pair `±jν` and the field pole `−σ`. -/
 @[tmio M, powerlib_domain] theorem eigen_data (hH : 0 < m.H) (hT : 0 < m.Td0)
@@ -534,6 +569,28 @@ def hTwo (z : Fin 3 → ℂ) : Fin 3 → ℂ :=
 def res (s : ℂ) (v : Fin 3 → ℂ) : Fin 3 → ℂ :=
   hopfRes m.ω₀ (-m.K1 / (2 * m.H)) (-m.D0 / (2 * m.H)) (-m.K2 / (2 * m.H)) (-m.K4 / m.Td0)
     (-1 / (m.K3 * m.Td0)) s v
+
+/-- **The resolvent at the Hopf point in the reduced variables** of `hopf_reduced`
+(`b = −s − e`): `p(S) = (S² + ν²)(S + s)` (`HopfThree.hopfChar_closed`). -/
+@[tmio M, powerlib_domain] theorem res_reduced (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
+    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (S : ℂ) (v : Fin 3 → ℂ) :
+    m.res S v = ((S ^ 2 + (m.ν : ℂ) ^ 2) * (S + (m.sigma : ℂ)))⁻¹ •
+      ![(S - ((-m.sigma - -1 / (m.K3 * m.Td0) : ℝ) : ℂ)) * (S - ((-1 / (m.K3 * m.Td0) : ℝ) : ℂ)) *
+          v 0 + (m.ω₀ : ℂ) * (S - ((-1 / (m.K3 * m.Td0) : ℝ) : ℂ)) * v 1 +
+          (m.ω₀ : ℂ) * ((-m.K2 / (2 * m.H) : ℝ) : ℂ) * v 2,
+        (((-m.K1 / (2 * m.H) : ℝ) : ℂ) * (S - ((-1 / (m.K3 * m.Td0) : ℝ) : ℂ)) +
+            ((-m.K2 / (2 * m.H) : ℝ) : ℂ) * ((-m.K4 / m.Td0 : ℝ) : ℂ)) * v 0 +
+          S * (S - ((-1 / (m.K3 * m.Td0) : ℝ) : ℂ)) * v 1 + S * ((-m.K2 / (2 * m.H) : ℝ) : ℂ) * v 2,
+        ((-m.K4 / m.Td0 : ℝ) : ℂ) * (S - ((-m.sigma - -1 / (m.K3 * m.Td0) : ℝ) : ℂ)) * v 0 +
+          (m.ω₀ : ℂ) * ((-m.K4 / m.Td0 : ℝ) : ℂ) * v 1 +
+          (S * (S - ((-m.sigma - -1 / (m.K3 * m.Td0) : ℝ) : ℂ)) -
+            (m.ω₀ : ℂ) * ((-m.K1 / (2 * m.H) : ℝ) : ℂ)) * v 2] := by
+  obtain ⟨hb, hA, -, hD, -⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
+  simp only [res, hopfRes]
+  rw [hb, HopfThree.hopfChar_closed hA hD]
 
 /-- The constant part `w₀ = −∂ₓF(q₀)⁻¹ h₀` of the second-order response. -/
 def w0 : Fin 3 → ℝ := fun i => (m.res 0 (fun j => ((m.hZero m.z j : ℝ) : ℂ)) i).re
@@ -940,19 +997,7 @@ So the threshold `|g/2|² = |λ₁|²` reads
     ‖m.pump‖ ^ 2 = (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * pumpPoly m.ω₀ (-m.K2 / (2 * m.H))
       (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H)) (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) /
       (36 * m.ν ^ 6 * (m.ν ^ 2 + m.sigma ^ 2) * (4 * m.ν ^ 2 + m.sigma ^ 2)) := by
-  have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
-  obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
-  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
-    simp only [sigma, tau]; ring
-  have hes : -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 := by
-    rw [show -1 / (m.K3 * m.Td0) + m.sigma = m.D0 / (2 * m.H) by simp only [sigma, tau]; ring]
-    exact div_ne_zero hD0 (by positivity)
-  rw [hb] at h1 h2
-  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
-      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
-  have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
-      -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) := by
-    linear_combination (-1 / (m.K3 * m.Td0)) * hA - h2
+  obtain ⟨hb, hA, hes, hD, -⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
   rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
   set e := -1 / (m.K3 * m.Td0) with he
   set c := -m.K2 / (2 * m.H) with hcd
@@ -1356,19 +1401,7 @@ data `HopfThree.hopf_closed`, `HopfThree.hopfRes_closed`). -/
       m.ν (m.K1δ / (2 * m.H)) (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δE / (2 * m.H)) (m.K4δδ /
       m.Td0) / (1728 * m.ν ^ 6 * m.sigma * (m.ν ^ 2 + m.sigma ^ 2) ^ 3 * (4 * m.ν ^ 2 + m.sigma ^ 2)
       ^ 2 * (9 * m.ν ^ 2 + m.sigma ^ 2)) := by
-  have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
-  obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
-  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
-    simp only [sigma, tau]; ring
-  have hes : -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 := by
-    rw [show -1 / (m.K3 * m.Td0) + m.sigma = m.D0 / (2 * m.H) by simp only [sigma, tau]; ring]
-    exact div_ne_zero hD0 (by positivity)
-  rw [hb] at h1 h2
-  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
-      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
-  have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
-      -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) := by
-    linear_combination (-1 / (m.K3 * m.Td0)) * hA - h2
+  obtain ⟨hb, hA, hes, hD, -⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
   rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
   set e := -1 / (m.K3 * m.Td0) with he
   set c := -m.K2 / (2 * m.H) with hcd
@@ -1701,20 +1734,11 @@ so the threshold `|g/2|² = |λ₁|²` reads `(V̂/T'_{d0})² ω₀² (K₂/(2H)
         ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
           (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
           4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) := by
-  have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
-  obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hβ hγ
-  have hes : -1 / m.tau + m.sigma = m.D0 / (2 * m.H) := by simp only [sigma]; ring
+  obtain ⟨-, -, -, hD', hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
   have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
-      -(-1 / m.tau + m.sigma) * ((-1 / m.tau) ^ 2 + m.ν ^ 2) := by
-    simp only [tau, sigma] at h1 h2 ⊢
-    linear_combination (-1 / (m.K3 * m.Td0)) * h1 - h2
-  have hK2 : m.K2 ≠ 0 := by
-    intro h0
-    rw [h0, hes] at hD
-    have : 0 < (-1 / m.tau) ^ 2 + m.ν ^ 2 := by positivity
-    have hD2 : m.D0 / (2 * m.H) ≠ 0 := div_ne_zero hD0 (by positivity)
-    have := mul_ne_zero (neg_ne_zero.2 hD2) this.ne'
-    apply this; rw [← hD]; ring
+      -(-1 / m.tau + m.sigma) * ((-1 / m.tau) ^ 2 + m.ν ^ 2) := hD'
+  have hes : -1 / m.tau + m.sigma = m.D0 / (2 * m.H) := by simp only [sigma]; ring
+  have hK2 : m.K2 ≠ 0 := fun h0 => hc (by rw [h0]; ring)
   have hs : Real.sin m.δ0 ≠ 0 := by
     intro h0; apply hK2; simp [K2, base, OneAxis.Machine.K₂, h0]
   have hV : m.V ≠ 0 := by

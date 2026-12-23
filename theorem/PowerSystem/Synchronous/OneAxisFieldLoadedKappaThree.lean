@@ -35,7 +35,8 @@ Scope.
   one rational expression.
 
 Source: `Loaded.orbit_doubly_degenerate`, `Loaded.fourth_order_response`, `Loaded.R4_harmonic`,
-`Loaded.R3_harmonic`, `Loaded.R2_harmonic`, `SmoothAllOrders.jacobian_coeff_low`,
+`Loaded.R3_harmonic`, `Loaded.R2_harmonic`, `Loaded.modal_data`,
+`Loaded.threshold_boundary_data`, `SmoothAllOrders.jacobian_coeff_low`,
 `ForcedOrbitFourth.jacobian_coeff_four`,
 `SmoothAllOrders.jacobian_series_unique`, `CoupledAllOrders.coupled_kappa`,
 `CoupledAllOrders.harmG_pairs`, `CoupledOrbitMixed.first_coeffs`,
@@ -163,19 +164,12 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
                   (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
   obtain ⟨R, hRc, ⟨C, r, hr0, hRb⟩, hRJ, k0, k1, k2, c, hc, hverd, -⟩ :=
     m.orbit_doubly_degenerate hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr' hQ hΔ₃
-  -- the modal data of the machine (`eigen_data`, `BlockAveraging.modal_three`)
-  obtain ⟨hr, hu, hur, hr3, hu3, hur3⟩ := m.eigen_data hH hT ha hq hd hω hν hD0 hβ hγ
-  obtain ⟨hQP, hPQ, hA0', hL, hR⟩ := BlockAveraging.modal_three hν.ne' hr hu hur hr3 hu3 hur3
-  have hA0 : modalQ m.leftVec m.fieldLeft * matX m.field m.point *
-      modalP m.rightVec m.fieldRight = fromBlocks (complexSymm 0 (2 * m.ν / 2)) 0 0
-        !![-m.sigma] := by
-    rw [hA0', mul_div_cancel_left₀ _ two_ne_zero]
-  have hsr := ThreeStateThirdOrder.rho_one hν (neg_lt_zero.2 hσ)
-  obtain ⟨hre, hnorm⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
+  -- the modal data of the machine (`modal_data`)
+  obtain ⟨hQP, hPQ, hA0, hsr, hL, hR⟩ := m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
+  obtain ⟨hre, -⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
   have hz := m.forced_response hH hT ha hq hd hν hβ hγ
   have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
-  have hτ : 0 < m.tau := by
-    simp only [tau, K3, base, OneAxis.Machine.K₃]; exact mul_pos (div_pos ha hd) hT
+  have hτ := m.tau_pos hT ha hd
   have hF : AnalyticAt ℝ m.field m.point :=
     ((m.machine 0).contDiff_inputField ha.ne' hq.ne' (n := ω)).contDiffAt.analyticAt
   obtain ⟨Minv, hML, hMR⟩ := ForcedOrbit.exists_minv_of_modal hω2 hPQ hQP _ hA0 hsr
@@ -217,34 +211,8 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
   obtain ⟨ha1, -, hG0⟩ := CoupledOrbitMixed.first_coeffs (modalP m.rightVec m.fieldRight)
     (modalQ m.leftVec m.fieldLeft) !![-m.sigma] (2 * m.ν) m.shiftMatrix
     (smA1 m.field m.point m.Vh m.z) (L := 4) (by norm_num) m.Rh4
-  have hA1 := m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne' m.z
-  have hgap : ‖m.pump / 2‖ ^ 2 -
-        (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) =
-      (1 / m.tau ^ 2 + m.ν ^ 2) /
-          (144 * m.ν ^ 6 * (m.ν ^ 2 + m.sigma ^ 2) * (4 * m.ν ^ 2 + m.sigma ^ 2)) *
-        ((m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
-            ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
-              (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
-              4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) -
-          36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2) := by
-    obtain ⟨-, -, hM⟩ := m.thresholdSign_eq hH hT ha hd hν hD0 hβ hγ
-    have h2 : (‖(2 : ℂ)‖ : ℝ) = 2 := by simp
-    rw [norm_div, div_pow, m.pump_norm_sq hH hT ha hd hω hν hD0 hβ hγ hσ, hM, h2]
-    have hν0 : m.ν ≠ 0 := hν.ne'
-    have hH0 : m.H ≠ 0 := hH.ne'
-    have h1 : m.ν ^ 2 + m.sigma ^ 2 ≠ 0 := by positivity
-    have h3 : m.sigma ^ 2 + m.ν ^ 2 ≠ 0 := by positivity
-    field_simp
-    ring
-  have hthr : ‖m.pump / 2‖ ^ 2 =
-      (m.Dh / (4 * m.H)) ^ 2 * ((1 / m.tau ^ 2 + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) := by
-    rw [← sub_eq_zero, hgap, hthr', sub_self, mul_zero]
-  have hbd : ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ
-      physRight (modalP m.rightVec m.fieldRight))‖ ^ 2 =
-      ‖physLeft (modalQ m.leftVec m.fieldLeft) ⬝ᵥ (smA1 m.field m.point m.Vh m.z *ᵥ
-        star (physRight (modalP m.rightVec m.fieldRight))) / 2‖ ^ 2 := by
-    rw [hL, hR, hnorm, hA1]
-    exact hthr.symm
+  -- the threshold in modal coordinates (`threshold_boundary_data`)
+  obtain ⟨-, -, hbd⟩ := m.threshold_boundary_data hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr'
   set s := m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) with hsdef
   have hs0 : 0 < s := by positivity
   have hre1 : (m.harmData4.aG 1).re = -s := by

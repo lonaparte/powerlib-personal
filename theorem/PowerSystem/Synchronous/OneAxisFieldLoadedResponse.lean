@@ -30,10 +30,11 @@ Scope.
   `Loaded.harmG_two_closed` (`OneAxisFieldLoadedHarmonicTwoClosed.lean`); positivity
   certificates towards its sign: `OneAxisFieldLoadedHarmonicTwoSign.lean`.
 
-Source: the item "Not covered: the expansion of the composition into one rational function" of
-`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`; `Loaded.z`, `Loaded.w0`,
+Source: the former open item "the expansion of the composition into one rational function" of
+`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean` (`Loaded.harmG_two_loaded`;
+closed by `Loaded.harmG_two_closed`); `Loaded.z`, `Loaded.w0`,
 `Loaded.w1`, `Loaded.w2` (`OneAxisFieldLoaded`), `Loaded.v0`, `Loaded.v1`, `Loaded.h3c`,
-`Loaded.h3f` (`OneAxisFieldLoadedThird`), `HopfThree.hopfChar_eq`, `HopfThree.hopfRes`,
+`Loaded.h3f` (`OneAxisFieldLoadedThird`), `Loaded.hopf_reduced`, `Loaded.res_reduced`,
 `HopfThree.hopfForced`; P. Kundur, *Power System Stability and Control* (1994) §12.3.
 
 Results.
@@ -200,8 +201,7 @@ variables of `response_closed`: `z = zClosed` (`Loaded.z`). -/
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
     (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau)) (hσ : 0 < m.sigma) :
     m.z = zClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.Vh / m.Td0) := by
-  have hK : m.K3 ≠ 0 := by
-    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
+  have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
   have h1 : m.ν ^ 2 = -m.D0 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) - m.ω₀ * (-m.K1 / (2 * m.H)) := by
     simp only [tau] at hβ; rw [hβ]; field_simp; ring
   have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
@@ -252,28 +252,8 @@ Hopf point, in the reduced variables `w = ω₀`, `c = −K₂/(2H)`, `e = −1/
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
   have hz := m.z_closed hH hT ha hd hω hν hβ hσ
   simp only [tau] at hz
-  have hK : m.K3 ≠ 0 := by
-    simp only [K3, base, OneAxis.Machine.K₃]; exact (div_pos ha hd).ne'
-  have h1 : m.ν ^ 2 = -m.D0 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) - m.ω₀ * (-m.K1 / (2 * m.H)) := by
-    simp only [tau] at hβ; rw [hβ]; field_simp; ring
-  have h2 : m.ω₀ * (-m.K1 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) -
-        -m.K2 / (2 * m.H) * (-m.K4 / m.Td0)) =
-        -(-m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0)) * m.ν ^ 2 := by
-    simp only [tau, sigma] at hγ
-    rw [show -(-m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0)) = 1 / (m.K3 * m.Td0) + m.D0 / (2 * m.H)
-      by ring, ← hγ]
-    field_simp
-  have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
-    simp only [sigma, tau]; ring
-  have hes : -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 := by
-    rw [show -1 / (m.K3 * m.Td0) + m.sigma = m.D0 / (2 * m.H) by simp only [sigma, tau]; ring]
-    exact div_ne_zero hD0 (by positivity)
-  rw [hb] at h1 h2
-  have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
-      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
-  have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
-      -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) := by
-    linear_combination (-1 / (m.K3 * m.Td0)) * hA - h2
+  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
+  have hres := m.res_reduced hH hT ha hd hν hD0 hβ hγ
   try rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
   set e := -1 / (m.K3 * m.Td0) with he
   set c := -m.K2 / (2 * m.H) with hcd
@@ -301,10 +281,6 @@ Hopf point, in the reduced variables `w = ω₀`, `c = −K₂/(2H)`, `e = −1/
   have h16 : s ^ 2 + 16 * ν ^ 2 ≠ 0 := by positivity
   have h1' : s ^ 2 + ν ^ 2 ≠ 0 := by positivity
   have he2 : e ^ 2 + ν ^ 2 ≠ 0 := by positivity
-  have hc : c ≠ 0 := by
-    rintro hc0
-    rw [hc0, mul_zero, zero_mul] at hD
-    exact mul_ne_zero (neg_ne_zero.2 hes) he2 (by linarith)
   have ha' : a = ((-s - e) * e - ν ^ 2) / w := by rw [eq_div_iff hw0]; linarith
   have hd' : d = -(e + s) * (e ^ 2 + ν ^ 2) / (w * c) := by
     rw [eq_div_iff (mul_ne_zero hw0 hc)]; linarith
@@ -317,21 +293,6 @@ Hopf point, in the reduced variables `w = ω₀`, `c = −K₂/(2H)`, `e = −1/
   have hK1δδδ : m.K1δδδ = 2 * m.H * α₃ := by rw [hα₃]; field_simp
   have hDh : m.Dh = 2 * m.H * k := by rw [hk]; field_simp
   have hVh : m.Vh = m.Td0 * V := by rw [hV]; field_simp
-  -- the resolvent with the Hopf relations
-  have hp : ∀ S : ℂ, HopfThree.hopfChar w a (-s - e) c d e S = (S ^ 2 + (ν : ℂ) ^ 2) * (S + s) := by
-    intro S
-    have q1 : ν ^ 2 = (-s - e) * e - w * a := by linarith
-    have q2 : w * (a * e - c * d) = -((-s - e) + e) * ν ^ 2 := by linear_combination e * hA - hD
-    rw [HopfThree.hopfChar_eq q1 q2]; push_cast; ring
-  have hres : ∀ (S : ℂ) (v : Fin 3 → ℂ), m.res S v = ((S ^ 2 + (ν : ℂ) ^ 2) * (S + s))⁻¹ •
-      ![(S - ((-s - e : ℝ) : ℂ)) * (S - e) * v 0 + (w : ℂ) * (S - e) * v 1 + (w : ℂ) * c * v 2,
-        ((a : ℂ) * (S - e) + (c : ℂ) * d) * v 0 + S * (S - e) * v 1 + S * c * v 2,
-        (d : ℂ) * (S - ((-s - e : ℝ) : ℂ)) * v 0 + (w : ℂ) * d * v 1 +
-          (S * (S - ((-s - e : ℝ) : ℂ)) - (w : ℂ) * a) * v 2] := by
-    intro S v
-    simp only [res]; rw [hb]
-    simp only [HopfThree.hopfRes, ← he, ← hcd, ← had, ← hdd, ← hw, ← hνd]
-    rw [hp]
   have hz' : m.z = zClosed w c e s ν V := hz
   simp only [zClosed] at hz'
   have hS : ((((2 * ν : ℝ) : ℂ) * I) ^ 2 + (ν : ℂ) ^ 2) * (((2 * ν : ℝ) : ℂ) * I + (s : ℂ)) =
