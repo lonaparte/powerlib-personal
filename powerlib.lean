@@ -1050,6 +1050,8 @@ import theorem.ParametricResonance.TwoStateReversible
 import theorem.ParametricResonance.TwoStateOrbitSixth
 import theorem.ParametricResonance.JacobianCoeffApprox
 import theorem.ParametricResonance.SmoothForcedOrbitFourthBounds
+import theorem.ParametricResonance.SmoothForcedOrbitFifth
+import theorem.ParametricResonance.SmoothForcedOrbitFifthBounds
 import theorem.ParametricResonance.TwoStateJacobianSixth
 import theorem.ParametricResonance.TwoStatePicardFifth
 import theorem.ParametricResonance.TwoStateKappaFour

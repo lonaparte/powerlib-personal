@@ -28,7 +28,9 @@ Scope.
   existential, `0 ≤ ε ≤ ε₀`), analytic at `q₀` with the hypotheses of
   `SmoothAllOrders.jacobian_coeff_low` for `jacobian_coeff_four`; the Taylor bounds for maps
   between real normed spaces.
-* `R₃` and higher are not identified here (they need the fifth-order data).
+* `R₃ = A₅` is identified in `theorem/ParametricResonance/SmoothForcedOrbitFifthBounds.lean`
+  (`ForcedOrbitFifth.jacobian_coeff_five`, from the fifth-order data); `R₄` and higher are not
+  identified.
 * Generic mathematics; no model family.
 
 Source: the open items of `theorem/ParametricResonance/SmoothForcedOrbitFourth.lean` (the
