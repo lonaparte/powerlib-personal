@@ -3,7 +3,7 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain05
 /-! # The loaded one-axis machine: the chain of `harmG G 2` (6)
 
 Continuation of `OneAxisFieldLoadedHarmonicTwoChain05` (the closed-form chain of
-`harmG_two_loaded`, files `…Chain01` to `…Chain18`, in order): coefficient identities of the step
+`harmG_two_loaded`, files `…Chain01` to `…Chain14`, in order): coefficient identities of the step
 `mb31`.
 
 Every intermediate quantity `X` of the composition `harmG_two_loaded` is carried in the form
@@ -24,21 +24,23 @@ The reduced variables are those of `OneAxisFieldLoadedResponse.Loaded.response_c
 
 Scope.
 * Pure algebra in the reduced variables (no machine hypotheses); the nonvanishing hypotheses of
-  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `w ≠ 0`, `e + s ≠ 0` where a common factor is
-  cancelled) are stated on that step.
-* Not covered: the identification of the inputs of the chain (the base vectors `u, l, r, p`,
-  the first-order response `z`, `w₀, w₁, w₂, v₀, v₁`, the amplitudes `kyC`, `kyF`, `cube1`) with
-  the machine through `response_closed`, `v1_closed`, `kyC_closed`, `r3_pieces_closed`, and the
-  matching of the steps with the `let`s of `harmG_two_loaded`; with them,
-  `harmG harmData 2 = qHR / qHD` follows. Not covered either: the sign of `qHR`.
+  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `e + s ≠ 0` where a common factor is cancelled) are
+  stated on that step.
+* The identification of the inputs of the chain with the machine (`HarmTwoChain.leaf_…`) is in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoLeaves.lean`; the matching of the
+  steps with the `let`s of `harmG_two_loaded`, giving `harmG harmData 2 = qHR / qHD`, is
+  `Loaded.harmG_two_closed` in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`. Not covered: the
+  sign of `qHR` (positivity certificates towards it:
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoSign.lean`).
 
-Source: the item "Not covered: the expansion of the composition into one rational function" of
+Source: the Scope item on the expansion of the composition into one rational function of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`; `Loaded.harmG_two_loaded`,
 `Loaded.harmData_solve`.
 
 Results.
-* `HarmTwoChain.imb31c…` — coefficient identities of the step `mb31` (one `ring` identity per
-  outer monomial).
+* `HarmTwoChain.imb31c…` — coefficient identities of the step `mb31` (one `ring` identity per outer
+  monomial).
 
 Corrections.
 None: an extension (closed forms of the steps of `harmG_two_loaded`).

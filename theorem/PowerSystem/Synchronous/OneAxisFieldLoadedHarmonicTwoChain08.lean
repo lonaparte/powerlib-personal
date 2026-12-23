@@ -3,7 +3,7 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain07
 /-! # The loaded one-axis machine: the chain of `harmG G 2` (8)
 
 Continuation of `OneAxisFieldLoadedHarmonicTwoChain07` (the closed-form chain of
-`harmG_two_loaded`, files `…Chain01` to `…Chain18`, in order): the steps from `mb32` on.
+`harmG_two_loaded`, files `…Chain01` to `…Chain14`, in order): the steps from `mb32` on.
 
 Every intermediate quantity `X` of the composition `harmG_two_loaded` is carried in the form
 `X · qXD = qXR + qXI j` with a denominator `qXD` (an integer times powers of `w, c, ν, s` and of
@@ -23,21 +23,23 @@ The reduced variables are those of `OneAxisFieldLoadedResponse.Loaded.response_c
 
 Scope.
 * Pure algebra in the reduced variables (no machine hypotheses); the nonvanishing hypotheses of
-  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `w ≠ 0`, `e + s ≠ 0` where a common factor is
-  cancelled) are stated on that step.
-* Not covered: the identification of the inputs of the chain (the base vectors `u, l, r, p`,
-  the first-order response `z`, `w₀, w₁, w₂, v₀, v₁`, the amplitudes `kyC`, `kyF`, `cube1`) with
-  the machine through `response_closed`, `v1_closed`, `kyC_closed`, `r3_pieces_closed`, and the
-  matching of the steps with the `let`s of `harmG_two_loaded`; with them,
-  `harmG harmData 2 = qHR / qHD` follows. Not covered either: the sign of `qHR`.
+  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `e + s ≠ 0` where a common factor is cancelled) are
+  stated on that step.
+* The identification of the inputs of the chain with the machine (`HarmTwoChain.leaf_…`) is in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoLeaves.lean`; the matching of the
+  steps with the `let`s of `harmG_two_loaded`, giving `harmG harmData 2 = qHR / qHD`, is
+  `Loaded.harmG_two_closed` in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`. Not covered: the
+  sign of `qHR` (positivity certificates towards it:
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoSign.lean`).
 
-Source: the item "Not covered: the expansion of the composition into one rational function" of
+Source: the Scope item on the expansion of the composition into one rational function of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`; `Loaded.harmG_two_loaded`,
 `Loaded.harmData_solve`.
 
 Results.
-* `HarmTwoChain.gmb32`, `HarmTwoChain.gb3` — the closed forms of these steps of the composition
-  (one theorem `g…` per step, 4 steps in this file, from `mb32` to `b3`).
+* `HarmTwoChain.gmb32`, `HarmTwoChain.gb3` — the closed forms of these steps of the composition (one
+  theorem `g…` per step, 4 steps in this file, from `mb32` to `b3`).
 
 Corrections.
 None: an extension (closed forms of the steps of `harmG_two_loaded`).
@@ -6425,41 +6427,6 @@ def qT1I (_w _c _e _s _ν _α _β _γ _α₂ _β₂ _γ₂ _α₃ _k _V : ℝ) :
 /-- Denominator of `T1`. -/
 def qT1D (_w _c _e s ν : ℝ) : ℝ := 331776 * ν ^ (14:ℕ) * s ^ (2:ℕ) * (fS1 s ν) ^ (5:ℕ) * (fS4 s ν)
     ^ (2:ℕ) * (fS9 s ν)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `T1`. -/
-@[tmio M, powerlib_domain] theorem iT1c0 (e s ν : ℝ) :
-    (0 =
-      -(pa2u0r0 e s ν * pa2u0i0 e s ν) + pa2u0i0 e s ν * pa2u0r0 e s ν) := by
-  simp only [pa2u0i0, pa2u0r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `T1`. -/
-@[tmio M, powerlib_domain] theorem iT1c1 (e s ν : ℝ) :
-    (0 =
-      -(pa2u0r0 e s ν * pa2u0i1 e s ν) - pa2u0r1 e s ν * pa2u0i0 e s ν
-      + pa2u0i0 e s ν * pa2u0r1 e s ν + pa2u0i1 e s ν * pa2u0r0 e s ν) := by
-  simp only [pa2u0i0, pa2u0i1, pa2u0r0, pa2u0r1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `T1`. -/
-@[tmio M, powerlib_domain] theorem iT1c2 (e s ν : ℝ) :
-    (0 =
-      -(pa2u0r0 e s ν * pa2u0i2 e s ν) - pa2u0r2 e s ν * pa2u0i0 e s ν
-      + pa2u0i0 e s ν * pa2u0r2 e s ν + pa2u0i2 e s ν * pa2u0r0 e s ν) := by
-  simp only [pa2u0i0, pa2u0i2, pa2u0r0, pa2u0r2]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `T1`. -/
-@[tmio M, powerlib_domain] theorem iT1c3 (e s ν : ℝ) :
-    (0 =
-      -(pa2u0r0 e s ν * pa2u0i3 e s ν) - pa2u0r3 e s ν * pa2u0i0 e s ν
-      + pa2u0i0 e s ν * pa2u0r3 e s ν + pa2u0i3 e s ν * pa2u0r0 e s ν) := by
-  simp only [pa2u0i0, pa2u0i3, pa2u0r0, pa2u0r3]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `T1`. -/
-@[tmio M, powerlib_domain] theorem iT1c4 (e s ν : ℝ) :
-    (0 =
-      -(pa2u0r0 e s ν * pa2u0i4 e s ν) - pa2u0r4 e s ν * pa2u0i0 e s ν
-      + pa2u0i0 e s ν * pa2u0r4 e s ν + pa2u0i4 e s ν * pa2u0r0 e s ν) := by
-  simp only [pa2u0i0, pa2u0i4, pa2u0r0, pa2u0r4]; ring
-
 end powerlib.Synchronous.OneAxisFieldPumped.HarmTwoChain
 
 end

@@ -26,7 +26,7 @@ Scope.
 * The modal composition of `harmG_two_loaded` in closed form, `harmG harmData 2 = qHR / qHD`
   (a numerator of 2596 monomials over `σ² ν¹⁴ (σ² + ν²)⁵ (σ² + 4ν²)³ (σ² + 9ν²)² (σ² + 16ν²)`):
   the chain `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoChain01.lean` …
-  `Chain18.lean`, its inputs `OneAxisFieldLoadedHarmonicTwoLeaves.lean` and the composition
+  `Chain14.lean`, its inputs `OneAxisFieldLoadedHarmonicTwoLeaves.lean` and the composition
   `Loaded.harmG_two_closed` (`OneAxisFieldLoadedHarmonicTwoClosed.lean`); positivity
   certificates towards its sign: `OneAxisFieldLoadedHarmonicTwoSign.lean`.
 

@@ -31,8 +31,8 @@ Scope.
   `harmG harmData 2 = qHR / qHD` with a numerator of 2596 monomials over
   `σ² ν¹⁴ (σ² + ν²)⁵ (σ² + 4ν²)³ (σ² + 9ν²)² (σ² + 16ν²)`: the algebraic chain, step by step
   from its inputs to `H = qHR / qHD`, in
-  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoChain01.lean` to `…Chain18.lean`
-  (with the modal form entrywise, `Loaded.modalK_apply`), its inputs in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoChain01.lean` to `…Chain14.lean`
+  (with the modal form entrywise, `Loaded.modalK_apply` below), its inputs in
   `OneAxisFieldLoadedHarmonicTwoLeaves.lean`, and the identification with the `let`s below in
   `Loaded.harmG_two_closed` (`OneAxisFieldLoadedHarmonicTwoClosed.lean`). Its sign is not
   decided; positivity certificates towards it: `OneAxisFieldLoadedHarmonicTwoSign.lean`.
@@ -43,6 +43,8 @@ Source: the item "Not covered: `harmG G 2` expanded into one rational expression
 `CoupledThirdOrder.physCoupledN`, `CoupledOrbitMixed.trigCoeffs`.
 
 Results.
+* `Loaded.modalRow`, `Loaded.modalCol`, `Loaded.modalK_apply` — the modal form entrywise:
+  `modalK M i j = rowᵢ ⬝ M colⱼ`, rows `u, ū, ℓ`, columns `r, r̄, p`.
 * `Loaded.harmData_grade0` — grade `0` of `harmData` in modal form.
 * `Loaded.harmData_grade1` — grade `1` of `harmData` in modal form.
 * `Loaded.harmData_grade2` — grade `2` of `harmData` on the base coefficients.
@@ -62,7 +64,7 @@ namespace powerlib.Synchronous.OneAxisFieldPumped
 open Matrix Complex
 open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (smA1)
-open powerlib.ParametricResonance.BlockAveraging (modalP modalQ)
+open powerlib.ParametricResonance.BlockAveraging (modalP modalQ basisP basisQ critP critQ)
 open BlockThirdOrderClosedForm (modU modV c0 cj)
 open CoupledThirdOrder (harmG)
 open BlockAllOrdersHarmonic (hR)
@@ -75,6 +77,29 @@ variable (m : Loaded)
 def modalK (M : Matrix (Fin 3) (Fin 3) ℂ) : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ :=
   modU * ((modalQ m.leftVec m.fieldLeft).map (algebraMap ℝ ℂ) * M *
     (modalP m.rightVec m.fieldRight).map (algebraMap ℝ ℂ)) * modV
+
+/-- The rows `u`, `ū`, `ℓ` of the modal projection `modU Q` of the machine. -/
+def modalRow : Fin 2 ⊕ Fin 1 → Fin 3 → ℂ :=
+  Sum.elim ![m.leftVec, star m.leftVec] fun _ k => (m.fieldLeft k : ℂ)
+
+/-- The columns `r`, `r̄`, `p` of the modal lift `P modV` of the machine. -/
+def modalCol : Fin 2 ⊕ Fin 1 → Fin 3 → ℂ :=
+  Sum.elim ![m.rightVec, star m.rightVec] fun _ k => (m.fieldRight k : ℂ)
+
+/-- **The modal form entrywise**: `modalK M i j = rowᵢ ⬝ M colⱼ` with the rows `u, ū, ℓ` and
+the columns `r, r̄, p`. -/
+@[tmio M, powerlib_domain] theorem modalK_apply (M : Matrix (Fin 3) (Fin 3) ℂ)
+    (i j : Fin 2 ⊕ Fin 1) : m.modalK M i j = m.modalRow i ⬝ᵥ (M *ᵥ m.modalCol j) := by
+  rcases i with i | i <;> rcases j with j | j <;> fin_cases i <;> fin_cases j <;>
+  · simp only [modalK, modalRow, modalCol, Matrix.mul_apply, Matrix.mulVec, dotProduct,
+      modU, modV, modalP, modalQ, basisP, basisQ, critP, critQ, Fintype.sum_sum_type,
+      Fin.sum_univ_two, Fin.sum_univ_three, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+      fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.map_apply, fromCols_apply_inl,
+      fromCols_apply_inr, fromRows_apply_inl, fromRows_apply_inr, Matrix.of_apply,
+      Sum.elim_inl, Sum.elim_inr]
+    simp only [Complex.ext_iff]
+    simp [Matrix.one_apply, Fin.zero_eta]
+    constructor <;> ring
 
 /-- A real matrix is fixed by complex conjugation. -/
 @[tmio M, powerlib_domain] private theorem conjR {k l : Type*} (M : Matrix k l ℝ) :

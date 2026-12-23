@@ -3,7 +3,7 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain03
 /-! # The loaded one-axis machine: the chain of `harmG G 2` (4)
 
 Continuation of `OneAxisFieldLoadedHarmonicTwoChain03` (the closed-form chain of
-`harmG_two_loaded`, files `…Chain01` to `…Chain18`, in order): the steps from `ma31_0` on.
+`harmG_two_loaded`, files `…Chain01` to `…Chain14`, in order): the steps from `ma31_0` on.
 
 Every intermediate quantity `X` of the composition `harmG_two_loaded` is carried in the form
 `X · qXD = qXR + qXI j` with a denominator `qXD` (an integer times powers of `w, c, ν, s` and of
@@ -23,15 +23,17 @@ The reduced variables are those of `OneAxisFieldLoadedResponse.Loaded.response_c
 
 Scope.
 * Pure algebra in the reduced variables (no machine hypotheses); the nonvanishing hypotheses of
-  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `w ≠ 0`, `e + s ≠ 0` where a common factor is
-  cancelled) are stated on that step.
-* Not covered: the identification of the inputs of the chain (the base vectors `u, l, r, p`,
-  the first-order response `z`, `w₀, w₁, w₂, v₀, v₁`, the amplitudes `kyC`, `kyF`, `cube1`) with
-  the machine through `response_closed`, `v1_closed`, `kyC_closed`, `r3_pieces_closed`, and the
-  matching of the steps with the `let`s of `harmG_two_loaded`; with them,
-  `harmG harmData 2 = qHR / qHD` follows. Not covered either: the sign of `qHR`.
+  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `e + s ≠ 0` where a common factor is cancelled) are
+  stated on that step.
+* The identification of the inputs of the chain with the machine (`HarmTwoChain.leaf_…`) is in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoLeaves.lean`; the matching of the
+  steps with the `let`s of `harmG_two_loaded`, giving `harmG harmData 2 = qHR / qHD`, is
+  `Loaded.harmG_two_closed` in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`. Not covered: the
+  sign of `qHR` (positivity certificates towards it:
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoSign.lean`).
 
-Source: the item "Not covered: the expansion of the composition into one rational function" of
+Source: the Scope item on the expansion of the composition into one rational function of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`; `Loaded.harmG_two_loaded`,
 `Loaded.harmData_solve`.
 
@@ -1409,12 +1411,6 @@ set_option maxRecDepth 100000 in
   simp only [pma31u7i5, pr0r0, pxC10i0]; ring
 set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_7`. -/
-@[tmio M, powerlib_domain] private theorem ima31u7c6 (e s ν : ℝ) :
-    (pxC10i0 e s ν =
-      pl1r0 e s ν * pxC10i0 e s ν) := by
-  simp only [pl1r0, pxC10i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c7 (e s ν : ℝ) :
     (pma31u7r0 e s ν =
       -(pw02r0 e s ν * pxC10r0 e s ν)) := by
@@ -1449,12 +1445,6 @@ set_option maxRecDepth 100000 in
     (pma31u7r5 e s ν =
       pr0r0 e s ν * pxC10r0 e s ν) := by
   simp only [pma31u7r5, pr0r0, pxC10r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `ma31_7`. -/
-@[tmio M, powerlib_domain] private theorem ima31u7c13 (e s ν : ℝ) :
-    (pxC10r0 e s ν =
-      pl1r0 e s ν * pxC10r0 e s ν) := by
-  simp only [pl1r0, pxC10r0]; ring
 /-- The real part of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ama31u7r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_7R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -1466,15 +1456,13 @@ set_option maxRecDepth 100000 in
   have hima31u7c10_0 := ima31u7c10 e s ν
   have hima31u7c11_0 := ima31u7c11 e s ν
   have hima31u7c12_0 := ima31u7c12 e s ν
-  have hima31u7c13_0 := ima31u7c13 e s ν
-  simp only [qXcI, qXcR, qma31_7R, qxC10I, qxC10R]
+  simp only [pl1r0, qXcI, qXcR, qma31_7R, qxC10I, qxC10R]
   linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u7c7_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * hima31u7c8_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u7c9_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k * V ^ (2:ℕ) * hima31u7c10_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hima31u7c11_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u7c12_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * k * V ^ (2:ℕ) * hima31u7c13_0
 /-- The imaginary part of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ama31u7i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_7I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -1486,15 +1474,13 @@ set_option maxRecDepth 100000 in
   have hima31u7c3_0 := ima31u7c3 e s ν
   have hima31u7c4_0 := ima31u7c4 e s ν
   have hima31u7c5_0 := ima31u7c5 e s ν
-  have hima31u7c6_0 := ima31u7c6 e s ν
-  simp only [qXcI, qXcR, qma31_7I, qxC10I, qxC10R]
+  simp only [pl1r0, qXcI, qXcR, qma31_7I, qxC10I, qxC10R]
   linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u7c0_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * hima31u7c1_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u7c2_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k * V ^ (2:ℕ) * hima31u7c3_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hima31u7c4_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u7c5_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * k * V ^ (2:ℕ) * hima31u7c6_0
 /-- The closed form of the step `ma31_7` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gma31u7 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_Xc x_xC10 :
     ℂ) (hX : X = (1:ℂ) * x_Xc * x_xC10) (h_Xc : x_Xc * ((qXcD w c e s ν : ℝ) : ℂ) = ((qXcR w c e s
@@ -1598,12 +1584,6 @@ set_option maxRecDepth 100000 in
   simp only [pma31u8i2, pr0r0, pxC12i0]; ring
 set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_8`. -/
-@[tmio M, powerlib_domain] private theorem ima31u8c3 (e s ν : ℝ) :
-    (pxC12i0 e s ν =
-      pl1r0 e s ν * pxC12i0 e s ν) := by
-  simp only [pl1r0, pxC12i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `ma31_8`. -/
 @[tmio M, powerlib_domain] private theorem ima31u8c4 (e s ν : ℝ) :
     (pma31u8r0 e s ν =
       -(pw00r0 e s ν * pxC12r0 e s ν)) := by
@@ -1620,12 +1600,6 @@ set_option maxRecDepth 100000 in
     (pma31u8r2 e s ν =
       pr0r0 e s ν * pxC12r0 e s ν) := by
   simp only [pma31u8r2, pr0r0, pxC12r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `ma31_8`. -/
-@[tmio M, powerlib_domain] private theorem ima31u8c7 (e s ν : ℝ) :
-    (pxC12r0 e s ν =
-      pl1r0 e s ν * pxC12r0 e s ν) := by
-  simp only [pl1r0, pxC12r0]; ring
 /-- The real part of the step `ma31_8`. -/
 @[tmio M, powerlib_domain] private theorem ama31u8r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_8R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (c) =
@@ -1634,12 +1608,10 @@ set_option maxRecDepth 100000 in
   have hima31u8c4_0 := ima31u8c4 e s ν
   have hima31u8c5_0 := ima31u8c5 e s ν
   have hima31u8c6_0 := ima31u8c6 e s ν
-  have hima31u8c7_0 := ima31u8c7 e s ν
-  simp only [qYcI, qYcR, qma31_8R, qxC12I, qxC12R]
+  simp only [pl1r0, qYcI, qYcR, qma31_8R, qxC12I, qxC12R]
   linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u8c4_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * c * hima31u8c5_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u8c6_0
-    + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u8c7_0
 /-- The imaginary part of the step `ma31_8`. -/
 @[tmio M, powerlib_domain] private theorem ama31u8i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_8I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (c) =
@@ -1648,12 +1620,10 @@ set_option maxRecDepth 100000 in
   have hima31u8c0_0 := ima31u8c0 e s ν
   have hima31u8c1_0 := ima31u8c1 e s ν
   have hima31u8c2_0 := ima31u8c2 e s ν
-  have hima31u8c3_0 := ima31u8c3 e s ν
-  simp only [qYcI, qYcR, qma31_8I, qxC12I, qxC12R]
+  simp only [pl1r0, qYcI, qYcR, qma31_8I, qxC12I, qxC12R]
   linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u8c0_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * c * hima31u8c1_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u8c2_0
-    + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u8c3_0
 /-- The closed form of the step `ma31_8` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gma31u8 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) (hc : c ≠ 0) (X
     x_Yc x_xC12 : ℂ) (hX : X = (1:ℂ) * x_Yc * x_xC12) (h_Yc : x_Yc * ((qYcD w c e s ν : ℝ) : ℂ) =
@@ -3428,12 +3398,10 @@ set_option maxRecDepth 100000 in
   have hima32u3c4_0 := ima32u3c4 e s ν
   have hima32u3c5_0 := ima31u7c10 e s ν
   have hima32u3c6_0 := ima31u7c12 e s ν
-  have hima32u3c7_0 := ima31u7c13 e s ν
-  simp only [qZcI, qZcR, qma32_3R, qxC10I, qxC10R]
+  simp only [pl1r0, qZcI, qZcR, qma32_3R, qxC10I, qxC10R]
   linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u3c4_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * γ₂ * k * V ^ (2:ℕ) * hima32u3c5_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u3c6_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u3c7_0
 /-- The imaginary part of the step `ma32_3`. -/
 @[tmio M, powerlib_domain] private theorem ama32u3i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma32_3I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -3442,12 +3410,10 @@ set_option maxRecDepth 100000 in
   have hima32u3c0_0 := ima32u3c0 e s ν
   have hima32u3c1_0 := ima31u7c3 e s ν
   have hima32u3c2_0 := ima31u7c5 e s ν
-  have hima32u3c3_0 := ima31u7c6 e s ν
-  simp only [qZcI, qZcR, qma32_3I, qxC10I, qxC10R]
+  simp only [pl1r0, qZcI, qZcR, qma32_3I, qxC10I, qxC10R]
   linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u3c0_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * γ₂ * k * V ^ (2:ℕ) * hima32u3c1_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u3c2_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u3c3_0
 /-- The closed form of the step `ma32_3` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gma32u3 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_Zc x_xC10 :
     ℂ) (hX : X = (1:ℂ) * x_Zc * x_xC10) (h_Zc : x_Zc * ((qZcD w c e s ν : ℝ) : ℂ) = ((qZcR w c e s

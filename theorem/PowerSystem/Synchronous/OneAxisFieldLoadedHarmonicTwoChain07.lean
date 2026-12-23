@@ -3,7 +3,7 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain06
 /-! # The loaded one-axis machine: the chain of `harmG G 2` (7)
 
 Continuation of `OneAxisFieldLoadedHarmonicTwoChain06` (the closed-form chain of
-`harmG_two_loaded`, files `…Chain01` to `…Chain18`, in order): the steps from `mb31` on.
+`harmG_two_loaded`, files `…Chain01` to `…Chain14`, in order): the steps from `mb31` on.
 
 Every intermediate quantity `X` of the composition `harmG_two_loaded` is carried in the form
 `X · qXD = qXR + qXI j` with a denominator `qXD` (an integer times powers of `w, c, ν, s` and of
@@ -23,15 +23,17 @@ The reduced variables are those of `OneAxisFieldLoadedResponse.Loaded.response_c
 
 Scope.
 * Pure algebra in the reduced variables (no machine hypotheses); the nonvanishing hypotheses of
-  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `w ≠ 0`, `e + s ≠ 0` where a common factor is
-  cancelled) are stated on that step.
-* Not covered: the identification of the inputs of the chain (the base vectors `u, l, r, p`,
-  the first-order response `z`, `w₀, w₁, w₂, v₀, v₁`, the amplitudes `kyC`, `kyF`, `cube1`) with
-  the machine through `response_closed`, `v1_closed`, `kyC_closed`, `r3_pieces_closed`, and the
-  matching of the steps with the `let`s of `harmG_two_loaded`; with them,
-  `harmG harmData 2 = qHR / qHD` follows. Not covered either: the sign of `qHR`.
+  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `e + s ≠ 0` where a common factor is cancelled) are
+  stated on that step.
+* The identification of the inputs of the chain with the machine (`HarmTwoChain.leaf_…`) is in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoLeaves.lean`; the matching of the
+  steps with the `let`s of `harmG_two_loaded`, giving `harmG harmData 2 = qHR / qHD`, is
+  `Loaded.harmG_two_closed` in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`. Not covered: the
+  sign of `qHR` (positivity certificates towards it:
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoSign.lean`).
 
-Source: the item "Not covered: the expansion of the composition into one rational function" of
+Source: the Scope item on the expansion of the composition into one rational function of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`; `Loaded.harmG_two_loaded`,
 `Loaded.harmData_solve`.
 
@@ -1159,8 +1161,8 @@ set_option maxRecDepth 100000 in
   have himb32u2c14_0 := imb31u5c25 e s ν
   have himb32u2c15_0 := imb31u5c27 e s ν
   have himb32u2c16_0 := imb31u5c28 e s ν
-  have himb32u2c17_0 := imb31u5c29 e s ν
-  simp only [qZcI, qZcR, qmb32_2R, qxCm10I, qxCm10R]
+  simp only [pl1r0] at himb32u2c12_0 himb32u2c16_0
+  simp only [pl1r0, qZcI, qZcR, qmb32_2R, qxCm10I, qxCm10R]
   linear_combination w ^ (4:ℕ) * c * β ^ (2:ℕ) * γ * V ^ (3:ℕ) * himb32u2c9_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * β * γ₂ * V ^ (3:ℕ) * himb32u2c10_0
     + w ^ (5:ℕ) * c ^ (2:ℕ) * α * β * γ * V ^ (3:ℕ) * himb32u2c11_0
@@ -1169,7 +1171,6 @@ set_option maxRecDepth 100000 in
     + w ^ (5:ℕ) * c ^ (4:ℕ) * γ * γ₂ * V ^ (3:ℕ) * himb32u2c14_0
     + w ^ (6:ℕ) * c ^ (3:ℕ) * α ^ (2:ℕ) * γ * V ^ (3:ℕ) * himb32u2c15_0
     + w ^ (6:ℕ) * c ^ (4:ℕ) * α * γ ^ (2:ℕ) * V ^ (3:ℕ) * himb32u2c16_0
-    + w ^ (6:ℕ) * c ^ (5:ℕ) * γ ^ (3:ℕ) * V ^ (3:ℕ) * himb32u2c17_0
 /-- The imaginary part of the step `mb32_2`. -/
 @[tmio M, powerlib_domain] private theorem amb32u2i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qmb32_2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -1183,8 +1184,8 @@ set_option maxRecDepth 100000 in
   have himb32u2c5_0 := imb31u5c10 e s ν
   have himb32u2c6_0 := imb31u5c12 e s ν
   have himb32u2c7_0 := imb31u5c13 e s ν
-  have himb32u2c8_0 := imb31u5c14 e s ν
-  simp only [qZcI, qZcR, qmb32_2I, qxCm10I, qxCm10R]
+  simp only [pl1r0] at himb32u2c3_0 himb32u2c7_0
+  simp only [pl1r0, qZcI, qZcR, qmb32_2I, qxCm10I, qxCm10R]
   linear_combination w ^ (4:ℕ) * c * β ^ (2:ℕ) * γ * V ^ (3:ℕ) * himb32u2c0_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * β * γ₂ * V ^ (3:ℕ) * himb32u2c1_0
     + w ^ (5:ℕ) * c ^ (2:ℕ) * α * β * γ * V ^ (3:ℕ) * himb32u2c2_0
@@ -1193,7 +1194,6 @@ set_option maxRecDepth 100000 in
     + w ^ (5:ℕ) * c ^ (4:ℕ) * γ * γ₂ * V ^ (3:ℕ) * himb32u2c5_0
     + w ^ (6:ℕ) * c ^ (3:ℕ) * α ^ (2:ℕ) * γ * V ^ (3:ℕ) * himb32u2c6_0
     + w ^ (6:ℕ) * c ^ (4:ℕ) * α * γ ^ (2:ℕ) * V ^ (3:ℕ) * himb32u2c7_0
-    + w ^ (6:ℕ) * c ^ (5:ℕ) * γ ^ (3:ℕ) * V ^ (3:ℕ) * himb32u2c8_0
 /-- The closed form of the step `mb32_2` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gmb32u2 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_Zc x_xCm10 :
     ℂ) (hX : X = (1:ℂ) * x_Zc * x_xCm10) (h_Zc : x_Zc * ((qZcD w c e s ν : ℝ) : ℂ) = ((qZcR w c e s

@@ -1,12 +1,13 @@
-import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedThirdClosed
-import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwo
+import Mathlib.Analysis.Complex.Basic
+import dependencies.Mathlib
+import theorem.Attributes
 
-/-! # The loaded one-axis machine: the modal form entrywise and the chain of `harmG G 2` (1)
+/-! # The loaded one-axis machine: the chain of `harmG G 2` (1)
 
 `OneAxisFieldLoadedHarmonicTwo.Loaded.harmG_two_loaded` writes `harmG harmData 2` as a finite
-composition of modal amplitudes `modalK M`. This file gives the modal form entrywise
-(`Loaded.modalK_apply`: `modalK M i j = rowᵢ ⬝ M colⱼ`, rows `u, ū, ℓ`, columns `r, r̄, p`) and
-starts the closed-form chain of the composition (files `…Chain01` to `…Chain18`, in order):
+composition of modal amplitudes `modalK M`, entrywise rows times columns
+(`OneAxisFieldLoadedHarmonicTwo.Loaded.modalK_apply`). This file starts the closed-form chain of
+the composition (files `…Chain01` to `…Chain14`, in order):
 the amplitudes `A₁`, `R2c`, `R2f`, `R2s`, `R3c`, `R3f` in physical coordinates, the level-0
 coefficients `a₁, b₁, C₁, C₋₁, C₃` and the level-1 coefficients.
 
@@ -28,20 +29,21 @@ The reduced variables are those of `OneAxisFieldLoadedResponse.Loaded.response_c
 
 Scope.
 * Pure algebra in the reduced variables (no machine hypotheses); the nonvanishing hypotheses of
-  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `w ≠ 0`, `e + s ≠ 0` where a common factor is
-  cancelled) are stated on that step.
-* Not covered: the identification of the inputs of the chain (the base vectors `u, l, r, p`,
-  the first-order response `z`, `w₀, w₁, w₂, v₀, v₁`, the amplitudes `kyC`, `kyF`, `cube1`) with
-  the machine through `response_closed`, `v1_closed`, `kyC_closed`, `r3_pieces_closed`, and the
-  matching of the steps with the `let`s of `harmG_two_loaded`; with them,
-  `harmG harmData 2 = qHR / qHD` follows. Not covered either: the sign of `qHR`.
+  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `e + s ≠ 0` where a common factor is cancelled) are
+  stated on that step.
+* The identification of the inputs of the chain with the machine (`HarmTwoChain.leaf_…`) is in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoLeaves.lean`; the matching of the
+  steps with the `let`s of `harmG_two_loaded`, giving `harmG harmData 2 = qHR / qHD`, is
+  `Loaded.harmG_two_closed` in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`. Not covered: the
+  sign of `qHR` (positivity certificates towards it:
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoSign.lean`).
 
-Source: the item "Not covered: the expansion of the composition into one rational function" of
+Source: the Scope item on the expansion of the composition into one rational function of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`; `Loaded.harmG_two_loaded`,
-`Loaded.harmData_solve`, `BlockAveraging.modalP`, `BlockAveraging.modalQ`.
+`Loaded.harmData_solve`, `Loaded.modalK_apply`.
 
 Results.
-* `Loaded.modalRow`, `Loaded.modalCol`, `Loaded.modalK_apply` — the modal form entrywise.
 * `HarmTwoChain.fS1`, …, `HarmTwoChain.fES` and their nonvanishing (`fS1_ne`, …); the glue lemmas
   `rep_star`, `divI_rep`, `divS_rep`.
 * `HarmTwoChain.gX1`, `HarmTwoChain.gY1`, `HarmTwoChain.gZ1`, `HarmTwoChain.gXc`,
@@ -64,44 +66,6 @@ None: algebra of the response amplitudes of the machine; no family membership is
 -/
 
 noncomputable section
-
-namespace powerlib.Synchronous.OneAxisFieldPumped
-
-open Matrix Complex
-open powerlib.ParametricResonance
-open powerlib.ParametricResonance.BlockAveraging (modalP modalQ basisP basisQ critP critQ)
-open BlockThirdOrderClosedForm (modU modV)
-
-namespace Loaded
-
-variable (m : Loaded)
-
-/-- The rows `u`, `ū`, `ℓ` of the modal projection `modU Q` of the machine. -/
-def modalRow : Fin 2 ⊕ Fin 1 → Fin 3 → ℂ :=
-  Sum.elim ![m.leftVec, star m.leftVec] fun _ k => (m.fieldLeft k : ℂ)
-
-/-- The columns `r`, `r̄`, `p` of the modal lift `P modV` of the machine. -/
-def modalCol : Fin 2 ⊕ Fin 1 → Fin 3 → ℂ :=
-  Sum.elim ![m.rightVec, star m.rightVec] fun _ k => (m.fieldRight k : ℂ)
-
-/-- **The modal form entrywise**: `modalK M i j = rowᵢ ⬝ M colⱼ` with the rows `u, ū, ℓ` and
-the columns `r, r̄, p`. -/
-@[tmio M, powerlib_domain] theorem modalK_apply (M : Matrix (Fin 3) (Fin 3) ℂ)
-    (i j : Fin 2 ⊕ Fin 1) : m.modalK M i j = m.modalRow i ⬝ᵥ (M *ᵥ m.modalCol j) := by
-  rcases i with i | i <;> rcases j with j | j <;> fin_cases i <;> fin_cases j <;>
-  · simp only [modalK, modalRow, modalCol, Matrix.mul_apply, Matrix.mulVec, dotProduct,
-      modU, modV, modalP, modalQ, basisP, basisQ, critP, critQ, Fintype.sum_sum_type,
-      Fin.sum_univ_two, Fin.sum_univ_three, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
-      fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.map_apply, fromCols_apply_inl,
-      fromCols_apply_inr, fromRows_apply_inl, fromRows_apply_inr, Matrix.of_apply,
-      Sum.elim_inl, Sum.elim_inr]
-    simp only [Complex.ext_iff]
-    simp [Matrix.one_apply, Fin.zero_eta]
-    constructor <;> ring
-
-end Loaded
-
-end powerlib.Synchronous.OneAxisFieldPumped
 
 namespace powerlib.Synchronous.OneAxisFieldPumped.HarmTwoChain
 
@@ -1333,18 +1297,6 @@ def qXc_2I (_w _c _e _s _ν _α _β _γ _α₂ _β₂ _γ₂ _α₃ _k _V : ℝ)
   0
 /-- Denominator of `Xc_2`. -/
 def qXc_2D (_w _c _e s ν : ℝ) : ℝ := 9 * ν ^ (2:ℕ) * (fS4 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Xc_2`. -/
-@[tmio M, powerlib_domain] private theorem iXcu2c0 (e s ν : ℝ) :
-    (-(4 * pz2ir0 e s ν) =
-      -(2 * pz0ir0 e s ν * pz2ir0 e s ν)) := by
-  simp only [pz0ir0, pz2ir0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Xc_2`. -/
-@[tmio M, powerlib_domain] private theorem iXcu2c1 (e s ν : ℝ) :
-    (-(4 * pl1r0 e s ν) =
-      -(pz0ir0 e s ν * pz0ir0 e s ν)) := by
-  simp only [pl1r0, pz0ir0]; ring
 /-- The real part of the step `Xc_2`. -/
 @[tmio M, powerlib_domain] private theorem aXcu2r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qXc_2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (4) =
@@ -1352,11 +1304,8 @@ set_option maxRecDepth 100000 in
       + α₂ * qz0iI w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qz0iI w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - 2 * β₂ * qz0iR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qz2iR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + 2 * β₂ * qz0iI w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qz2iI w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiXcu2c0_0 := iXcu2c0 e s ν
-  have hiXcu2c1_0 := iXcu2c1 e s ν
-  simp only [qXc_2R, qz0iI, qz0iR, qz2iI, qz2iR]
-  linear_combination w * c * β₂ * V ^ (2:ℕ) * hiXcu2c0_0 + w ^ (2:ℕ) * c ^ (2:ℕ) * α₂ * V ^ (2:ℕ) *
-      hiXcu2c1_0
+  simp only [pl1r0, pz0ir0, qXc_2R, qz0iI, qz0iR, qz2iI, qz2iR]
+  ring
 /-- The imaginary part of the step `Xc_2`. -/
 @[tmio M, powerlib_domain] private theorem aXcu2i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qXc_2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (4) =
@@ -1575,9 +1524,8 @@ def qYc_2D (_w _c _e s ν : ℝ) : ℝ := 9 * ν ^ (2:ℕ) * (fS4 s ν) ^ (2:ℕ
     qYc_2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (4) =
       -(β₂ * qz0iR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qz0iR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V)
       + β₂ * qz0iI w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qz0iI w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiYcu2c0_0 := iXcu2c1 e s ν
-  simp only [qYc_2R, qz0iI, qz0iR]
-  linear_combination w ^ (2:ℕ) * c ^ (2:ℕ) * β₂ * V ^ (2:ℕ) * hiYcu2c0_0
+  simp only [pl1r0, pz0ir0, qYc_2R, qz0iI, qz0iR]
+  ring
 /-- The imaginary part of the step `Yc_2`. -/
 @[tmio M, powerlib_domain] private theorem aYcu2i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qYc_2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (4) =
@@ -1762,9 +1710,8 @@ def qZc_2D (_w _c _e s ν : ℝ) : ℝ := 9 * ν ^ (2:ℕ) * (fS4 s ν) ^ (2:ℕ
     qZc_2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (4) =
       -(γ₂ * qz0iR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qz0iR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V)
       + γ₂ * qz0iI w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qz0iI w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiZcu2c0_0 := iXcu2c1 e s ν
-  simp only [qZc_2R, qz0iI, qz0iR]
-  linear_combination w ^ (2:ℕ) * c ^ (2:ℕ) * γ₂ * V ^ (2:ℕ) * hiZcu2c0_0
+  simp only [pl1r0, pz0ir0, qZc_2R, qz0iI, qz0iR]
+  ring
 /-- The imaginary part of the step `Zc_2`. -/
 @[tmio M, powerlib_domain] private theorem aZcu2i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qZc_2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (4) =
@@ -4356,34 +4303,20 @@ def qK0eyI (_w _c e s ν _α _β _γ _α₂ _β₂ _γ₂ _α₃ k _V : ℝ) : �
   -(pr1i0 e s ν * k)
 /-- Denominator of `K0ey`. -/
 def qK0eyD (_w _c _e s ν : ℝ) : ℝ := (fS1 s ν)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `K0ey`. -/
-@[tmio M, powerlib_domain] private theorem iK0eyc0 (e s ν : ℝ) :
-    (-(pr1i0 e s ν) =
-      -(pl1r0 e s ν * pr1i0 e s ν)) := by
-  simp only [pl1r0, pr1i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `K0ey`. -/
-@[tmio M, powerlib_domain] private theorem iK0eyc1 (e s ν : ℝ) :
-    (-(pr1r0 e s ν) =
-      -(pl1r0 e s ν * pr1r0 e s ν)) := by
-  simp only [pl1r0, pr1r0]; ring
 /-- The real part of the step `K0ey`. -/
 @[tmio M, powerlib_domain] private theorem aK0eyr (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qK0eyR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       -(k * ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qr1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V)
       + k * ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qr1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiK0eyc1_0 := iK0eyc1 e s ν
-  simp only [qK0eyR, ql1I, ql1R, qr1I, qr1R]
-  linear_combination k * hiK0eyc1_0
+  simp only [pl1r0, qK0eyR, ql1I, ql1R, qr1I, qr1R]
+  ring
 /-- The imaginary part of the step `K0ey`. -/
 @[tmio M, powerlib_domain] private theorem aK0eyi (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qK0eyI w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       -(k * ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qr1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V)
       - k * ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qr1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiK0eyc0_0 := iK0eyc0 e s ν
-  simp only [qK0eyI, ql1I, ql1R, qr1I, qr1R]
-  linear_combination k * hiK0eyc0_0
+  simp only [pl1r0, qK0eyI, ql1I, ql1R, qr1I, qr1R]
+  ring
 /-- The closed form of the step `K0ey` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gK0ey (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l1 x_r1 : ℂ)
     (hX : X = (-1:ℂ) * (k : ℂ) * x_l1 * x_r1) (h_l1 : x_l1 * ((ql1D w c e s ν : ℝ) : ℂ) = ((ql1R w
@@ -5443,48 +5376,20 @@ def qKmey_0I (w c e s ν α β _γ _α₂ _β₂ _γ₂ _α₃ _k V : ℝ) : ℝ
   pmKm1i0 e s ν * w * β * V + pmKm1u0i1 e s ν * w ^ (2:ℕ) * c * α * V
 /-- Denominator of `Kmey_0`. -/
 def qKmey_0D (_w _c _e s ν : ℝ) : ℝ := 6 * ν ^ (2:ℕ) * (fS1 s ν) * (fS4 s ν)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kmey_0`. -/
-@[tmio M, powerlib_domain] private theorem iKmeyu0c0 (e s ν : ℝ) :
-    (pmKm1i0 e s ν =
-      pl1r0 e s ν * pmKm1i0 e s ν) := by
-  simp only [pl1r0, pmKm1i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kmey_0`. -/
-@[tmio M, powerlib_domain] private theorem iKmeyu0c1 (e s ν : ℝ) :
-    (pmKm1u0i1 e s ν =
-      pl1r0 e s ν * pmKm1u0i1 e s ν) := by
-  simp only [pl1r0, pmKm1u0i1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kmey_0`. -/
-@[tmio M, powerlib_domain] private theorem iKmeyu0c2 (e s ν : ℝ) :
-    (pmKm1r0 e s ν =
-      pl1r0 e s ν * pmKm1r0 e s ν) := by
-  simp only [pl1r0, pmKm1r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kmey_0`. -/
-@[tmio M, powerlib_domain] private theorem iKmeyu0c3 (e s ν : ℝ) :
-    (pmKm1u0r1 e s ν =
-      pl1r0 e s ν * pmKm1u0r1 e s ν) := by
-  simp only [pl1r0, pmKm1u0r1]; ring
 /-- The real part of the step `Kmey_0`. -/
 @[tmio M, powerlib_domain] private theorem aKmeyu0r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qKmey_0R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKm1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKm1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiKmeyu0c2_0 := iKmeyu0c2 e s ν
-  have hiKmeyu0c3_0 := iKmeyu0c3 e s ν
-  simp only [qKmey_0R, ql1I, ql1R, qmKm1I, qmKm1R]
-  linear_combination w * β * V * hiKmeyu0c2_0 + w ^ (2:ℕ) * c * α * V * hiKmeyu0c3_0
+  simp only [pl1r0, qKmey_0R, ql1I, ql1R, qmKm1I, qmKm1R]
+  ring
 /-- The imaginary part of the step `Kmey_0`. -/
 @[tmio M, powerlib_domain] private theorem aKmeyu0i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qKmey_0I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKm1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKm1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiKmeyu0c0_0 := iKmeyu0c0 e s ν
-  have hiKmeyu0c1_0 := iKmeyu0c1 e s ν
-  simp only [qKmey_0I, ql1I, ql1R, qmKm1I, qmKm1R]
-  linear_combination w * β * V * hiKmeyu0c0_0 + w ^ (2:ℕ) * c * α * V * hiKmeyu0c1_0
+  simp only [pl1r0, qKmey_0I, ql1I, ql1R, qmKm1I, qmKm1R]
+  ring
 /-- The closed form of the step `Kmey_0` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gKmeyu0 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l1 x_mKm1 :
     ℂ) (hX : X = (1:ℂ) * x_l1 * x_mKm1) (h_l1 : x_l1 * ((ql1D w c e s ν : ℝ) : ℂ) = ((ql1R w c e s
@@ -5515,34 +5420,20 @@ def qKmey_1I (w c e s ν _α _β γ _α₂ _β₂ _γ₂ _α₃ _k V : ℝ) : �
   -(pmKm1u0i1 e s ν * w ^ (2:ℕ) * c ^ (2:ℕ) * γ * V)
 /-- Denominator of `Kmey_1`. -/
 def qKmey_1D (_w _c e s ν : ℝ) : ℝ := 6 * ν ^ (2:ℕ) * (fS1 s ν) * (fS4 s ν) * (fES e s)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kmey_1`. -/
-@[tmio M, powerlib_domain] private theorem iKmeyu1c0 (e s ν : ℝ) :
-    (-(pmKm1u0i1 e s ν) =
-      -(pl1r0 e s ν * pmKm1u0i1 e s ν)) := by
-  simp only [pl1r0, pmKm1u0i1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kmey_1`. -/
-@[tmio M, powerlib_domain] private theorem iKmeyu1c1 (e s ν : ℝ) :
-    (-(pmKm1u0r1 e s ν) =
-      -(pl1r0 e s ν * pmKm1u0r1 e s ν)) := by
-  simp only [pl1r0, pmKm1u0r1]; ring
 /-- The real part of the step `Kmey_1`. -/
 @[tmio M, powerlib_domain] private theorem aKmeyu1r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qKmey_1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKm2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - ql2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKm2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiKmeyu1c1_0 := iKmeyu1c1 e s ν
-  simp only [qKmey_1R, ql2I, ql2R, qmKm2I, qmKm2R]
-  linear_combination w ^ (2:ℕ) * c ^ (2:ℕ) * γ * V * hiKmeyu1c1_0
+  simp only [pl1r0, qKmey_1R, ql2I, ql2R, qmKm2I, qmKm2R]
+  ring
 /-- The imaginary part of the step `Kmey_1`. -/
 @[tmio M, powerlib_domain] private theorem aKmeyu1i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qKmey_1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKm2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + ql2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKm2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiKmeyu1c0_0 := iKmeyu1c0 e s ν
-  simp only [qKmey_1I, ql2I, ql2R, qmKm2I, qmKm2R]
-  linear_combination w ^ (2:ℕ) * c ^ (2:ℕ) * γ * V * hiKmeyu1c0_0
+  simp only [pl1r0, qKmey_1I, ql2I, ql2R, qmKm2I, qmKm2R]
+  ring
 /-- The closed form of the step `Kmey_1` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gKmeyu1 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l2 x_mKm2 :
     ℂ) (hX : X = (1:ℂ) * x_l2 * x_mKm2) (h_l2 : x_l2 * ((ql2D w c e s ν : ℝ) : ℂ) = ((ql2R w c e s
@@ -6233,48 +6124,20 @@ def qKpey_0I (w c e s ν α β _γ _α₂ _β₂ _γ₂ _α₃ _k V : ℝ) : ℝ
   pmKp1i0 e s ν * w * β * V + pmKp1u0i1 e s ν * w ^ (2:ℕ) * c * α * V
 /-- Denominator of `Kpey_0`. -/
 def qKpey_0D (_w _c _e s ν : ℝ) : ℝ := 6 * ν ^ (2:ℕ) * (fS1 s ν) * (fS4 s ν)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kpey_0`. -/
-@[tmio M, powerlib_domain] private theorem iKpeyu0c0 (e s ν : ℝ) :
-    (pmKp1i0 e s ν =
-      pl1r0 e s ν * pmKp1i0 e s ν) := by
-  simp only [pl1r0, pmKp1i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kpey_0`. -/
-@[tmio M, powerlib_domain] private theorem iKpeyu0c1 (e s ν : ℝ) :
-    (pmKp1u0i1 e s ν =
-      pl1r0 e s ν * pmKp1u0i1 e s ν) := by
-  simp only [pl1r0, pmKp1u0i1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kpey_0`. -/
-@[tmio M, powerlib_domain] private theorem iKpeyu0c2 (e s ν : ℝ) :
-    (pmKp1r0 e s ν =
-      pl1r0 e s ν * pmKp1r0 e s ν) := by
-  simp only [pl1r0, pmKp1r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kpey_0`. -/
-@[tmio M, powerlib_domain] private theorem iKpeyu0c3 (e s ν : ℝ) :
-    (pmKp1u0r1 e s ν =
-      pl1r0 e s ν * pmKp1u0r1 e s ν) := by
-  simp only [pl1r0, pmKp1u0r1]; ring
 /-- The real part of the step `Kpey_0`. -/
 @[tmio M, powerlib_domain] private theorem aKpeyu0r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qKpey_0R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKp1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKp1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiKpeyu0c2_0 := iKpeyu0c2 e s ν
-  have hiKpeyu0c3_0 := iKpeyu0c3 e s ν
-  simp only [qKpey_0R, ql1I, ql1R, qmKp1I, qmKp1R]
-  linear_combination w * β * V * hiKpeyu0c2_0 + w ^ (2:ℕ) * c * α * V * hiKpeyu0c3_0
+  simp only [pl1r0, qKpey_0R, ql1I, ql1R, qmKp1I, qmKp1R]
+  ring
 /-- The imaginary part of the step `Kpey_0`. -/
 @[tmio M, powerlib_domain] private theorem aKpeyu0i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qKpey_0I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKp1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKp1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiKpeyu0c0_0 := iKpeyu0c0 e s ν
-  have hiKpeyu0c1_0 := iKpeyu0c1 e s ν
-  simp only [qKpey_0I, ql1I, ql1R, qmKp1I, qmKp1R]
-  linear_combination w * β * V * hiKpeyu0c0_0 + w ^ (2:ℕ) * c * α * V * hiKpeyu0c1_0
+  simp only [pl1r0, qKpey_0I, ql1I, ql1R, qmKp1I, qmKp1R]
+  ring
 /-- The closed form of the step `Kpey_0` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gKpeyu0 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l1 x_mKp1 :
     ℂ) (hX : X = (1:ℂ) * x_l1 * x_mKp1) (h_l1 : x_l1 * ((ql1D w c e s ν : ℝ) : ℂ) = ((ql1R w c e s
@@ -6305,34 +6168,20 @@ def qKpey_1I (w c e s ν _α _β γ _α₂ _β₂ _γ₂ _α₃ _k V : ℝ) : �
   -(pmKp1u0i1 e s ν * w ^ (2:ℕ) * c ^ (2:ℕ) * γ * V)
 /-- Denominator of `Kpey_1`. -/
 def qKpey_1D (_w _c e s ν : ℝ) : ℝ := 6 * ν ^ (2:ℕ) * (fS1 s ν) * (fS4 s ν) * (fES e s)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kpey_1`. -/
-@[tmio M, powerlib_domain] private theorem iKpeyu1c0 (e s ν : ℝ) :
-    (-(pmKp1u0i1 e s ν) =
-      -(pl1r0 e s ν * pmKp1u0i1 e s ν)) := by
-  simp only [pl1r0, pmKp1u0i1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Kpey_1`. -/
-@[tmio M, powerlib_domain] private theorem iKpeyu1c1 (e s ν : ℝ) :
-    (-(pmKp1u0r1 e s ν) =
-      -(pl1r0 e s ν * pmKp1u0r1 e s ν)) := by
-  simp only [pl1r0, pmKp1u0r1]; ring
 /-- The real part of the step `Kpey_1`. -/
 @[tmio M, powerlib_domain] private theorem aKpeyu1r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qKpey_1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKp2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - ql2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKp2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiKpeyu1c1_0 := iKpeyu1c1 e s ν
-  simp only [qKpey_1R, ql2I, ql2R, qmKp2I, qmKp2R]
-  linear_combination w ^ (2:ℕ) * c ^ (2:ℕ) * γ * V * hiKpeyu1c1_0
+  simp only [pl1r0, qKpey_1R, ql2I, ql2R, qmKp2I, qmKp2R]
+  ring
 /-- The imaginary part of the step `Kpey_1`. -/
 @[tmio M, powerlib_domain] private theorem aKpeyu1i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qKpey_1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKp2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + ql2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmKp2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiKpeyu1c0_0 := iKpeyu1c0 e s ν
-  simp only [qKpey_1I, ql2I, ql2R, qmKp2I, qmKp2R]
-  linear_combination w ^ (2:ℕ) * c ^ (2:ℕ) * γ * V * hiKpeyu1c0_0
+  simp only [pl1r0, qKpey_1I, ql2I, ql2R, qmKp2I, qmKp2R]
+  ring
 /-- The closed form of the step `Kpey_1` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gKpeyu1 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l2 x_mKp2 :
     ℂ) (hX : X = (1:ℂ) * x_l2 * x_mKp2) (h_l2 : x_l2 * ((ql2D w c e s ν : ℝ) : ℂ) = ((ql2R w c e s
@@ -10264,12 +10113,6 @@ set_option maxRecDepth 100000 in
   simp only [pr0r0, pr1i0, pu1r0]; ring
 set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma21_5`. -/
-@[tmio M, powerlib_domain] private theorem ima21u5c6 (e s ν : ℝ) :
-    (-(pu1r0 e s ν) =
-      -(pl1r0 e s ν * pu1r0 e s ν)) := by
-  simp only [pl1r0, pu1r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `ma21_5`. -/
 @[tmio M, powerlib_domain] private theorem ima21u5c7 (e s ν : ℝ) :
     (pma21u5r0 e s ν =
       -(pw02r0 e s ν * pr0r0 e s ν)) := by
@@ -10304,12 +10147,6 @@ set_option maxRecDepth 100000 in
     (pma21u5r5 e s ν =
       pr0r0 e s ν * pr0r0 e s ν) := by
   simp only [pma21u5r5, pr0r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `ma21_5`. -/
-@[tmio M, powerlib_domain] private theorem ima21u5c13 (e s ν : ℝ) :
-    (pr0r0 e s ν =
-      pl1r0 e s ν * pr0r0 e s ν) := by
-  simp only [pl1r0, pr0r0]; ring
 /-- The real part of the step `ma21_5`. -/
 @[tmio M, powerlib_domain] private theorem ama21u5r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma21_5R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -10321,15 +10158,13 @@ set_option maxRecDepth 100000 in
   have hima21u5c10_0 := ima21u5c10 e s ν
   have hima21u5c11_0 := ima21u5c11 e s ν
   have hima21u5c12_0 := ima21u5c12 e s ν
-  have hima21u5c13_0 := ima21u5c13 e s ν
-  simp only [qXcI, qXcR, qma21_5R, qr0I, qr0R]
+  simp only [pl1r0, qXcI, qXcR, qma21_5R, qr0I, qr0R]
   linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * V ^ (2:ℕ) * hima21u5c7_0
     + w ^ (2:ℕ) * c * β₂ * V ^ (2:ℕ) * hima21u5c8_0
     + w ^ (3:ℕ) * c * α * β * V ^ (2:ℕ) * hima21u5c9_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * V ^ (2:ℕ) * hima21u5c10_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * V ^ (2:ℕ) * hima21u5c11_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * V ^ (2:ℕ) * hima21u5c12_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * V ^ (2:ℕ) * hima21u5c13_0
 /-- The imaginary part of the step `ma21_5`. -/
 @[tmio M, powerlib_domain] private theorem ama21u5i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma21_5I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -10341,15 +10176,13 @@ set_option maxRecDepth 100000 in
   have hima21u5c3_0 := ima21u5c3 e s ν
   have hima21u5c4_0 := ima21u5c4 e s ν
   have hima21u5c5_0 := ima21u5c5 e s ν
-  have hima21u5c6_0 := ima21u5c6 e s ν
-  simp only [qXcI, qXcR, qma21_5I, qr0I, qr0R]
+  simp only [pl1r0, qXcI, qXcR, qma21_5I, qr0I, qr0R]
   linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * V ^ (2:ℕ) * hima21u5c0_0
     + w ^ (2:ℕ) * c * β₂ * V ^ (2:ℕ) * hima21u5c1_0
     + w ^ (3:ℕ) * c * α * β * V ^ (2:ℕ) * hima21u5c2_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * V ^ (2:ℕ) * hima21u5c3_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * V ^ (2:ℕ) * hima21u5c4_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * V ^ (2:ℕ) * hima21u5c5_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * V ^ (2:ℕ) * hima21u5c6_0
 /-- The closed form of the step `ma21_5` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gma21u5 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_Xc x_r0 : ℂ)
     (hX : X = (1:ℂ) * x_Xc * x_r0) (h_Xc : x_Xc * ((qXcD w c e s ν : ℝ) : ℂ) = ((qXcR w c e s ν α β
@@ -10407,12 +10240,6 @@ set_option maxRecDepth 100000 in
     (pma21u6r2 e s ν =
       pr0r0 e s ν * pr2r0 e s ν) := by
   simp only [pma21u6r2, pr0r0, pr2r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `ma21_6`. -/
-@[tmio M, powerlib_domain] private theorem ima21u6c3 (e s ν : ℝ) :
-    (pr2r0 e s ν =
-      pl1r0 e s ν * pr2r0 e s ν) := by
-  simp only [pl1r0, pr2r0]; ring
 /-- The real part of the step `ma21_6`. -/
 @[tmio M, powerlib_domain] private theorem ama21u6r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma21_6R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (c) =
@@ -10421,12 +10248,10 @@ set_option maxRecDepth 100000 in
   have hima21u6c0_0 := ima21u6c0 e s ν
   have hima21u6c1_0 := ima21u6c1 e s ν
   have hima21u6c2_0 := ima21u6c2 e s ν
-  have hima21u6c3_0 := ima21u6c3 e s ν
-  simp only [qYcI, qYcR, qma21_6R, qr2I, qr2R]
+  simp only [pl1r0, qYcI, qYcR, qma21_6R, qr2I, qr2R]
   linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * V ^ (2:ℕ) * c * hima21u6c0_0
     + w ^ (2:ℕ) * c * β₂ * V ^ (2:ℕ) * c * hima21u6c1_0
     + w ^ (3:ℕ) * c * α * β * V ^ (2:ℕ) * c * hima21u6c2_0
-    + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * V ^ (2:ℕ) * c * hima21u6c3_0
 /-- The imaginary part of the step `ma21_6`. -/
 @[tmio M, powerlib_domain] private theorem ama21u6i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma21_6I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (c) =
@@ -11043,12 +10868,10 @@ set_option maxRecDepth 100000 in
   have hima22u2c4_0 := ima22u2c4 e s ν
   have hima22u2c5_0 := ima21u5c10 e s ν
   have hima22u2c6_0 := ima21u5c12 e s ν
-  have hima22u2c7_0 := ima21u5c13 e s ν
-  simp only [qZcI, qZcR, qma22_2R, qr0I, qr0R]
+  simp only [pl1r0, qZcI, qZcR, qma22_2R, qr0I, qr0R]
   linear_combination w ^ (3:ℕ) * c * β * γ * V ^ (2:ℕ) * hima22u2c4_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * γ₂ * V ^ (2:ℕ) * hima22u2c5_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * V ^ (2:ℕ) * hima22u2c6_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * V ^ (2:ℕ) * hima22u2c7_0
 /-- The imaginary part of the step `ma22_2`. -/
 @[tmio M, powerlib_domain] private theorem ama22u2i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma22_2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -11057,12 +10880,10 @@ set_option maxRecDepth 100000 in
   have hima22u2c0_0 := ima22u2c0 e s ν
   have hima22u2c1_0 := ima21u5c3 e s ν
   have hima22u2c2_0 := ima21u5c5 e s ν
-  have hima22u2c3_0 := ima21u5c6 e s ν
-  simp only [qZcI, qZcR, qma22_2I, qr0I, qr0R]
+  simp only [pl1r0, qZcI, qZcR, qma22_2I, qr0I, qr0R]
   linear_combination w ^ (3:ℕ) * c * β * γ * V ^ (2:ℕ) * hima22u2c0_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * γ₂ * V ^ (2:ℕ) * hima22u2c1_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * V ^ (2:ℕ) * hima22u2c2_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * V ^ (2:ℕ) * hima22u2c3_0
 /-- The closed form of the step `ma22_2` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gma22u2 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_Zc x_r0 : ℂ)
     (hX : X = (1:ℂ) * x_Zc * x_r0) (h_Zc : x_Zc * ((qZcD w c e s ν : ℝ) : ℂ) = ((qZcR w c e s ν α β
@@ -13163,144 +12984,20 @@ def qD1yn_0I (w c e s ν α β γ α₂ β₂ _γ₂ _α₃ k V : ℝ) : ℝ :=
 /-- Denominator of `D1yn_0`. -/
 def qD1yn_0D (_w _c _e s ν : ℝ) : ℝ := 288 * ν ^ (6:ℕ) * s * (fS1 s ν) ^ (3:ℕ) * (fS4 s ν) * (fS9 s
     ν)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c0 (e s ν : ℝ) :
-    (pma21i0 e s ν =
-      pl1r0 e s ν * pma21i0 e s ν) := by
-  simp only [pl1r0, pma21i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c1 (e s ν : ℝ) :
-    (pma21i1 e s ν =
-      pl1r0 e s ν * pma21i1 e s ν) := by
-  simp only [pl1r0, pma21i1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c2 (e s ν : ℝ) :
-    (pma21i2 e s ν =
-      pl1r0 e s ν * pma21i2 e s ν) := by
-  simp only [pl1r0, pma21i2]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c3 (e s ν : ℝ) :
-    (pma21i3 e s ν =
-      pl1r0 e s ν * pma21i3 e s ν) := by
-  simp only [pl1r0, pma21i3]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c4 (e s ν : ℝ) :
-    (pma21i4 e s ν =
-      pl1r0 e s ν * pma21i4 e s ν) := by
-  simp only [pl1r0, pma21i4]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c5 (e s ν : ℝ) :
-    (pma21i5 e s ν =
-      pl1r0 e s ν * pma21i5 e s ν) := by
-  simp only [pl1r0, pma21i5]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c6 (e s ν : ℝ) :
-    (pma21i6 e s ν =
-      pl1r0 e s ν * pma21i6 e s ν) := by
-  simp only [pl1r0, pma21i6]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c7 (e s ν : ℝ) :
-    (pma21i7 e s ν =
-      pl1r0 e s ν * pma21i7 e s ν) := by
-  simp only [pl1r0, pma21i7]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c8 (e s ν : ℝ) :
-    (pma21r0 e s ν =
-      pl1r0 e s ν * pma21r0 e s ν) := by
-  simp only [pl1r0, pma21r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c9 (e s ν : ℝ) :
-    (pma21r1 e s ν =
-      pl1r0 e s ν * pma21r1 e s ν) := by
-  simp only [pl1r0, pma21r1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c10 (e s ν : ℝ) :
-    (pma21r2 e s ν =
-      pl1r0 e s ν * pma21r2 e s ν) := by
-  simp only [pl1r0, pma21r2]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c11 (e s ν : ℝ) :
-    (pma21r3 e s ν =
-      pl1r0 e s ν * pma21r3 e s ν) := by
-  simp only [pl1r0, pma21r3]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c12 (e s ν : ℝ) :
-    (pma21r4 e s ν =
-      pl1r0 e s ν * pma21r4 e s ν) := by
-  simp only [pl1r0, pma21r4]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c13 (e s ν : ℝ) :
-    (pma21r5 e s ν =
-      pl1r0 e s ν * pma21r5 e s ν) := by
-  simp only [pl1r0, pma21r5]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c14 (e s ν : ℝ) :
-    (pma21r6 e s ν =
-      pl1r0 e s ν * pma21r6 e s ν) := by
-  simp only [pl1r0, pma21r6]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu0c15 (e s ν : ℝ) :
-    (pma21r7 e s ν =
-      pl1r0 e s ν * pma21r7 e s ν) := by
-  simp only [pl1r0, pma21r7]; ring
 /-- The real part of the step `D1yn_0`. -/
 @[tmio M, powerlib_domain] private theorem aD1ynu0r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qD1yn_0R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qma21R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qma21I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiD1ynu0c8_0 := iD1ynu0c8 e s ν
-  have hiD1ynu0c9_0 := iD1ynu0c9 e s ν
-  have hiD1ynu0c10_0 := iD1ynu0c10 e s ν
-  have hiD1ynu0c11_0 := iD1ynu0c11 e s ν
-  have hiD1ynu0c12_0 := iD1ynu0c12 e s ν
-  have hiD1ynu0c13_0 := iD1ynu0c13 e s ν
-  have hiD1ynu0c14_0 := iD1ynu0c14 e s ν
-  have hiD1ynu0c15_0 := iD1ynu0c15 e s ν
-  simp only [qD1yn_0R, ql1I, ql1R, qma21I, qma21R]
-  linear_combination k ^ (2:ℕ) * hiD1ynu0c8_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * V ^ (2:ℕ) * hiD1ynu0c9_0
-    + w ^ (2:ℕ) * c * β₂ * V ^ (2:ℕ) * hiD1ynu0c10_0
-    + w ^ (3:ℕ) * c * α * β * V ^ (2:ℕ) * hiD1ynu0c11_0
-    + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * V ^ (2:ℕ) * hiD1ynu0c12_0
-    + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * V ^ (2:ℕ) * hiD1ynu0c13_0
-    + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * V ^ (2:ℕ) * hiD1ynu0c14_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * V ^ (2:ℕ) * hiD1ynu0c15_0
+  simp only [pl1r0, qD1yn_0R, ql1I, ql1R, qma21I, qma21R]
+  ring
 /-- The imaginary part of the step `D1yn_0`. -/
 @[tmio M, powerlib_domain] private theorem aD1ynu0i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qD1yn_0I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qma21I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qma21R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiD1ynu0c0_0 := iD1ynu0c0 e s ν
-  have hiD1ynu0c1_0 := iD1ynu0c1 e s ν
-  have hiD1ynu0c2_0 := iD1ynu0c2 e s ν
-  have hiD1ynu0c3_0 := iD1ynu0c3 e s ν
-  have hiD1ynu0c4_0 := iD1ynu0c4 e s ν
-  have hiD1ynu0c5_0 := iD1ynu0c5 e s ν
-  have hiD1ynu0c6_0 := iD1ynu0c6 e s ν
-  have hiD1ynu0c7_0 := iD1ynu0c7 e s ν
-  simp only [qD1yn_0I, ql1I, ql1R, qma21I, qma21R]
-  linear_combination k ^ (2:ℕ) * hiD1ynu0c0_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * V ^ (2:ℕ) * hiD1ynu0c1_0
-    + w ^ (2:ℕ) * c * β₂ * V ^ (2:ℕ) * hiD1ynu0c2_0
-    + w ^ (3:ℕ) * c * α * β * V ^ (2:ℕ) * hiD1ynu0c3_0
-    + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * V ^ (2:ℕ) * hiD1ynu0c4_0
-    + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * V ^ (2:ℕ) * hiD1ynu0c5_0
-    + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * V ^ (2:ℕ) * hiD1ynu0c6_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * V ^ (2:ℕ) * hiD1ynu0c7_0
+  simp only [pl1r0, qD1yn_0I, ql1I, ql1R, qma21I, qma21R]
+  ring
 /-- The closed form of the step `D1yn_0` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gD1ynu0 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l1 x_ma21 :
     ℂ) (hX : X = (1:ℂ) * x_l1 * x_ma21) (h_l1 : x_l1 * ((ql1D w c e s ν : ℝ) : ℂ) = ((ql1R w c e s
@@ -13338,82 +13035,20 @@ def qD1yn_1I (w c e s ν α β γ _α₂ _β₂ γ₂ _α₃ _k V : ℝ) : ℝ :
 /-- Denominator of `D1yn_1`. -/
 def qD1yn_1D (_w _c e s ν : ℝ) : ℝ := 288 * ν ^ (6:ℕ) * s * (fS1 s ν) ^ (3:ℕ) * (fS4 s ν) * (fS9 s
     ν) * (fES e s)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu1c0 (e s ν : ℝ) :
-    (-(pma22i0 e s ν) =
-      -(pl1r0 e s ν * pma22i0 e s ν)) := by
-  simp only [pl1r0, pma22i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu1c1 (e s ν : ℝ) :
-    (-(pma21i4 e s ν) =
-      -(pl1r0 e s ν * pma21i4 e s ν)) := by
-  simp only [pl1r0, pma21i4]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu1c2 (e s ν : ℝ) :
-    (-(pma21i6 e s ν) =
-      -(pl1r0 e s ν * pma21i6 e s ν)) := by
-  simp only [pl1r0, pma21i6]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu1c3 (e s ν : ℝ) :
-    (-(pma21i7 e s ν) =
-      -(pl1r0 e s ν * pma21i7 e s ν)) := by
-  simp only [pl1r0, pma21i7]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu1c4 (e s ν : ℝ) :
-    (-(pma22r0 e s ν) =
-      -(pl1r0 e s ν * pma22r0 e s ν)) := by
-  simp only [pl1r0, pma22r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu1c5 (e s ν : ℝ) :
-    (-(pma21r4 e s ν) =
-      -(pl1r0 e s ν * pma21r4 e s ν)) := by
-  simp only [pl1r0, pma21r4]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu1c6 (e s ν : ℝ) :
-    (-(pma21r6 e s ν) =
-      -(pl1r0 e s ν * pma21r6 e s ν)) := by
-  simp only [pl1r0, pma21r6]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D1yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iD1ynu1c7 (e s ν : ℝ) :
-    (-(pma21r7 e s ν) =
-      -(pl1r0 e s ν * pma21r7 e s ν)) := by
-  simp only [pl1r0, pma21r7]; ring
 /-- The real part of the step `D1yn_1`. -/
 @[tmio M, powerlib_domain] private theorem aD1ynu1r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qD1yn_1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qma22R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - ql2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qma22I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiD1ynu1c4_0 := iD1ynu1c4 e s ν
-  have hiD1ynu1c5_0 := iD1ynu1c5 e s ν
-  have hiD1ynu1c6_0 := iD1ynu1c6 e s ν
-  have hiD1ynu1c7_0 := iD1ynu1c7 e s ν
-  simp only [qD1yn_1R, ql2I, ql2R, qma22I, qma22R]
-  linear_combination w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * V ^ (2:ℕ) * hiD1ynu1c4_0
-    + w ^ (3:ℕ) * c ^ (3:ℕ) * γ₂ * V ^ (2:ℕ) * hiD1ynu1c5_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * V ^ (2:ℕ) * hiD1ynu1c6_0
-    + w ^ (4:ℕ) * c ^ (4:ℕ) * γ ^ (2:ℕ) * V ^ (2:ℕ) * hiD1ynu1c7_0
+  simp only [pl1r0, qD1yn_1R, ql2I, ql2R, qma22I, qma22R]
+  ring
 /-- The imaginary part of the step `D1yn_1`. -/
 @[tmio M, powerlib_domain] private theorem aD1ynu1i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qD1yn_1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qma22I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + ql2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qma22R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiD1ynu1c0_0 := iD1ynu1c0 e s ν
-  have hiD1ynu1c1_0 := iD1ynu1c1 e s ν
-  have hiD1ynu1c2_0 := iD1ynu1c2 e s ν
-  have hiD1ynu1c3_0 := iD1ynu1c3 e s ν
-  simp only [qD1yn_1I, ql2I, ql2R, qma22I, qma22R]
-  linear_combination w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * V ^ (2:ℕ) * hiD1ynu1c0_0
-    + w ^ (3:ℕ) * c ^ (3:ℕ) * γ₂ * V ^ (2:ℕ) * hiD1ynu1c1_0
-    + w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * V ^ (2:ℕ) * hiD1ynu1c2_0
-    + w ^ (4:ℕ) * c ^ (4:ℕ) * γ ^ (2:ℕ) * V ^ (2:ℕ) * hiD1ynu1c3_0
+  simp only [pl1r0, qD1yn_1I, ql2I, ql2R, qma22I, qma22R]
+  ring
 /-- The closed form of the step `D1yn_1` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gD1ynu1 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l2 x_ma22 :
     ℂ) (hX : X = (1:ℂ) * x_l2 * x_ma22) (h_l2 : x_l2 * ((ql2D w c e s ν : ℝ) : ℂ) = ((ql2R w c e s
@@ -16105,64 +15740,20 @@ def qDm1yn_0I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ 
   + pmb21i2 e s ν * w ^ (2:ℕ) * c ^ (2:ℕ) * γ * k * V
 /-- Denominator of `Dm1yn_0`. -/
 def qDm1yn_0D (_w _c _e s ν : ℝ) : ℝ := 72 * ν ^ (3:ℕ) * (fS1 s ν) ^ (3:ℕ) * (fS4 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Dm1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iDm1ynu0c0 (e s ν : ℝ) :
-    (pmb21i0 e s ν =
-      pl1r0 e s ν * pmb21i0 e s ν) := by
-  simp only [pl1r0, pmb21i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Dm1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iDm1ynu0c1 (e s ν : ℝ) :
-    (pmb21i1 e s ν =
-      pl1r0 e s ν * pmb21i1 e s ν) := by
-  simp only [pl1r0, pmb21i1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Dm1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iDm1ynu0c2 (e s ν : ℝ) :
-    (pmb21i2 e s ν =
-      pl1r0 e s ν * pmb21i2 e s ν) := by
-  simp only [pl1r0, pmb21i2]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Dm1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iDm1ynu0c3 (e s ν : ℝ) :
-    (pmb21r0 e s ν =
-      pl1r0 e s ν * pmb21r0 e s ν) := by
-  simp only [pl1r0, pmb21r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Dm1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iDm1ynu0c4 (e s ν : ℝ) :
-    (pmb21r1 e s ν =
-      pl1r0 e s ν * pmb21r1 e s ν) := by
-  simp only [pl1r0, pmb21r1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Dm1yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iDm1ynu0c5 (e s ν : ℝ) :
-    (pmb21r2 e s ν =
-      pl1r0 e s ν * pmb21r2 e s ν) := by
-  simp only [pl1r0, pmb21r2]; ring
 /-- The real part of the step `Dm1yn_0`. -/
 @[tmio M, powerlib_domain] private theorem aDm1ynu0r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qDm1yn_0R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmb21R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmb21I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiDm1ynu0c3_0 := iDm1ynu0c3 e s ν
-  have hiDm1ynu0c4_0 := iDm1ynu0c4 e s ν
-  have hiDm1ynu0c5_0 := iDm1ynu0c5 e s ν
-  simp only [qDm1yn_0R, ql1I, ql1R, qmb21I, qmb21R]
-  linear_combination w * β * k * V * hiDm1ynu0c3_0 + w ^ (2:ℕ) * c * α * k * V * hiDm1ynu0c4_0
-    + w ^ (2:ℕ) * c ^ (2:ℕ) * γ * k * V * hiDm1ynu0c5_0
+  simp only [pl1r0, qDm1yn_0R, ql1I, ql1R, qmb21I, qmb21R]
+  ring
 /-- The imaginary part of the step `Dm1yn_0`. -/
 @[tmio M, powerlib_domain] private theorem aDm1ynu0i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qDm1yn_0I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmb21I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmb21R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiDm1ynu0c0_0 := iDm1ynu0c0 e s ν
-  have hiDm1ynu0c1_0 := iDm1ynu0c1 e s ν
-  have hiDm1ynu0c2_0 := iDm1ynu0c2 e s ν
-  simp only [qDm1yn_0I, ql1I, ql1R, qmb21I, qmb21R]
-  linear_combination w * β * k * V * hiDm1ynu0c0_0 + w ^ (2:ℕ) * c * α * k * V * hiDm1ynu0c1_0
-    + w ^ (2:ℕ) * c ^ (2:ℕ) * γ * k * V * hiDm1ynu0c2_0
+  simp only [pl1r0, qDm1yn_0I, ql1I, ql1R, qmb21I, qmb21R]
+  ring
 /-- The closed form of the step `Dm1yn_0` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gDm1ynu0 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l1 x_mb21 :
     ℂ) (hX : X = (1:ℂ) * x_l1 * x_mb21) (h_l1 : x_l1 * ((ql1D w c e s ν : ℝ) : ℂ) = ((ql1R w c e s
@@ -16194,34 +15785,20 @@ def qDm1yn_1I (w c e s ν _α _β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : �
 /-- Denominator of `Dm1yn_1`. -/
 def qDm1yn_1D (_w _c e s ν : ℝ) : ℝ := 72 * ν ^ (3:ℕ) * (fS1 s ν) ^ (3:ℕ) * (fS4 s ν) ^ (2:ℕ) *
     (fES e s)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Dm1yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iDm1ynu1c0 (e s ν : ℝ) :
-    (-(pmb22i0 e s ν) =
-      -(pl1r0 e s ν * pmb22i0 e s ν)) := by
-  simp only [pl1r0, pmb22i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `Dm1yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iDm1ynu1c1 (e s ν : ℝ) :
-    (-(pmb22r0 e s ν) =
-      -(pl1r0 e s ν * pmb22r0 e s ν)) := by
-  simp only [pl1r0, pmb22r0]; ring
 /-- The real part of the step `Dm1yn_1`. -/
 @[tmio M, powerlib_domain] private theorem aDm1ynu1r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qDm1yn_1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmb22R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - ql2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmb22I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiDm1ynu1c1_0 := iDm1ynu1c1 e s ν
-  simp only [qDm1yn_1R, ql2I, ql2R, qmb22I, qmb22R]
-  linear_combination w ^ (2:ℕ) * c ^ (2:ℕ) * γ * k * V * hiDm1ynu1c1_0
+  simp only [pl1r0, qDm1yn_1R, ql2I, ql2R, qmb22I, qmb22R]
+  ring
 /-- The imaginary part of the step `Dm1yn_1`. -/
 @[tmio M, powerlib_domain] private theorem aDm1ynu1i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qDm1yn_1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmb22I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + ql2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmb22R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiDm1ynu1c0_0 := iDm1ynu1c0 e s ν
-  simp only [qDm1yn_1I, ql2I, ql2R, qmb22I, qmb22R]
-  linear_combination w ^ (2:ℕ) * c ^ (2:ℕ) * γ * k * V * hiDm1ynu1c0_0
+  simp only [pl1r0, qDm1yn_1I, ql2I, ql2R, qmb22I, qmb22R]
+  ring
 /-- The closed form of the step `Dm1yn_1` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gDm1ynu1 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l2 x_mb22 :
     ℂ) (hX : X = (1:ℂ) * x_l2 * x_mb22) (h_l2 : x_l2 * ((ql2D w c e s ν : ℝ) : ℂ) = ((ql2R w c e s
@@ -18547,64 +18124,20 @@ def qD3yn_0I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
 /-- Denominator of `D3yn_0`. -/
 def qD3yn_0D (_w _c _e s ν : ℝ) : ℝ := 144 * ν ^ (3:ℕ) * (fS1 s ν) ^ (3:ℕ) * (fS4 s ν) ^ (2:ℕ) *
     (fS9 s ν)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D3yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD3ynu0c0 (e s ν : ℝ) :
-    (pmd31i0 e s ν =
-      pl1r0 e s ν * pmd31i0 e s ν) := by
-  simp only [pl1r0, pmd31i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D3yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD3ynu0c1 (e s ν : ℝ) :
-    (pmd31i1 e s ν =
-      pl1r0 e s ν * pmd31i1 e s ν) := by
-  simp only [pl1r0, pmd31i1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D3yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD3ynu0c2 (e s ν : ℝ) :
-    (pmd31i2 e s ν =
-      pl1r0 e s ν * pmd31i2 e s ν) := by
-  simp only [pl1r0, pmd31i2]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D3yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD3ynu0c3 (e s ν : ℝ) :
-    (pmd31r0 e s ν =
-      pl1r0 e s ν * pmd31r0 e s ν) := by
-  simp only [pl1r0, pmd31r0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D3yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD3ynu0c4 (e s ν : ℝ) :
-    (pmd31r1 e s ν =
-      pl1r0 e s ν * pmd31r1 e s ν) := by
-  simp only [pl1r0, pmd31r1]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D3yn_0`. -/
-@[tmio M, powerlib_domain] private theorem iD3ynu0c5 (e s ν : ℝ) :
-    (pmd31r2 e s ν =
-      pl1r0 e s ν * pmd31r2 e s ν) := by
-  simp only [pl1r0, pmd31r2]; ring
 /-- The real part of the step `D3yn_0`. -/
 @[tmio M, powerlib_domain] private theorem aD3ynu0r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qD3yn_0R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmd31R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmd31I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiD3ynu0c3_0 := iD3ynu0c3 e s ν
-  have hiD3ynu0c4_0 := iD3ynu0c4 e s ν
-  have hiD3ynu0c5_0 := iD3ynu0c5 e s ν
-  simp only [qD3yn_0R, ql1I, ql1R, qmd31I, qmd31R]
-  linear_combination w * β * k * V * hiD3ynu0c3_0 + w ^ (2:ℕ) * c * α * k * V * hiD3ynu0c4_0
-    + w ^ (2:ℕ) * c ^ (2:ℕ) * γ * k * V * hiD3ynu0c5_0
+  simp only [pl1r0, qD3yn_0R, ql1I, ql1R, qmd31I, qmd31R]
+  ring
 /-- The imaginary part of the step `D3yn_0`. -/
 @[tmio M, powerlib_domain] private theorem aD3ynu0i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qD3yn_0I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmd31I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + ql1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmd31R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiD3ynu0c0_0 := iD3ynu0c0 e s ν
-  have hiD3ynu0c1_0 := iD3ynu0c1 e s ν
-  have hiD3ynu0c2_0 := iD3ynu0c2 e s ν
-  simp only [qD3yn_0I, ql1I, ql1R, qmd31I, qmd31R]
-  linear_combination w * β * k * V * hiD3ynu0c0_0 + w ^ (2:ℕ) * c * α * k * V * hiD3ynu0c1_0
-    + w ^ (2:ℕ) * c ^ (2:ℕ) * γ * k * V * hiD3ynu0c2_0
+  simp only [pl1r0, qD3yn_0I, ql1I, ql1R, qmd31I, qmd31R]
+  ring
 /-- The closed form of the step `D3yn_0` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gD3ynu0 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l1 x_md31 :
     ℂ) (hX : X = (1:ℂ) * x_l1 * x_md31) (h_l1 : x_l1 * ((ql1D w c e s ν : ℝ) : ℂ) = ((ql1R w c e s
@@ -18636,34 +18169,20 @@ def qD3yn_1I (w c e s ν _α _β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ
 /-- Denominator of `D3yn_1`. -/
 def qD3yn_1D (_w _c e s ν : ℝ) : ℝ := 72 * ν ^ (3:ℕ) * (fS1 s ν) ^ (3:ℕ) * (fS4 s ν) ^ (2:ℕ) * (fES
     e s)
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D3yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iD3ynu1c0 (e s ν : ℝ) :
-    (-(pmd32i0 e s ν) =
-      -(pl1r0 e s ν * pmd32i0 e s ν)) := by
-  simp only [pl1r0, pmd32i0]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `D3yn_1`. -/
-@[tmio M, powerlib_domain] private theorem iD3ynu1c1 (e s ν : ℝ) :
-    (-(pmd32r0 e s ν) =
-      -(pl1r0 e s ν * pmd32r0 e s ν)) := by
-  simp only [pl1r0, pmd32r0]; ring
 /-- The real part of the step `D3yn_1`. -/
 @[tmio M, powerlib_domain] private theorem aD3ynu1r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qD3yn_1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmd32R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       - ql2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmd32I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiD3ynu1c1_0 := iD3ynu1c1 e s ν
-  simp only [qD3yn_1R, ql2I, ql2R, qmd32I, qmd32R]
-  linear_combination w ^ (2:ℕ) * c ^ (2:ℕ) * γ * k * V * hiD3ynu1c1_0
+  simp only [pl1r0, qD3yn_1R, ql2I, ql2R, qmd32I, qmd32R]
+  ring
 /-- The imaginary part of the step `D3yn_1`. -/
 @[tmio M, powerlib_domain] private theorem aD3ynu1i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qD3yn_1I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       ql2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmd32I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + ql2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qmd32R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
-  have hiD3ynu1c0_0 := iD3ynu1c0 e s ν
-  simp only [qD3yn_1I, ql2I, ql2R, qmd32I, qmd32R]
-  linear_combination w ^ (2:ℕ) * c ^ (2:ℕ) * γ * k * V * hiD3ynu1c0_0
+  simp only [pl1r0, qD3yn_1I, ql2I, ql2R, qmd32I, qmd32R]
+  ring
 /-- The closed form of the step `D3yn_1` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gD3ynu1 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_l2 x_md32 :
     ℂ) (hX : X = (1:ℂ) * x_l2 * x_md32) (h_l2 : x_l2 * ((ql2D w c e s ν : ℝ) : ℂ) = ((ql2R w c e s

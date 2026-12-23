@@ -29,7 +29,7 @@ Scope.
 * The modal composition of `harmG_two_loaded` as one rational expression
   `harmG harmData 2 = qHR / qHD` (a numerator of 2596 monomials) is not one `ring` identity: it
   is the chain of steps `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoChain01.lean`
-  … `Chain18.lean`, each intermediate quantity in the form `X · qXD = qXR + qXI j` and each step
+  … `Chain14.lean`, each intermediate quantity in the form `X · qXD = qXR + qXI j` and each step
   an identity of a few hundred monomials, with its inputs in
   `OneAxisFieldLoadedHarmonicTwoLeaves.lean` and the composition `Loaded.harmG_two_closed` in
   `OneAxisFieldLoadedHarmonicTwoClosed.lean`. Towards its sign:

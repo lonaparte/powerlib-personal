@@ -1,8 +1,10 @@
-import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain18
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedThirdClosed
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwo
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain14
 
 /-! # The loaded one-axis machine: the inputs of the chain of `harmG G 2` in closed form
 
-The chain `OneAxisFieldLoadedHarmonicTwoChain01` … `Chain18` carries every intermediate quantity
+The chain `OneAxisFieldLoadedHarmonicTwoChain01` … `Chain14` carries every intermediate quantity
 `X` of the composition `Loaded.harmG_two_loaded` in the form `X · qXD = qXR + qXI j` and proves
 the step from the forms of its inputs to the form of its output. This file gives the forms of
 the 34 inputs (leaves) of the chain, each as one identity between rational functions of the

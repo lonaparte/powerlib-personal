@@ -5,7 +5,7 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoLeaves
 `Loaded.harmG_two_loaded` writes the second harmonic coefficient `harmG harmData 2` of the loaded
 one-axis machine as a composition of `let`s: the modal matrices `K0, K±, L0, L±1, L−2` and the
 third-order ones, the solved vectors `C±1, C3, D±1, D3, D−3` and the scalars `a₁, b₁, a₂, b₂,
-a₃, b₃`. The chain `OneAxisFieldLoadedHarmonicTwoChain01` … `Chain18` carries every
+a₃, b₃`. The chain `OneAxisFieldLoadedHarmonicTwoChain01` … `Chain14` carries every
 intermediate quantity `X` in the form `X · qXD = qXR + qXI j` and proves each step from the
 forms of its inputs; `OneAxisFieldLoadedHarmonicTwoLeaves` gives the forms of the 34 inputs.
 This file matches each `let` to its step of the chain — the modal entries through
@@ -13,7 +13,7 @@ This file matches each `let` to its step of the chain — the modal entries thro
 and `Loaded.harmData_solve` — and composes the chain:
 `harmG harmData 2 = qHR / qHD` with
 `qHD = 14929920 ν¹⁴ s² (s² + ν²)⁵ (s² + 4ν²)³ (s² + 9ν²)² (s² + 16ν²)`
-and `qHR` the explicit polynomial of `OneAxisFieldLoadedHarmonicTwoChain17`.
+and `qHR` the explicit polynomial of `OneAxisFieldLoadedHarmonicTwoChain13`.
 
 Scope.
 * At the Hopf point of the loaded one-axis machine, under the hypotheses of
@@ -24,7 +24,7 @@ Scope.
 * The sign of `qHR` (hence of `harmG harmData 2`) is not decided here.
 
 Source: `Loaded.harmG_two_loaded` (`OneAxisFieldLoadedHarmonicTwo`); the steps
-`HarmTwoChain.g…` of `OneAxisFieldLoadedHarmonicTwoChain01` … `Chain18`; the leaves
+`HarmTwoChain.g…` of `OneAxisFieldLoadedHarmonicTwoChain01` … `Chain14`; the leaves
 `HarmTwoChain.leaf_…` and `Loaded.z_closed`; `Loaded.response_closed`, `Loaded.R3c_closed`,
 `Loaded.R3f_closed`, `Loaded.smA1_point`.
 
@@ -1059,18 +1059,6 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
       ⟨_, rfl⟩
   have G_xD30 := gxD30 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 X_xD30 X_xD30_0 X_xD30_1 X_xD30_2 hX_xD30
       G_xD30_0 G_xD30_1 G_xD30_2
-  obtain ⟨X_xD31_0, hX_xD31_0⟩ : ∃ x : ℂ, x = (1:ℂ) * X_D3p * (hopfRight w (-(e + s) * (e ^ 2 + ν ^
-      2) / (w * c)) e ν 1) := ⟨_, rfl⟩
-  have G_xD31_0 := gxD31u0 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 X_xD31_0 X_D3p (hopfRight w (-(e + s)
-      * (e ^ 2 + ν ^ 2) / (w * c)) e ν 1) hX_xD31_0 G_D3p L_r1
-  obtain ⟨X_xD31_1, hX_xD31_1⟩ : ∃ x : ℂ, x = (1:ℂ) * X_D3q * star (hopfRight w (-(e + s) * (e ^ 2 +
-      ν ^ 2) / (w * c)) e ν 1) := ⟨_, rfl⟩
-  have G_xD31_1 := gxD31u1 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 X_xD31_1 X_D3q (hopfRight w (-(e + s)
-      * (e ^ 2 + ν ^ 2) / (w * c)) e ν 1) hX_xD31_1 G_D3q L_r1
-  obtain ⟨X_xD31_2, hX_xD31_2⟩ : ∃ x : ℂ, x = (1:ℂ) * X_D3y * (((hopfFieldRight w (-s - e) (-(e + s)
-      * (e ^ 2 + ν ^ 2) / (w * c)) e 1 : ℝ) : ℂ)) := ⟨_, rfl⟩
-  have G_xD31_2 := gxD31u2 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hes0 X_xD31_2 X_D3y (((hopfFieldRight w
-      (-s - e) (-(e + s) * (e ^ 2 + ν ^ 2) / (w * c)) e 1 : ℝ) : ℂ)) hX_xD31_2 G_D3y L_p1
   obtain ⟨X_xD32_0, hX_xD32_0⟩ : ∃ x : ℂ, x = (1:ℂ) * X_D3p * (hopfRight w (-(e + s) * (e ^ 2 + ν ^
       2) / (w * c)) e ν 2) := ⟨_, rfl⟩
   have G_xD32_0 := gxD32u0 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V X_xD32_0 X_D3p (hopfRight w (-(e + s) *
@@ -1103,18 +1091,6 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
       X_xDm30_2 := ⟨_, rfl⟩
   have G_xDm30 := gxDm30 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 X_xDm30 X_xDm30_0 X_xDm30_1 X_xDm30_2
       hX_xDm30 G_xDm30_0 G_xDm30_1 G_xDm30_2
-  obtain ⟨X_xDm31_0, hX_xDm31_0⟩ : ∃ x : ℂ, x = (1:ℂ) * X_Dm3p * (hopfRight w (-(e + s) * (e ^ 2 + ν
-      ^ 2) / (w * c)) e ν 1) := ⟨_, rfl⟩
-  have G_xDm31_0 := gxDm31u0 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 X_xDm31_0 X_Dm3p (hopfRight w (-(e
-      + s) * (e ^ 2 + ν ^ 2) / (w * c)) e ν 1) hX_xDm31_0 G_Dm3p L_r1
-  obtain ⟨X_xDm31_1, hX_xDm31_1⟩ : ∃ x : ℂ, x = (1:ℂ) * X_Dm3q * star (hopfRight w (-(e + s) * (e ^
-      2 + ν ^ 2) / (w * c)) e ν 1) := ⟨_, rfl⟩
-  have G_xDm31_1 := gxDm31u1 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 X_xDm31_1 X_Dm3q (hopfRight w (-(e
-      + s) * (e ^ 2 + ν ^ 2) / (w * c)) e ν 1) hX_xDm31_1 G_Dm3q L_r1
-  obtain ⟨X_xDm31_2, hX_xDm31_2⟩ : ∃ x : ℂ, x = (1:ℂ) * X_Dm3y * (((hopfFieldRight w (-s - e) (-(e +
-      s) * (e ^ 2 + ν ^ 2) / (w * c)) e 1 : ℝ) : ℂ)) := ⟨_, rfl⟩
-  have G_xDm31_2 := gxDm31u2 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hes0 X_xDm31_2 X_Dm3y (((hopfFieldRight
-      w (-s - e) (-(e + s) * (e ^ 2 + ν ^ 2) / (w * c)) e 1 : ℝ) : ℂ)) hX_xDm31_2 G_Dm3y L_p1
   obtain ⟨X_xDm32_0, hX_xDm32_0⟩ : ∃ x : ℂ, x = (1:ℂ) * X_Dm3p * (hopfRight w (-(e + s) * (e ^ 2 + ν
       ^ 2) / (w * c)) e ν 2) := ⟨_, rfl⟩
   have G_xDm32_0 := gxDm32u0 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V X_xDm32_0 X_Dm3p (hopfRight w (-(e + s)
@@ -1301,17 +1277,13 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
   obtain ⟨X_T4, hX_T4⟩ : ∃ x : ℂ, x = (1:ℂ) * X_b1 * star X_b3 + (1:ℂ) * star X_b1 * X_b3 := ⟨_,
       rfl⟩
   have G_T4 := gT4 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 X_T4 X_b1 X_b3 hX_T4 G_b1 G_b3
-  obtain ⟨X_H_0, hX_H_0⟩ : ∃ x : ℂ, x = (1:ℂ) * X_T1 := ⟨_, rfl⟩
-  have G_H_0 := gHu0 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V X_H_0 X_T1 hX_H_0 G_T1
   obtain ⟨X_H_1, hX_H_1⟩ : ∃ x : ℂ, x = (-1:ℂ) * X_T2 := ⟨_, rfl⟩
   have G_H_1 := gHu1 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V X_H_1 X_T2 hX_H_1 G_T2
-  obtain ⟨X_H_2, hX_H_2⟩ : ∃ x : ℂ, x = (1:ℂ) * X_T3 := ⟨_, rfl⟩
-  have G_H_2 := gHu2 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V X_H_2 X_T3 hX_H_2 G_T3
   obtain ⟨X_H_3, hX_H_3⟩ : ∃ x : ℂ, x = (-1:ℂ) * X_T4 := ⟨_, rfl⟩
   have G_H_3 := gHu3 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V X_H_3 X_T4 hX_H_3 G_T4
-  obtain ⟨X_H, hX_H⟩ : ∃ x : ℂ, x = (1:ℂ) * X_H_0 + (1:ℂ) * X_H_1 + (1:ℂ) * X_H_2 + (1:ℂ) * X_H_3 :=
+  obtain ⟨X_H, hX_H⟩ : ∃ x : ℂ, x = (1:ℂ) * X_T1 + (1:ℂ) * X_H_1 + (1:ℂ) * X_T3 + (1:ℂ) * X_H_3 :=
       ⟨_, rfl⟩
-  have G_H := gH w c e s ν α β γ α₂ β₂ γ₂ α₃ k V X_H X_H_0 X_H_1 X_H_2 X_H_3 hX_H G_H_0 G_H_1 G_H_2
+  have G_H := gH w c e s ν α β γ α₂ β₂ γ₂ α₃ k V X_H X_T1 X_H_1 X_T3 X_H_3 hX_H G_T1 G_H_1 G_T3
       G_H_3
   have hMSh : ∀ x : Fin 3 → ℂ, (m.shiftMatrix.map (algebraMap ℝ ℂ)) *ᵥ x = ![0, -(k : ℂ) * x 1, 0]
       := by
@@ -1821,7 +1793,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
     rw [Complex.ofReal_div, eq_div_iff (by exact_mod_cast hD)]; exact hH
   have hre := congrArg Complex.re hXH
   rw [Complex.ofReal_re] at hre
-  rw [← hre, hX_H, hX_H_0, hX_H_1, hX_H_2, hX_H_3, hX_T1, hX_T2, hX_T3, hX_T4]
+  rw [← hre, hX_H, hX_H_1, hX_H_3, hX_T1, hX_T2, hX_T3, hX_T4]
   simp [Complex.sq_norm, Complex.normSq_apply]
   ring
 

@@ -3,7 +3,7 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain04
 /-! # The loaded one-axis machine: the chain of `harmG G 2` (5)
 
 Continuation of `OneAxisFieldLoadedHarmonicTwoChain04` (the closed-form chain of
-`harmG_two_loaded`, files `…Chain01` to `…Chain18`, in order): the steps from `mb31_0` on.
+`harmG_two_loaded`, files `…Chain01` to `…Chain14`, in order): the steps from `mb31_0` on.
 
 Every intermediate quantity `X` of the composition `harmG_two_loaded` is carried in the form
 `X · qXD = qXR + qXI j` with a denominator `qXD` (an integer times powers of `w, c, ν, s` and of
@@ -23,21 +23,23 @@ The reduced variables are those of `OneAxisFieldLoadedResponse.Loaded.response_c
 
 Scope.
 * Pure algebra in the reduced variables (no machine hypotheses); the nonvanishing hypotheses of
-  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `w ≠ 0`, `e + s ≠ 0` where a common factor is
-  cancelled) are stated on that step.
-* Not covered: the identification of the inputs of the chain (the base vectors `u, l, r, p`,
-  the first-order response `z`, `w₀, w₁, w₂, v₀, v₁`, the amplitudes `kyC`, `kyF`, `cube1`) with
-  the machine through `response_closed`, `v1_closed`, `kyC_closed`, `r3_pieces_closed`, and the
-  matching of the steps with the `let`s of `harmG_two_loaded`; with them,
-  `harmG harmData 2 = qHR / qHD` follows. Not covered either: the sign of `qHR`.
+  a step (`ν ≠ 0`, and `s ≠ 0`, `c ≠ 0`, `e + s ≠ 0` where a common factor is cancelled) are
+  stated on that step.
+* The identification of the inputs of the chain with the machine (`HarmTwoChain.leaf_…`) is in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoLeaves.lean`; the matching of the
+  steps with the `let`s of `harmG_two_loaded`, giving `harmG harmData 2 = qHR / qHD`, is
+  `Loaded.harmG_two_closed` in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`. Not covered: the
+  sign of `qHR` (positivity certificates towards it:
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoSign.lean`).
 
-Source: the item "Not covered: the expansion of the composition into one rational function" of
+Source: the Scope item on the expansion of the composition into one rational function of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`; `Loaded.harmG_two_loaded`,
 `Loaded.harmData_solve`.
 
 Results.
-* `HarmTwoChain.gmb31u12` — the closed forms of these steps of the composition (one theorem `g…`
-  per step, 13 steps in this file, from `mb31_0` to `mb31_12`).
+* `HarmTwoChain.gmb31u12` — the closed forms of these steps of the composition (one theorem `g…` per
+  step, 13 steps in this file, from `mb31_0` to `mb31_12`).
 
 Corrections.
 None: an extension (closed forms of the steps of `harmG_two_loaded`).
@@ -2648,12 +2650,6 @@ set_option maxRecDepth 100000 in
   simp only [pl1r0, pmb31u5i13, pr0r0, pxCm10i1, pxCm10i2]; ring
 set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `mb31_5`. -/
-@[tmio M, powerlib_domain] theorem imb31u5c14 (e s ν : ℝ) :
-    (pxCm10i2 e s ν =
-      pl1r0 e s ν * pxCm10i2 e s ν) := by
-  simp only [pl1r0, pxCm10i2]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `mb31_5`. -/
 @[tmio M, powerlib_domain] private theorem imb31u5c15 (e s ν : ℝ) :
     (pmb31u5r0 e s ν =
       -(pw02r0 e s ν * pxCm10r0 e s ν)) := by
@@ -2737,12 +2733,6 @@ set_option maxRecDepth 100000 in
     (pmb31u5r13 e s ν =
       pr0r0 e s ν * pxCm10r2 e s ν + pl1r0 e s ν * pxCm10r1 e s ν) := by
   simp only [pl1r0, pmb31u5r13, pr0r0, pxCm10r1, pxCm10r2]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `mb31_5`. -/
-@[tmio M, powerlib_domain] theorem imb31u5c29 (e s ν : ℝ) :
-    (pxCm10r2 e s ν =
-      pl1r0 e s ν * pxCm10r2 e s ν) := by
-  simp only [pl1r0, pxCm10r2]; ring
 /-- The real part of the step `mb31_5`. -/
 @[tmio M, powerlib_domain] private theorem amb31u5r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qmb31_5R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -2762,8 +2752,8 @@ set_option maxRecDepth 100000 in
   have himb31u5c26_0 := imb31u5c26 e s ν
   have himb31u5c27_0 := imb31u5c27 e s ν
   have himb31u5c28_0 := imb31u5c28 e s ν
-  have himb31u5c29_0 := imb31u5c29 e s ν
-  simp only [qXcI, qXcR, qmb31_5R, qxCm10I, qxCm10R]
+  simp only [pl1r0] at himb31u5c24_0 himb31u5c28_0
+  simp only [pl1r0, qXcI, qXcR, qmb31_5R, qxCm10I, qxCm10R]
   linear_combination w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * himb31u5c15_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * himb31u5c16_0
     + w ^ (4:ℕ) * c * α * β ^ (2:ℕ) * V ^ (3:ℕ) * himb31u5c17_0
@@ -2778,7 +2768,6 @@ set_option maxRecDepth 100000 in
     + w ^ (5:ℕ) * c ^ (4:ℕ) * β * γ ^ (2:ℕ) * V ^ (3:ℕ) * himb31u5c26_0
     + w ^ (6:ℕ) * c ^ (3:ℕ) * α ^ (3:ℕ) * V ^ (3:ℕ) * himb31u5c27_0
     + w ^ (6:ℕ) * c ^ (4:ℕ) * α ^ (2:ℕ) * γ * V ^ (3:ℕ) * himb31u5c28_0
-    + w ^ (6:ℕ) * c ^ (5:ℕ) * α * γ ^ (2:ℕ) * V ^ (3:ℕ) * himb31u5c29_0
 /-- The imaginary part of the step `mb31_5`. -/
 @[tmio M, powerlib_domain] private theorem amb31u5i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qmb31_5I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -2798,8 +2787,8 @@ set_option maxRecDepth 100000 in
   have himb31u5c11_0 := imb31u5c11 e s ν
   have himb31u5c12_0 := imb31u5c12 e s ν
   have himb31u5c13_0 := imb31u5c13 e s ν
-  have himb31u5c14_0 := imb31u5c14 e s ν
-  simp only [qXcI, qXcR, qmb31_5I, qxCm10I, qxCm10R]
+  simp only [pl1r0] at himb31u5c9_0 himb31u5c13_0
+  simp only [pl1r0, qXcI, qXcR, qmb31_5I, qxCm10I, qxCm10R]
   linear_combination w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * himb31u5c0_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * himb31u5c1_0
     + w ^ (4:ℕ) * c * α * β ^ (2:ℕ) * V ^ (3:ℕ) * himb31u5c2_0
@@ -2814,7 +2803,6 @@ set_option maxRecDepth 100000 in
     + w ^ (5:ℕ) * c ^ (4:ℕ) * β * γ ^ (2:ℕ) * V ^ (3:ℕ) * himb31u5c11_0
     + w ^ (6:ℕ) * c ^ (3:ℕ) * α ^ (3:ℕ) * V ^ (3:ℕ) * himb31u5c12_0
     + w ^ (6:ℕ) * c ^ (4:ℕ) * α ^ (2:ℕ) * γ * V ^ (3:ℕ) * himb31u5c13_0
-    + w ^ (6:ℕ) * c ^ (5:ℕ) * α * γ ^ (2:ℕ) * V ^ (3:ℕ) * himb31u5c14_0
 /-- The closed form of the step `mb31_5` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gmb31u5 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_Xc x_xCm10 :
     ℂ) (hX : X = (1:ℂ) * x_Xc * x_xCm10) (h_Xc : x_Xc * ((qXcD w c e s ν : ℝ) : ℂ) = ((qXcR w c e s
@@ -3079,12 +3067,6 @@ set_option maxRecDepth 100000 in
   simp only [pl1r0, pmb31u6i7, pr0r0, pxCm12i1, pxCm12i2]; ring
 set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `mb31_6`. -/
-@[tmio M, powerlib_domain] private theorem imb31u6c8 (e s ν : ℝ) :
-    (pxCm12i2 e s ν =
-      pl1r0 e s ν * pxCm12i2 e s ν) := by
-  simp only [pl1r0, pxCm12i2]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `mb31_6`. -/
 @[tmio M, powerlib_domain] private theorem imb31u6c9 (e s ν : ℝ) :
     (pmb31u6r0 e s ν =
       -(pw00r0 e s ν * pxCm12r0 e s ν)) := by
@@ -3131,12 +3113,6 @@ set_option maxRecDepth 100000 in
     (pmb31u6r7 e s ν =
       pr0r0 e s ν * pxCm12r2 e s ν + pl1r0 e s ν * pxCm12r1 e s ν) := by
   simp only [pl1r0, pmb31u6r7, pr0r0, pxCm12r1, pxCm12r2]; ring
-set_option maxRecDepth 100000 in
-/-- Coefficient identities of the step `mb31_6`. -/
-@[tmio M, powerlib_domain] private theorem imb31u6c17 (e s ν : ℝ) :
-    (pxCm12r2 e s ν =
-      pl1r0 e s ν * pxCm12r2 e s ν) := by
-  simp only [pl1r0, pxCm12r2]; ring
 /-- The real part of the step `mb31_6`. -/
 @[tmio M, powerlib_domain] private theorem amb31u6r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qmb31_6R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (c) =
@@ -3150,8 +3126,8 @@ set_option maxRecDepth 100000 in
   have himb31u6c14_0 := imb31u6c14 e s ν
   have himb31u6c15_0 := imb31u6c15 e s ν
   have himb31u6c16_0 := imb31u6c16 e s ν
-  have himb31u6c17_0 := imb31u6c17 e s ν
-  simp only [qYcI, qYcR, qmb31_6R, qxCm12I, qxCm12R]
+  simp only [pl1r0] at himb31u6c12_0 himb31u6c16_0
+  simp only [pl1r0, qYcI, qYcR, qmb31_6R, qxCm12I, qxCm12R]
   linear_combination w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * c * himb31u6c9_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * c * himb31u6c10_0
     + w ^ (4:ℕ) * c * α * β ^ (2:ℕ) * V ^ (3:ℕ) * c * himb31u6c11_0
@@ -3160,7 +3136,6 @@ set_option maxRecDepth 100000 in
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ * β₂ * V ^ (3:ℕ) * c * himb31u6c14_0
     + w ^ (5:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * β * V ^ (3:ℕ) * c * himb31u6c15_0
     + w ^ (5:ℕ) * c ^ (3:ℕ) * α * β * γ * V ^ (3:ℕ) * c * himb31u6c16_0
-    + w ^ (5:ℕ) * c ^ (4:ℕ) * β * γ ^ (2:ℕ) * V ^ (3:ℕ) * c * himb31u6c17_0
 /-- The imaginary part of the step `mb31_6`. -/
 @[tmio M, powerlib_domain] private theorem amb31u6i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qmb31_6I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (c) =
@@ -3174,8 +3149,8 @@ set_option maxRecDepth 100000 in
   have himb31u6c5_0 := imb31u6c5 e s ν
   have himb31u6c6_0 := imb31u6c6 e s ν
   have himb31u6c7_0 := imb31u6c7 e s ν
-  have himb31u6c8_0 := imb31u6c8 e s ν
-  simp only [qYcI, qYcR, qmb31_6I, qxCm12I, qxCm12R]
+  simp only [pl1r0] at himb31u6c3_0 himb31u6c7_0
+  simp only [pl1r0, qYcI, qYcR, qmb31_6I, qxCm12I, qxCm12R]
   linear_combination w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * c * himb31u6c0_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * c * himb31u6c1_0
     + w ^ (4:ℕ) * c * α * β ^ (2:ℕ) * V ^ (3:ℕ) * c * himb31u6c2_0
@@ -3184,7 +3159,6 @@ set_option maxRecDepth 100000 in
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ * β₂ * V ^ (3:ℕ) * c * himb31u6c5_0
     + w ^ (5:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * β * V ^ (3:ℕ) * c * himb31u6c6_0
     + w ^ (5:ℕ) * c ^ (3:ℕ) * α * β * γ * V ^ (3:ℕ) * c * himb31u6c7_0
-    + w ^ (5:ℕ) * c ^ (4:ℕ) * β * γ ^ (2:ℕ) * V ^ (3:ℕ) * c * himb31u6c8_0
 /-- The closed form of the step `mb31_6` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gmb31u6 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) (hc : c ≠ 0) (X
     x_Yc x_xCm12 : ℂ) (hX : X = (1:ℂ) * x_Yc * x_xCm12) (h_Yc : x_Yc * ((qYcD w c e s ν : ℝ) : ℂ) =
