@@ -1120,10 +1120,12 @@ theorem exists_sorted_lift (θ : Fin 4 → ℝ) : ∃ (σ : Equiv.Perm (Fin 4)) 
 
 /-! ## The model: four machines with five or six lines (implementation evidence) -/
 
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff_dense {m : Model n} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds (reducedField m.params) (equilibrium m.θ) :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model n => reducedField m.params)
-    (pt := fun m => equilibrium m.θ) family_isAutonomous
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := fun m : Model _ => reducedField m.params)
+  (pt := fun m => equilibrium m.θ) family_isAutonomous)
 
 /-- **A cut of the labelled machines has positive weight at a locally asymptotically stable point.**
 `c` is the indicator (in labelled order) of a nonempty proper group of machines. -/
@@ -1148,7 +1150,7 @@ theorem exists_sorted_lift (θ : Fin 4 → ℝ) : ∃ (σ : Equiv.Perm (Fin 4)) 
   push Not at hle
   have hW : ∑ i ∈ X, ∑ j ∈ Xᶜ, p.B i j * Real.cos (θ i - θ j) ≤ 0 := by linarith
   exact not_localAsymptoticStable_of_cut ⟨p, θ⟩ hbal X hW (i₀ := σ i₀) (j₀ := σ j₀)
-    (by simp [hX, hi]) (by simp [hX, hj]) (mem_den_flow_iff_dense.mpr hLAS)
+    (by simp [hX, hi]) (by simp [hX, hj]) ((memDenFlow).mpr hLAS)
 
 /-- The Hessian form in labelled coordinates is positive semidefinite at a locally asymptotically
 stable power-balance point. -/
@@ -1161,7 +1163,7 @@ stable power-balance point. -/
       weightOf p θ σ 1 3 * (g₁ - g₃) ^ 2 + weightOf p θ σ 2 3 * (g₂ - g₃) ^ 2 := by
   have : 0 ≤ hessForm p θ (fun k => ![g₀, g₁, g₂, g₃] (σ.symm k)) := not_lt.mp fun h =>
     not_localAsymptoticStable_of_hessForm_neg ⟨p, θ⟩ hbal _ h
-      (mem_den_flow_iff_dense.mpr hLAS)
+      ((memDenFlow).mpr hLAS)
   rw [hessForm_four p θ _ σ] at this
   simp only [Equiv.symm_apply_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two, Matrix.cons_val_three, Matrix.tail_cons, Matrix.head_cons] at this
@@ -1176,7 +1178,7 @@ null direction of the Hessian form with zero cubic form. -/
     ∃ u : Fin (3 + 1) → ℝ, (∃ k, u k ≠ u 0) ∧ hessForm p θ u = 0 ∧ cubicForm p θ u = 0 := by
   obtain ⟨u, hu0, hu, hle⟩ := exists_hessForm_nonpos hH
   have hmem : (⟨p, θ⟩ : Model 3) ∈ family.den (.flow .locallyAsymptoticallyStable) :=
-    mem_den_flow_iff_dense.mpr hLAS
+    (memDenFlow).mpr hLAS
   have hQ0 : hessForm p θ u = 0 := le_antisymm hle (not_lt.mp fun h =>
     not_localAsymptoticStable_of_hessForm_neg ⟨p, θ⟩ hbal u h hmem)
   have hC0 : cubicForm p θ u = 0 := by
@@ -1218,7 +1220,7 @@ fold. -/
     (hH : ¬ LinearSystems.IsHurwitz (jacobian p θ)) :
     connection% ((⟨p, θ⟩ : Model 3) ∉ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow_iff_dense)]
+  rw [(connection_proof% (memDenFlow))]
   change ¬ LocalAsymptoticStable (reducedField p) (equilibrium θ)
   intro hLAS
   obtain ⟨u, ⟨k₁, hk₁⟩, hQ0, hC0⟩ := exists_null_of_localAsymptoticStable hbal hLAS hH
@@ -1270,7 +1272,7 @@ form is nonzero (`sorted_cubic_ne_zero`): a fold. -/
     (hH : ¬ LinearSystems.IsHurwitz (jacobian p θ)) :
     connection% ((⟨p, θ⟩ : Model 3) ∉ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow_iff_dense)]
+  rw [(connection_proof% (memDenFlow))]
   change ¬ LocalAsymptoticStable (reducedField p) (equilibrium θ)
   intro hLAS
   obtain ⟨u, ⟨k₁, hk₁⟩, hQ0, hC0⟩ := exists_null_of_localAsymptoticStable hbal hLAS hH
@@ -1347,20 +1349,20 @@ four-cycle, `not_localAsymptoticStable_four`). -/
     (hH : ¬ LinearSystems.IsHurwitz (jacobian p θ)) :
     connection% ((⟨p, θ⟩ : Model 3) ∉ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow_iff_dense)]
+  rw [(connection_proof% (memDenFlow))]
   change ¬ LocalAsymptoticStable (reducedField p) (equilibrium θ)
   by_cases hall : ∀ i j : Fin 4, i ≠ j → 0 < p.B i j
-  · exact (fun hFlowConnection => (not_localAsymptoticStable_complete p θ hall hbal hH) (mem_den_flow_iff_dense.mpr hFlowConnection))
+  · exact (fun hFlowConnection => (not_localAsymptoticStable_complete p θ hall hbal hH) ((memDenFlow).mpr hFlowConnection))
   push Not at hall
   obtain ⟨i, j, hij, hle⟩ := hall
   have h0 : p.B i j = 0 := le_antisymm hle (p.B_nonneg i j)
   obtain ⟨σ, hσ0, hσ3⟩ := exists_perm_zero_three hij
   by_cases h12 : 0 < p.B (σ 1) (σ 2)
-  · exact (fun hFlowConnection => (not_localAsymptoticStable_diamond p θ σ (by rw [hσ0, hσ3]; exact h0) h12 hbal hH) (mem_den_flow_iff_dense.mpr hFlowConnection))
+  · exact (fun hFlowConnection => (not_localAsymptoticStable_diamond p θ σ (by rw [hσ0, hσ3]; exact h0) h12 hbal hH) ((memDenFlow).mpr hFlowConnection))
   have h12' : p.B (σ 1) (σ 2) = 0 := le_antisymm (not_lt.mp h12) (p.B_nonneg _ _)
   intro hLAS
   refine not_localAsymptoticStable_four ⟨p, θ⟩ ((Equiv.swap (2 : Fin 4) 3).trans σ) ?_ (Or.inl ?_)
-    hbal hH (mem_den_flow_iff_dense.mpr hLAS)
+    hbal hH ((memDenFlow).mpr hLAS)
   · have e1 : (Equiv.swap (2 : Fin 4) 3) 1 = 1 := by decide
     have e3 : (Equiv.swap (2 : Fin 4) 3) 3 = 2 := by decide
     simp only [Equiv.trans_apply, e1, e3]
@@ -1379,7 +1381,7 @@ power-balance point with a Hurwitz reduced Jacobian. -/
     connection% ((family (n := 3)).Exact (.flow .locallyAsymptoticallyStable)) := by
   unfold powerlib.TMIO.Statement
   exact exact_locallyAsymptoticallyStable_of_guard fun m hp hH hm =>
-    (fun hFlowConnection => (not_localAsymptoticStable_four_machines m.params m.θ hp hH) (mem_den_flow_iff_dense.mpr hFlowConnection)) (mem_den_flow_iff_dense.mp hm)
+    (fun hFlowConnection => (not_localAsymptoticStable_four_machines m.params m.θ hp hH) ((memDenFlow).mpr hFlowConnection)) ((memDenFlow).mp hm)
 
 /-- **Membership in local asymptotic stability for every four-machine network**: power balance
 with a Hurwitz reduced Jacobian (no restriction on the lines). -/
@@ -1389,6 +1391,6 @@ with a Hurwitz reduced Jacobian (no restriction on the lines). -/
       LinearSystems.IsHurwitz (jacobian m.params m.θ)) := by
   unfold powerlib.TMIO.Statement
   exact mem_den_locallyAsymptoticallyStable_iff_of_guard m fun hp hH hm =>
-    (fun hFlowConnection => (not_localAsymptoticStable_four_machines m.params m.θ hp hH) (mem_den_flow_iff_dense.mpr hFlowConnection)) (mem_den_flow_iff_dense.mp hm)
+    (fun hFlowConnection => (not_localAsymptoticStable_four_machines m.params m.θ hp hH) ((memDenFlow).mpr hFlowConnection)) ((memDenFlow).mp hm)
 
 end powerlib.Network.Swing

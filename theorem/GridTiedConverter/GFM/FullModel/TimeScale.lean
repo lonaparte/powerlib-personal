@@ -710,10 +710,12 @@ end DCParams
 /-- The time-scaled full model at the selected point of `m`. -/
 def Model.timeScaled (m : Model) (ε : ℝ) : Model := ⟨m.p.timeScaled ε, m.δ, m.Qf⟩
 
-@[tmio TM, powerlib_domain] private theorem mem_den_flow' {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.p.field m.point :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.p.field) (pt := Model.point)
-    (Spectral.localFamily_isAutonomous _ _ _)
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (F := family) (f := fun m : Model => m.p.field) (pt := Model.point)
+  (Spectral.localFamily_isAutonomous _ _ _))
 
 /-- **Stability transfer (connection).** At a balanced quasi-steady point with a spectrally
 stable fast block and a Hurwitz reduced Jacobian, the time-scaled full model is in the
@@ -729,7 +731,7 @@ denotation of local exponential stability for every `ε ∈ (0, ε*)`. -/
   unfold powerlib.TMIO.Statement
   obtain ⟨εs, hεs, h⟩ :=
     m.p.exists_epsStar_LES_timeScaled hLf hCf hLg hKic hKiv hZt hM hωq hP hQ hA hR
-  exact ⟨εs, hεs, fun ε hε hlt => mem_den_flow'.mpr (h ε hε hlt)⟩
+  exact ⟨εs, hεs, fun ε hε hlt => (memDenFlow).mpr (h ε hε hlt)⟩
 
 /-- **Stability transfer with an explicit `ε*` (connection).** At a balanced quasi-steady point,
 with positive definite Lyapunov matrices `P₀ R + Rᵀ P₀ = −1` of the reduced Jacobian
@@ -748,7 +750,7 @@ the Jacobian at the point. -/
     connection% (∀ ε, 0 < ε → ε < m.p.epsStar m.δ m.Qf P0 P2 →
       m.timeScaled ε ∈ family.den (.flow .locallyExponentiallyStable)) := by
   unfold powerlib.TMIO.Statement
-  exact fun ε hε hlt => mem_den_flow'.mpr (m.p.LES_timeScaled_of_lt_epsStar hLf hCf hLg hKic hKiv
+  exact fun ε hε hlt => (memDenFlow).mpr (m.p.LES_timeScaled_of_lt_epsStar hLf hCf hLg hKic hKiv
     hZt hM hωq hP hQ hP0 hP2 hL0 hL2 hε hlt)
 
 /-- **Reading the reduced Q–V droop model (connection).** Without virtual impedance, if the

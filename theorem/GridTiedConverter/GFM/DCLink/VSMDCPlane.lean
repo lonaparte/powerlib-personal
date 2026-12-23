@@ -117,6 +117,13 @@ namespace powerlib.GFM.DCLink
 open Matrix Filter
 open powerlib.Dynamics (State coord)
 
+/-- The flow sentences of `VSMDC.family` read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (F := VSMDC.family) (f := fun m : VSMDC.Model => m.p.field) (pt := VSMDC.Model.point)
+  (Spectral.localFamily_isAutonomous _ _ _))
+
 /-- The second-order remainder of the sine: `|sin(θ + w) − sin θ − cos θ w| ≤ w²` (mean value
 inequality, `|cos(θ + u) − cos θ| ≤ |u|`). -/
 @[tmio T, powerlib_foundation] private theorem abs_sin_add_sub_le (θ w : ℝ) :
@@ -276,11 +283,6 @@ end Params
 
 namespace VSMDC
 
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.p.field m.point :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.p.field) (pt := Model.point)
-    (Spectral.localFamily_isAutonomous _ _ _)
-
 @[tmio M, powerlib_domain] private theorem point_two (m : Model) (hV : m.p.Vref = 0) :
     m.point 2 = 0 := by
   simp [Model.point, hV]
@@ -326,7 +328,7 @@ cease, they do not converge. -/
     (hV : m.p.Vref = 0) (hP : (m.p.Ps - m.p.Pe m.δ) / m.p.C < 0) (hI : m.p.Is / m.p.C ≠ 0) :
     connection% (m ∈ family.den (.flow .locallyExponentiallyStable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   exact m.p.locallyExponentiallyStable_of_collapse m.p.field_apply_two
     m.p.continuous_field_sub_single (point_two m hV) (by simpa [Model.point] using hP) hI
 
@@ -336,7 +338,7 @@ cease, they do not converge. -/
     (hP : 0 < (m.p.Ps - m.p.Pe m.δ) / m.p.C) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   exact m.p.unstable_of_repel m.p.field_apply_two
     (fun _ hσ _ hs => m.p.exists_contDiff_eq_field_of_sign hσ hs) (point_two m hV)
     (by simpa [Model.point] using hP)
@@ -350,7 +352,7 @@ cease, they do not converge. -/
     (hV : m.p.Vref = 0) (hP : m.p.Ps = m.p.Pe m.δ) (hI : m.p.Is / m.p.C ≠ 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   exact m.p.unstable_of_degenerate (by decide) m.p.field_apply_zero m.p.field_apply_two
     (fun _ hσ _ hs => m.p.exists_contDiff_eq_field_of_sign hσ hs) (by simp [Model.point])
     (point_two m hV) (by simpa [Model.point] using hP) hI
@@ -365,7 +367,7 @@ row vanishes: `ζ` is conserved, so the point is never locally asymptotically st
     (m : Model) (hV : m.p.Vref = 0) (hI : m.p.Is / m.p.C = 0) :
     connection% (m ∉ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   intro hm
   have hg := Dynamics.Degenerate.localAsymptoticStable_of_invariantPlane 2 (point_two m hV)
     (fun y hy => by rw [m.p.field_two_of_V_eq_zero hy, hI]) (m.p.planeField_eq hI) hm
@@ -842,7 +844,7 @@ unless the power curve is flat (`A = 0`) with positive damping (a saddle, a fold
       (m.p.k m.δ / m.p.M ≤ 0 ∧ (m.p.A ≠ 0 ∨ m.p.D / m.p.M ≤ 0))) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   intro hs
   obtain ⟨hb, hc⟩ := swing_of_lyapunovStable m hV hI hs
   rcases h with h | h | ⟨hk, h⟩
@@ -863,7 +865,7 @@ plane's solutions are the model's. -/
     (hV : m.p.Vref = 0) (hI : m.p.Is / m.p.C = 0) (hA : m.p.A = 0) (hKi : m.p.Ki ≠ 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   intro hs
   obtain ⟨hb, hc⟩ := swing_of_lyapunovStable m hV hI hs
   have hM : m.p.M ≠ 0 := by
@@ -892,7 +894,7 @@ flat, undriven by the integrator and damped, `A = 0`, `K_i = 0`, `0 < D/M`
           (m.p.A = 0 ∧ m.p.Ki = 0 ∧ 0 < m.p.D / m.p.M))) := by
   have hflat := mem_den_unstable_of_invariant_flat m hV hI
   unfold TMIO.Statement at hflat ⊢
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   constructor
   · intro hs
     obtain ⟨hb, hc⟩ := swing_of_lyapunovStable m hV hI hs
@@ -902,7 +904,7 @@ flat, undriven by the integrator and damped, `A = 0`, `K_i = 0`, `0 < D/M`
     · refine Or.inr ⟨hA, ?_, hD⟩
       by_contra hKi
       have hu := hflat hA hKi
-      rw [mem_den_flow_iff] at hu
+      rw [(memDenFlow)] at hu
       exact hu hs
   · rintro ⟨hb, hc⟩
     obtain ⟨ρ, a, B, hρ, ha, hcol, hbound⟩ := exists_collapse m hV hP
@@ -928,7 +930,7 @@ integrator, `ζ̇ = V`: every selected point is unstable
     (hV : m.p.Vref = 0) (hC : m.p.C = 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   have hfC : ContDiff ℝ 1 m.p.field := by
     rw [contDiff_euclidean]
     intro i
@@ -976,7 +978,7 @@ both gains zero. -/
     exact hb
   obtain ⟨p0, p1, p2, p3⟩ := point_apply_of_V_eq_zero m hV
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   intro hs
   obtain ⟨d, hd, hdb⟩ := hs 1 one_pos
   have hη : 0 < d / 2 := half_pos hd
@@ -1040,7 +1042,7 @@ integrator integrates `η`, leaving every ball. With `K_p = 0` these are the sol
   have hPe : ∀ δ, m.p.Pe δ = m.p.Pe m.δ := fun δ => by simp [Plant.Pe, hA]
   obtain ⟨p0, p1, p2, p3⟩ := point_apply_of_V_eq_zero m hV
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   intro hs
   obtain ⟨d, hd, hdb⟩ := hs 1 one_pos
   set κ := m.p.Kp / m.p.D with hκ
@@ -1602,7 +1604,7 @@ drives `V²` up at a uniform rate and the DC voltage leaves every small ball
     (hsame : 0 ≤ m.p.Kp * m.p.Ki) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   have hM : m.p.M ≠ 0 := fun h => by simp [h] at hk
   rcases hM.lt_or_gt with hM | hM
   · -- `M < 0`: the negated converter has the same field and `M > 0`

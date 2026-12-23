@@ -79,10 +79,11 @@ namespace VSMLPF
 open Set Matrix
 open powerlib.Dynamics (State mk3 mk3_zero mk3_one mk3_two state3_ext toEuclideanCLM_apply3)
 
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff' {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.g.field m.point :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.g.field) (pt := Model.point)
-    family_isAutonomous
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := fun m : Model => m.g.field) (pt := Model.point) family_isAutonomous)
 
 /-- The Hopf coordinates `(a, b, c)` of the translated state `z = (δ − δ*, ω, P_f − P₀)`:
 `a = λ z₀ + z₁`, `b = ω_c z₁ − z₂/M`, `c = H z₀ − (D/M) z₁ − z₂/M` with `λ = ω_c + D/M`,
@@ -290,20 +291,20 @@ is locally asymptotically stable exactly when the angle is balanced and
   · intro hm
     have hlas : LocalAsymptoticStable m.field 0 := family_isAutonomous.mem_den_flow.mp hm
     have hls : LyapunovStable m.g.field m.point :=
-      mem_den_flow_iff'.mp (family_isAutonomous.mem_den_flow (P := .lyapunovStable) |>.mpr hlas.1)
+      (memDenFlow).mp (family_isAutonomous.mem_den_flow (P := .lyapunovStable) |>.mpr hlas.1)
     have heq := Dynamics.isEquilibrium_of_lyapunovStable m.g.contDiff_field hls
     have hb : m.g.K0 * Real.sin m.δ = m.g.P0 := (m.field_point_eq_zero_iff hM.ne' hω.ne').mp heq
     refine ⟨hb, ?_, ?_⟩
     · rcases lt_trichotomy m.K 0 with hK | hK | hK
       · have hu := mem_den_unstable_of_K_neg m hM hD hω hb hK
         unfold powerlib.TMIO.Statement at hu
-        exact absurd hls (mem_den_flow_iff'.mp hu)
+        exact absurd hls ((memDenFlow).mp hu)
       · exact absurd hlas ((fun hFlowConnection => (not_las_of_K_zero hM hω hb hK) (family_isAutonomous.mem_den_flow.mpr hFlowConnection)))
       · exact hK
     · by_contra hn
       have hu := mem_den_unstable m hM hD hω hb (lt_of_not_ge hn)
       unfold powerlib.TMIO.Statement at hu
-      exact absurd hls (mem_den_flow_iff'.mp hu)
+      exact absurd hls ((memDenFlow).mp hu)
   · rintro ⟨hb, hK0, hKle⟩
     rcases lt_or_eq_of_le hKle with hlt | heq
     · have hl := mem_den_locallyExponentiallyStable m hM hD hω hb hK0 hlt

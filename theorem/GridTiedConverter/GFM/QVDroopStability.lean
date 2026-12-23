@@ -323,10 +323,11 @@ def hopfPoly (E : ℝ) : ℝ :=
 
 /-! ## Connection conclusions -/
 
-@[tmio TM, powerlib_domain] private theorem mem_den_flow {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.q.field m.point :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.q.field) (pt := Model.point)
-    family_isAutonomous
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := fun m : Model => m.q.field) (pt := Model.point) family_isAutonomous)
 
 /-- **The local exponential translation is exact.** A Q–V droop model is locally exponentially
 stable at its selected point exactly when the point is an equilibrium with a Hurwitz Jacobian
@@ -351,7 +352,7 @@ quantities at its angle and EMF are positive: `A = D + M ω_q K > 0`, `C = K P_�
       m ∈ {m : Model | m.q.field m.point = 0 ∧ 0 < m.q.routhTrace m.δ (m.q.emf m.Qf) ∧
         0 < m.q.routhFold m.δ (m.q.emf m.Qf) ∧ 0 < m.q.routhHopf m.δ (m.q.emf m.Qf)}) := by
   unfold powerlib.TMIO.Statement
-  rw [mem_den_flow, Set.mem_ofPred_eq, ← m.q.isHurwitz_jacobian_iff hM hω]
+  rw [(memDenFlow), Set.mem_ofPred_eq, ← m.q.isHurwitz_jacobian_iff hM hω]
   exact Dynamics.locallyExponentiallyStable_iff_isHurwitz_jacobian _ m.q.contDiff_field
     m.fderiv_field_point
 
@@ -363,7 +364,7 @@ quantities at its angle and EMF are positive: `A = D + M ω_q K > 0`, `C = K P_�
       m.q.routhHopf m.δ (m.q.emf m.Qf) < 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold powerlib.TMIO.Statement
-  rw [mem_den_flow]
+  rw [(memDenFlow)]
   obtain ⟨s, hs, hre⟩ := exists_root_re_pos_droopJacobian (M := m.q.M) (D := m.q.D)
     (ω := m.q.ωq) (a := m.q.Pδ m.δ (m.q.emf m.Qf)) (b := m.q.nq * m.q.PE m.δ (m.q.emf m.Qf))
     (c := m.q.Qδ m.δ (m.q.emf m.Qf)) (k := m.q.gain m.δ (m.q.emf m.Qf)) hM hω h
@@ -384,7 +385,7 @@ quantities at its angle and EMF are positive: `A = D + M ω_q K > 0`, `C = K P_�
   constructor
   · intro hl
     have heq : m.q.field m.point = 0 :=
-      Dynamics.isEquilibrium_of_lyapunovStable m.q.contDiff_field (mem_den_flow.mp hl)
+      Dynamics.isEquilibrium_of_lyapunovStable m.q.contDiff_field ((memDenFlow).mp hl)
     rcases droopJacobian_routh_or_violation hM hω hC hG with h | h
     · exact ⟨heq, h⟩
     · exact absurd hl (Spectral.not_mem_den_lyapunovStable_of_unstable

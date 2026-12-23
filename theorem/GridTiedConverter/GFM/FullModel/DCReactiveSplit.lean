@@ -206,10 +206,12 @@ end DCParams
 
 /-! ## The family conclusion -/
 
-@[tmio TM, powerlib_domain] private theorem dc_mem_den_flow' {m : DCModel} {P : Flow.Property} :
-    m ∈ dcFamily.den (.flow P) ↔ P.holds m.q.field m.point :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : DCModel => m.q.field) (pt := DCModel.point)
-    (Spectral.localFamily_isAutonomous _ _ _)
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "dcMemDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (F := dcFamily) (f := fun m : DCModel => m.q.field) (pt := DCModel.point)
+  (Spectral.localFamily_isAutonomous _ _ _))
 
 /-- **The local decision of the DC variant without droop** (`n_q = 0`, `C_dc, v_ref ≠ 0`, every
 other parameter value): read about its selected point, the 16-state model is locally
@@ -226,7 +228,7 @@ without the reactive-power filter is Hurwitz. -/
   have hU : IsOpen {x : State 16 | x 13 ≠ 0} :=
     isOpen_ne_fun (Dynamics.contDiff_coord (k := 1) 13).continuous continuous_const
   have hJ := m.q.hasFDerivAt_jacobian hCdc hx
-  rw [dc_mem_den_flow', ← m.q.isHurwitz_jacobian_iff_of_nq hnq hCdc hx]
+  rw [(dcMemDenFlow), ← m.q.isHurwitz_jacobian_iff_of_nq hnq hCdc hx]
   exact Dynamics.locallyExponentiallyStable_iff_isHurwitz_jacobian_local hU hx _
     (m.q.contDiffOn_field hCdc) hJ.fderiv
 

@@ -342,10 +342,12 @@ expression of `cone_ineq`. -/
   simp only [EuclideanSpace.single, PiLp.norm_single, Real.norm_eq_abs] at t1 t2
   linarith
 
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.p.field m.point :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.p.field) (pt := Model.point)
-    (Spectral.localFamily_isAutonomous _ _ _)
+/-- The flow sentences of `VSMDC.family` read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (F := VSMDC.family) (f := fun m : VSMDC.Model => m.p.field) (pt := VSMDC.Model.point)
+  (Spectral.localFamily_isAutonomous _ _ _))
 
 /-- The field at the degenerate balance of the invariant plane (`V* = 0`, `I_s = 0`,
 `P_s = P_e(δ*) = P_ff + K_i ζ*`), with `θ = δ − δ*` and the remainder
@@ -690,7 +692,7 @@ inwards near the point and `σ V` grows at a uniform rate inside it
     (hM : m.p.M ≠ 0) (hk : m.p.k m.δ ≠ 0) (hKp : m.p.Kp ≠ 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [mem_den_flow_iff]
+  rw [(memDenFlow)]
   have hIs : m.p.Is = 0 := by rwa [div_eq_zero_iff, or_iff_left hC] at hI
   have hs0 : m.p.Kp / m.p.M * (m.p.k m.δ / m.p.C) ≠ 0 :=
     mul_ne_zero (div_ne_zero hKp hM) (div_ne_zero hk hC)

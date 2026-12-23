@@ -17,9 +17,10 @@ file gives the solve at diagonal and Jordan resolvents.
 Scope.
 * Generic mathematics: complex `Y × Y` matrices (`Y` finite), any `ν`, any `λ` (Lean's inverse at
   a pole `jmν = λᵢ`); no hypothesis on `N` for the Jordan solve.
-* Not covered: the sixth-order coefficients `a₆`, `b₆` written out monomial by monomial (about
-  2.6–2.9 · 10⁴ monomials, `ModalSixthOrder`, Scope); they are the nested sums obtained from
-  `solveR_modalRes`, `solveR_jordanRes` and `ModalFourthOrder.pathW_modalRes_runWord`.
+* The sixth-order coefficients `a₆`, `b₆` written out monomial by monomial (2.6–2.9 · 10⁴
+  monomials, for real data) are `ModalSixthExpanded.resA6_expanded`, `resB6_expanded`; over the
+  modes they are the nested sums obtained from `solveR_modalRes`, `solveR_jordanRes` and
+  `ModalFourthOrder.pathW_modalRes_runWord`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the sixth-order words as sums over the modes, left

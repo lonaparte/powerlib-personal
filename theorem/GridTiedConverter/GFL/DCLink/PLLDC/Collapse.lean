@@ -144,11 +144,11 @@ end PLLDC.Params
 
 namespace PLLDC
 
-/-- A flow sentence of a model is the sentence of the untranslated field at the selected state. -/
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff' {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.p.field m.x :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.p.field) (pt := Model.x)
-    family_isAutonomous
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := fun m : Model => m.p.field) (pt := Model.x) family_isAutonomous)
 
 /-- **Degenerate power balance, positive discriminant: instability.** A selected state on the
 singular plane (`V_dc* = 0`) with `P(x*) = 0` and `H² + 4G > 0` (`planeDisc`) is unstable. -/
@@ -158,7 +158,7 @@ singular plane (`V_dc* = 0`) with `P(x*) = 0` and `H² + 4G > 0` (`planeDisc`) i
   obtain ⟨p, x⟩ := m
   dsimp only at hx hP hD
   unfold TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   change Unstable p.field x
   obtain ⟨σ, hσ, hσH⟩ : ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ σ * p.planeH x = |p.planeH x| := by
     by_cases h : 0 ≤ p.planeH x
@@ -269,7 +269,7 @@ segments spiral into the plane within a time `O(‖x(t₀) − x*‖)`. -/
   obtain ⟨p, x⟩ := m
   dsimp only at hx hP hI hD
   unfold TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   change LocallyExponentiallyStable p.field x
   obtain ⟨M, hM⟩ := (isCompact_closedBall x 1).exists_bound_of_continuousOn
     p.contDiff_field_offDC.continuous.continuousOn
@@ -344,7 +344,7 @@ power balance is degenerate with a focus (`P = 0`, `D < 0`). -/
       unfold powerlib.TMIO.Statement at h
       constructor
       · intro hm
-        exact absurd ((mem_den_flow_iff'.mp hm).lyapunovStable) (mem_den_flow_iff'.mp h)
+        exact absurd (((memDenFlow).mp hm).lyapunovStable) ((memDenFlow).mp h)
       · rintro ⟨-, h1 | ⟨-, h2⟩⟩
         · rw [hP, zero_div] at h1; exact absurd h1 (lt_irrefl 0)
         · exact absurd h2 (not_lt.mpr hpos.le)

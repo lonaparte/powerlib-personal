@@ -40,7 +40,9 @@ Scope.
   obtained from it).
 * The limits are `IData.aG`, `IData.bG` of `physCoupledI … R̂`: the recursion over all harmonics,
   with tsums in place of the finite harmonic sums. They depend only on the limit remainders.
-  They are not expanded further (e.g. as closed formulas in the `R̂_{n,h}` for `j ≥ 4`).
+  At fourth order they are written as the truncation `|h| ≤ 3` plus explicit series in the
+  `R̂_{0,h}` in `CoupledFourthSeries` (`aG_four_physCoupledI`, `bG_four_physCoupledI`); higher
+  orders are not expanded further.
 * Vectors carry the sup norm and matrices the `ℓ∞` operator norm.
 
 Source: the wave-14 question of this library (convergence of `Im a_j`, `b_j` for `j ≥ 4` with

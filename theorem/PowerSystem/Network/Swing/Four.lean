@@ -73,10 +73,12 @@ open scoped Real
 
 variable {n : ℕ}
 
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff_four {m : Model n} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds (reducedField m.params) (equilibrium m.θ) :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model n => reducedField m.params)
-    (pt := fun m => equilibrium m.θ) family_isAutonomous
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := fun m : Model _ => reducedField m.params)
+  (pt := fun m => equilibrium m.θ) family_isAutonomous)
 
 /-! ## Cuts -/
 
@@ -169,14 +171,14 @@ linearization weight `W = ∑ Bᵢⱼ cos(θᵢ − θⱼ) ≤ 0`, turning `X` r
   change ∀ k, p.P k = powerInjection p.B θ k at hbal
   change ∑ i ∈ X, ∑ j ∈ Xᶜ, p.B i j * Real.cos (θ i - θ j) ≤ 0 at hW
   unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow_iff_four)]
+  rw [(connection_proof% (memDenFlow))]
   change ¬ LocalAsymptoticStable (reducedField p) (equilibrium θ)
   set K := ∑ i ∈ X, ∑ j ∈ Xᶜ, p.B i j * Real.sin (θ i - θ j) with hKdef
   set v : Fin n → ℝ := fun i => groupIndicator X i.succ - groupIndicator X 0 with hv
   rcases hW.lt_or_eq with hneg | hzero
   · intro hLAS
     refine not_localAsymptoticStable_of_hessForm_neg ⟨p, θ⟩ hbal (groupIndicator X) ?_
-      (mem_den_flow_iff_four.mpr hLAS)
+      ((memDenFlow).mpr hLAS)
     show hessForm p θ (groupIndicator X) < 0
     rw [hessForm_groupIndicator]
     linarith
@@ -209,7 +211,7 @@ linearization weight `W = ∑ Bᵢⱼ cos(θᵢ − θⱼ) ≤ 0`, turning `X` r
   by_cases hK : K = 0
   · intro hLAS
     obtain ⟨r, hr, hmin⟩ := ((mem_den_locallyAsymptoticallyStable_iff (⟨p, θ⟩ : Model n)).mp
-      (mem_den_flow_iff_four.mpr hLAS)).2
+      ((memDenFlow).mpr hLAS)).2
     set t := r / (2 * ‖v‖) with ht
     have htpos : 0 < t := by positivity
     have htv : t • v ≠ 0 := smul_ne_zero htpos.ne' hv0
@@ -245,7 +247,7 @@ linearization weight `W = ∑ Bᵢⱼ cos(θᵢ − θⱼ) ≤ 0`, turning `X` r
           nlinarith
     intro hLAS
     obtain ⟨r, hr, hmin⟩ := ((mem_den_locallyAsymptoticallyStable_iff (⟨p, θ⟩ : Model n)).mp
-      (mem_den_flow_iff_four.mpr hLAS)).2
+      ((memDenFlow).mpr hLAS)).2
     obtain ⟨w, hw, hlt⟩ := hseed r hr
     have hw0 : w ≠ 0 := by
       rintro rfl
@@ -263,12 +265,12 @@ out local asymptotic stability. -/
   change ∀ k, p.P k = powerInjection p.B θ k at hbal
   change ∀ i ∈ X, ∀ j ∉ X, p.B i j * Real.cos (θ i - θ j) = 0 at hX
   unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow_iff_four)]
+  rw [(connection_proof% (memDenFlow))]
   change ¬ LocalAsymptoticStable (reducedField p) (equilibrium θ)
   exact (fun hFlowConnection => (not_localAsymptoticStable_of_cut ⟨p, θ⟩ hbal X
     (le_of_eq (Finset.sum_eq_zero fun i hi =>
       Finset.sum_eq_zero fun j hj => hX i hi j (Finset.mem_compl.mp hj))) hi₀ hj₀)
-    (mem_den_flow_iff_four.mpr hFlowConnection))
+    ((memDenFlow).mpr hFlowConnection))
 
 /-- A null direction without circulation: if every line carries no linearized flow
 `Bₖⱼ cos(θₖ − θⱼ)(uₖ − uⱼ)` along a non-constant `u`, the machines at the top value of `u` are cut
@@ -282,7 +284,7 @@ off by zero-weight lines, so the model is not locally asymptotically stable. -/
   change ∀ k, p.P k = powerInjection p.B θ k at hbal
   change ∀ k j, p.B k j * Real.cos (θ k - θ j) * (u k - u j) = 0 at h
   unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow_iff_four)]
+  rw [(connection_proof% (memDenFlow))]
   change ¬ LocalAsymptoticStable (reducedField p) (equilibrium θ)
   obtain ⟨i₀, -, -⟩ := Finset.exists_max_image Finset.univ u Finset.univ_nonempty
   obtain ⟨j₀, hj₀⟩ : ∃ j, u j ≠ u i₀ := by
@@ -291,7 +293,7 @@ off by zero-weight lines, so the model is not locally asymptotically stable. -/
     · exact ⟨k₁, h1⟩
   refine (fun hFlowConnection => (not_localAsymptoticStable_of_zero_cut ⟨p, θ⟩ hbal
     (Finset.univ.filter fun k => u k = u i₀)
-    ?_ (i₀ := i₀) (j₀ := j₀) (by simp) (by simp [hj₀])) (mem_den_flow_iff_four.mpr hFlowConnection))
+    ?_ (i₀ := i₀) (j₀ := j₀) (by simp) (by simp [hj₀])) ((memDenFlow).mpr hFlowConnection))
   intro i hi j hj
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi hj
   rcases mul_eq_zero.mp (h i j) with h' | h'
@@ -305,7 +307,7 @@ form is positive semidefinite. -/
     (hLAS : LocalAsymptoticStable (reducedField p) (equilibrium θ)) (u : Fin (n + 1) → ℝ) :
     0 ≤ hessForm p θ u :=
   le_of_not_gt fun h => not_localAsymptoticStable_of_hessForm_neg ⟨p, θ⟩ hbal u h
-    (mem_den_flow_iff_four.mpr hLAS)
+    ((memDenFlow).mpr hLAS)
 
 /-- Implementation evidence: at a locally asymptotically stable power-balance point the cubic
 form vanishes on every null direction of the Hessian form. -/
@@ -314,7 +316,7 @@ form vanishes on every null direction of the Hessian form. -/
     (hLAS : LocalAsymptoticStable (reducedField p) (equilibrium θ)) (u : Fin (n + 1) → ℝ)
     (h0 : hessForm p θ u = 0) : cubicForm p θ u = 0 :=
   by_contra fun h => not_localAsymptoticStable_of_cubicForm_ne_zero ⟨p, θ⟩ hbal u h0 h
-    (mem_den_flow_iff_four.mpr hLAS)
+    ((memDenFlow).mpr hLAS)
 
 /-! ## The four-cycle: superadditivity of `tan` -/
 
@@ -706,7 +708,7 @@ zero-weight cut (`not_localAsymptoticStable_of_zero_cut`). -/
   change ∀ k, p.P k = powerInjection p.B θ k at hbal
   change ¬ LinearSystems.IsHurwitz (jacobian p θ) at hH
   unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow_iff_four)]
+  rw [(connection_proof% (memDenFlow))]
   change ¬ LocalAsymptoticStable (reducedField p) (equilibrium θ)
   intro hLAS
   have hF := reducedSwing_hessForm_nonneg_of_localAsymptoticStable hbal hLAS
@@ -730,7 +732,7 @@ zero-weight cut (`not_localAsymptoticStable_of_zero_cut`). -/
     fun h01 h02 h03 h12 h13 h23 => (fun hFlowConnection =>
       (not_localAsymptoticStable_of_flat ⟨p, θ⟩ hbal u hk₁
         (flat_of_labelled h01 h02 h03 h12 h13 h23))
-        (mem_den_flow_iff_four.mpr hFlowConnection)) hLAS
+        ((memDenFlow).mpr hFlowConnection)) hLAS
   -- the forms in labelled coordinates
   have hQ : ∀ g₀ g₁ g₂ g₃ : ℝ, 0 ≤ weightOf p θ σ 0 1 * (g₀ - g₁) ^ 2 +
       weightOf p θ σ 0 2 * (g₀ - g₂) ^ 2 + weightOf p θ σ 0 3 * (g₀ - g₃) ^ 2 +
@@ -809,7 +811,7 @@ zero-weight cut (`not_localAsymptoticStable_of_zero_cut`). -/
     · -- the pendant machine is cut off by zero-weight lines
       refine (fun hFlowConnection => (not_localAsymptoticStable_of_zero_cut ⟨p, θ⟩ hbal {σ 3} ?_
         (i₀ := σ 3) (j₀ := σ 0)
-        (Finset.mem_singleton_self _) (by simp)) (mem_den_flow_iff_four.mpr hFlowConnection)) hLAS
+        (Finset.mem_singleton_self _) (by simp)) ((memDenFlow).mpr hFlowConnection)) hLAS
       intro i hi j hj
       rw [Finset.mem_singleton] at hi hj
       subst hi

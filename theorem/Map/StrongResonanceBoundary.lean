@@ -96,7 +96,8 @@ Scope.
   segment in exactly one point `r ζ (1 + iφ(r))`, `φ` continuous and Lipschitz, `r ↦ r φ(r)`
   `3`-Lipschitz, `|φ(r)| ≤ C r` (tangent to the half-ray at rate `O(r)`)
   (`StrongResonanceFastCurve.resonance14_fast_curve`, `theorem/Map/StrongResonanceFastCurve.lean`);
-  a `C¹` curve is not proved. No invariant circles.
+  under these hypotheses `φ` need not be differentiable
+  (`StrongResonanceFastCurve.resonance14_fast_curve_not_differentiable`). No invariant circles.
 * Not covered: a criterion on the band `ℓ₁ = 0`, `|d| = |c₁| > 0` (`A` imaginary: the neutral ray
   is then a double zero of the angular flow, the cubic flow has the semidefinite first integral
   `Im(A|w|⁴ + B w̄⁴)`, and the passage through the ray is decided by a principal-value balance of

@@ -97,11 +97,11 @@ open powerlib.Criteria (RouthFin4 RouthViolationFin4)
 
 namespace PLLDC
 
-/-- A flow sentence of a model is the sentence of the untranslated field at the selected state. -/
-@[tmio TM, powerlib_domain] private theorem mem_den_flow_iff' {m : Model} {P : Flow.Property} :
-    m ∈ family.den (.flow P) ↔ P.holds m.p.field m.x :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Model => m.p.field) (pt := Model.x)
-    family_isAutonomous
+/-- The flow sentences of the family read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "memDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := fun m : Model => m.p.field) (pt := Model.x) family_isAutonomous)
 
 /-! ## Off the Routh boundary -/
 
@@ -114,7 +114,7 @@ field `C¹` on the open set `V_dc ≠ 0` around the equilibrium,
     (hviol : RouthViolationFin4 (m.p.jacobian m.x)) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold TMIO.Statement
-  rw [(connection_proof% mem_den_flow_iff')]
+  rw [(connection_proof% (memDenFlow))]
   change Unstable m.p.field m.x
   have hx2 : m.x 2 ≠ 0 := by rw [m.p.equilibrium_Vdc hx]; exact hV.ne'
   exact Dynamics.unstable_of_jacobian_eigenvalue_re_pos_local PLLDC.Params.isOpen_nonzeroVdc hx2
@@ -135,7 +135,7 @@ Routh conditions give local exponential stability, a strict violation instabilit
     rcases hP with rfl | rfl <;> rfl
   have hLS : ∀ m : Model, m ∈ family.den (.flow P) → LyapunovStable m.p.field m.x := by
     intro m hm
-    rw [mem_den_flow_iff'] at hm
+    rw [(memDenFlow)] at hm
     rcases hP with rfl | rfl
     · exact hm
     · exact hm.1
@@ -149,7 +149,7 @@ Routh conditions give local exponential stability, a strict violation instabilit
     rcases hob with hr | hviol
     · exact hr
     · exact absurd (hLS m hd)
-        ((mem_den_flow_iff'.mp (mem_den_unstable_of_violation m hV hx hviol)))
+        (((memDenFlow).mp (mem_den_unstable_of_violation m hV hx hviol)))
   rw [(connection_proof% TMIO.mem_realize), htr]
   rintro q (rfl | rfl | rfl)
   · exact hx
@@ -273,7 +273,7 @@ decides nothing. -/
 @[tmio TM, powerlib_domain] theorem hopfCenter_mem_den_lyapunovStable :
     connection% (hopfCenter ∈ family.den (.flow .lyapunovStable)) := by
   unfold powerlib.TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   show LyapunovStable hopfCenter.p.field hopfCenter.x
   refine lyapunov_stable (V := centerEnergy 1) (D := Metric.ball hopfCenter.x (1 / 2))
     (by norm_num) ⟨Metric.isOpen_ball, Metric.mem_ball_self (by norm_num),
@@ -324,7 +324,7 @@ PLL–DC model being `C¹` on `V_dc ≠ 0`). -/
     connection% (hopfCenter ∉ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold powerlib.TMIO.Statement
   intro hm
-  rw [mem_den_flow_iff'] at hm
+  rw [(memDenFlow)] at hm
   have hlas : LocalAsymptoticStable hopfCenter.p.field hopfCenter.x := hm
   refine Dynamics.not_localAsymptoticStable_of_lie_nonpos_local PLLDC.Params.isOpen_nonzeroVdc
     (by simp [PLLDC.Params.nonzeroVdc, hopfCenter_x]) hopfCenter.p.field_contDiffOn
@@ -468,7 +468,7 @@ integrator `ξ_v` drifts off the level `V_dc = V_dc*`: Chetaev's function
     (hC : m.p.Cdc = 0) :
     connection% (m ∈ family.den (.flow .unstable)) := by
   unfold powerlib.TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   have hf : ContDiff ℝ 1 m.p.field := m.p.contDiff_field_of_Cdc_eq_zero hC
   by_cases h0 : m.p.field m.x = 0
   swap
@@ -766,7 +766,7 @@ coefficient of the DC loop, dominates the quintic remainder. -/
 @[tmio TM, powerlib_domain] theorem hopfDamped_mem_den_locallyAsymptoticallyStable :
     connection% (hopfDamped ∈ family.den (.flow .locallyAsymptoticallyStable)) := by
   unfold powerlib.TMIO.Statement
-  rw [mem_den_flow_iff']
+  rw [(memDenFlow)]
   show LocalAsymptoticStable hopfDamped.p.field hopfDamped.x
   -- coordinates of a point of the ball
   have hb : ∀ y : State 4, ‖y - hopfDamped.x‖ < 1 / 200 →

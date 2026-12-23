@@ -523,10 +523,12 @@ Lyapunov stable iff it is balanced, Routh and `b < 0`. -/
 
 /-! ## The cascade decision on the line-VSM boundary -/
 
-@[tmio TM, powerlib_domain] private theorem vsm_mem_den_flow_iff {m : Line.VSM.Model}
-    {P : Flow.Property} : m ∈ Line.VSM.family.den (.flow P) ↔ P.holds m.g.field m.point :=
-  Spectral.mem_den_flow_iff_shift (f := fun m : Line.VSM.Model => m.g.field)
-    (pt := Line.VSM.Model.point) Line.VSM.family_isAutonomous
+/-- The flow sentences of `Line.VSM.family` read through `Spectral.mem_den_flow_iff_shift`: a
+sentence holds for a model exactly when it holds for the untranslated field at the selected
+point. -/
+local macro "vsmMemDenFlow" : term => `(connection_proof% Spectral.mem_den_flow_iff_shift
+  (f := fun m : Line.VSM.Model => m.g.field)
+  (pt := Line.VSM.Model.point) Line.VSM.family_isAutonomous)
 
 @[tmio M, powerlib_domain] private theorem proj54_point (m : Model) :
     Dynamics.proj54 m.point = m.toVSM.point := by
@@ -673,7 +675,7 @@ triple-zero points `K = 0`, `a₁ = a₂ = 0` and its Bautin-type points `𝔅_�
   · intro hs
     obtain ⟨hb, -, hneg⟩ := closedRouth_of_mem_den_locallyAsymptoticallyStable m h hs
     refine ⟨hb, ?_, hneg⟩
-    rw [vsm_mem_den_flow_iff]
+    rw [(vsmMemDenFlow)]
     have hf := mem_den_flow_iff.mp hs
     change LocalAsymptoticStable _ _ at hf
     change LocalAsymptoticStable _ _
@@ -683,7 +685,7 @@ triple-zero points `K = 0`, `a₁ = a₂ = 0` and its Bautin-type points `𝔅_�
       (point_mem m h.1) (m.g.field_contDiffOn _) m.toVSM.g.contDiff_field.contDiffAt hf
   · rintro ⟨hb, hvsm, hneg⟩
     rw [mem_den_flow_iff]
-    rw [vsm_mem_den_flow_iff] at hvsm
+    rw [(vsmMemDenFlow)] at hvsm
     change LocalAsymptoticStable _ _ at hvsm
     change LocalAsymptoticStable _ _
     obtain ⟨ρ, c, L, hρ, hc, hL, hnode⟩ := exists_node_estimate m h hb hneg
@@ -709,7 +711,7 @@ line-VSM Routh boundary by `mem_den_lyapunovStable_iff_of_offBoundary_of_Is_eq_z
       rw [Model.b, div_eq_zero_iff] at h0
       exact h0.resolve_right (mul_ne_zero h.2.2.2.1 h.1))
     refine ⟨hb, ?_, hneg⟩
-    rw [vsm_mem_den_flow_iff]
+    rw [(vsmMemDenFlow)]
     have hf := mem_den_flow_iff.mp hs
     change LyapunovStable _ _ at hf
     change LyapunovStable _ _
@@ -719,7 +721,7 @@ line-VSM Routh boundary by `mem_den_lyapunovStable_iff_of_offBoundary_of_Is_eq_z
       (m.g.field_contDiffOn _) m.toVSM.g.contDiff_field.contDiffAt hf
   · rintro ⟨hb, hvsm, hneg⟩
     rw [mem_den_flow_iff]
-    rw [vsm_mem_den_flow_iff] at hvsm
+    rw [(vsmMemDenFlow)] at hvsm
     change LyapunovStable _ _ at hvsm
     change LyapunovStable _ _
     obtain ⟨ρ, c, L, hρ, hc, hL, hnode⟩ := exists_node_estimate m h hb hneg
@@ -920,7 +922,7 @@ Lyapunov stable cascade is Lyapunov stable (`Dynamics.lyapunovStable_drive_of_ca
   · intro hs
     obtain ⟨hb, -, -⟩ := closedRouth_of_mem_den_lyapunovStable m h hs
     refine ⟨hb, ?_⟩
-    rw [vsm_mem_den_flow_iff]
+    rw [(vsmMemDenFlow)]
     have hf := mem_den_flow_iff.mp hs
     change LyapunovStable _ _ at hf
     change LyapunovStable _ _
@@ -930,7 +932,7 @@ Lyapunov stable cascade is Lyapunov stable (`Dynamics.lyapunovStable_drive_of_ca
       (m.g.field_contDiffOn _) m.toVSM.g.contDiff_field.contDiffAt hf
   · rintro ⟨hb, hvsm⟩
     rw [mem_den_flow_iff]
-    rw [vsm_mem_den_flow_iff] at hvsm
+    rw [(vsmMemDenFlow)] at hvsm
     change LyapunovStable _ _ at hvsm
     change LyapunovStable _ _
     obtain ⟨ρ, K, hρ, hK, hnode⟩ := dcIntegral_node m h

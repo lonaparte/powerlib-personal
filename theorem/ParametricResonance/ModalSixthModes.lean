@@ -47,7 +47,8 @@ Scope.
   diagonal and Jordan resolvents are in `ModalFourthOrder` and `ModalWordSums`
   (`ModalFourthOrder.pathW_modalRes_runWord`, `ModalFourthOrder.pathW_jordanRes_runWord`,
   `ModalWordSums.solveR_modalRes`, `ModalWordSums.solveR_jordanRes`), so `a₆`, `b₆` are nested
-  finite sums over the modes. Not covered: `a₆`, `b₆` written out monomial by monomial.
+  finite sums over the modes. Written out monomial by monomial (for real data) in
+  `ModalSixthExpanded.resA6_expanded`, `ModalSixthExpanded.resB6_expanded`.
 * Generic mathematics; no model family.
 
 Source: the wave-14 question of this library (the modal and Jordan sums at sixth order, left open
