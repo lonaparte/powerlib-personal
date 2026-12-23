@@ -25,8 +25,10 @@ Scope.
   `c₀` is the single harmonic `1`, so `lin₁ c₀` reads one harmonic of grade `1`); at fourth order
   `lin₁ c₂(±1)` sums the grade-`1` harmonic `h` against the harmonic `c₂(±1 − 2h)`, which for
   large `|h|` is `S(K_{1,∓·} e_p)` alone. Everything else in `a₄`, `b₄` involves the harmonics
-  `|h| ≤ 3` only, so the remainder of the truncation is exactly the tail series. Higher orders
-  (`j ≥ 5`) are not written out here; their limits are `IData.aG`, `IData.bG`.
+  `|h| ≤ 3` only, so the remainder of the truncation is exactly the tail series. Every order
+  `j`, `j ≥ 5` included, is written as a sum of series over harmonic words in
+  `CoupledWordSeries` (`coeffs_words`, `coeffs_words_tail`); its `coeffs_four_words` identifies
+  the word tail at `j = 4` with the series here.
 * Vectors carry the sup norm and matrices the `ℓ∞` operator norm.
 
 Source: the wave-15 question of this library (the limits of `a_j`, `b_j` for `j ≥ 4` as closed
