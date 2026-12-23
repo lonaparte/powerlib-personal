@@ -1398,7 +1398,7 @@ set_option maxHeartbeats 16000000 in
         (colS D.Ap 0)))) + (-D.Ap ip iq) • (D.res 5 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ
         (colS D.Ap 0)))) + (D.Ap.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
         (colS D.Ap 1))))))) := by
-  have hM := star_Am D hP
+  have hM := star_Am hP
   rw [c3_m5 D hC hP, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
@@ -1492,7 +1492,7 @@ set_option maxHeartbeats 16000000 in
         (colS D.C 1))))) + (D.Am.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
         (colS D.Am 1))))) + (D.C.toBlocks₂₂ *ᵥ (D.res (-5) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
         (colS D.Am 1))))))) := by
-  have hM := star_Am D hP
+  have hM := star_Am hP
   rw [c3_p5 D hC hP, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,

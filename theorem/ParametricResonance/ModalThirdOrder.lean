@@ -101,12 +101,14 @@ Results.
   coefficient `W₂` of the critical rows in
   `theorem/ParametricResonance/EffectiveMatrixSecondCoefficient.lean` and for `c₃(m)` in
   `theorem/ParametricResonance/ModalFourthOrder.lean`).
-* `elim_ext`, `elim_add`, `elim_sub`, `elim_smul`, `zero_elim`, `mulVec_elim`, `cj_elim`,
-  `solve_elim`, `c0_one`, `star_Am`, `star_colS_eq`, `star_rowS_eq`, `toBlocks₂₂_map_star`,
-  `star_mulVec_map`, `res_map_star`, `star_res_mulVec`, `star_path1`, `r0`, `r1`, `swap_ip`,
-  `swap_iq`, `cj_c1_m1`, `cj_c1_p1`, `cj_c1_p3`, `res_conj_modal` — vectors on `Fin 2 ⊕ Y` by
-  parts, their conjugates for real harmonic data, the resolvents in the eigenbasis (used by
-  `ModalFourthOrder` and the higher orders).
+* `elim_ext`, `elim_add`, `elim_sub`, `elim_smul`, `zero_elim`, `mulVec_elim`,
+  `mulVec_inl_split`, `cj_elim`, `solve_elim`, `c0_one`, `star_Am`, `star_colS_eq`,
+  `star_rowS_eq`, `toBlocks₂₂_map_star`, `star_mulVec_map`, `res_map_star`, `star_res_mulVec`,
+  `star_path1`, `r0`, `r1`, `swap_ip`, `swap_iq`, `cj_resC1m1`, `cj_resC1p1`, `cj_resC1p3`,
+  `cj_c1_m1`, `cj_c1_p1`, `cj_c1_p3`, `res_conj_modal` — vectors on `Fin 2 ⊕ Y` by parts, their
+  conjugates for real harmonic data (`cj_resC1…` for any family `R(m)` with
+  `conj R(m) = R(−m)`), the resolvents in the eigenbasis (used by `ModalFourthOrder` and the
+  higher orders).
 * `resA2`, `resB2`, `resA3`, `resB3`, `resSecondM`, `resThirdK`, `coeffs_resolvent_form`,
   `secondM_resolvent_form`, `thirdK_resolvent_form` — the recursion in resolvent form.
 * `stab`, `stab_crit`, `rowS_stab`, `colS_stab`, `toBlocks₂₂_stab`, `mulVec_stab`, `dot_stab`,
@@ -392,6 +394,15 @@ omit [DecidableEq Y] in
       Matrix.toBlocks₂₂]
     ring
 
+omit [DecidableEq Y] in
+/-- A modal matrix acting on any vector, read at a critical row: the critical columns and the
+stable row `rowS`. -/
+@[tmio T, powerlib_foundation] theorem mulVec_inl_split (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (s : Fin 2 ⊕ Y → ℂ) (a : Fin 2) :
+    (X *ᵥ s) (Sum.inl a) = X (Sum.inl a) ip * s ip + X (Sum.inl a) iq * s iq +
+      rowS X a ⬝ᵥ fun y => s (Sum.inr y) := by
+  simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fin.sum_univ_two, rowS]
+
 omit [Fintype Y] [DecidableEq Y] in
 /-- Complex conjugation in modal coordinates by parts: `(p, q, y) ↦ (q̄, p̄, ȳ)`. -/
 @[tmio T, powerlib_foundation] theorem cj_elim (x y : ℂ) (w : Y → ℂ) :
@@ -443,10 +454,11 @@ omit [Fintype Y] in
 
 omit [Fintype Y] [DecidableEq Y] in
 /-- The conjugation symmetry of real harmonic data from `A₊` to `A₋`:
-`conj (A₋)_ij = (A₊)_{σi σj}` when `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`). -/
-@[tmio T, powerlib_foundation] theorem star_Am
-    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) (i j : Fin 2 ⊕ Y) :
-    star (D.Am i j) = D.Ap (swapS i) (swapS j) := by
+`conj (A₋)_ij = (A₊)_{σi σj}` when `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), for any pair of
+modal matrices. -/
+@[tmio T, powerlib_foundation] theorem star_Am {P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) (i j : Fin 2 ⊕ Y) :
+    star (M i j) = P (swapS i) (swapS j) := by
   have hs : ∀ k : Fin 2 ⊕ Y, swapS (swapS k) = k := by
     intro k; rcases k with k | k
     · fin_cases k <;> rfl
@@ -506,15 +518,17 @@ omit [DecidableEq Y] in
     star (D.res m *ᵥ w) = D.res (-m) *ᵥ star w := by
   rw [star_mulVec_map, res_map_star]
 
-/-- Conjugation of a path through one stable resolvent, for real harmonic data:
+omit [DecidableEq Y] in
+/-- Conjugation of a path through one stable resolvent, for real harmonic data and any family
+of resolvents with `conj R(m) = R(−m)` (`res_map_star`):
 `conj (X_{a,·} R(m) Z_{·,b}) = X'_{ā,·} R(−m) Z'_{·,b̄}`. -/
-@[tmio T, powerlib_foundation] theorem star_path1
-    {X X' Z Z' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
+@[tmio T, powerlib_foundation] theorem star_path1 {R : ℤ → Matrix Y Y ℂ}
+    (hR : ∀ m, (R m).map star = R (-m)) {X X' Z Z' : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ}
     (hX : ∀ i j, star (X i j) = X' (swapS i) (swapS j))
     (hZ : ∀ i j, star (Z i j) = Z' (swapS i) (swapS j)) (m : ℤ) (a b : Fin 2) :
-    star (path1 D.res m (rowS X a) (colS Z b)) =
-      path1 D.res (-m) (rowS X' (Fin.rev a)) (colS Z' (Fin.rev b)) := by
-  rw [path1, path1, ← star_rowS_eq hX, ← star_colS_eq hZ, ← star_res_mulVec]
+    star (path1 R m (rowS X a) (colS Z b)) =
+      path1 R (-m) (rowS X' (Fin.rev a)) (colS Z' (Fin.rev b)) := by
+  rw [path1, path1, ← star_rowS_eq hX, ← star_colS_eq hZ, ← hR, ← star_mulVec_map]
   simp only [dotProduct, star_sum, star_mul', Pi.star_apply]
 
 /-- The conjugate of the critical index `0` (`p`) is `1` (`q`). -/
@@ -564,48 +578,76 @@ omit [Fintype Y] [DecidableEq Y] in
     ring
   · congr 1; simp
 
+omit [DecidableEq Y] in
+/-- **The conjugate of `c₁(-1)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC1m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    cj (resC1m1 ν R C P M) = Sum.elim ![0, P iq iq * ci ν / 2] (R 1 *ᵥ (colS P 1)) := by
+  rw [resC1m1, cj_elim]
+  refine elim_ext ?_ ?_ ?_
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am hP,
+      swap_ip, swap_iq]
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am hP,
+      swap_ip, swap_iq]
+    ring
+  · rw [star_mulVec_map, hR]; congr 1
+    exact star_colS_eq (star_Am hP) _
+
 /-- The conjugate of `c₁(−1)` in resolvent form (real harmonic data). -/
 @[tmio T, powerlib_foundation] theorem cj_c1_m1
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     cj (D.c1 (-1)) = Sum.elim ![0, D.Ap iq iq * ci D.ν / 2] (D.res 1 *ᵥ (colS D.Ap 1)) := by
-  rw [c1_m1, resC1m1, cj_elim]
+  rw [c1_m1]; exact cj_resC1m1 _ _ _ _ _ (res_map_star D) hP
+
+omit [DecidableEq Y] in
+/-- **The conjugate of `c₁(1)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC1p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j)) :
+    cj (resC1p1 ν R C P M) = Sum.elim ![-(C ip iq * ci ν / 2), 0] (R (-1) *ᵥ (colS C 1)) := by
+  rw [resC1p1, cj_elim]
   refine elim_ext ?_ ?_ ?_
-  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am D hP,
-      swap_ip, swap_iq]
-  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am D hP,
-      swap_ip, swap_iq]
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hC, swap_ip,
+      swap_iq]
     ring
-  · rw [star_res_mulVec]; congr 1
-    exact star_colS_eq (star_Am D hP) _
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hC, swap_ip,
+      swap_iq]
+  · rw [star_mulVec_map, hR]; congr 1; exact star_colS_eq hC _
 
 /-- The conjugate of `c₁(1)` in resolvent form (real harmonic data). -/
 @[tmio T, powerlib_foundation] theorem cj_c1_p1
     (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j)) :
     cj (D.c1 1) = Sum.elim ![-(D.C ip iq * ci D.ν / 2), 0] (D.res (-1) *ᵥ (colS D.C 1)) := by
-  rw [c1_p1, resC1p1, cj_elim]
+  rw [c1_p1]; exact cj_resC1p1 _ _ _ _ _ (res_map_star D) hC
+
+omit [DecidableEq Y] in
+/-- **The conjugate of `c₁(3)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC1p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    cj (resC1p3 ν R C P M) = Sum.elim ![-(M ip iq * ci ν / 4),
+        -(M iq iq * ci ν / 2)] (R (-3) *ᵥ (colS M 1)) := by
+  rw [resC1p3, cj_elim]
   refine elim_ext ?_ ?_ ?_
-  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hC, swap_ip,
-      swap_iq]
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am hP,
+      swap_ip, swap_iq]
     ring
-  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hC, swap_ip,
-      swap_iq]
-  · rw [star_res_mulVec]; congr 1; exact star_colS_eq hC _
+  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am hP,
+      swap_ip, swap_iq]
+    ring
+  · rw [star_mulVec_map, hR]; congr 1
+    exact star_colS_eq hP _
 
 /-- The conjugate of `c₁(3)` in resolvent form (real harmonic data). -/
 @[tmio T, powerlib_foundation] theorem cj_c1_p3
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     cj (D.c1 3) = Sum.elim ![-(D.Am ip iq * ci D.ν / 4),
         -(D.Am iq iq * ci D.ν / 2)] (D.res (-3) *ᵥ (colS D.Am 1)) := by
-  rw [c1_p3, resC1p3, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am D hP,
-      swap_ip, swap_iq]
-    ring
-  · simp only [star_zero, star_neg, star_div₀, star_mul', star_ci, star_ofNat, hP, star_Am D hP,
-      swap_ip, swap_iq]
-    ring
-  · rw [star_res_mulVec]; congr 1
-    exact star_colS_eq hP _
+  rw [c1_p3]; exact cj_resC1p3 _ _ _ _ _ (res_map_star D) hP
 
 /-- The second-order harmonic `c₂(−3)` in resolvent form (real harmonic data). -/
 @[tmio T, powerlib_foundation] theorem c2_m3

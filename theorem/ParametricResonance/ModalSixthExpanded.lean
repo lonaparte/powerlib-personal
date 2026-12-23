@@ -26,8 +26,6 @@ path words `u L₁ ⋯ L_k w` through at most five resolvents `R(m) = (jmν − 
 (37423 and 34562 monomials as the groups list them; 28568 and 26197 once like terms of different
 groups are combined).
 
-* `mulVec_inl_split`: a modal matrix read at a critical row splits into the two critical columns
-  and the stable row.
 * `resA6x`, `resB6x`: the expanded sums (definitions: the sums of the groups).
 * `resA6_expanded`, `resB6_expanded`: `resA6 ν R 1 C P M = resA6x ν R C P M` and the same for
   `b₆`, for every `ν`, every family `R(m)` with `conj R(m) = R(−m)` and modal matrices of a real
@@ -50,16 +48,15 @@ Scope.
 Source: the wave-15 question of this library (`a₆`, `b₆` monomial by monomial, left open in
 `theorem/ParametricResonance/ModalSixthOrder.lean`, Scope); `ModalSixthOrder.resA6`,
 `ModalSixthOrder.resB6`, `ModalSixthOrder.coeffs6_resolvent_form`,
-`ModalSixthConjugates.solveR_p1_ip`, `ModalSixthConjugates.solveR_m1_iq`
+`ModalSixthOrder.solveR_p1_ip`, `ModalSixthOrder.solveR_m1_iq`, `ModalThirdOrder.mulVec_inl_split`
 (`theorem/ParametricResonance/ModalSixthOrder.lean`,
-`theorem/ParametricResonance/ModalSixthConjugates.lean`); Yakubovich–Starzhinskii, *Linear
+`theorem/ParametricResonance/ModalThirdOrder.lean`); Yakubovich–Starzhinskii, *Linear
 Differential Equations with Periodic Coefficients* (harmonic balance).
 
 Results.
 * `resA6_expanded`, `resB6_expanded` — `a₆`, `b₆` in resolvent form as expanded sums of path
   words, for real data.
 * `coeffs6_expanded` — the same for `aS D 6`, `bS D 6` of harmonic data of a real system.
-* `mulVec_inl_split` — the critical-row split of a modal matrix-vector product.
 
 Corrections.
 None: an expansion of `ModalSixthOrder.resA6`, `resB6`.
@@ -81,7 +78,6 @@ open ModalFifthHarmonicsNeg (resC4m3 resC4m1)
 open ModalFifthHarmonicsPos (resC4p1 resC4p3)
 open ModalSixthHarmonics (resC4m5 resC4p5)
 open ModalSixthOrder
-open ModalSixthConjugates
 open ModalSixthExpandedA1
 open ModalSixthExpandedA2
 open ModalSixthExpandedA3
@@ -102,15 +98,6 @@ open ModalSixthExpandedB8
 set_option linter.unusedSimpArgs false
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
-
-omit [DecidableEq Y] in
-/-- A modal matrix acting on any vector, read at a critical row: the critical columns and the
-stable row `rowS`. -/
-@[tmio T, powerlib_foundation] theorem mulVec_inl_split (X : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (s : Fin 2 ⊕ Y → ℂ) (a : Fin 2) :
-    (X *ᵥ s) (Sum.inl a) = X (Sum.inl a) ip * s ip + X (Sum.inl a) iq * s iq +
-      rowS X a ⬝ᵥ fun y => s (Sum.inr y) := by
-  simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fin.sum_univ_two, rowS]
 
 /-- **The sixth-order shift `a₆` as an expanded sum of path words**: the sum of the
 groups `resA6x1a`, `resA6x1b`, …, `resA6x8g` of `ModalSixthExpandedA1` … (each an explicit
@@ -187,15 +174,15 @@ all `R` with `conj R(m) = R(−m)` entrywise and all modal matrices of a real sy
   rw [resA6x1a_eq ν R C P M, resA6x1b_eq ν R C P M, resA6x1c_eq ν R C P M, resA6x1d_eq ν R C P M,
     resA6x2a_eq ν R C P M, resA6x2b_eq ν R C P M, resA6x2c_eq ν R C P M,
     resA6x2d_eq ν R C P M hR hC hP, resA6x2e_eq ν R C P M hR hC hP, resA6x3a_eq ν R C P M hR hC hP,
-    resA6x3b_eq ν R C P M hR hC hP, resA6x3c_eq ν R C P M hR hC hP, resA6x3d_eq ν R C P M hR hC hP,
+    resA6x3b_eq ν R C P M hR hC hP, resA6x3c_eq ν R C P M hR hC hP, resA6x3d_eq ν R C P M hR hP,
     resA6x3e_eq ν R C P M, resA6x3f_eq ν R C P M, resA6x4a_eq ν R C P M, resA6x4b_eq ν R C P M,
     resA6x4c_eq ν R C P M, resA6x4d_eq ν R C P M, resA6x4e_eq ν R C P M,
     resA6x5a_eq ν R C P M hR hC hP, resA6x5b_eq ν R C P M hR hC hP, resA6x5c_eq ν R C P M hR hC hP,
-    resA6x5d_eq ν R C P M hR hC hP, resA6x5e_eq ν R C P M, resA6x5f_eq ν R C P M hR hC hP,
+    resA6x5d_eq ν R C P M hR hC hP, resA6x5e_eq ν R C P M, resA6x5f_eq ν R C P M hR hC,
     resA6x6a_eq ν R C P M, resA6x6b_eq ν R C P M, resA6x6c_eq ν R C P M, resA6x6d_eq ν R C P M,
     resA6x7a_eq ν R C P M, resA6x7b_eq ν R C P M, resA6x7c_eq ν R C P M, resA6x7d_eq ν R C P M,
     resA6x7e_eq ν R C P M, resA6x8a_eq ν R C P M, resA6x8b_eq ν R C P M hR hC hP,
-    resA6x8c_eq ν R C P M hR hC hP, resA6x8d_eq ν R C P M hR hC hP, resA6x8e_eq ν R C P M hR hC hP,
+    resA6x8c_eq ν R C P M hR hC hP, resA6x8d_eq ν R C P M hR hC hP, resA6x8e_eq ν R C P M hR hP,
     resA6x8f_eq ν R C P M, resA6x8g_eq ν R C P M]
   rw [resA6, resC5p1, resC5m1, resC5p3]
   simp only [solveR_add, solveR_sub, z1, z2, z3, z4, z5, z6, z7, smul_zero, Matrix.mulVec_add,
@@ -248,15 +235,15 @@ all `R` with `conj R(m) = R(−m)` entrywise and all modal matrices of a real sy
   rw [resB6x1a_eq ν R C P M, resB6x1b_eq ν R C P M, resB6x1c_eq ν R C P M, resB6x1d_eq ν R C P M,
     resB6x1e_eq ν R C P M, resB6x2a_eq ν R C P M, resB6x2b_eq ν R C P M,
     resB6x2c_eq ν R C P M hR hC hP, resB6x2d_eq ν R C P M hR hC hP, resB6x2e_eq ν R C P M hR hC hP,
-    resB6x3a_eq ν R C P M hR hC hP, resB6x3b_eq ν R C P M, resB6x3c_eq ν R C P M hR hC hP,
+    resB6x3a_eq ν R C P M hR hC hP, resB6x3b_eq ν R C P M, resB6x3c_eq ν R C P M hR hC,
     resB6x3d_eq ν R C P M, resB6x3e_eq ν R C P M, resB6x3f_eq ν R C P M, resB6x4a_eq ν R C P M,
     resB6x4b_eq ν R C P M, resB6x4c_eq ν R C P M, resB6x4d_eq ν R C P M, resB6x4e_eq ν R C P M,
     resB6x4f_eq ν R C P M, resB6x5a_eq ν R C P M hR hC hP, resB6x5b_eq ν R C P M hR hC hP,
-    resB6x5c_eq ν R C P M hR hC hP, resB6x5d_eq ν R C P M hR hC hP, resB6x5e_eq ν R C P M hR hC hP,
+    resB6x5c_eq ν R C P M hR hC hP, resB6x5d_eq ν R C P M hR hC hP, resB6x5e_eq ν R C P M hR hP,
     resB6x6a_eq ν R C P M, resB6x6b_eq ν R C P M, resB6x6c_eq ν R C P M, resB6x6d_eq ν R C P M,
     resB6x7a_eq ν R C P M, resB6x7b_eq ν R C P M, resB6x7c_eq ν R C P M,
     resB6x7d_eq ν R C P M hR hC hP, resB6x7e_eq ν R C P M hR hC hP, resB6x8a_eq ν R C P M hR hC hP,
-    resB6x8b_eq ν R C P M hR hC hP, resB6x8c_eq ν R C P M hR hC hP, resB6x8d_eq ν R C P M hR hC hP]
+    resB6x8b_eq ν R C P M hR hC hP, resB6x8c_eq ν R C P M hR hC hP, resB6x8d_eq ν R C P M hR hP]
   rw [resB6, resC5m1, resC5m3, resC5p1]
   simp only [solveR_add, solveR_sub, z1, z2, z3, z4, z5, z6, z7, smul_zero, Matrix.mulVec_add,
     Matrix.mulVec_sub, Matrix.mulVec_zero, Pi.add_apply, Pi.sub_apply, Pi.zero_apply,

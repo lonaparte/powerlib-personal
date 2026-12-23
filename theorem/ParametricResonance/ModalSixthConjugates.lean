@@ -1,22 +1,20 @@
 import theorem.ParametricResonance.ModalSixthOrder
 
-/-! # Block cores at sixth order: the conjugated lower harmonics and the solve, by parts
+/-! # Block cores at sixth order: the conjugated fourth-order harmonics
 
 `ModalSixthOrder.resC5m3`, …, `resC5p3` build the fifth-order harmonics from the lower harmonics
 `c₁ … c₄` in resolvent form and their conjugates `cjS Γ (c_k(−m))`. For real data (`conj R(m) =
 R(−m)` entrywise, `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}`, `σ = swapS`) and
-`Γ = 1`, this file writes every conjugate that enters as a polynomial in the same atoms as the
-harmonics themselves (critical entries, `(jν)⁻¹`, path words), and the harmonic solve
-`ModalSixthOrder.solveR` part by part at `m = ±1, ±3`; `ModalSixthExpanded` uses them to expand
-`a₆`, `b₆`.
+`Γ = 1`, this file writes the conjugates of the fourth-order harmonics as polynomials in the same
+atoms as the harmonics themselves (critical entries, `(jν)⁻¹`, path words);
+`ModalSixthExpanded` uses them, with the conjugates of `c₁`, `c₂`, `c₃`
+(`ModalThirdOrder.cj_resC1m1`, …, `ModalFourthOrder.cj_resC2m3`, …,
+`ModalFifthThirdHarmonics.cj_resC3m3`, …) and the solve by parts (`ModalSixthOrder.solveR_m3`,
+…), to expand `a₆`, `b₆`.
 
-* `cjS_resC1m1`, `cjS_resC1p1`, `cjS_resC1p3`, `cjS_resC2m3`, …, `cjS_resC4p3`: `cjS 1 (c_k(m))`
-  is `Sum.elim ![p, q] (R(−m) v)` with `p`, `q`, `v` explicit polynomials in the critical
-  entries, `(jν)⁻¹` and path words through `R(−m)` and the other resolvents.
-* `solveR_m3`, `solveR_m1`, `solveR_p1`, `solveR_p3`: `solveR ν R m (p, q, w)` is
-  `(p (jν)⁻¹/(m − 1), q (jν)⁻¹/(m + 1), R(m) w)`, with the critical rows of `m = ±1` equal to `0`.
-* `solveR_p1_ip`, `solveR_m1_iq`: the critical rows along the kernel vanish.
-* `solveR_add`, `solveR_sub`: the solve is additive.
+* `cjS_resC4m3`, `cjS_resC4m1`, `cjS_resC4p1`, `cjS_resC4p3`: `cjS 1 (c₄(m))` is
+  `Sum.elim ![p, q] (R(−m) v)` with `p`, `q`, `v` explicit polynomials in the critical entries,
+  `(jν)⁻¹` and path words through `R(−m)` and the other resolvents.
 
 Scope.
 * Generic mathematics: any finite `Y`, any `ν`, any family of matrices `R(m)` with
@@ -25,20 +23,18 @@ Scope.
 * Generic mathematics; no model family.
 
 Source: the wave-15 question of this library (`a₆`, `b₆` as expanded sums of path words, left open
-in `theorem/ParametricResonance/ModalSixthOrder.lean`, Scope); `ModalSixthOrder.resC5m3`,
-`ModalThirdOrder.cj_elim`, `ModalThirdOrder.star_mulVec_map`, `ModalThirdOrder.star_rowS_eq`,
-`ModalFifthThirdHarmonics.star_dot` (`theorem/ParametricResonance/ModalSixthOrder.lean`,
+in `theorem/ParametricResonance/ModalSixthOrder.lean`, Scope); `ModalFifthHarmonicsNeg.resC4m3`,
+`ModalFifthHarmonicsPos.resC4p1`, `ModalThirdOrder.cj_elim`, `ModalThirdOrder.star_mulVec_map`,
+`ModalThirdOrder.star_rowS_eq`, `ModalThirdOrder.star_Am`, `ModalFifthThirdHarmonics.star_dot`
+(`theorem/ParametricResonance/ModalFifthHarmonicsNeg.lean`,
+`theorem/ParametricResonance/ModalFifthHarmonicsPos.lean`,
 `theorem/ParametricResonance/ModalThirdOrder.lean`,
-`theorem/ParametricResonance/ModalFourthOrder.lean`,
 `theorem/ParametricResonance/ModalFifthThirdHarmonics.lean`); symbolic evaluation of the harmonic
 recursion with non-commuting path words (checked numerically outside the library).
 
 Results.
-* `cjS_resC1m1`, `cjS_resC1p1`, `cjS_resC1p3`, `cjS_resC2m3`, `cjS_resC2m1`, `cjS_resC2p1`,
-  `cjS_resC2p3`, `cjS_resC3m3`, `cjS_resC3m1`, `cjS_resC3p1`, `cjS_resC3p3`, `cjS_resC4m3`,
-  `cjS_resC4m1`, `cjS_resC4p1`, `cjS_resC4p3` — the conjugated harmonics.
-* `solveR_m3`, `solveR_m1`, `solveR_p1`, `solveR_p3`, `solveR_p1_ip`, `solveR_m1_iq`,
-  `solveR_add`, `solveR_sub` — the solve by parts.
+* `cjS_resC4m3`, `cjS_resC4m1`, `cjS_resC4p1`, `cjS_resC4p3` — the conjugated fourth-order
+  harmonics.
 
 Corrections.
 None: identities of polynomials in path words.
@@ -53,7 +49,7 @@ namespace powerlib.ParametricResonance.ModalSixthConjugates
 open Matrix Complex
 open BlockThirdOrderClosedForm
 open ModalThirdOrder
-open ModalFourthOrder (pathW resC3m3 resC3m1 resC3p1 resC3p3)
+open ModalFourthOrder (pathW)
 open ModalFifthThirdHarmonics (star_dot)
 open ModalFifthHarmonicsNeg (resC4m3 resC4m1)
 open ModalFifthHarmonicsPos (resC4p1 resC4p3)
@@ -66,901 +62,11 @@ set_option linter.unusedTactic false
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
-omit [DecidableEq Y] in
-/-- The solve at `m = −3` by parts: `(−p (jν)⁻¹/4, −q (jν)⁻¹/2, R(−3) w)`. -/
-@[tmio T, powerlib_foundation] theorem solveR_m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
-    (w : Y → ℂ) : solveR ν R (-3) (Sum.elim ![x, y] w) =
-      Sum.elim ![-(x * ci ν / 4), -(y * ci ν / 2)] (R (-3) *ᵥ w) := by
-  refine elim_ext ?_ ?_ rfl <;> simp only [Sum.elim_inl, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.head_cons, ci] <;> push_cast <;> ring
-
-omit [DecidableEq Y] in
-/-- The solve at `m = −1` by parts: `(−p (jν)⁻¹/2, 0, R(−1) w)`. -/
-@[tmio T, powerlib_foundation] theorem solveR_m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
-    (w : Y → ℂ) : solveR ν R (-1) (Sum.elim ![x, y] w) =
-      Sum.elim ![-(x * ci ν / 2), 0] (R (-1) *ᵥ w) := by
-  refine elim_ext ?_ ?_ rfl <;> simp only [Sum.elim_inl, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.head_cons, ci] <;> push_cast <;> ring
-
-omit [DecidableEq Y] in
-/-- The solve at `m = 1` by parts: `(0, q (jν)⁻¹/2, R(1) w)`. -/
-@[tmio T, powerlib_foundation] theorem solveR_p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
-    (w : Y → ℂ) : solveR ν R 1 (Sum.elim ![x, y] w) =
-      Sum.elim ![0, y * ci ν / 2] (R 1 *ᵥ w) := by
-  refine elim_ext ?_ ?_ rfl <;> simp only [Sum.elim_inl, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.head_cons, ci] <;> push_cast <;> ring
-
-omit [DecidableEq Y] in
-/-- The solve at `m = 3` by parts: `(p (jν)⁻¹/2, q (jν)⁻¹/4, R(3) w)`. -/
-@[tmio T, powerlib_foundation] theorem solveR_p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
-    (w : Y → ℂ) : solveR ν R 3 (Sum.elim ![x, y] w) =
-      Sum.elim ![x * ci ν / 2, y * ci ν / 4] (R 3 *ᵥ w) := by
-  refine elim_ext ?_ ?_ rfl <;> simp only [Sum.elim_inl, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.head_cons, ci] <;> push_cast <;> ring
-
-omit [DecidableEq Y] in
-/-- The critical row `p` of the solve vanishes at `m = 1` (no component along the kernel). -/
-@[tmio T, powerlib_foundation] theorem solveR_p1_ip (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (v : Fin 2 ⊕ Y → ℂ) : solveR ν R 1 v ip = 0 := by
-  simp [solveR]
-
-omit [DecidableEq Y] in
-/-- The critical row `q` of the solve vanishes at `m = −1` (no component along the kernel). -/
-@[tmio T, powerlib_foundation] theorem solveR_m1_iq (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (v : Fin 2 ⊕ Y → ℂ) : solveR ν R (-1) v iq = 0 := by
-  simp [solveR]
-
-omit [DecidableEq Y] in
-/-- The solve is additive. -/
-@[tmio T, powerlib_foundation] theorem solveR_add (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (m : ℤ)
-    (u v : Fin 2 ⊕ Y → ℂ) : solveR ν R m (u + v) = solveR ν R m u + solveR ν R m v := by
-  rw [solveR, solveR, solveR, elim_add]
-  refine elim_ext ?_ ?_ ?_
-  · simp [add_div]
-  · simp [add_div]
-  · rw [← Matrix.mulVec_add]; rfl
-
-omit [DecidableEq Y] in
-/-- The solve commutes with subtraction. -/
-@[tmio T, powerlib_foundation] theorem solveR_sub (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (m : ℤ)
-    (u v : Fin 2 ⊕ Y → ℂ) : solveR ν R m (u - v) = solveR ν R m u - solveR ν R m v := by
-  rw [solveR, solveR, solveR, elim_sub]
-  refine elim_ext ?_ ?_ ?_
-  · simp [sub_div]
-  · simp [sub_div]
-  · rw [← Matrix.mulVec_sub]; rfl
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c1(-1)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalThirdOrder.resC1m1` is a polynomial in the same atoms, through `R(1)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC1m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (_hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC1m1 ν R C P M) =
-      Sum.elim ![0, P iq iq * ci ν / 2] (R 1 *ᵥ ((colS P 1))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC1m1, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c1(1)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalThirdOrder.resC1p1` is a polynomial in the same atoms, through `R(-1)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC1p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC1p1 ν R C P M) =
-      Sum.elim ![-C ip iq * ci ν / 2, 0] (R (-1) *ᵥ ((colS C 1))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC1p1, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c1(3)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalThirdOrder.resC1p3` is a polynomial in the same atoms, through `R(-3)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC1p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (_hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC1p3 ν R C P M) =
-      Sum.elim ![-M ip iq * ci ν / 4, -M iq iq * ci ν / 2] (R (-3) *ᵥ ((colS M 1))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC1p3, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c2(-3)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalThirdOrder.resC2m3` is a polynomial in the same atoms, through `R(3)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC2m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (_hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC2m3 ν R C P M) =
-      Sum.elim ![path1 R 1 (rowS P 0) (colS P 1) * ci ν / 2 - P ip ip * P ip iq *
-      ci ν ^ (2 : ℕ) / 4 + P ip iq * P iq iq * ci ν ^ (2 : ℕ) / 4, P iq iq ^ (2 : ℕ) *
-      ci ν ^ (2 : ℕ) / 8 + path1 R 1 (rowS P 1) (colS P 1) * ci ν / 4 - P ip iq * P iq ip *
-      ci ν ^ (2 : ℕ) / 16] (R 3 *ᵥ ((P iq iq * ci ν / 2) • (colS P 1) + (-P ip iq) • (R 3 *ᵥ
-      (colS P 0)) + (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC2m3, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c2(-1)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalThirdOrder.resC2m1` is a polynomial in the same atoms, through `R(1)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC2m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC2m1 ν R C P M) =
-      Sum.elim ![0, path1 R 1 (rowS C 1) (colS P 1) * ci ν / 2 +
-      path1 R (-1) (rowS P 1) (colS C 1) * ci ν / 2 - C ip iq * P iq ip * ci ν ^ (2 : ℕ) / 4 -
-      C iq ip * P ip iq * ci ν ^ (2 : ℕ) / 4] (R 1 *ᵥ ((P iq iq * ci ν / 2) • (colS C 1) +
-      (-C ip iq * ci ν / 2) • (colS P 0) + (-P ip iq) • (R 1 *ᵥ (colS C 0)) + (-C iq iq) • (R 1 *ᵥ
-      (colS P 1)) + (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1))) + (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
-      (colS C 1))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC2m1, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c2(1)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalThirdOrder.resC2p1` is a polynomial in the same atoms, through `R(-1)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC2p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC2p1 ν R C P M) =
-      Sum.elim ![-path1 R (-1) (rowS C 0) (colS C 1) * ci ν / 2 - path1 R 1 (rowS M 0) (colS P 1) *
-      ci ν / 2 - path1 R (-3) (rowS P 0) (colS M 1) * ci ν / 2 + C ip ip * C ip iq *
-      ci ν ^ (2 : ℕ) / 4 - C ip iq * C iq iq * ci ν ^ (2 : ℕ) / 4 + P ip ip * M ip iq *
-      ci ν ^ (2 : ℕ) / 8 - P ip iq * M ip ip * ci ν ^ (2 : ℕ) / 4 + P ip iq * M iq iq *
-      ci ν ^ (2 : ℕ) / 4 - P iq iq * M ip iq * ci ν ^ (2 : ℕ) / 4, 0] (R (-1) *ᵥ ((-C ip iq *
-      ci ν / 2) • (colS C 0) + (P iq iq * ci ν / 2) • (colS M 1) + (-M ip iq * ci ν / 4) •
-      (colS P 0) + (-M iq iq * ci ν / 2) • (colS P 1) + (-C iq iq) • (R (-1) *ᵥ (colS C 1)) +
-      (-P ip iq) • (R (-1) *ᵥ (colS M 0)) + (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))) + (M.toBlocks₂₂
-      *ᵥ (R 1 *ᵥ (colS P 1))) + (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC2p1, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c2(3)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalThirdOrder.resC2p3` is a polynomial in the same atoms, through `R(-3)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC2p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC2p3 ν R C P M) =
-      Sum.elim ![-path1 R (-3) (rowS C 0) (colS M 1) * ci ν / 4 -
-      path1 R (-1) (rowS M 0) (colS C 1) * ci ν / 4 + C ip ip * M ip iq * ci ν ^ (2 : ℕ) / 16 +
-      C ip iq * M ip ip * ci ν ^ (2 : ℕ) / 8 + C ip iq * M iq iq * ci ν ^ (2 : ℕ) / 8 - C iq iq *
-      M ip iq * ci ν ^ (2 : ℕ) / 16, -path1 R (-3) (rowS C 1) (colS M 1) * ci ν / 2 -
-      path1 R (-1) (rowS M 1) (colS C 1) * ci ν / 2 + C ip iq * M iq ip * ci ν ^ (2 : ℕ) / 4 +
-      C iq ip * M ip iq * ci ν ^ (2 : ℕ) / 8] (R (-3) *ᵥ ((-M ip iq * ci ν / 4) • (colS C 0) +
-      (-M iq iq * ci ν / 2) • (colS C 1) + (-C ip iq * ci ν / 2) • (colS M 0) + (-C iq iq) • (R (-3)
-      *ᵥ (colS M 1)) + (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))) + (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
-      (colS C 1))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC2p3, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c3(-3)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalFourthOrder.resC3m3` is a polynomial in the same atoms, through `R(3)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC3m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC3m3 ν R C P M) =
-      Sum.elim ![path2 R 3 1 (rowS C 0) P.toBlocks₂₂ (colS P 1) * ci ν / 2 +
-      path2 R 1 1 (rowS P 0) C.toBlocks₂₂ (colS P 1) * ci ν / 2 +
-      path2 R 1 (-1) (rowS P 0) P.toBlocks₂₂ (colS C 1) * ci ν / 2 + C ip ip *
-      path1 R 1 (rowS P 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + C ip iq * P ip ip ^ (2 : ℕ) *
-      ci ν ^ (3 : ℕ) / 8 + C ip iq * P iq iq ^ (2 : ℕ) * ci ν ^ (3 : ℕ) / 16 - C ip iq *
-      path1 R 1 (rowS P 0) (colS P 0) * ci ν ^ (2 : ℕ) / 4 + C ip iq *
-      path1 R 1 (rowS P 1) (colS P 1) * ci ν ^ (2 : ℕ) / 8 - C iq ip * P ip iq ^ (2 : ℕ) *
-      ci ν ^ (3 : ℕ) / 4 - C iq iq * path1 R 1 (rowS P 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 -
-      C iq iq * pathSq R 1 (rowS P 0) (colS P 1) * ci ν / 2 - P ip ip *
-      path1 R 1 (rowS C 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 - P ip ip *
-      path1 R (-1) (rowS P 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - P ip iq *
-      path1 R 3 (rowS C 0) (colS P 0) * ci ν ^ (2 : ℕ) / 4 + P ip iq *
-      path1 R 1 (rowS C 1) (colS P 1) * ci ν ^ (2 : ℕ) / 4 - P ip iq *
-      path1 R 1 (rowS P 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + P ip iq *
-      path1 R (-1) (rowS P 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - P ip iq *
-      pathSq R 3 (rowS C 0) (colS P 0) * ci ν / 2 - P ip iq * pathSq R 1 (rowS P 0) (colS C 0) *
-      ci ν / 2 + P iq iq * path1 R 3 (rowS C 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + P iq iq *
-      path1 R 1 (rowS P 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - C ip ip * P ip ip * P ip iq *
-      ci ν ^ (3 : ℕ) / 8 + C ip ip * P ip iq * P iq iq * ci ν ^ (3 : ℕ) / 8 - C ip iq * P ip ip *
-      P iq iq * ci ν ^ (3 : ℕ) / 8 - 7 * C ip iq * P ip iq * P iq ip * ci ν ^ (3 : ℕ) / 32 +
-      C iq iq * P ip ip * P ip iq * ci ν ^ (3 : ℕ) / 8 - C iq iq * P ip iq * P iq iq *
-      ci ν ^ (3 : ℕ) / 8, path2 R 3 1 (rowS C 1) P.toBlocks₂₂ (colS P 1) * ci ν / 4 +
-      path2 R 1 1 (rowS P 1) C.toBlocks₂₂ (colS P 1) * ci ν / 4 +
-      path2 R 1 (-1) (rowS P 1) P.toBlocks₂₂ (colS C 1) * ci ν / 4 - C ip iq *
-      path1 R 1 (rowS P 1) (colS P 0) * ci ν ^ (2 : ℕ) / 8 + C iq ip *
-      path1 R 1 (rowS P 0) (colS P 1) * ci ν ^ (2 : ℕ) / 8 - C iq iq *
-      pathSq R 1 (rowS P 1) (colS P 1) * ci ν / 4 - P ip iq * path1 R 3 (rowS C 1) (colS P 0) *
-      ci ν ^ (2 : ℕ) / 16 - P ip iq * path1 R 1 (rowS P 1) (colS C 0) * ci ν ^ (2 : ℕ) / 16 -
-      P ip iq * pathSq R 3 (rowS C 1) (colS P 0) * ci ν / 4 - P ip iq *
-      pathSq R 1 (rowS P 1) (colS C 0) * ci ν / 4 - P iq ip * path1 R 1 (rowS C 0) (colS P 1) *
-      ci ν ^ (2 : ℕ) / 16 - P iq ip * path1 R (-1) (rowS P 0) (colS C 1) * ci ν ^ (2 : ℕ) / 16 +
-      P iq iq * path1 R 1 (rowS C 1) (colS P 1) * ci ν ^ (2 : ℕ) / 8 + P iq iq *
-      path1 R 3 (rowS C 1) (colS P 1) * ci ν ^ (2 : ℕ) / 8 + P iq iq *
-      path1 R 1 (rowS P 1) (colS C 1) * ci ν ^ (2 : ℕ) / 8 + P iq iq *
-      path1 R (-1) (rowS P 1) (colS C 1) * ci ν ^ (2 : ℕ) / 8 + C ip ip * P ip iq * P iq ip *
-      ci ν ^ (3 : ℕ) / 64 + C ip iq * P ip ip * P iq ip * ci ν ^ (3 : ℕ) / 32 - 3 * C ip iq *
-      P iq ip * P iq iq * ci ν ^ (3 : ℕ) / 32 - 3 * C iq ip * P ip ip * P ip iq *
-      ci ν ^ (3 : ℕ) / 32 - C iq ip * P ip iq * P iq iq * ci ν ^ (3 : ℕ) / 32 - C iq iq * P ip iq *
-      P iq ip * ci ν ^ (3 : ℕ) / 64] (R 3 *ᵥ ((path1 R 1 (rowS P 0) (colS P 1) * ci ν / 2 -
-      P ip ip * P ip iq * ci ν ^ (2 : ℕ) / 4 + P ip iq * P iq iq * ci ν ^ (2 : ℕ) / 4) •
-      (colS C 0) + (P iq iq ^ (2 : ℕ) * ci ν ^ (2 : ℕ) / 8 + path1 R 1 (rowS P 1) (colS P 1) *
-      ci ν / 4 - P ip iq * P iq ip * ci ν ^ (2 : ℕ) / 16) • (colS C 1) +
-      (path1 R 1 (rowS C 1) (colS P 1) * ci ν / 2 + path1 R (-1) (rowS P 1) (colS C 1) * ci ν / 2 -
-      C ip iq * P iq ip * ci ν ^ (2 : ℕ) / 4 - C iq ip * P ip iq * ci ν ^ (2 : ℕ) / 4) •
-      (colS P 1) + (-P ip ip * P ip iq * ci ν / 2) • (R 3 *ᵥ (colS C 0)) + (-P ip iq * P iq ip *
-      ci ν / 4) • (R 3 *ᵥ (colS C 1)) + (-path1 R 1 (rowS C 0) (colS P 1) -
-      path1 R (-1) (rowS P 0) (colS C 1) + C ip iq * P ip ip * ci ν / 2 - C ip iq * P iq iq *
-      ci ν / 2) • (R 3 *ᵥ (colS P 0)) + (-C iq ip * P ip iq * ci ν / 2 - C iq iq * P iq iq *
-      ci ν / 2) • (R 3 *ᵥ (colS P 1)) + (P iq iq * ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ
-      (colS P 1))) + (P iq iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 1))) + (-C ip iq *
-      ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 0))) + (C ip ip * P ip iq + C iq iq * P ip iq) •
-      (R 3 *ᵥ (R 3 *ᵥ (colS P 0))) + (-P ip iq) • (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (R 3 *ᵥ (colS P 0)))) +
-      (-P ip iq) • (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS C 0)))) + (-C iq iq) • (P.toBlocks₂₂ *ᵥ
-      (R 1 *ᵥ (R 1 *ᵥ (colS P 1)))) + (-P ip iq) • (R 3 *ᵥ (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 0)))) +
-      (-P ip iq) • (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)))) + (-C iq iq) • (R 3 *ᵥ
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1)))) + (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ
-      (colS P 1))))) + (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1))))) +
-      (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC3m3, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c3(-1)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalFourthOrder.resC3m1` is a polynomial in the same atoms, through `R(1)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC3m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC3m1 ν R C P M) =
-      Sum.elim ![0, path2 R 1 1 (rowS C 1) C.toBlocks₂₂ (colS P 1) * ci ν / 2 +
-      path2 R 1 (-1) (rowS C 1) P.toBlocks₂₂ (colS C 1) * ci ν / 2 +
-      path2 R 3 1 (rowS M 1) P.toBlocks₂₂ (colS P 1) * ci ν / 2 +
-      path2 R (-1) (-1) (rowS P 1) C.toBlocks₂₂ (colS C 1) * ci ν / 2 +
-      path2 R (-1) 1 (rowS P 1) M.toBlocks₂₂ (colS P 1) * ci ν / 2 +
-      path2 R (-1) (-3) (rowS P 1) P.toBlocks₂₂ (colS M 1) * ci ν / 2 - C ip iq *
-      path1 R 1 (rowS C 1) (colS P 0) * ci ν ^ (2 : ℕ) / 4 - C ip iq *
-      path1 R (-1) (rowS P 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 - C iq ip *
-      path1 R 1 (rowS C 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 - C iq ip *
-      path1 R (-1) (rowS P 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - C iq iq *
-      pathSq R 1 (rowS C 1) (colS P 1) * ci ν / 2 - C iq iq * pathSq R (-1) (rowS P 1) (colS C 1) *
-      ci ν / 2 - P ip iq * path1 R 1 (rowS C 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 - P ip iq *
-      path1 R 3 (rowS M 1) (colS P 0) * ci ν ^ (2 : ℕ) / 4 - P ip iq *
-      path1 R (-1) (rowS P 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - P ip iq *
-      pathSq R 1 (rowS C 1) (colS C 0) * ci ν / 2 - P ip iq * pathSq R 3 (rowS M 1) (colS P 0) *
-      ci ν / 2 - P ip iq * pathSq R (-1) (rowS P 1) (colS M 0) * ci ν / 2 - P iq ip *
-      path1 R (-1) (rowS C 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - P iq ip *
-      path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 - P iq ip *
-      path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ (2 : ℕ) / 4 + P iq iq ^ (2 : ℕ) * M iq iq *
-      ci ν ^ (3 : ℕ) / 16 + P iq iq * path1 R 1 (rowS C 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 -
-      P iq iq * path1 R (-1) (rowS C 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - P iq iq *
-      path1 R 1 (rowS M 1) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + P iq iq *
-      path1 R 3 (rowS M 1) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + P iq iq *
-      path1 R (-1) (rowS P 1) (colS M 1) * ci ν ^ (2 : ℕ) / 4 - P iq iq *
-      path1 R (-3) (rowS P 1) (colS M 1) * ci ν ^ (2 : ℕ) / 4 - M ip iq *
-      path1 R (-1) (rowS P 1) (colS P 0) * ci ν ^ (2 : ℕ) / 8 + M iq ip *
-      path1 R 1 (rowS P 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + M iq iq *
-      path1 R 1 (rowS P 1) (colS P 1) * ci ν ^ (2 : ℕ) / 8 - M iq iq *
-      path1 R (-1) (rowS P 1) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + C ip ip * C ip iq * P iq ip *
-      ci ν ^ (3 : ℕ) / 8 + C ip ip * C iq ip * P ip iq * ci ν ^ (3 : ℕ) / 8 + C ip iq * C iq ip *
-      P ip ip * ci ν ^ (3 : ℕ) / 8 - C ip iq * C iq iq * P iq ip * ci ν ^ (3 : ℕ) / 8 - C iq ip *
-      C iq iq * P ip iq * ci ν ^ (3 : ℕ) / 8 - P ip ip * P ip iq * M iq ip * ci ν ^ (3 : ℕ) / 4 +
-      P ip ip * P iq ip * M ip iq * ci ν ^ (3 : ℕ) / 16 + P ip iq * P iq ip * M iq iq *
-      ci ν ^ (3 : ℕ) / 32 + P ip iq * P iq iq * M iq ip * ci ν ^ (3 : ℕ) / 4 - P iq ip * P iq iq *
-      M ip iq * ci ν ^ (3 : ℕ) / 16] (R 1 *ᵥ ((path1 R 1 (rowS C 1) (colS P 1) * ci ν / 2 +
-      path1 R (-1) (rowS P 1) (colS C 1) * ci ν / 2 - C ip iq * P iq ip * ci ν ^ (2 : ℕ) / 4 -
-      C iq ip * P ip iq * ci ν ^ (2 : ℕ) / 4) • (colS C 1) + (path1 R 1 (rowS P 0) (colS P 1) *
-      ci ν / 2 - P ip ip * P ip iq * ci ν ^ (2 : ℕ) / 4 + P ip iq * P iq iq * ci ν ^ (2 : ℕ) / 4) •
-      (colS M 0) + (P iq iq ^ (2 : ℕ) * ci ν ^ (2 : ℕ) / 8 + path1 R 1 (rowS P 1) (colS P 1) *
-      ci ν / 4 - P ip iq * P iq ip * ci ν ^ (2 : ℕ) / 16) • (colS M 1) +
-      (-path1 R (-1) (rowS C 0) (colS C 1) * ci ν / 2 - path1 R 1 (rowS M 0) (colS P 1) * ci ν / 2 -
-      path1 R (-3) (rowS P 0) (colS M 1) * ci ν / 2 + C ip ip * C ip iq * ci ν ^ (2 : ℕ) / 4 -
-      C ip iq * C iq iq * ci ν ^ (2 : ℕ) / 4 + P ip ip * M ip iq * ci ν ^ (2 : ℕ) / 8 - P ip iq *
-      M ip ip * ci ν ^ (2 : ℕ) / 4 + P ip iq * M iq iq * ci ν ^ (2 : ℕ) / 4 - P iq iq * M ip iq *
-      ci ν ^ (2 : ℕ) / 4) • (colS P 0) + (-path1 R 1 (rowS C 0) (colS P 1) -
-      path1 R (-1) (rowS P 0) (colS C 1) + C ip iq * P ip ip * ci ν / 2 - C ip iq * P iq iq *
-      ci ν / 2) • (R 1 *ᵥ (colS C 0)) + (-C iq ip * P ip iq * ci ν / 2 - C iq iq * P iq iq *
-      ci ν / 2) • (R 1 *ᵥ (colS C 1)) + (-P ip ip * P ip iq * ci ν / 2) • (R 1 *ᵥ (colS M 0)) +
-      (-P ip iq * P iq ip * ci ν / 4) • (R 1 *ᵥ (colS M 1)) + (C ip iq * C iq iq * ci ν / 2 +
-      P ip iq * M ip ip * ci ν / 2) • (R 1 *ᵥ (colS P 0)) + (-path1 R (-1) (rowS C 1) (colS C 1) -
-      path1 R 1 (rowS M 1) (colS P 1) - path1 R (-3) (rowS P 1) (colS M 1) + C ip iq * C iq ip *
-      ci ν / 2 + P iq ip * M ip iq * ci ν / 4) • (R 1 *ᵥ (colS P 1)) + (P iq iq * ci ν / 2) •
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 1))) + (-C ip iq * ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ
-      (colS P 0))) + (P iq iq * ci ν / 2) • (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (colS P 1))) + (-C ip iq *
-      ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 0))) + (P iq iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ
-      (R (-1) *ᵥ (colS M 1))) + (-M ip iq * ci ν / 4) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS P 0))) +
-      (-M iq iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS P 1))) + (C ip ip * P ip iq +
-      C iq iq * P ip iq) • (R 1 *ᵥ (R 1 *ᵥ (colS C 0))) + (C iq iq ^ (2 : ℕ) + P ip iq * M iq ip) •
-      (R 1 *ᵥ (R 1 *ᵥ (colS P 1))) + (-P ip iq) • (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS C 0)))) +
-      (-C iq iq) • (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS P 1)))) + (-P ip iq) • (M.toBlocks₂₂ *ᵥ
-      (R 3 *ᵥ (R 3 *ᵥ (colS P 0)))) + (-C iq iq) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ
-      (colS C 1)))) + (-P ip iq) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ (colS M 0)))) +
-      (-P ip iq) • (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)))) + (-C iq iq) • (R 1 *ᵥ
-      (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1)))) + (-P ip iq) • (R 1 *ᵥ (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ
-      (colS P 0)))) + (-C iq iq) • (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-P ip iq) •
-      (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)))) + (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ
-      (R 1 *ᵥ (colS P 1))))) + (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))) +
-      (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1))))) + (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
-      (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))) + (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1
-      *ᵥ (colS P 1))))) + (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1)))))))
-      := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC3m1, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c3(1)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalFourthOrder.resC3p1` is a polynomial in the same atoms, through `R(-1)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC3p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC3p1 ν R C P M) =
-      Sum.elim ![-path2 R (-1) (-1) (rowS C 0) C.toBlocks₂₂ (colS C 1) * ci ν / 2 -
-      path2 R (-1) 1 (rowS C 0) M.toBlocks₂₂ (colS P 1) * ci ν / 2 -
-      path2 R (-1) (-3) (rowS C 0) P.toBlocks₂₂ (colS M 1) * ci ν / 2 -
-      path2 R 1 1 (rowS M 0) C.toBlocks₂₂ (colS P 1) * ci ν / 2 -
-      path2 R 1 (-1) (rowS M 0) P.toBlocks₂₂ (colS C 1) * ci ν / 2 -
-      path2 R (-3) (-3) (rowS P 0) C.toBlocks₂₂ (colS M 1) * ci ν / 2 -
-      path2 R (-3) (-1) (rowS P 0) M.toBlocks₂₂ (colS C 1) * ci ν / 2 - C ip ip ^ (2 : ℕ) *
-      C ip iq * ci ν ^ (3 : ℕ) / 8 + C ip ip * path1 R (-1) (rowS C 0) (colS C 1) *
-      ci ν ^ (2 : ℕ) / 4 + C ip ip * path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 +
-      C ip ip * path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ (2 : ℕ) / 4 + C ip iq ^ (2 : ℕ) *
-      C iq ip * ci ν ^ (3 : ℕ) / 8 - C ip iq * C iq iq ^ (2 : ℕ) * ci ν ^ (3 : ℕ) / 8 + C ip iq *
-      path1 R (-1) (rowS C 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 - C ip iq *
-      path1 R (-1) (rowS C 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 + C ip iq *
-      path1 R 1 (rowS M 0) (colS P 0) * ci ν ^ (2 : ℕ) / 4 - C ip iq *
-      path1 R 1 (rowS M 1) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + C ip iq *
-      path1 R (-3) (rowS P 0) (colS M 0) * ci ν ^ (2 : ℕ) / 4 - C ip iq *
-      path1 R (-3) (rowS P 1) (colS M 1) * ci ν ^ (2 : ℕ) / 4 - C iq iq *
-      path1 R (-1) (rowS C 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - C iq iq *
-      path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 - C iq iq *
-      path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ (2 : ℕ) / 4 + C iq iq *
-      pathSq R (-1) (rowS C 0) (colS C 1) * ci ν / 2 + C iq iq * pathSq R 1 (rowS M 0) (colS P 1) *
-      ci ν / 2 + C iq iq * pathSq R (-3) (rowS P 0) (colS M 1) * ci ν / 2 + P ip ip *
-      path1 R (-3) (rowS C 0) (colS M 1) * ci ν ^ (2 : ℕ) / 8 + P ip ip *
-      path1 R (-1) (rowS M 0) (colS C 1) * ci ν ^ (2 : ℕ) / 8 - P ip iq *
-      path1 R (-1) (rowS C 0) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + P ip iq *
-      path1 R (-3) (rowS C 1) (colS M 1) * ci ν ^ (2 : ℕ) / 4 - P ip iq *
-      path1 R 1 (rowS M 0) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + P ip iq *
-      path1 R (-1) (rowS M 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 + P ip iq *
-      pathSq R (-1) (rowS C 0) (colS M 0) * ci ν / 2 + P ip iq * pathSq R 1 (rowS M 0) (colS C 0) *
-      ci ν / 2 - P iq iq * path1 R (-1) (rowS C 0) (colS M 1) * ci ν ^ (2 : ℕ) / 4 - P iq iq *
-      path1 R 1 (rowS M 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - M ip ip *
-      path1 R 1 (rowS C 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 - M ip ip *
-      path1 R (-1) (rowS P 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 + M ip iq *
-      path1 R (-1) (rowS C 0) (colS P 0) * ci ν ^ (2 : ℕ) / 8 - M ip iq *
-      path1 R 1 (rowS C 1) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + M ip iq *
-      path1 R (-3) (rowS P 0) (colS C 0) * ci ν ^ (2 : ℕ) / 8 - M ip iq *
-      path1 R (-1) (rowS P 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 + M iq iq *
-      path1 R (-1) (rowS C 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + M iq iq *
-      path1 R (-3) (rowS P 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 + C ip ip * C ip iq * C iq iq *
-      ci ν ^ (3 : ℕ) / 4 - 3 * C ip ip * P ip ip * M ip iq * ci ν ^ (3 : ℕ) / 32 + C ip ip *
-      P ip iq * M ip ip * ci ν ^ (3 : ℕ) / 8 - C ip ip * P ip iq * M iq iq * ci ν ^ (3 : ℕ) / 8 +
-      C ip ip * P iq iq * M ip iq * ci ν ^ (3 : ℕ) / 8 + C ip iq * P ip ip * M ip ip *
-      ci ν ^ (3 : ℕ) / 16 - C ip iq * P ip ip * M iq iq * ci ν ^ (3 : ℕ) / 16 - C ip iq * P ip iq *
-      M iq ip * ci ν ^ (3 : ℕ) / 4 + 3 * C ip iq * P iq ip * M ip iq * ci ν ^ (3 : ℕ) / 16 -
-      C ip iq * P iq iq * M ip ip * ci ν ^ (3 : ℕ) / 8 - C iq ip * P ip iq * M ip iq *
-      ci ν ^ (3 : ℕ) / 16 + 3 * C iq iq * P ip ip * M ip iq * ci ν ^ (3 : ℕ) / 32 - C iq iq *
-      P ip iq * M ip ip * ci ν ^ (3 : ℕ) / 8 + C iq iq * P ip iq * M iq iq * ci ν ^ (3 : ℕ) / 8 -
-      C iq iq * P iq iq * M ip iq * ci ν ^ (3 : ℕ) / 8, 0] (R (-1) *ᵥ
-      ((-path1 R (-1) (rowS C 0) (colS C 1) * ci ν / 2 - path1 R 1 (rowS M 0) (colS P 1) *
-      ci ν / 2 - path1 R (-3) (rowS P 0) (colS M 1) * ci ν / 2 + C ip ip * C ip iq *
-      ci ν ^ (2 : ℕ) / 4 - C ip iq * C iq iq * ci ν ^ (2 : ℕ) / 4 + P ip ip * M ip iq *
-      ci ν ^ (2 : ℕ) / 8 - P ip iq * M ip ip * ci ν ^ (2 : ℕ) / 4 + P ip iq * M iq iq *
-      ci ν ^ (2 : ℕ) / 4 - P iq iq * M ip iq * ci ν ^ (2 : ℕ) / 4) • (colS C 0) +
-      (path1 R 1 (rowS C 1) (colS P 1) * ci ν / 2 + path1 R (-1) (rowS P 1) (colS C 1) * ci ν / 2 -
-      C ip iq * P iq ip * ci ν ^ (2 : ℕ) / 4 - C iq ip * P ip iq * ci ν ^ (2 : ℕ) / 4) •
-      (colS M 1) + (-path1 R (-3) (rowS C 0) (colS M 1) * ci ν / 4 -
-      path1 R (-1) (rowS M 0) (colS C 1) * ci ν / 4 + C ip ip * M ip iq * ci ν ^ (2 : ℕ) / 16 +
-      C ip iq * M ip ip * ci ν ^ (2 : ℕ) / 8 + C ip iq * M iq iq * ci ν ^ (2 : ℕ) / 8 - C iq iq *
-      M ip iq * ci ν ^ (2 : ℕ) / 16) • (colS P 0) + (-path1 R (-3) (rowS C 1) (colS M 1) *
-      ci ν / 2 - path1 R (-1) (rowS M 1) (colS C 1) * ci ν / 2 + C ip iq * M iq ip *
-      ci ν ^ (2 : ℕ) / 4 + C iq ip * M ip iq * ci ν ^ (2 : ℕ) / 8) • (colS P 1) + (C ip iq *
-      C iq iq * ci ν / 2 + P ip iq * M ip ip * ci ν / 2) • (R (-1) *ᵥ (colS C 0)) +
-      (-path1 R (-1) (rowS C 1) (colS C 1) - path1 R 1 (rowS M 1) (colS P 1) -
-      path1 R (-3) (rowS P 1) (colS M 1) + C ip iq * C iq ip * ci ν / 2 + P iq ip * M ip iq *
-      ci ν / 4) • (R (-1) *ᵥ (colS C 1)) + (-path1 R 1 (rowS C 0) (colS P 1) -
-      path1 R (-1) (rowS P 0) (colS C 1) + C ip iq * P ip ip * ci ν / 2 - C ip iq * P iq iq *
-      ci ν / 2) • (R (-1) *ᵥ (colS M 0)) + (-C iq ip * P ip iq * ci ν / 2 - C iq iq * P iq iq *
-      ci ν / 2) • (R (-1) *ᵥ (colS M 1)) + (C iq iq * M ip iq * ci ν / 4) • (R (-1) *ᵥ (colS P 0)) +
-      (C iq iq * M iq iq * ci ν / 2) • (R (-1) *ᵥ (colS P 1)) + (-C ip iq * ci ν / 2) •
-      (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 0))) + (P iq iq * ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
-      (colS M 1))) + (-M ip iq * ci ν / 4) • (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS P 0))) + (-M iq iq *
-      ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS P 1))) + (P iq iq * ci ν / 2) • (M.toBlocks₂₂ *ᵥ
-      (R 1 *ᵥ (colS C 1))) + (-C ip iq * ci ν / 2) • (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 0))) +
-      (-M ip iq * ci ν / 4) • (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS C 0))) + (-M iq iq * ci ν / 2) •
-      (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS C 1))) + (-C ip iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
-      (colS M 0))) + (C iq iq ^ (2 : ℕ) + P ip iq * M iq ip) • (R (-1) *ᵥ (R (-1) *ᵥ (colS C 1))) +
-      (C ip ip * P ip iq + C iq iq * P ip iq) • (R (-1) *ᵥ (R (-1) *ᵥ (colS M 0))) + (-C iq iq) •
-      (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-P ip iq) • (C.toBlocks₂₂ *ᵥ (R (-1)
-      *ᵥ (R (-1) *ᵥ (colS M 0)))) + (-P ip iq) • (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS C 0)))) +
-      (-C iq iq) • (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ (colS P 1)))) + (-C iq iq) • (P.toBlocks₂₂ *ᵥ
-      (R (-3) *ᵥ (R (-3) *ᵥ (colS M 1)))) + (-C iq iq) • (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
-      (colS C 1)))) + (-P ip iq) • (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)))) +
-      (-P ip iq) • (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS C 0)))) + (-C iq iq) • (R (-1) *ᵥ
-      (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1)))) + (-C iq iq) • (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
-      (colS M 1)))) + (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))) +
-      (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1))))) + (C.toBlocks₂₂ *ᵥ (R (-1)
-      *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))) + (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1
-      *ᵥ (colS P 1))))) + (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))) +
-      (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))) + (P.toBlocks₂₂ *ᵥ
-      (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC3p1, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
-set_option maxHeartbeats 64000000 in
-set_option maxRecDepth 20000 in
-/-- **The conjugate of `c3(3)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
-`conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalFourthOrder.resC3p3` is a polynomial in the same atoms, through `R(-3)`. -/
-@[tmio T, powerlib_foundation] theorem cjS_resC3p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
-    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
-    (hR : ∀ m, (R m).map star = R (-m))
-    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
-    cjS 1 (resC3p3 ν R C P M) =
-      Sum.elim ![-path2 R (-3) (-3) (rowS C 0) C.toBlocks₂₂ (colS M 1) * ci ν / 4 -
-      path2 R (-3) (-1) (rowS C 0) M.toBlocks₂₂ (colS C 1) * ci ν / 4 -
-      path2 R (-1) (-1) (rowS M 0) C.toBlocks₂₂ (colS C 1) * ci ν / 4 -
-      path2 R (-1) 1 (rowS M 0) M.toBlocks₂₂ (colS P 1) * ci ν / 4 -
-      path2 R (-1) (-3) (rowS M 0) P.toBlocks₂₂ (colS M 1) * ci ν / 4 -
-      path2 R (-5) (-3) (rowS P 0) M.toBlocks₂₂ (colS M 1) * ci ν / 4 - C ip ip ^ (2 : ℕ) *
-      M ip iq * ci ν ^ (3 : ℕ) / 64 + C ip ip * path1 R (-3) (rowS C 0) (colS M 1) *
-      ci ν ^ (2 : ℕ) / 16 + C ip ip * path1 R (-1) (rowS M 0) (colS C 1) * ci ν ^ (2 : ℕ) / 16 -
-      C ip iq ^ (2 : ℕ) * M iq ip * ci ν ^ (3 : ℕ) / 16 + C ip iq *
-      path1 R (-3) (rowS C 0) (colS M 0) * ci ν ^ (2 : ℕ) / 8 + C ip iq *
-      path1 R (-3) (rowS C 1) (colS M 1) * ci ν ^ (2 : ℕ) / 8 + C ip iq *
-      path1 R (-1) (rowS M 0) (colS C 0) * ci ν ^ (2 : ℕ) / 8 + C ip iq *
-      path1 R (-1) (rowS M 1) (colS C 1) * ci ν ^ (2 : ℕ) / 8 - C iq iq ^ (2 : ℕ) * M ip iq *
-      ci ν ^ (3 : ℕ) / 64 - C iq iq * path1 R (-3) (rowS C 0) (colS M 1) * ci ν ^ (2 : ℕ) / 16 -
-      C iq iq * path1 R (-1) (rowS M 0) (colS C 1) * ci ν ^ (2 : ℕ) / 16 + C iq iq *
-      pathSq R (-3) (rowS C 0) (colS M 1) * ci ν / 4 + C iq iq *
-      pathSq R (-1) (rowS M 0) (colS C 1) * ci ν / 4 + P ip ip *
-      path1 R (-3) (rowS M 0) (colS M 1) * ci ν ^ (2 : ℕ) / 24 + 3 * P ip iq * M ip ip ^ (2 : ℕ) *
-      ci ν ^ (3 : ℕ) / 32 - P ip iq * M iq iq ^ (2 : ℕ) * ci ν ^ (3 : ℕ) / 32 - P ip iq *
-      path1 R (-1) (rowS M 0) (colS M 0) * ci ν ^ (2 : ℕ) / 16 + P ip iq *
-      path1 R (-3) (rowS M 1) (colS M 1) * ci ν ^ (2 : ℕ) / 16 + P ip iq *
-      pathSq R (-1) (rowS M 0) (colS M 0) * ci ν / 4 + P iq ip * M ip iq ^ (2 : ℕ) *
-      ci ν ^ (3 : ℕ) / 64 - P iq iq * path1 R (-1) (rowS M 0) (colS M 1) * ci ν ^ (2 : ℕ) / 8 +
-      M ip ip * path1 R (-1) (rowS C 0) (colS C 1) * ci ν ^ (2 : ℕ) / 8 + M ip ip *
-      path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ (2 : ℕ) / 8 + M ip ip *
-      path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ (2 : ℕ) / 8 + M ip iq *
-      path1 R (-3) (rowS C 0) (colS C 0) * ci ν ^ (2 : ℕ) / 16 - M ip iq *
-      path1 R (-1) (rowS C 1) (colS C 1) * ci ν ^ (2 : ℕ) / 16 + M ip iq *
-      path1 R (-1) (rowS M 0) (colS P 0) * ci ν ^ (2 : ℕ) / 16 - M ip iq *
-      path1 R 1 (rowS M 1) (colS P 1) * ci ν ^ (2 : ℕ) / 16 + M ip iq *
-      path1 R (-5) (rowS P 0) (colS M 0) * ci ν ^ (2 : ℕ) / 16 - M ip iq *
-      path1 R (-3) (rowS P 1) (colS M 1) * ci ν ^ (2 : ℕ) / 16 + M iq iq *
-      path1 R (-3) (rowS C 0) (colS C 1) * ci ν ^ (2 : ℕ) / 8 + M iq iq *
-      path1 R (-1) (rowS M 0) (colS P 1) * ci ν ^ (2 : ℕ) / 8 + M iq iq *
-      path1 R (-5) (rowS P 0) (colS M 1) * ci ν ^ (2 : ℕ) / 8 - 3 * C ip ip * C ip iq * M ip ip *
-      ci ν ^ (3 : ℕ) / 32 - C ip ip * C ip iq * M iq iq * ci ν ^ (3 : ℕ) / 32 + C ip ip * C iq iq *
-      M ip iq * ci ν ^ (3 : ℕ) / 32 + 3 * C ip iq * C iq iq * M ip ip * ci ν ^ (3 : ℕ) / 32 +
-      C ip iq * C iq iq * M iq iq * ci ν ^ (3 : ℕ) / 32 - P ip ip * M ip ip * M ip iq *
-      ci ν ^ (3 : ℕ) / 24 - P ip ip * M ip iq * M iq iq * ci ν ^ (3 : ℕ) / 48 - P ip iq * M ip ip *
-      M iq iq * ci ν ^ (3 : ℕ) / 16 - P ip iq * M ip iq * M iq ip * ci ν ^ (3 : ℕ) / 32 + P iq iq *
-      M ip ip * M ip iq * ci ν ^ (3 : ℕ) / 16,
-      -path2 R (-3) (-3) (rowS C 1) C.toBlocks₂₂ (colS M 1) * ci ν / 2 -
-      path2 R (-3) (-1) (rowS C 1) M.toBlocks₂₂ (colS C 1) * ci ν / 2 -
-      path2 R (-1) (-1) (rowS M 1) C.toBlocks₂₂ (colS C 1) * ci ν / 2 -
-      path2 R (-1) 1 (rowS M 1) M.toBlocks₂₂ (colS P 1) * ci ν / 2 -
-      path2 R (-1) (-3) (rowS M 1) P.toBlocks₂₂ (colS M 1) * ci ν / 2 -
-      path2 R (-5) (-3) (rowS P 1) M.toBlocks₂₂ (colS M 1) * ci ν / 2 + C ip iq *
-      path1 R (-3) (rowS C 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + C ip iq *
-      path1 R (-1) (rowS M 1) (colS C 0) * ci ν ^ (2 : ℕ) / 4 + C iq ip *
-      path1 R (-3) (rowS C 0) (colS M 1) * ci ν ^ (2 : ℕ) / 8 + C iq ip *
-      path1 R (-1) (rowS M 0) (colS C 1) * ci ν ^ (2 : ℕ) / 8 + C iq iq *
-      pathSq R (-3) (rowS C 1) (colS M 1) * ci ν / 2 + C iq iq *
-      pathSq R (-1) (rowS M 1) (colS C 1) * ci ν / 2 - P ip iq *
-      path1 R (-1) (rowS M 1) (colS M 0) * ci ν ^ (2 : ℕ) / 4 + P ip iq *
-      pathSq R (-1) (rowS M 1) (colS M 0) * ci ν / 2 + P iq ip *
-      path1 R (-3) (rowS M 0) (colS M 1) * ci ν ^ (2 : ℕ) / 12 - P iq iq * M iq iq ^ (2 : ℕ) *
-      ci ν ^ (3 : ℕ) / 16 - P iq iq * path1 R (-1) (rowS M 1) (colS M 1) * ci ν ^ (2 : ℕ) / 4 +
-      P iq iq * path1 R (-3) (rowS M 1) (colS M 1) * ci ν ^ (2 : ℕ) / 8 + M ip iq *
-      path1 R (-3) (rowS C 1) (colS C 0) * ci ν ^ (2 : ℕ) / 8 + M ip iq *
-      path1 R (-1) (rowS M 1) (colS P 0) * ci ν ^ (2 : ℕ) / 8 + M ip iq *
-      path1 R (-5) (rowS P 1) (colS M 0) * ci ν ^ (2 : ℕ) / 8 + M iq ip *
-      path1 R (-1) (rowS C 0) (colS C 1) * ci ν ^ (2 : ℕ) / 4 + M iq ip *
-      path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + M iq ip *
-      path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ (2 : ℕ) / 4 - M iq iq *
-      path1 R (-1) (rowS C 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 + M iq iq *
-      path1 R (-3) (rowS C 1) (colS C 1) * ci ν ^ (2 : ℕ) / 4 - M iq iq *
-      path1 R 1 (rowS M 1) (colS P 1) * ci ν ^ (2 : ℕ) / 4 + M iq iq *
-      path1 R (-1) (rowS M 1) (colS P 1) * ci ν ^ (2 : ℕ) / 4 - M iq iq *
-      path1 R (-3) (rowS P 1) (colS M 1) * ci ν ^ (2 : ℕ) / 4 + M iq iq *
-      path1 R (-5) (rowS P 1) (colS M 1) * ci ν ^ (2 : ℕ) / 4 - C ip ip * C ip iq * M iq ip *
-      ci ν ^ (3 : ℕ) / 8 - C ip ip * C iq ip * M ip iq * ci ν ^ (3 : ℕ) / 32 - C ip iq * C iq ip *
-      M ip ip * ci ν ^ (3 : ℕ) / 16 + C ip iq * C iq ip * M iq iq * ci ν ^ (3 : ℕ) / 16 + C ip iq *
-      C iq iq * M iq ip * ci ν ^ (3 : ℕ) / 8 + C iq ip * C iq iq * M ip iq * ci ν ^ (3 : ℕ) / 32 -
-      P ip ip * M ip iq * M iq ip * ci ν ^ (3 : ℕ) / 16 + P ip iq * M ip ip * M iq ip *
-      ci ν ^ (3 : ℕ) / 4 - P ip iq * M iq ip * M iq iq * ci ν ^ (3 : ℕ) / 4 - P iq ip * M ip ip *
-      M ip iq * ci ν ^ (3 : ℕ) / 48 + P iq ip * M ip iq * M iq iq * ci ν ^ (3 : ℕ) / 48 + 3 *
-      P iq iq * M ip iq * M iq ip * ci ν ^ (3 : ℕ) / 32] (R (-3) *ᵥ
-      ((-path1 R (-3) (rowS C 0) (colS M 1) * ci ν / 4 - path1 R (-1) (rowS M 0) (colS C 1) *
-      ci ν / 4 + C ip ip * M ip iq * ci ν ^ (2 : ℕ) / 16 + C ip iq * M ip ip * ci ν ^ (2 : ℕ) / 8 +
-      C ip iq * M iq iq * ci ν ^ (2 : ℕ) / 8 - C iq iq * M ip iq * ci ν ^ (2 : ℕ) / 16) •
-      (colS C 0) + (-path1 R (-3) (rowS C 1) (colS M 1) * ci ν / 2 -
-      path1 R (-1) (rowS M 1) (colS C 1) * ci ν / 2 + C ip iq * M iq ip * ci ν ^ (2 : ℕ) / 4 +
-      C iq ip * M ip iq * ci ν ^ (2 : ℕ) / 8) • (colS C 1) + (-path1 R (-1) (rowS C 0) (colS C 1) *
-      ci ν / 2 - path1 R 1 (rowS M 0) (colS P 1) * ci ν / 2 - path1 R (-3) (rowS P 0) (colS M 1) *
-      ci ν / 2 + C ip ip * C ip iq * ci ν ^ (2 : ℕ) / 4 - C ip iq * C iq iq * ci ν ^ (2 : ℕ) / 4 +
-      P ip ip * M ip iq * ci ν ^ (2 : ℕ) / 8 - P ip iq * M ip ip * ci ν ^ (2 : ℕ) / 4 + P ip iq *
-      M iq iq * ci ν ^ (2 : ℕ) / 4 - P iq iq * M ip iq * ci ν ^ (2 : ℕ) / 4) • (colS M 0) +
-      (-path1 R (-3) (rowS M 0) (colS M 1) * ci ν / 6 + M ip ip * M ip iq * ci ν ^ (2 : ℕ) / 24 +
-      M ip iq * M iq iq * ci ν ^ (2 : ℕ) / 12) • (colS P 0) + (M iq iq ^ (2 : ℕ) *
-      ci ν ^ (2 : ℕ) / 8 - path1 R (-3) (rowS M 1) (colS M 1) * ci ν / 4 + M ip iq * M iq ip *
-      ci ν ^ (2 : ℕ) / 16) • (colS P 1) + (C iq iq * M ip iq * ci ν / 4) • (R (-3) *ᵥ (colS C 0)) +
-      (C iq iq * M iq iq * ci ν / 2) • (R (-3) *ᵥ (colS C 1)) + (C ip iq * C iq iq * ci ν / 2 +
-      P ip iq * M ip ip * ci ν / 2) • (R (-3) *ᵥ (colS M 0)) +
-      (-path1 R (-1) (rowS C 1) (colS C 1) - path1 R 1 (rowS M 1) (colS P 1) -
-      path1 R (-3) (rowS P 1) (colS M 1) + C ip iq * C iq ip * ci ν / 2 + P iq ip * M ip iq *
-      ci ν / 4) • (R (-3) *ᵥ (colS M 1)) + (-M ip iq * ci ν / 4) • (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
-      (colS C 0))) + (-M iq iq * ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS C 1))) + (-C ip iq *
-      ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 0))) + (-C ip iq * ci ν / 2) • (M.toBlocks₂₂
-      *ᵥ (R (-1) *ᵥ (colS C 0))) + (P iq iq * ci ν / 2) • (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 1))) +
-      (-M ip iq * ci ν / 4) • (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS P 0))) + (-M iq iq * ci ν / 2) •
-      (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS P 1))) + (-M ip iq * ci ν / 4) • (P.toBlocks₂₂ *ᵥ (R (-5) *ᵥ
-      (colS M 0))) + (-M iq iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R (-5) *ᵥ (colS M 1))) +
-      (C iq iq ^ (2 : ℕ) + P ip iq * M iq ip) • (R (-3) *ᵥ (R (-3) *ᵥ (colS M 1))) + (-C iq iq) •
-      (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (R (-3) *ᵥ (colS M 1)))) + (-C iq iq) • (M.toBlocks₂₂ *ᵥ (R (-1)
-      *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-P ip iq) • (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ
-      (colS M 0)))) + (-C iq iq) • (R (-3) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1)))) +
-      (-C iq iq) • (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-P ip iq) • (R (-3) *ᵥ
-      (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)))) + (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (C.toBlocks₂₂ *ᵥ
-      (R (-3) *ᵥ (colS M 1))))) + (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
-      (colS C 1))))) + (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))) +
-      (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1))))) + (M.toBlocks₂₂ *ᵥ (R (-1)
-      *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))) + (P.toBlocks₂₂ *ᵥ (R (-5) *ᵥ (M.toBlocks₂₂ *ᵥ
-      (R (-3) *ᵥ (colS M 1))))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
-  rw [resC3p3, cjS_one, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
-  · rw [star_mulVec_map, hR]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
-      toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
-
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
 /-- **The conjugate of `c4(-3)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
 `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalSixthOrder.resC4m3` is a polynomial in the same atoms, through `R(3)`. -/
+`cjS 1` of `ModalFifthHarmonicsNeg.resC4m3` is a polynomial in the same atoms, through `R(3)`. -/
 @[tmio T, powerlib_foundation] theorem cjS_resC4m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
     (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (hR : ∀ m, (R m).map star = R (-m))
@@ -1734,25 +840,18 @@ set_option maxRecDepth 20000 in
       (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ
       (colS P 1))))))) + (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ
       (R (-3) *ᵥ (colS M 1))))))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
+  have hM := star_Am hP
   rw [resC4m3, cjS_one, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW,
+      List.foldr_cons, List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
       neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW,
+      List.foldr_cons, List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
       neg_neg] <;> ring
@@ -1761,15 +860,15 @@ set_option maxRecDepth 20000 in
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg, path1,
+      pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC,
+      star_rowS_eq hP, star_rowS_eq hM] <;> module
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
 /-- **The conjugate of `c4(-1)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
 `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalSixthOrder.resC4m1` is a polynomial in the same atoms, through `R(1)`. -/
+`cjS 1` of `ModalFifthHarmonicsNeg.resC4m1` is a polynomial in the same atoms, through `R(1)`. -/
 @[tmio T, powerlib_foundation] theorem cjS_resC4m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
     (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (hR : ∀ m, (R m).map star = R (-m))
@@ -2536,25 +1635,18 @@ set_option maxRecDepth 20000 in
       (R (-1) *ᵥ (colS C 1))))))) + (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
       (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))))) + (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ
       (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
+  have hM := star_Am hP
   rw [resC4m1, cjS_one, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW,
+      List.foldr_cons, List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
       neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW,
+      List.foldr_cons, List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
       neg_neg] <;> ring
@@ -2563,15 +1655,15 @@ set_option maxRecDepth 20000 in
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg, path1,
+      pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC,
+      star_rowS_eq hP, star_rowS_eq hM] <;> module
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
 /-- **The conjugate of `c4(1)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
 `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalSixthOrder.resC4p1` is a polynomial in the same atoms, through `R(-1)`. -/
+`cjS 1` of `ModalFifthHarmonicsPos.resC4p1` is a polynomial in the same atoms, through `R(-1)`. -/
 @[tmio T, powerlib_foundation] theorem cjS_resC4p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
     (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (hR : ∀ m, (R m).map star = R (-m))
@@ -3510,25 +2602,18 @@ set_option maxRecDepth 20000 in
       (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1))))))) + (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
       (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))))) + (P.toBlocks₂₂ *ᵥ
       (R (-3) *ᵥ (P.toBlocks₂₂ *ᵥ (R (-5) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
+  have hM := star_Am hP
   rw [resC4p1, cjS_one, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW,
+      List.foldr_cons, List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
       neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW,
+      List.foldr_cons, List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
       neg_neg] <;> ring
@@ -3537,15 +2622,15 @@ set_option maxRecDepth 20000 in
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg, path1,
+      pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC,
+      star_rowS_eq hP, star_rowS_eq hM] <;> module
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
 /-- **The conjugate of `c4(3)` in resolvent form, for real data**: with `conj R(m) = R(−m)`,
 `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj}` (`σ = swapS`), the conjugation
-`cjS 1` of `ModalSixthOrder.resC4p3` is a polynomial in the same atoms, through `R(-3)`. -/
+`cjS 1` of `ModalFifthHarmonicsPos.resC4p3` is a polynomial in the same atoms, through `R(-3)`. -/
 @[tmio T, powerlib_foundation] theorem cjS_resC4p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
     (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (hR : ∀ m, (R m).map star = R (-m))
@@ -4668,25 +3753,18 @@ set_option maxRecDepth 20000 in
       (M.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))))) + (P.toBlocks₂₂ *ᵥ (R (-5) *ᵥ (M.toBlocks₂₂ *ᵥ
       (R (-3) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))))) + (P.toBlocks₂₂ *ᵥ (R (-5) *ᵥ
       (M.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))))))) := by
-  have hM : ∀ i j, star (M i j) = P (swapS i) (swapS j) := by
-    intro i j
-    rw [← star_star (P (swapS i) (swapS j)), hP]
-    rcases i with i | i <;> rcases j with j | j <;> simp
-  have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
-  have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  have sp : (swapS ip : Fin 2 ⊕ Y) = iq := rfl
-  have sq : (swapS iq : Fin 2 ⊕ Y) = ip := rfl
+  have hM := star_Am hP
   rw [resC4p3, cjS_one, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW,
+      List.foldr_cons, List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
       neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
-      List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW,
+      List.foldr_cons, List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
       neg_neg] <;> ring
@@ -4695,8 +3773,8 @@ set_option maxRecDepth 20000 in
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, star_one, hC, hP, hM, sp, sq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
-      path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP,
-      star_rowS_eq hM] <;> module
+      star_zero, star_one, hC, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg, path1,
+      pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC,
+      star_rowS_eq hP, star_rowS_eq hM] <;> module
 
 end powerlib.ParametricResonance.ModalSixthConjugates

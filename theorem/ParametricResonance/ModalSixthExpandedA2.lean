@@ -13,9 +13,9 @@ and the path words `u L₁ ⋯ L_k w` (`ModalThirdOrder.path1`, `pathSq`, `path2
 
 * `resA6x2a`, `resA6x2b`, `resA6x2c`, `resA6x2d`, `resA6x2e`: the groups of monomials (definitions).
 * `resA6x2a_eq`, `resA6x2b_eq`, `resA6x2c_eq`, `resA6x2d_eq`, `resA6x2e_eq`: each group is the sum
-  of its contributions (proof: the harmonics in resolvent form,
-  the conjugated harmonics `ModalSixthConjugates.cjS_…`, the solve by parts, distribution of
-  `mulVec` and `dotProduct`, and `ring`).
+  of its contributions (proof: the harmonics in resolvent form, the conjugated harmonics
+  `ModalSixthConjugates.cjS_resC4m1`, the solve by parts, distribution of `mulVec` and `dotProduct`,
+  and `ring`).
 
 Scope.
 * Generic mathematics: any finite `Y`, any `ν`, any family of matrices `R(m)` and modal
@@ -28,7 +28,7 @@ Source: the wave-15 question of this library (`a₆` as an expanded sum of path 
 `theorem/ParametricResonance/ModalSixthOrder.lean`, Scope); symbolic evaluation of the harmonic
 recursion with non-commuting path words (checked numerically outside the library against a direct
 recursion, `|Y| = 3`, random real harmonic data; proved here by `ring`);
-`ModalSixthOrder.resA6`, `ModalSixthConjugates.solveR_p1`, `ModalThirdOrder.mulVec_elim`
+`ModalSixthOrder.resA6`, `ModalSixthOrder.solveR_p1`, `ModalThirdOrder.mulVec_elim`
 (`theorem/ParametricResonance/ModalSixthOrder.lean`,
 `theorem/ParametricResonance/ModalSixthConjugates.lean`,
 `theorem/ParametricResonance/ModalThirdOrder.lean`).

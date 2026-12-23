@@ -23,7 +23,8 @@ resolvents `(jmν − l)⁻¹` become the matrices `R(m) = (jmν − A_s)⁻¹` 
   (`pathW_modalRes_runWord`: `∑ uᵢ₀ Kᵢ₀ᵢ₁ ⋯ wᵢₖ/∏ₗ (jmₗν − λᵢₗ)^{rₗ}`), and every word of single
   Jordan resolvents `ModalThirdOrder.jordanRes ν λ N q` a sum over the modes and the nilpotent
   powers (`foldr_jordanRes_runWord`, `pathW_jordanRes_runWord`).
-* Conjugates of the second-order harmonics (`cj_c2_m3`, `cj_c2_m1`, `cj_c2_p1`, `cj_c2_p3`), for
+* Conjugates of the second-order harmonics (`cj_resC2m3`, …, `cj_resC2p3` for any family `R(m)`
+  with `conj R(m) = R(−m)`; `cj_c2_m3`, `cj_c2_m1`, `cj_c2_p1`, `cj_c2_p3` for `D.res`), for
   real harmonic data (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapS`): `cj c₂(m)`
   has `y`-part `R(−m)` applied to the conjugated `y`-part of `c₂(m)`
   (`ModalThirdOrder.c2_m3` … `c2_p3`): `C₂₂` stays, `P₂₂ ↔ M₂₂`, `colS X a ↦ colS X' ā`.
@@ -82,7 +83,8 @@ Results.
 * `pathW` — path words through the stable block.
 * `runWord`, `pathW_modalRes_runWord`, `foldr_jordanRes_runWord`, `pathW_jordanRes_runWord` —
   words of every length through diagonal and Jordan resolvents as sums over the modes.
-* `cj_c2_m3`, `cj_c2_m1`, `cj_c2_p1`, `cj_c2_p3` — conjugates of the second-order harmonics.
+* `cj_resC2m3`, `cj_resC2m1`, `cj_resC2p1`, `cj_resC2p3`, `cj_c2_m3`, `cj_c2_m1`, `cj_c2_p1`,
+  `cj_c2_p3` — conjugates of the second-order harmonics.
 * `resC3m3`, `resC3m1`, `resC3p1`, `resC3p3` — the third-order harmonics as functions of
   `(ν, R, C, A₊, A₋)` (definitions).
 * `c3_m3`, `c3_m1`, `c3_p1`, `c3_p3` — the third-order harmonics in resolvent form.
@@ -1243,6 +1245,37 @@ section Recursion
 
 variable (D : HData Y)
 
+omit [DecidableEq Y] in
+/-- **The conjugate of `c₂(-3)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC2m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    cj (resC2m3 ν R C P M) = Sum.elim ![path1 R 1 (rowS P 0) (colS P 1) * ci ν / 2 -
+        P ip ip * P ip iq * ci ν ^ 2 / 4 + P ip iq * P iq iq * ci ν ^ 2 / 4,
+        P iq iq ^ 2 * ci ν ^ 2 / 8 + path1 R 1 (rowS P 1) (colS P 1) * ci ν / 4 -
+        P ip iq * P iq ip * ci ν ^ 2 / 16] (R 3 *ᵥ ((P iq iq * ci ν / 2) •
+        (colS P 1) + (-P ip iq) • (R 3 *ᵥ (colS P 0)) + (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1))))) := by
+  have hM := star_Am hP
+  rw [resC2m3, cj_elim]
+  refine elim_ext ?_ ?_ ?_
+  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
+      star_zero, hP, hM, swap_ip, swap_iq, star_path1 hR hP hP, star_path1 hR hP hM,
+      star_path1 hR hM hP,
+      star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
+      star_zero, hP, hM, swap_ip, swap_iq, star_path1 hR hP hP, star_path1 hR hP hM,
+      star_path1 hR hM hP,
+      star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+  · rw [star_mulVec_map, hR]
+    congr 1
+    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
+      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hP, star_colS_eq hM, star_mul',
+      star_div₀, star_ci, star_ofNat, star_pow, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg,
+      neg_neg]
+    module
+
 /-- The conjugate of the second-order harmonic `c₂(-3)` in resolvent form (real harmonic
 data). -/
 @[tmio T, powerlib_foundation] theorem cj_c2_m3
@@ -1253,23 +1286,41 @@ data). -/
         D.Ap ip iq * D.Ap iq ip * ci D.ν ^ 2 / 16] (D.res 3 *ᵥ ((D.Ap iq iq * ci D.ν / 2) •
         (colS D.Ap 1) + (-D.Ap ip iq) • (D.res 3 *ᵥ (colS D.Ap 0)) + (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
         (colS D.Ap 1))))) := by
-  have hM := star_Am D hP
-  rw [c2_m3 D hP, resC2m3, cj_elim]
+  rw [c2_m3 D hP]; exact cj_resC2m3 _ _ _ _ _ (res_map_star D) hP
+
+omit [DecidableEq Y] in
+/-- **The conjugate of `c₂(-1)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC2m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    cj (resC2m1 ν R C P M) = Sum.elim ![0,
+        path1 R 1 (rowS C 1) (colS P 1) * ci ν / 2 +
+        path1 R (-1) (rowS P 1) (colS C 1) * ci ν / 2 - C ip iq * P iq ip *
+        ci ν ^ 2 / 4 - C iq ip * P ip iq * ci ν ^ 2 / 4] (R 1 *ᵥ ((-C ip iq *
+        ci ν / 2) • (colS P 0) + (P iq iq * ci ν / 2) • (colS C 1) + (-C iq iq) •
+        (R 1 *ᵥ (colS P 1)) + (-P ip iq) • (R 1 *ᵥ (colS C 0)) + (P.toBlocks₂₂ *ᵥ
+        (R (-1) *ᵥ (colS C 1))) + (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1))))) := by
+  have hM := star_Am hP
+  rw [resC2m1, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hP, hM, swap_ip, swap_iq, star_path1 D hP hP, star_path1 D hP hM,
-      star_path1 D hM hP,
-      star_path1 D hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
+      star_path1 hR hC hM,
+      star_path1 hR hP hC, star_path1 hR hP hP, star_path1 hR hP hM, star_path1 hR hM hC,
+      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg]
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hP, hM, swap_ip, swap_iq, star_path1 D hP hP, star_path1 D hP hM,
-      star_path1 D hM hP,
-      star_path1 D hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
-  · rw [star_res_mulVec]
+      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
+      star_path1 hR hC hM,
+      star_path1 hR hP hC, star_path1 hR hP hP, star_path1 hR hP hM, star_path1 hR hM hC,
+      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+  · rw [star_mulVec_map, hR]
     congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, res_map_star,
-      toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hP, star_colS_eq hM, star_mul',
-      star_div₀, star_ci, star_ofNat, star_pow, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg,
-      neg_neg]
+    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
+      toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
+      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow, hC, hP,
+      hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg]
     module
 
 /-- The conjugate of the second-order harmonic `c₂(-1)` in resolvent form (real harmonic
@@ -1284,22 +1335,42 @@ data). -/
         ci D.ν / 2) • (colS D.Ap 0) + (D.Ap iq iq * ci D.ν / 2) • (colS D.C 1) + (-D.C iq iq) •
         (D.res 1 *ᵥ (colS D.Ap 1)) + (-D.Ap ip iq) • (D.res 1 *ᵥ (colS D.C 0)) + (D.Ap.toBlocks₂₂ *ᵥ
         (D.res (-1) *ᵥ (colS D.C 1))) + (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (colS D.Ap 1))))) := by
-  have hM := star_Am D hP
-  rw [c2_m1 D hC, resC2m1, cj_elim]
+  rw [c2_m1 D hC]; exact cj_resC2m1 _ _ _ _ _ (res_map_star D) hC hP
+
+omit [DecidableEq Y] in
+/-- **The conjugate of `c₂(1)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC2p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    cj (resC2p1 ν R C P M) = Sum.elim ![-path1 R (-1) (rowS C 0) (colS C 1) * ci ν / 2 -
+        path1 R 1 (rowS M 0) (colS P 1) * ci ν / 2 -
+        path1 R (-3) (rowS P 0) (colS M 1) * ci ν / 2 + C ip ip * C ip iq *
+        ci ν ^ 2 / 4 - C ip iq * C iq iq * ci ν ^ 2 / 4 + P ip ip * M ip iq *
+        ci ν ^ 2 / 8 - P ip iq * M ip ip * ci ν ^ 2 / 4 + P ip iq * M iq iq *
+        ci ν ^ 2 / 4 - P iq iq * M ip iq * ci ν ^ 2 / 4,
+        0] (R (-1) *ᵥ ((P iq iq * ci ν / 2) • (colS M 1) + (-M ip iq * ci ν / 4) •
+        (colS P 0) + (-M iq iq * ci ν / 2) • (colS P 1) + (-C ip iq * ci ν / 2) •
+        (colS C 0) + (-P ip iq) • (R (-1) *ᵥ (colS M 0)) + (-C iq iq) • (R (-1) *ᵥ
+        (colS C 1)) + (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1))) + (P.toBlocks₂₂ *ᵥ
+        (R (-3) *ᵥ (colS M 1))) + (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))) := by
+  have hM := star_Am hP
+  rw [resC2p1, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 D hC hC, star_path1 D hC hP,
-      star_path1 D hC hM,
-      star_path1 D hP hC, star_path1 D hP hP, star_path1 D hP hM, star_path1 D hM hC,
-      star_path1 D hM hP, star_path1 D hM hM, r0, r1, Int.reduceNeg, neg_neg]
+      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
+      star_path1 hR hC hM,
+      star_path1 hR hP hC, star_path1 hR hP hP, star_path1 hR hP hM, star_path1 hR hM hC,
+      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 D hC hC, star_path1 D hC hP,
-      star_path1 D hC hM,
-      star_path1 D hP hC, star_path1 D hP hP, star_path1 D hP hM, star_path1 D hM hC,
-      star_path1 D hM hP, star_path1 D hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
-  · rw [star_res_mulVec]
+      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
+      star_path1 hR hC hM,
+      star_path1 hR hP hC, star_path1 hR hP hP, star_path1 hR hP hM, star_path1 hR hM hC,
+      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg]
+  · rw [star_mulVec_map, hR]
     congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, res_map_star,
+    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow, hC, hP,
       hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg]
@@ -1321,22 +1392,41 @@ data). -/
         (colS D.C 0) + (-D.Ap ip iq) • (D.res (-1) *ᵥ (colS D.Am 0)) + (-D.C iq iq) • (D.res (-1) *ᵥ
         (colS D.C 1)) + (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (colS D.Ap 1))) + (D.Ap.toBlocks₂₂ *ᵥ
         (D.res (-3) *ᵥ (colS D.Am 1))) + (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.C 1))))) := by
-  have hM := star_Am D hP
-  rw [c2_p1 D hP, resC2p1, cj_elim]
+  rw [c2_p1 D hP]; exact cj_resC2p1 _ _ _ _ _ (res_map_star D) hC hP
+
+omit [DecidableEq Y] in
+/-- **The conjugate of `c₂(3)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC2p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    cj (resC2p3 ν R C P M) = Sum.elim ![-path1 R (-3) (rowS C 0) (colS M 1) * ci ν / 4 -
+        path1 R (-1) (rowS M 0) (colS C 1) * ci ν / 4 + C ip ip * M ip iq *
+        ci ν ^ 2 / 16 + C ip iq * M ip ip * ci ν ^ 2 / 8 + C ip iq * M iq iq *
+        ci ν ^ 2 / 8 - C iq iq * M ip iq * ci ν ^ 2 / 16,
+        -path1 R (-3) (rowS C 1) (colS M 1) * ci ν / 2 -
+        path1 R (-1) (rowS M 1) (colS C 1) * ci ν / 2 + C ip iq * M iq ip *
+        ci ν ^ 2 / 4 + C iq ip * M ip iq * ci ν ^ 2 / 8] (R (-3) *ᵥ ((-C ip iq *
+        ci ν / 2) • (colS M 0) + (-M ip iq * ci ν / 4) • (colS C 0) + (-M iq iq *
+        ci ν / 2) • (colS C 1) + (-C iq iq) • (R (-3) *ᵥ (colS M 1)) + (M.toBlocks₂₂
+        *ᵥ (R (-1) *ᵥ (colS C 1))) + (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))) := by
+  have hM := star_Am hP
+  rw [resC2p3, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 D hC hC, star_path1 D hC hP,
-      star_path1 D hC hM,
-      star_path1 D hP hC, star_path1 D hP hP, star_path1 D hP hM, star_path1 D hM hC,
-      star_path1 D hM hP, star_path1 D hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
+      star_path1 hR hC hM,
+      star_path1 hR hP hC, star_path1 hR hP hP, star_path1 hR hP hM, star_path1 hR hM hC,
+      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 D hC hC, star_path1 D hC hP,
-      star_path1 D hC hM,
-      star_path1 D hP hC, star_path1 D hP hP, star_path1 D hP hM, star_path1 D hM hC,
-      star_path1 D hM hP, star_path1 D hM hM, r0, r1, Int.reduceNeg, neg_neg]
-  · rw [star_res_mulVec]
+      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
+      star_path1 hR hC hM,
+      star_path1 hR hP hC, star_path1 hR hP hP, star_path1 hR hP hM, star_path1 hR hM hC,
+      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+  · rw [star_mulVec_map, hR]
     congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, res_map_star,
+    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow, hC, hP,
       hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg]
@@ -1357,26 +1447,7 @@ data). -/
         ci D.ν / 2) • (colS D.Am 0) + (-D.Am ip iq * ci D.ν / 4) • (colS D.C 0) + (-D.Am iq iq *
         ci D.ν / 2) • (colS D.C 1) + (-D.C iq iq) • (D.res (-3) *ᵥ (colS D.Am 1)) + (D.Am.toBlocks₂₂
         *ᵥ (D.res (-1) *ᵥ (colS D.C 1))) + (D.C.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (colS D.Am 1))))) := by
-  have hM := star_Am D hP
-  rw [c2_p3 D, resC2p3, cj_elim]
-  refine elim_ext ?_ ?_ ?_
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 D hC hC, star_path1 D hC hP,
-      star_path1 D hC hM,
-      star_path1 D hP hC, star_path1 D hP hP, star_path1 D hP hM, star_path1 D hM hC,
-      star_path1 D hM hP, star_path1 D hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
-  · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
-      star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 D hC hC, star_path1 D hC hP,
-      star_path1 D hC hM,
-      star_path1 D hP hC, star_path1 D hP hP, star_path1 D hP hM, star_path1 D hM hC,
-      star_path1 D hM hP, star_path1 D hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
-  · rw [star_res_mulVec]
-    congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, res_map_star,
-      toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
-      star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow, hC, hP,
-      hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg]
-    module
+  rw [c2_p3 D]; exact cj_resC2p3 _ _ _ _ _ (res_map_star D) hC hP
 
 set_option maxHeartbeats 4000000 in
 /-- **The third-order harmonic `c₃(-3)` in resolvent form** (real harmonic data). -/

@@ -1,4 +1,4 @@
-import theorem.ParametricResonance.ModalSixthConjugates
+import theorem.ParametricResonance.ModalSixthOrder
 
 /-! # Block cores at sixth order: part 3 of the pump `b₆` as an expanded sum of path words
 
@@ -14,9 +14,9 @@ and the path words `u L₁ ⋯ L_k w` (`ModalThirdOrder.path1`, `pathSq`, `path2
 * `resB6x3a`, `resB6x3b`, `resB6x3c`, `resB6x3d`, `resB6x3e`, `resB6x3f`: the groups of monomials
   (definitions).
 * `resB6x3a_eq`, `resB6x3b_eq`, `resB6x3c_eq`, `resB6x3d_eq`, `resB6x3e_eq`, `resB6x3f_eq`: each
-  group is the sum of its contributions (proof: the harmonics in resolvent form,
-  the conjugated harmonics `ModalSixthConjugates.cjS_…`, the solve by parts, distribution of
-  `mulVec` and `dotProduct`, and `ring`).
+  group is the sum of its contributions (proof: the harmonics in resolvent form, the conjugated
+  harmonics `ModalThirdOrder.cj_resC1p1`, `ModalFourthOrder.cj_resC2p1`, the solve by parts,
+  distribution of `mulVec` and `dotProduct`, and `ring`).
 
 Scope.
 * Generic mathematics: any finite `Y`, any `ν`, any family of matrices `R(m)` and modal
@@ -29,9 +29,8 @@ Source: the wave-15 question of this library (`b₆` as an expanded sum of path 
 `theorem/ParametricResonance/ModalSixthOrder.lean`, Scope); symbolic evaluation of the harmonic
 recursion with non-commuting path words (checked numerically outside the library against a direct
 recursion, `|Y| = 3`, random real harmonic data; proved here by `ring`);
-`ModalSixthOrder.resB6`, `ModalSixthConjugates.solveR_p1`, `ModalThirdOrder.mulVec_elim`
+`ModalSixthOrder.resB6`, `ModalSixthOrder.solveR_p1`, `ModalThirdOrder.mulVec_elim`
 (`theorem/ParametricResonance/ModalSixthOrder.lean`,
-`theorem/ParametricResonance/ModalSixthConjugates.lean`,
 `theorem/ParametricResonance/ModalThirdOrder.lean`).
 
 Results.
@@ -53,12 +52,11 @@ namespace powerlib.ParametricResonance.ModalSixthExpandedB3
 open Matrix Complex
 open BlockThirdOrderClosedForm
 open ModalThirdOrder
-open ModalFourthOrder (pathW resA4 resB4 resC3m3 resC3m1 resC3p1 resC3p3)
+open ModalFourthOrder (pathW resA4 resB4 resC3m3 resC3m1 resC3p1 resC3p3 cj_resC2p1)
 open ModalFifthHarmonicsNeg (resC4m3 resC4m1)
 open ModalFifthHarmonicsPos (resC4p1 resC4p3)
 open ModalSixthHarmonics (resC4m5 resC4p5)
 open ModalSixthOrder
-open ModalSixthConjugates
 
 set_option linter.unusedSimpArgs false
 
@@ -1110,13 +1108,13 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there),
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resA3, ci]
     ring
-  · rw [cjS_resC2p1 ν R C P M hR hC hP, elim_smul, solveR_m1]
+  · rw [(cjS_one _).trans (cj_resC2p1 ν R C P M hR hC hP), elim_smul, solveR_m1]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resB3, ci]
     ring
-  · rw [cjS_resC2p1 ν R C P M hR hC hP, elim_smul, solveR_m1]
+  · rw [(cjS_one _).trans (cj_resC2p1 ν R C P M hR hC hP), elim_smul, solveR_m1]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
@@ -2626,20 +2624,19 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there),
 @[tmio T, powerlib_foundation] theorem resB6x3c_eq (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
     (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (hR : ∀ m, (R m).map star = R (-m))
-    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
-    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j)) :
     resB6x3c ν R C P M =
       -(C iq ip * solveR ν R (-1) (resB4 ν R C P M • cjS 1 (resC1p1 ν R C P M)) ip) + -(rowS C 1 ⬝ᵥ
       (fun y => solveR ν R (-1) (resB4 ν R C P M • cjS 1 (resC1p1 ν R C P M)) (Sum.inr y))) := by
   rw [resB6x3c]
   refine congrArg₂ (· + ·) ?_ ?_
-  · rw [cjS_resC1p1 ν R C P M hR hC hP, elim_smul, solveR_m1]
+  · rw [(cjS_one _).trans (cj_resC1p1 ν R C P M hR hC), elim_smul, solveR_m1]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resB4, ci]
     ring
-  · rw [cjS_resC1p1 ν R C P M hR hC hP, elim_smul, solveR_m1]
+  · rw [(cjS_one _).trans (cj_resC1p1 ν R C P M hR hC), elim_smul, solveR_m1]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,

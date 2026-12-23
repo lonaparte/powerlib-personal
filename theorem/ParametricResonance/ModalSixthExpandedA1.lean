@@ -1,4 +1,4 @@
-import theorem.ParametricResonance.ModalSixthConjugates
+import theorem.ParametricResonance.ModalSixthOrder
 
 /-! # Block cores at sixth order: part 1 of the shift `a₆` as an expanded sum of path words
 
@@ -13,8 +13,7 @@ and the path words `u L₁ ⋯ L_k w` (`ModalThirdOrder.path1`, `pathSq`, `path2
 
 * `resA6x1a`, `resA6x1b`, `resA6x1c`, `resA6x1d`: the groups of monomials (definitions).
 * `resA6x1a_eq`, `resA6x1b_eq`, `resA6x1c_eq`, `resA6x1d_eq`: each group is the sum of its
-  contributions (proof: the harmonics in resolvent form,
-  the conjugated harmonics `ModalSixthConjugates.cjS_…`, the solve by parts, distribution of
+  contributions (proof: the harmonics in resolvent form, the solve by parts, distribution of
   `mulVec` and `dotProduct`, and `ring`).
 
 Scope.
@@ -27,9 +26,8 @@ Source: the wave-15 question of this library (`a₆` as an expanded sum of path 
 `theorem/ParametricResonance/ModalSixthOrder.lean`, Scope); symbolic evaluation of the harmonic
 recursion with non-commuting path words (checked numerically outside the library against a direct
 recursion, `|Y| = 3`, random real harmonic data; proved here by `ring`);
-`ModalSixthOrder.resA6`, `ModalSixthConjugates.solveR_p1`, `ModalThirdOrder.mulVec_elim`
+`ModalSixthOrder.resA6`, `ModalSixthOrder.solveR_p1`, `ModalThirdOrder.mulVec_elim`
 (`theorem/ParametricResonance/ModalSixthOrder.lean`,
-`theorem/ParametricResonance/ModalSixthConjugates.lean`,
 `theorem/ParametricResonance/ModalThirdOrder.lean`).
 
 Results.
@@ -55,7 +53,6 @@ open ModalFifthHarmonicsNeg (resC4m3 resC4m1)
 open ModalFifthHarmonicsPos (resC4p1 resC4p3)
 open ModalSixthHarmonics (resC4m5 resC4p5)
 open ModalSixthOrder
-open ModalSixthConjugates
 
 set_option linter.unusedSimpArgs false
 

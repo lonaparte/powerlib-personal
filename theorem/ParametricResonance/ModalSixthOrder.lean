@@ -47,10 +47,10 @@ Scope.
 * `a₆`, `b₆` as expanded sums of path words, for real data (`conj R(m) = R(−m)`):
   `ModalSixthExpanded.resA6_expanded`, `resB6_expanded` (37423 and 34562 monomials in groups
   `ModalSixthExpandedA1` … `ModalSixthExpandedB8`, 28568 and 26197 once like terms of different
-  groups are combined; the conjugated lower harmonics in `ModalSixthConjugates`). Not covered:
-  `c₅` as expanded sums (about 10⁴ monomials for each `c₅(m)`), and orders beyond six. The modal
-  and Jordan forms (diagonal or Jordan resolvents, `Γ = W V̄`) are in `ModalSixthModes`; the mode
-  sums of every path word are `ModalFourthOrder.pathW_modalRes_runWord`,
+  groups are combined; the conjugated fourth-order harmonics in `ModalSixthConjugates`). Not
+  covered: `c₅` as expanded sums (about 10⁴ monomials for each `c₅(m)`), and orders beyond six. The
+  modal and Jordan forms (diagonal or Jordan resolvents, `Γ = W V̄`) are in `ModalSixthModes`; the
+  mode sums of every path word are `ModalFourthOrder.pathW_modalRes_runWord`,
   `ModalFourthOrder.pathW_jordanRes_runWord`, those of `solveR` are in `ModalWordSums`.
 * Generic mathematics; no model family.
 
@@ -69,6 +69,8 @@ Differential Equations with Periodic Coefficients* (harmonic balance).
 
 Results.
 * `solveR` — the harmonic solve in terms of `ν` and the resolvents (definition).
+* `solveR_m3`, `solveR_m1`, `solveR_p1`, `solveR_p3`, `solveR_p1_ip`, `solveR_m1_iq`,
+  `solveR_add`, `solveR_sub` — the solve by parts at `m = ±1, ±3`, additivity.
 * `cjS`, `cjS_one` — the conjugation in stable coordinates `Γ`; `Γ = 1` gives `cj`.
 * `resC5m3`, `resC5m1`, `resC5p1`, `resC5p3`, `c5_m3`, `c5_m1`, `c5_p1`, `c5_p3` — the
   fifth-order harmonics in resolvent form.
@@ -113,6 +115,72 @@ replaced by `(ν, R)`: `p = v_p/(j(m − 1)ν)`, `q = v_q/(j(m + 1)ν)`, `y = R(
 def solveR (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (m : ℤ) (v : Fin 2 ⊕ Y → ℂ) : Fin 2 ⊕ Y → ℂ :=
   Sum.elim ![v (Sum.inl 0) / (I * ((m : ℂ) - 1) * (ν : ℂ)),
     v (Sum.inl 1) / (I * ((m : ℂ) + 1) * (ν : ℂ))] (R m *ᵥ fun y => v (Sum.inr y))
+
+omit [DecidableEq Y] in
+/-- The solve at `m = −3` by parts: `(−p (jν)⁻¹/4, −q (jν)⁻¹/2, R(−3) w)`. -/
+@[tmio T, powerlib_foundation] theorem solveR_m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
+    (w : Y → ℂ) : solveR ν R (-3) (Sum.elim ![x, y] w) =
+      Sum.elim ![-(x * ci ν / 4), -(y * ci ν / 2)] (R (-3) *ᵥ w) := by
+  refine elim_ext ?_ ?_ rfl <;> simp only [Sum.elim_inl, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.head_cons, ci] <;> push_cast <;> ring
+
+omit [DecidableEq Y] in
+/-- The solve at `m = −1` by parts: `(−p (jν)⁻¹/2, 0, R(−1) w)`. -/
+@[tmio T, powerlib_foundation] theorem solveR_m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
+    (w : Y → ℂ) : solveR ν R (-1) (Sum.elim ![x, y] w) =
+      Sum.elim ![-(x * ci ν / 2), 0] (R (-1) *ᵥ w) := by
+  refine elim_ext ?_ ?_ rfl <;> simp only [Sum.elim_inl, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.head_cons, ci] <;> push_cast <;> ring
+
+omit [DecidableEq Y] in
+/-- The solve at `m = 1` by parts: `(0, q (jν)⁻¹/2, R(1) w)`. -/
+@[tmio T, powerlib_foundation] theorem solveR_p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
+    (w : Y → ℂ) : solveR ν R 1 (Sum.elim ![x, y] w) =
+      Sum.elim ![0, y * ci ν / 2] (R 1 *ᵥ w) := by
+  refine elim_ext ?_ ?_ rfl <;> simp only [Sum.elim_inl, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.head_cons, ci] <;> push_cast <;> ring
+
+omit [DecidableEq Y] in
+/-- The solve at `m = 3` by parts: `(p (jν)⁻¹/2, q (jν)⁻¹/4, R(3) w)`. -/
+@[tmio T, powerlib_foundation] theorem solveR_p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
+    (w : Y → ℂ) : solveR ν R 3 (Sum.elim ![x, y] w) =
+      Sum.elim ![x * ci ν / 2, y * ci ν / 4] (R 3 *ᵥ w) := by
+  refine elim_ext ?_ ?_ rfl <;> simp only [Sum.elim_inl, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.head_cons, ci] <;> push_cast <;> ring
+
+omit [DecidableEq Y] in
+/-- The critical row `p` of the solve vanishes at `m = 1` (no component along the kernel; for
+`(D.ν, D.res)` this is `BlockThirdOrderClosedForm.HData.solve_one_p`). -/
+@[tmio T, powerlib_foundation] theorem solveR_p1_ip (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (v : Fin 2 ⊕ Y → ℂ) : solveR ν R 1 v ip = 0 := by
+  simp [solveR]
+
+omit [DecidableEq Y] in
+/-- The critical row `q` of the solve vanishes at `m = −1` (no component along the kernel; for
+`(D.ν, D.res)` this is `BlockThirdOrderClosedForm.HData.solve_neg_one_q`). -/
+@[tmio T, powerlib_foundation] theorem solveR_m1_iq (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (v : Fin 2 ⊕ Y → ℂ) : solveR ν R (-1) v iq = 0 := by
+  simp [solveR]
+
+omit [DecidableEq Y] in
+/-- The solve is additive. -/
+@[tmio T, powerlib_foundation] theorem solveR_add (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (m : ℤ)
+    (u v : Fin 2 ⊕ Y → ℂ) : solveR ν R m (u + v) = solveR ν R m u + solveR ν R m v := by
+  rw [solveR, solveR, solveR, elim_add]
+  refine elim_ext ?_ ?_ ?_
+  · simp [add_div]
+  · simp [add_div]
+  · rw [← Matrix.mulVec_add]; rfl
+
+omit [DecidableEq Y] in
+/-- The solve commutes with subtraction. -/
+@[tmio T, powerlib_foundation] theorem solveR_sub (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (m : ℤ)
+    (u v : Fin 2 ⊕ Y → ℂ) : solveR ν R m (u - v) = solveR ν R m u - solveR ν R m v := by
+  rw [solveR, solveR, solveR, elim_sub]
+  refine elim_ext ?_ ?_ ?_
+  · simp [sub_div]
+  · simp [sub_div]
+  · rw [← Matrix.mulVec_sub]; rfl
 
 /-- **The conjugation of a harmonic coefficient in stable coordinates `Γ`**: the critical part of
 `ModalThirdOrder`'s `cj` (`p ↦ conj q`, `q ↦ conj p`) and the stable part `Γ conj y`. With

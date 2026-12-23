@@ -14,9 +14,11 @@ conjugates `cj c₃(m)`, `|m| ≤ 3`. `ModalFourthOrder` gives `c₃(m)` for `|m
 * `cj_c2_p5`: the conjugate of `c₂(5)` (`ModalThirdOrder.c2_p5`); with
   `ModalFourthOrder.cj_c2_m3` … `cj_c2_p3` every conjugate of a nonzero `c₂(m)` is in resolvent
   form.
-* `cj_c3_m3`, `cj_c3_m1`, `cj_c3_p1`, `cj_c3_p3`: the conjugates `cj c₃(m)` in resolvent form,
-  `y`-part `R(−m)` applied to the conjugated `y`-part of `c₃(m)` (`C₂₂` stays, `P₂₂ ↔ M₂₂`,
-  `colS X a ↦ colS X' ā`, `R(n) ↦ R(−n)`).
+* `cj_resC3m3`, `cj_resC3m1`, `cj_resC3p1`, `cj_resC3p3`: the conjugates of the third-order
+  harmonics `ModalFourthOrder.resC3m3` … `resC3p3` (`cj c₃(m)` for `R = D.res` by
+  `ModalFourthOrder.c3_m3` … `c3_p3`) in resolvent form, for any family `R(m)` with
+  `conj R(m) = R(−m)`: `y`-part `R(−m)` applied to the conjugated `y`-part of `c₃(m)` (`C₂₂`
+  stays, `P₂₂ ↔ M₂₂`, `colS X a ↦ colS X' ā`, `R(n) ↦ R(−n)`).
 * `star_dot`: conjugation of a dot product of complex vectors, `conj (u ⬝ v) = ū ⬝ v̄`.
 
 Scope.
@@ -40,7 +42,8 @@ Results.
 * `star_dot` — conjugation of a dot product.
 * `cj_c2_p5` — the conjugate of `c₂(5)`.
 * `c3_m5`, `c3_p5` — the third-order harmonics at `∓5`.
-* `cj_c3_m3`, `cj_c3_m1`, `cj_c3_p1`, `cj_c3_p3` — the conjugates of the third-order harmonics.
+* `cj_resC3m3`, `cj_resC3m1`, `cj_resC3p1`, `cj_resC3p3` — the conjugates of the third-order
+  harmonics.
 
 Corrections.
 None: an extension (the third order of `ModalFourthOrder`, completed for the fifth order).
@@ -81,7 +84,7 @@ set_option maxHeartbeats 4000000 in
         ci D.ν / 4 + D.Am ip iq * D.Am iq ip * ci D.ν ^ 2 / 16] (D.res (-5) *ᵥ ((-D.Am ip iq *
         ci D.ν / 4) • (colS D.Am 0) + (-D.Am iq iq * ci D.ν / 2) • (colS D.Am 1) + (D.Am.toBlocks₂₂
         *ᵥ (D.res (-3) *ᵥ (colS D.Am 1))))) := by
-  have hM := star_Am D hP
+  have hM := star_Am hP
   rw [c2_p5 D, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
@@ -285,99 +288,101 @@ set_option maxHeartbeats 16000000 in
       List.foldr_nil, ci]
     module
 
+omit [DecidableEq Y] in
 set_option maxHeartbeats 4000000 in
-/-- The conjugate of the third-order harmonic `c₃(-3)` in resolvent form
-(real harmonic data). -/
-@[tmio T, powerlib_foundation] theorem cj_c3_m3
-    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
-    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    cj (D.c3 (-3)) = Sum.elim ![path2 D.res 3 1 (rowS D.C 0) D.Ap.toBlocks₂₂ (colS D.Ap 1) *
-        ci D.ν / 2 + path2 D.res 1 1 (rowS D.Ap 0) D.C.toBlocks₂₂ (colS D.Ap 1) * ci D.ν / 2 +
-        path2 D.res 1 (-1) (rowS D.Ap 0) D.Ap.toBlocks₂₂ (colS D.C 1) * ci D.ν / 2 + D.C ip ip *
-        path1 D.res 1 (rowS D.Ap 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.C ip iq * D.Ap ip ip ^ 2 *
-        ci D.ν ^ 3 / 8 + D.C ip iq * D.Ap iq iq ^ 2 * ci D.ν ^ 3 / 16 - D.C ip iq *
-        path1 D.res 1 (rowS D.Ap 0) (colS D.Ap 0) * ci D.ν ^ 2 / 4 + D.C ip iq *
-        path1 D.res 1 (rowS D.Ap 1) (colS D.Ap 1) * ci D.ν ^ 2 / 8 - D.C iq ip * D.Ap ip iq ^ 2 *
-        ci D.ν ^ 3 / 4 - D.C iq iq * path1 D.res 1 (rowS D.Ap 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 -
-        D.C iq iq * pathSq D.res 1 (rowS D.Ap 0) (colS D.Ap 1) * ci D.ν / 2 - D.Ap ip ip *
-        path1 D.res 1 (rowS D.C 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 - D.Ap ip ip *
-        path1 D.res (-1) (rowS D.Ap 0) (colS D.C 1) * ci D.ν ^ 2 / 4 - D.Ap ip iq *
-        path1 D.res 3 (rowS D.C 0) (colS D.Ap 0) * ci D.ν ^ 2 / 4 + D.Ap ip iq *
-        path1 D.res 1 (rowS D.C 1) (colS D.Ap 1) * ci D.ν ^ 2 / 4 - D.Ap ip iq *
-        path1 D.res 1 (rowS D.Ap 0) (colS D.C 0) * ci D.ν ^ 2 / 4 + D.Ap ip iq *
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.C 1) * ci D.ν ^ 2 / 4 - D.Ap ip iq *
-        pathSq D.res 3 (rowS D.C 0) (colS D.Ap 0) * ci D.ν / 2 - D.Ap ip iq *
-        pathSq D.res 1 (rowS D.Ap 0) (colS D.C 0) * ci D.ν / 2 + D.Ap iq iq *
-        path1 D.res 3 (rowS D.C 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.Ap iq iq *
-        path1 D.res 1 (rowS D.Ap 0) (colS D.C 1) * ci D.ν ^ 2 / 4 - D.C ip ip * D.Ap ip ip *
-        D.Ap ip iq * ci D.ν ^ 3 / 8 + D.C ip ip * D.Ap ip iq * D.Ap iq iq * ci D.ν ^ 3 / 8 -
-        D.C ip iq * D.Ap ip ip * D.Ap iq iq * ci D.ν ^ 3 / 8 - 7 * D.C ip iq * D.Ap ip iq *
-        D.Ap iq ip * ci D.ν ^ 3 / 32 + D.C iq iq * D.Ap ip ip * D.Ap ip iq * ci D.ν ^ 3 / 8 -
-        D.C iq iq * D.Ap ip iq * D.Ap iq iq * ci D.ν ^ 3 / 8,
-        path2 D.res 3 1 (rowS D.C 1) D.Ap.toBlocks₂₂ (colS D.Ap 1) * ci D.ν / 4 +
-        path2 D.res 1 1 (rowS D.Ap 1) D.C.toBlocks₂₂ (colS D.Ap 1) * ci D.ν / 4 +
-        path2 D.res 1 (-1) (rowS D.Ap 1) D.Ap.toBlocks₂₂ (colS D.C 1) * ci D.ν / 4 - D.C ip iq *
-        path1 D.res 1 (rowS D.Ap 1) (colS D.Ap 0) * ci D.ν ^ 2 / 8 + D.C iq ip *
-        path1 D.res 1 (rowS D.Ap 0) (colS D.Ap 1) * ci D.ν ^ 2 / 8 - D.C iq iq *
-        pathSq D.res 1 (rowS D.Ap 1) (colS D.Ap 1) * ci D.ν / 4 - D.Ap ip iq *
-        path1 D.res 3 (rowS D.C 1) (colS D.Ap 0) * ci D.ν ^ 2 / 16 - D.Ap ip iq *
-        path1 D.res 1 (rowS D.Ap 1) (colS D.C 0) * ci D.ν ^ 2 / 16 - D.Ap ip iq *
-        pathSq D.res 3 (rowS D.C 1) (colS D.Ap 0) * ci D.ν / 4 - D.Ap ip iq *
-        pathSq D.res 1 (rowS D.Ap 1) (colS D.C 0) * ci D.ν / 4 - D.Ap iq ip *
-        path1 D.res 1 (rowS D.C 0) (colS D.Ap 1) * ci D.ν ^ 2 / 16 - D.Ap iq ip *
-        path1 D.res (-1) (rowS D.Ap 0) (colS D.C 1) * ci D.ν ^ 2 / 16 + D.Ap iq iq *
-        path1 D.res 1 (rowS D.C 1) (colS D.Ap 1) * ci D.ν ^ 2 / 8 + D.Ap iq iq *
-        path1 D.res 3 (rowS D.C 1) (colS D.Ap 1) * ci D.ν ^ 2 / 8 + D.Ap iq iq *
-        path1 D.res 1 (rowS D.Ap 1) (colS D.C 1) * ci D.ν ^ 2 / 8 + D.Ap iq iq *
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.C 1) * ci D.ν ^ 2 / 8 + D.C ip ip * D.Ap ip iq *
-        D.Ap iq ip * ci D.ν ^ 3 / 64 + D.C ip iq * D.Ap ip ip * D.Ap iq ip * ci D.ν ^ 3 / 32 - 3 *
-        D.C ip iq * D.Ap iq ip * D.Ap iq iq * ci D.ν ^ 3 / 32 - 3 * D.C iq ip * D.Ap ip ip *
-        D.Ap ip iq * ci D.ν ^ 3 / 32 - D.C iq ip * D.Ap ip iq * D.Ap iq iq * ci D.ν ^ 3 / 32 -
-        D.C iq iq * D.Ap ip iq * D.Ap iq ip * ci D.ν ^ 3 / 64] (D.res 3 *ᵥ
-        ((path1 D.res 1 (rowS D.C 1) (colS D.Ap 1) * ci D.ν / 2 +
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.C 1) * ci D.ν / 2 - D.C ip iq * D.Ap iq ip *
-        ci D.ν ^ 2 / 4 - D.C iq ip * D.Ap ip iq * ci D.ν ^ 2 / 4) • (colS D.Ap 1) +
-        (path1 D.res 1 (rowS D.Ap 0) (colS D.Ap 1) * ci D.ν / 2 - D.Ap ip ip * D.Ap ip iq *
-        ci D.ν ^ 2 / 4 + D.Ap ip iq * D.Ap iq iq * ci D.ν ^ 2 / 4) • (colS D.C 0) +
-        (D.Ap iq iq ^ 2 * ci D.ν ^ 2 / 8 + path1 D.res 1 (rowS D.Ap 1) (colS D.Ap 1) * ci D.ν / 4 -
-        D.Ap ip iq * D.Ap iq ip * ci D.ν ^ 2 / 16) • (colS D.C 1) +
-        (-path1 D.res 1 (rowS D.C 0) (colS D.Ap 1) - path1 D.res (-1) (rowS D.Ap 0) (colS D.C 1) +
-        D.C ip iq * D.Ap ip ip * ci D.ν / 2 - D.C ip iq * D.Ap iq iq * ci D.ν / 2) • (D.res 3 *ᵥ
-        (colS D.Ap 0)) + (-D.C iq ip * D.Ap ip iq * ci D.ν / 2 - D.C iq iq * D.Ap iq iq *
-        ci D.ν / 2) • (D.res 3 *ᵥ (colS D.Ap 1)) + (-D.Ap ip ip * D.Ap ip iq * ci D.ν / 2) •
-        (D.res 3 *ᵥ (colS D.C 0)) + (-D.Ap ip iq * D.Ap iq ip * ci D.ν / 4) • (D.res 3 *ᵥ
-        (colS D.C 1)) + (-D.C ip iq * ci D.ν / 2) • (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 0))) + (D.Ap iq iq * ci D.ν / 2) • (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.C 1))) + (D.Ap iq iq * ci D.ν / 2) • (D.C.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ
-        (colS D.Ap 1))) + (D.C ip ip * D.Ap ip iq + D.C iq iq * D.Ap ip iq) • (D.res 3 *ᵥ (D.res 3
-        *ᵥ (colS D.Ap 0))) + (-D.C iq iq) • (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1)))) + (-D.Ap ip iq) • (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.res 1 *ᵥ
-        (colS D.C 0)))) + (-D.Ap ip iq) • (D.C.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (D.res 3 *ᵥ
-        (colS D.Ap 0)))) + (-D.C iq iq) • (D.res 3 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1)))) + (-D.Ap ip iq) • (D.res 3 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.C 0)))) + (-D.Ap ip iq) • (D.res 3 *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ
-        (colS D.Ap 0)))) + (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 1))))) + (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1))))) + (D.C.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1))))))) := by
-  have hM := star_Am D hP
-  rw [c3_m3 D hC hP, resC3m3, cj_elim]
+/-- **The conjugate of `c₃(-3)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC3m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    cj (resC3m3 ν R C P M) = Sum.elim ![path2 R 3 1 (rowS C 0) P.toBlocks₂₂ (colS P 1) *
+        ci ν / 2 + path2 R 1 1 (rowS P 0) C.toBlocks₂₂ (colS P 1) * ci ν / 2 +
+        path2 R 1 (-1) (rowS P 0) P.toBlocks₂₂ (colS C 1) * ci ν / 2 + C ip ip *
+        path1 R 1 (rowS P 0) (colS P 1) * ci ν ^ 2 / 4 + C ip iq * P ip ip ^ 2 *
+        ci ν ^ 3 / 8 + C ip iq * P iq iq ^ 2 * ci ν ^ 3 / 16 - C ip iq *
+        path1 R 1 (rowS P 0) (colS P 0) * ci ν ^ 2 / 4 + C ip iq *
+        path1 R 1 (rowS P 1) (colS P 1) * ci ν ^ 2 / 8 - C iq ip * P ip iq ^ 2 *
+        ci ν ^ 3 / 4 - C iq iq * path1 R 1 (rowS P 0) (colS P 1) * ci ν ^ 2 / 4 -
+        C iq iq * pathSq R 1 (rowS P 0) (colS P 1) * ci ν / 2 - P ip ip *
+        path1 R 1 (rowS C 0) (colS P 1) * ci ν ^ 2 / 4 - P ip ip *
+        path1 R (-1) (rowS P 0) (colS C 1) * ci ν ^ 2 / 4 - P ip iq *
+        path1 R 3 (rowS C 0) (colS P 0) * ci ν ^ 2 / 4 + P ip iq *
+        path1 R 1 (rowS C 1) (colS P 1) * ci ν ^ 2 / 4 - P ip iq *
+        path1 R 1 (rowS P 0) (colS C 0) * ci ν ^ 2 / 4 + P ip iq *
+        path1 R (-1) (rowS P 1) (colS C 1) * ci ν ^ 2 / 4 - P ip iq *
+        pathSq R 3 (rowS C 0) (colS P 0) * ci ν / 2 - P ip iq *
+        pathSq R 1 (rowS P 0) (colS C 0) * ci ν / 2 + P iq iq *
+        path1 R 3 (rowS C 0) (colS P 1) * ci ν ^ 2 / 4 + P iq iq *
+        path1 R 1 (rowS P 0) (colS C 1) * ci ν ^ 2 / 4 - C ip ip * P ip ip *
+        P ip iq * ci ν ^ 3 / 8 + C ip ip * P ip iq * P iq iq * ci ν ^ 3 / 8 -
+        C ip iq * P ip ip * P iq iq * ci ν ^ 3 / 8 - 7 * C ip iq * P ip iq *
+        P iq ip * ci ν ^ 3 / 32 + C iq iq * P ip ip * P ip iq * ci ν ^ 3 / 8 -
+        C iq iq * P ip iq * P iq iq * ci ν ^ 3 / 8,
+        path2 R 3 1 (rowS C 1) P.toBlocks₂₂ (colS P 1) * ci ν / 4 +
+        path2 R 1 1 (rowS P 1) C.toBlocks₂₂ (colS P 1) * ci ν / 4 +
+        path2 R 1 (-1) (rowS P 1) P.toBlocks₂₂ (colS C 1) * ci ν / 4 - C ip iq *
+        path1 R 1 (rowS P 1) (colS P 0) * ci ν ^ 2 / 8 + C iq ip *
+        path1 R 1 (rowS P 0) (colS P 1) * ci ν ^ 2 / 8 - C iq iq *
+        pathSq R 1 (rowS P 1) (colS P 1) * ci ν / 4 - P ip iq *
+        path1 R 3 (rowS C 1) (colS P 0) * ci ν ^ 2 / 16 - P ip iq *
+        path1 R 1 (rowS P 1) (colS C 0) * ci ν ^ 2 / 16 - P ip iq *
+        pathSq R 3 (rowS C 1) (colS P 0) * ci ν / 4 - P ip iq *
+        pathSq R 1 (rowS P 1) (colS C 0) * ci ν / 4 - P iq ip *
+        path1 R 1 (rowS C 0) (colS P 1) * ci ν ^ 2 / 16 - P iq ip *
+        path1 R (-1) (rowS P 0) (colS C 1) * ci ν ^ 2 / 16 + P iq iq *
+        path1 R 1 (rowS C 1) (colS P 1) * ci ν ^ 2 / 8 + P iq iq *
+        path1 R 3 (rowS C 1) (colS P 1) * ci ν ^ 2 / 8 + P iq iq *
+        path1 R 1 (rowS P 1) (colS C 1) * ci ν ^ 2 / 8 + P iq iq *
+        path1 R (-1) (rowS P 1) (colS C 1) * ci ν ^ 2 / 8 + C ip ip * P ip iq *
+        P iq ip * ci ν ^ 3 / 64 + C ip iq * P ip ip * P iq ip * ci ν ^ 3 / 32 - 3 *
+        C ip iq * P iq ip * P iq iq * ci ν ^ 3 / 32 - 3 * C iq ip * P ip ip *
+        P ip iq * ci ν ^ 3 / 32 - C iq ip * P ip iq * P iq iq * ci ν ^ 3 / 32 -
+        C iq iq * P ip iq * P iq ip * ci ν ^ 3 / 64] (R 3 *ᵥ
+        ((path1 R 1 (rowS C 1) (colS P 1) * ci ν / 2 +
+        path1 R (-1) (rowS P 1) (colS C 1) * ci ν / 2 - C ip iq * P iq ip *
+        ci ν ^ 2 / 4 - C iq ip * P ip iq * ci ν ^ 2 / 4) • (colS P 1) +
+        (path1 R 1 (rowS P 0) (colS P 1) * ci ν / 2 - P ip ip * P ip iq *
+        ci ν ^ 2 / 4 + P ip iq * P iq iq * ci ν ^ 2 / 4) • (colS C 0) +
+        (P iq iq ^ 2 * ci ν ^ 2 / 8 + path1 R 1 (rowS P 1) (colS P 1) * ci ν / 4 -
+        P ip iq * P iq ip * ci ν ^ 2 / 16) • (colS C 1) +
+        (-path1 R 1 (rowS C 0) (colS P 1) - path1 R (-1) (rowS P 0) (colS C 1) +
+        C ip iq * P ip ip * ci ν / 2 - C ip iq * P iq iq * ci ν / 2) • (R 3 *ᵥ
+        (colS P 0)) + (-C iq ip * P ip iq * ci ν / 2 - C iq iq * P iq iq *
+        ci ν / 2) • (R 3 *ᵥ (colS P 1)) + (-P ip ip * P ip iq * ci ν / 2) •
+        (R 3 *ᵥ (colS C 0)) + (-P ip iq * P iq ip * ci ν / 4) • (R 3 *ᵥ
+        (colS C 1)) + (-C ip iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 0))) + (P iq iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS C 1))) + (P iq iq * ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ
+        (colS P 1))) + (C ip ip * P ip iq + C iq iq * P ip iq) • (R 3 *ᵥ (R 3
+        *ᵥ (colS P 0))) + (-C iq iq) • (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ
+        (colS P 1)))) + (-P ip iq) • (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ
+        (colS C 0)))) + (-P ip iq) • (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (R 3 *ᵥ
+        (colS P 0)))) + (-C iq iq) • (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1)))) + (-P ip iq) • (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS C 0)))) + (-P ip iq) • (R 3 *ᵥ (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ
+        (colS P 0)))) + (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS C 1))))) + (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1))))) + (C.toBlocks₂₂ *ᵥ (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1))))))) := by
+  have hM := star_Am hP
+  rw [resC3m3, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil,
-      star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
+      star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil,
-      star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
+      star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
-  · rw [star_res_mulVec]
+  · rw [star_mulVec_map, hR]
     congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, res_map_star,
+    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
@@ -385,116 +390,118 @@ set_option maxHeartbeats 4000000 in
       List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM]
     module
 
+omit [DecidableEq Y] in
 set_option maxHeartbeats 4000000 in
-/-- The conjugate of the third-order harmonic `c₃(-1)` in resolvent form
-(real harmonic data). -/
-@[tmio T, powerlib_foundation] theorem cj_c3_m1
-    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
-    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    cj (D.c3 (-1)) = Sum.elim ![0,
-        path2 D.res 1 1 (rowS D.C 1) D.C.toBlocks₂₂ (colS D.Ap 1) * ci D.ν / 2 +
-        path2 D.res 1 (-1) (rowS D.C 1) D.Ap.toBlocks₂₂ (colS D.C 1) * ci D.ν / 2 +
-        path2 D.res 3 1 (rowS D.Am 1) D.Ap.toBlocks₂₂ (colS D.Ap 1) * ci D.ν / 2 +
-        path2 D.res (-1) (-1) (rowS D.Ap 1) D.C.toBlocks₂₂ (colS D.C 1) * ci D.ν / 2 +
-        path2 D.res (-1) 1 (rowS D.Ap 1) D.Am.toBlocks₂₂ (colS D.Ap 1) * ci D.ν / 2 +
-        path2 D.res (-1) (-3) (rowS D.Ap 1) D.Ap.toBlocks₂₂ (colS D.Am 1) * ci D.ν / 2 - D.C ip iq *
-        path1 D.res 1 (rowS D.C 1) (colS D.Ap 0) * ci D.ν ^ 2 / 4 - D.C ip iq *
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.C 0) * ci D.ν ^ 2 / 4 - D.C iq ip *
-        path1 D.res 1 (rowS D.C 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 - D.C iq ip *
-        path1 D.res (-1) (rowS D.Ap 0) (colS D.C 1) * ci D.ν ^ 2 / 4 - D.C iq iq *
-        pathSq D.res 1 (rowS D.C 1) (colS D.Ap 1) * ci D.ν / 2 - D.C iq iq *
-        pathSq D.res (-1) (rowS D.Ap 1) (colS D.C 1) * ci D.ν / 2 - D.Ap ip iq *
-        path1 D.res 1 (rowS D.C 1) (colS D.C 0) * ci D.ν ^ 2 / 4 - D.Ap ip iq *
-        path1 D.res 3 (rowS D.Am 1) (colS D.Ap 0) * ci D.ν ^ 2 / 4 - D.Ap ip iq *
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.Am 0) * ci D.ν ^ 2 / 4 - D.Ap ip iq *
-        pathSq D.res 1 (rowS D.C 1) (colS D.C 0) * ci D.ν / 2 - D.Ap ip iq *
-        pathSq D.res 3 (rowS D.Am 1) (colS D.Ap 0) * ci D.ν / 2 - D.Ap ip iq *
-        pathSq D.res (-1) (rowS D.Ap 1) (colS D.Am 0) * ci D.ν / 2 - D.Ap iq ip *
-        path1 D.res (-1) (rowS D.C 0) (colS D.C 1) * ci D.ν ^ 2 / 4 - D.Ap iq ip *
-        path1 D.res 1 (rowS D.Am 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 - D.Ap iq ip *
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.Am 1) * ci D.ν ^ 2 / 4 + D.Ap iq iq ^ 2 *
-        D.Am iq iq * ci D.ν ^ 3 / 16 + D.Ap iq iq * path1 D.res 1 (rowS D.C 1) (colS D.C 1) *
-        ci D.ν ^ 2 / 4 - D.Ap iq iq * path1 D.res (-1) (rowS D.C 1) (colS D.C 1) * ci D.ν ^ 2 / 4 -
-        D.Ap iq iq * path1 D.res 1 (rowS D.Am 1) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.Ap iq iq *
-        path1 D.res 3 (rowS D.Am 1) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.Ap iq iq *
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.Am 1) * ci D.ν ^ 2 / 4 - D.Ap iq iq *
-        path1 D.res (-3) (rowS D.Ap 1) (colS D.Am 1) * ci D.ν ^ 2 / 4 - D.Am ip iq *
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.Ap 0) * ci D.ν ^ 2 / 8 + D.Am iq ip *
-        path1 D.res 1 (rowS D.Ap 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.Am iq iq *
-        path1 D.res 1 (rowS D.Ap 1) (colS D.Ap 1) * ci D.ν ^ 2 / 8 - D.Am iq iq *
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.C ip ip * D.C ip iq *
-        D.Ap iq ip * ci D.ν ^ 3 / 8 + D.C ip ip * D.C iq ip * D.Ap ip iq * ci D.ν ^ 3 / 8 +
-        D.C ip iq * D.C iq ip * D.Ap ip ip * ci D.ν ^ 3 / 8 - D.C ip iq * D.C iq iq * D.Ap iq ip *
-        ci D.ν ^ 3 / 8 - D.C iq ip * D.C iq iq * D.Ap ip iq * ci D.ν ^ 3 / 8 - D.Ap ip ip *
-        D.Ap ip iq * D.Am iq ip * ci D.ν ^ 3 / 4 + D.Ap ip ip * D.Ap iq ip * D.Am ip iq *
-        ci D.ν ^ 3 / 16 + D.Ap ip iq * D.Ap iq ip * D.Am iq iq * ci D.ν ^ 3 / 32 + D.Ap ip iq *
-        D.Ap iq iq * D.Am iq ip * ci D.ν ^ 3 / 4 - D.Ap iq ip * D.Ap iq iq * D.Am ip iq *
-        ci D.ν ^ 3 / 16] (D.res 1 *ᵥ ((path1 D.res 1 (rowS D.Ap 0) (colS D.Ap 1) * ci D.ν / 2 -
-        D.Ap ip ip * D.Ap ip iq * ci D.ν ^ 2 / 4 + D.Ap ip iq * D.Ap iq iq * ci D.ν ^ 2 / 4) •
-        (colS D.Am 0) + (D.Ap iq iq ^ 2 * ci D.ν ^ 2 / 8 +
-        path1 D.res 1 (rowS D.Ap 1) (colS D.Ap 1) * ci D.ν / 4 - D.Ap ip iq * D.Ap iq ip *
-        ci D.ν ^ 2 / 16) • (colS D.Am 1) + (-path1 D.res (-1) (rowS D.C 0) (colS D.C 1) *
-        ci D.ν / 2 - path1 D.res 1 (rowS D.Am 0) (colS D.Ap 1) * ci D.ν / 2 -
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.Am 1) * ci D.ν / 2 + D.C ip ip * D.C ip iq *
-        ci D.ν ^ 2 / 4 - D.C ip iq * D.C iq iq * ci D.ν ^ 2 / 4 + D.Ap ip ip * D.Am ip iq *
-        ci D.ν ^ 2 / 8 - D.Ap ip iq * D.Am ip ip * ci D.ν ^ 2 / 4 + D.Ap ip iq * D.Am iq iq *
-        ci D.ν ^ 2 / 4 - D.Ap iq iq * D.Am ip iq * ci D.ν ^ 2 / 4) • (colS D.Ap 0) +
-        (path1 D.res 1 (rowS D.C 1) (colS D.Ap 1) * ci D.ν / 2 +
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.C 1) * ci D.ν / 2 - D.C ip iq * D.Ap iq ip *
-        ci D.ν ^ 2 / 4 - D.C iq ip * D.Ap ip iq * ci D.ν ^ 2 / 4) • (colS D.C 1) + (-D.Ap ip ip *
-        D.Ap ip iq * ci D.ν / 2) • (D.res 1 *ᵥ (colS D.Am 0)) + (-D.Ap ip iq * D.Ap iq ip *
-        ci D.ν / 4) • (D.res 1 *ᵥ (colS D.Am 1)) + (D.C ip iq * D.C iq iq * ci D.ν / 2 +
-        D.Ap ip iq * D.Am ip ip * ci D.ν / 2) • (D.res 1 *ᵥ (colS D.Ap 0)) +
-        (-path1 D.res (-1) (rowS D.C 1) (colS D.C 1) - path1 D.res 1 (rowS D.Am 1) (colS D.Ap 1) -
-        path1 D.res (-3) (rowS D.Ap 1) (colS D.Am 1) + D.C ip iq * D.C iq ip * ci D.ν / 2 +
-        D.Ap iq ip * D.Am ip iq * ci D.ν / 4) • (D.res 1 *ᵥ (colS D.Ap 1)) +
-        (-path1 D.res 1 (rowS D.C 0) (colS D.Ap 1) - path1 D.res (-1) (rowS D.Ap 0) (colS D.C 1) +
-        D.C ip iq * D.Ap ip ip * ci D.ν / 2 - D.C ip iq * D.Ap iq iq * ci D.ν / 2) • (D.res 1 *ᵥ
-        (colS D.C 0)) + (-D.C iq ip * D.Ap ip iq * ci D.ν / 2 - D.C iq iq * D.Ap iq iq *
-        ci D.ν / 2) • (D.res 1 *ᵥ (colS D.C 1)) + (D.Ap iq iq * ci D.ν / 2) • (D.Am.toBlocks₂₂ *ᵥ
-        (D.res 3 *ᵥ (colS D.Ap 1))) + (D.Ap iq iq * ci D.ν / 2) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.Am 1))) + (-D.Am ip iq * ci D.ν / 4) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.Ap 0))) + (-D.Am iq iq * ci D.ν / 2) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.Ap 1))) + (-D.C ip iq * ci D.ν / 2) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 0))) + (-D.C ip iq * ci D.ν / 2) • (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 0))) + (D.Ap iq iq * ci D.ν / 2) • (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.C 1))) + (D.C iq iq ^ 2 + D.Ap ip iq * D.Am iq ip) • (D.res 1 *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1))) + (D.C ip ip * D.Ap ip iq + D.C iq iq * D.Ap ip iq) • (D.res 1 *ᵥ (D.res 1
-        *ᵥ (colS D.C 0))) + (-D.Ap ip iq) • (D.Am.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (D.res 3 *ᵥ
-        (colS D.Ap 0)))) + (-D.Ap ip iq) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.res (-1) *ᵥ
-        (colS D.Am 0)))) + (-D.C iq iq) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 1)))) + (-D.C iq iq) • (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1)))) + (-D.Ap ip iq) • (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.res 1 *ᵥ
-        (colS D.C 0)))) + (-D.Ap ip iq) • (D.res 1 *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ
-        (colS D.Ap 0)))) + (-D.Ap ip iq) • (D.res 1 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.Am 0)))) + (-D.C iq iq) • (D.res 1 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 1)))) + (-D.C iq iq) • (D.res 1 *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1)))) + (-D.Ap ip iq) • (D.res 1 *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.C 0)))) + (D.Am.toBlocks₂₂ *ᵥ (D.res 3 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1))))) + (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1))))) + (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
-        (colS D.Am 1))))) + (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 1))))) + (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 1))))) + (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1))))))) := by
-  have hM := star_Am D hP
-  rw [c3_m1 D hC hP, resC3m1, cj_elim]
+/-- **The conjugate of `c₃(-1)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC3m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    cj (resC3m1 ν R C P M) = Sum.elim ![0,
+        path2 R 1 1 (rowS C 1) C.toBlocks₂₂ (colS P 1) * ci ν / 2 +
+        path2 R 1 (-1) (rowS C 1) P.toBlocks₂₂ (colS C 1) * ci ν / 2 +
+        path2 R 3 1 (rowS M 1) P.toBlocks₂₂ (colS P 1) * ci ν / 2 +
+        path2 R (-1) (-1) (rowS P 1) C.toBlocks₂₂ (colS C 1) * ci ν / 2 +
+        path2 R (-1) 1 (rowS P 1) M.toBlocks₂₂ (colS P 1) * ci ν / 2 +
+        path2 R (-1) (-3) (rowS P 1) P.toBlocks₂₂ (colS M 1) * ci ν / 2 - C ip iq *
+        path1 R 1 (rowS C 1) (colS P 0) * ci ν ^ 2 / 4 - C ip iq *
+        path1 R (-1) (rowS P 1) (colS C 0) * ci ν ^ 2 / 4 - C iq ip *
+        path1 R 1 (rowS C 0) (colS P 1) * ci ν ^ 2 / 4 - C iq ip *
+        path1 R (-1) (rowS P 0) (colS C 1) * ci ν ^ 2 / 4 - C iq iq *
+        pathSq R 1 (rowS C 1) (colS P 1) * ci ν / 2 - C iq iq *
+        pathSq R (-1) (rowS P 1) (colS C 1) * ci ν / 2 - P ip iq *
+        path1 R 1 (rowS C 1) (colS C 0) * ci ν ^ 2 / 4 - P ip iq *
+        path1 R 3 (rowS M 1) (colS P 0) * ci ν ^ 2 / 4 - P ip iq *
+        path1 R (-1) (rowS P 1) (colS M 0) * ci ν ^ 2 / 4 - P ip iq *
+        pathSq R 1 (rowS C 1) (colS C 0) * ci ν / 2 - P ip iq *
+        pathSq R 3 (rowS M 1) (colS P 0) * ci ν / 2 - P ip iq *
+        pathSq R (-1) (rowS P 1) (colS M 0) * ci ν / 2 - P iq ip *
+        path1 R (-1) (rowS C 0) (colS C 1) * ci ν ^ 2 / 4 - P iq ip *
+        path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ 2 / 4 - P iq ip *
+        path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ 2 / 4 + P iq iq ^ 2 *
+        M iq iq * ci ν ^ 3 / 16 + P iq iq * path1 R 1 (rowS C 1) (colS C 1) *
+        ci ν ^ 2 / 4 - P iq iq * path1 R (-1) (rowS C 1) (colS C 1) * ci ν ^ 2 / 4 -
+        P iq iq * path1 R 1 (rowS M 1) (colS P 1) * ci ν ^ 2 / 4 + P iq iq *
+        path1 R 3 (rowS M 1) (colS P 1) * ci ν ^ 2 / 4 + P iq iq *
+        path1 R (-1) (rowS P 1) (colS M 1) * ci ν ^ 2 / 4 - P iq iq *
+        path1 R (-3) (rowS P 1) (colS M 1) * ci ν ^ 2 / 4 - M ip iq *
+        path1 R (-1) (rowS P 1) (colS P 0) * ci ν ^ 2 / 8 + M iq ip *
+        path1 R 1 (rowS P 0) (colS P 1) * ci ν ^ 2 / 4 + M iq iq *
+        path1 R 1 (rowS P 1) (colS P 1) * ci ν ^ 2 / 8 - M iq iq *
+        path1 R (-1) (rowS P 1) (colS P 1) * ci ν ^ 2 / 4 + C ip ip * C ip iq *
+        P iq ip * ci ν ^ 3 / 8 + C ip ip * C iq ip * P ip iq * ci ν ^ 3 / 8 +
+        C ip iq * C iq ip * P ip ip * ci ν ^ 3 / 8 - C ip iq * C iq iq * P iq ip *
+        ci ν ^ 3 / 8 - C iq ip * C iq iq * P ip iq * ci ν ^ 3 / 8 - P ip ip *
+        P ip iq * M iq ip * ci ν ^ 3 / 4 + P ip ip * P iq ip * M ip iq *
+        ci ν ^ 3 / 16 + P ip iq * P iq ip * M iq iq * ci ν ^ 3 / 32 + P ip iq *
+        P iq iq * M iq ip * ci ν ^ 3 / 4 - P iq ip * P iq iq * M ip iq *
+        ci ν ^ 3 / 16] (R 1 *ᵥ ((path1 R 1 (rowS P 0) (colS P 1) * ci ν / 2 -
+        P ip ip * P ip iq * ci ν ^ 2 / 4 + P ip iq * P iq iq * ci ν ^ 2 / 4) •
+        (colS M 0) + (P iq iq ^ 2 * ci ν ^ 2 / 8 +
+        path1 R 1 (rowS P 1) (colS P 1) * ci ν / 4 - P ip iq * P iq ip *
+        ci ν ^ 2 / 16) • (colS M 1) + (-path1 R (-1) (rowS C 0) (colS C 1) *
+        ci ν / 2 - path1 R 1 (rowS M 0) (colS P 1) * ci ν / 2 -
+        path1 R (-3) (rowS P 0) (colS M 1) * ci ν / 2 + C ip ip * C ip iq *
+        ci ν ^ 2 / 4 - C ip iq * C iq iq * ci ν ^ 2 / 4 + P ip ip * M ip iq *
+        ci ν ^ 2 / 8 - P ip iq * M ip ip * ci ν ^ 2 / 4 + P ip iq * M iq iq *
+        ci ν ^ 2 / 4 - P iq iq * M ip iq * ci ν ^ 2 / 4) • (colS P 0) +
+        (path1 R 1 (rowS C 1) (colS P 1) * ci ν / 2 +
+        path1 R (-1) (rowS P 1) (colS C 1) * ci ν / 2 - C ip iq * P iq ip *
+        ci ν ^ 2 / 4 - C iq ip * P ip iq * ci ν ^ 2 / 4) • (colS C 1) + (-P ip ip *
+        P ip iq * ci ν / 2) • (R 1 *ᵥ (colS M 0)) + (-P ip iq * P iq ip *
+        ci ν / 4) • (R 1 *ᵥ (colS M 1)) + (C ip iq * C iq iq * ci ν / 2 +
+        P ip iq * M ip ip * ci ν / 2) • (R 1 *ᵥ (colS P 0)) +
+        (-path1 R (-1) (rowS C 1) (colS C 1) - path1 R 1 (rowS M 1) (colS P 1) -
+        path1 R (-3) (rowS P 1) (colS M 1) + C ip iq * C iq ip * ci ν / 2 +
+        P iq ip * M ip iq * ci ν / 4) • (R 1 *ᵥ (colS P 1)) +
+        (-path1 R 1 (rowS C 0) (colS P 1) - path1 R (-1) (rowS P 0) (colS C 1) +
+        C ip iq * P ip ip * ci ν / 2 - C ip iq * P iq iq * ci ν / 2) • (R 1 *ᵥ
+        (colS C 0)) + (-C iq ip * P ip iq * ci ν / 2 - C iq iq * P iq iq *
+        ci ν / 2) • (R 1 *ᵥ (colS C 1)) + (P iq iq * ci ν / 2) • (M.toBlocks₂₂ *ᵥ
+        (R 3 *ᵥ (colS P 1))) + (P iq iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS M 1))) + (-M ip iq * ci ν / 4) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS P 0))) + (-M iq iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS P 1))) + (-C ip iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS C 0))) + (-C ip iq * ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 0))) + (P iq iq * ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS C 1))) + (C iq iq ^ 2 + P ip iq * M iq ip) • (R 1 *ᵥ (R 1 *ᵥ
+        (colS P 1))) + (C ip ip * P ip iq + C iq iq * P ip iq) • (R 1 *ᵥ (R 1
+        *ᵥ (colS C 0))) + (-P ip iq) • (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (R 3 *ᵥ
+        (colS P 0)))) + (-P ip iq) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ
+        (colS M 0)))) + (-C iq iq) • (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ
+        (colS C 1)))) + (-C iq iq) • (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ
+        (colS P 1)))) + (-P ip iq) • (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ
+        (colS C 0)))) + (-P ip iq) • (R 1 *ᵥ (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ
+        (colS P 0)))) + (-P ip iq) • (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS M 0)))) + (-C iq iq) • (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS C 1)))) + (-C iq iq) • (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1)))) + (-P ip iq) • (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS C 0)))) + (M.toBlocks₂₂ *ᵥ (R 3 *ᵥ (P.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1))))) + (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1))))) + (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
+        (colS M 1))))) + (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS C 1))))) + (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS C 1))))) + (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1))))))) := by
+  have hM := star_Am hP
+  rw [resC3m1, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil,
-      star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
+      star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg]
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil,
-      star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
+      star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
-  · rw [star_res_mulVec]
+  · rw [star_mulVec_map, hR]
     congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, res_map_star,
+    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
@@ -502,136 +509,138 @@ set_option maxHeartbeats 4000000 in
       List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM]
     module
 
+omit [DecidableEq Y] in
 set_option maxHeartbeats 4000000 in
-/-- The conjugate of the third-order harmonic `c₃(1)` in resolvent form
-(real harmonic data). -/
-@[tmio T, powerlib_foundation] theorem cj_c3_p1
-    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
-    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    cj (D.c3 1) = Sum.elim ![-path2 D.res (-1) (-1) (rowS D.C 0) D.C.toBlocks₂₂ (colS D.C 1) *
-        ci D.ν / 2 - path2 D.res (-1) 1 (rowS D.C 0) D.Am.toBlocks₂₂ (colS D.Ap 1) * ci D.ν / 2 -
-        path2 D.res (-1) (-3) (rowS D.C 0) D.Ap.toBlocks₂₂ (colS D.Am 1) * ci D.ν / 2 -
-        path2 D.res 1 1 (rowS D.Am 0) D.C.toBlocks₂₂ (colS D.Ap 1) * ci D.ν / 2 -
-        path2 D.res 1 (-1) (rowS D.Am 0) D.Ap.toBlocks₂₂ (colS D.C 1) * ci D.ν / 2 -
-        path2 D.res (-3) (-3) (rowS D.Ap 0) D.C.toBlocks₂₂ (colS D.Am 1) * ci D.ν / 2 -
-        path2 D.res (-3) (-1) (rowS D.Ap 0) D.Am.toBlocks₂₂ (colS D.C 1) * ci D.ν / 2 -
-        D.C ip ip ^ 2 * D.C ip iq * ci D.ν ^ 3 / 8 + D.C ip ip *
-        path1 D.res (-1) (rowS D.C 0) (colS D.C 1) * ci D.ν ^ 2 / 4 + D.C ip ip *
-        path1 D.res 1 (rowS D.Am 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.C ip ip *
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.Am 1) * ci D.ν ^ 2 / 4 + D.C ip iq ^ 2 * D.C iq ip *
-        ci D.ν ^ 3 / 8 - D.C ip iq * D.C iq iq ^ 2 * ci D.ν ^ 3 / 8 + D.C ip iq *
-        path1 D.res (-1) (rowS D.C 0) (colS D.C 0) * ci D.ν ^ 2 / 4 - D.C ip iq *
-        path1 D.res (-1) (rowS D.C 1) (colS D.C 1) * ci D.ν ^ 2 / 4 + D.C ip iq *
-        path1 D.res 1 (rowS D.Am 0) (colS D.Ap 0) * ci D.ν ^ 2 / 4 - D.C ip iq *
-        path1 D.res 1 (rowS D.Am 1) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.C ip iq *
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.Am 0) * ci D.ν ^ 2 / 4 - D.C ip iq *
-        path1 D.res (-3) (rowS D.Ap 1) (colS D.Am 1) * ci D.ν ^ 2 / 4 - D.C iq iq *
-        path1 D.res (-1) (rowS D.C 0) (colS D.C 1) * ci D.ν ^ 2 / 4 - D.C iq iq *
-        path1 D.res 1 (rowS D.Am 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 - D.C iq iq *
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.Am 1) * ci D.ν ^ 2 / 4 + D.C iq iq *
-        pathSq D.res (-1) (rowS D.C 0) (colS D.C 1) * ci D.ν / 2 + D.C iq iq *
-        pathSq D.res 1 (rowS D.Am 0) (colS D.Ap 1) * ci D.ν / 2 + D.C iq iq *
-        pathSq D.res (-3) (rowS D.Ap 0) (colS D.Am 1) * ci D.ν / 2 + D.Ap ip ip *
-        path1 D.res (-3) (rowS D.C 0) (colS D.Am 1) * ci D.ν ^ 2 / 8 + D.Ap ip ip *
-        path1 D.res (-1) (rowS D.Am 0) (colS D.C 1) * ci D.ν ^ 2 / 8 - D.Ap ip iq *
-        path1 D.res (-1) (rowS D.C 0) (colS D.Am 0) * ci D.ν ^ 2 / 4 + D.Ap ip iq *
-        path1 D.res (-3) (rowS D.C 1) (colS D.Am 1) * ci D.ν ^ 2 / 4 - D.Ap ip iq *
-        path1 D.res 1 (rowS D.Am 0) (colS D.C 0) * ci D.ν ^ 2 / 4 + D.Ap ip iq *
-        path1 D.res (-1) (rowS D.Am 1) (colS D.C 1) * ci D.ν ^ 2 / 4 + D.Ap ip iq *
-        pathSq D.res (-1) (rowS D.C 0) (colS D.Am 0) * ci D.ν / 2 + D.Ap ip iq *
-        pathSq D.res 1 (rowS D.Am 0) (colS D.C 0) * ci D.ν / 2 - D.Ap iq iq *
-        path1 D.res (-1) (rowS D.C 0) (colS D.Am 1) * ci D.ν ^ 2 / 4 - D.Ap iq iq *
-        path1 D.res 1 (rowS D.Am 0) (colS D.C 1) * ci D.ν ^ 2 / 4 - D.Am ip ip *
-        path1 D.res 1 (rowS D.C 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 - D.Am ip ip *
-        path1 D.res (-1) (rowS D.Ap 0) (colS D.C 1) * ci D.ν ^ 2 / 4 + D.Am ip iq *
-        path1 D.res (-1) (rowS D.C 0) (colS D.Ap 0) * ci D.ν ^ 2 / 8 - D.Am ip iq *
-        path1 D.res 1 (rowS D.C 1) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.Am ip iq *
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.C 0) * ci D.ν ^ 2 / 8 - D.Am ip iq *
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.C 1) * ci D.ν ^ 2 / 4 + D.Am iq iq *
-        path1 D.res (-1) (rowS D.C 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.Am iq iq *
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.C 1) * ci D.ν ^ 2 / 4 + D.C ip ip * D.C ip iq *
-        D.C iq iq * ci D.ν ^ 3 / 4 - 3 * D.C ip ip * D.Ap ip ip * D.Am ip iq * ci D.ν ^ 3 / 32 +
-        D.C ip ip * D.Ap ip iq * D.Am ip ip * ci D.ν ^ 3 / 8 - D.C ip ip * D.Ap ip iq * D.Am iq iq *
-        ci D.ν ^ 3 / 8 + D.C ip ip * D.Ap iq iq * D.Am ip iq * ci D.ν ^ 3 / 8 + D.C ip iq *
-        D.Ap ip ip * D.Am ip ip * ci D.ν ^ 3 / 16 - D.C ip iq * D.Ap ip ip * D.Am iq iq *
-        ci D.ν ^ 3 / 16 - D.C ip iq * D.Ap ip iq * D.Am iq ip * ci D.ν ^ 3 / 4 + 3 * D.C ip iq *
-        D.Ap iq ip * D.Am ip iq * ci D.ν ^ 3 / 16 - D.C ip iq * D.Ap iq iq * D.Am ip ip *
-        ci D.ν ^ 3 / 8 - D.C iq ip * D.Ap ip iq * D.Am ip iq * ci D.ν ^ 3 / 16 + 3 * D.C iq iq *
-        D.Ap ip ip * D.Am ip iq * ci D.ν ^ 3 / 32 - D.C iq iq * D.Ap ip iq * D.Am ip ip *
-        ci D.ν ^ 3 / 8 + D.C iq iq * D.Ap ip iq * D.Am iq iq * ci D.ν ^ 3 / 8 - D.C iq iq *
-        D.Ap iq iq * D.Am ip iq * ci D.ν ^ 3 / 8,
-        0] (D.res (-1) *ᵥ ((path1 D.res 1 (rowS D.C 1) (colS D.Ap 1) * ci D.ν / 2 +
-        path1 D.res (-1) (rowS D.Ap 1) (colS D.C 1) * ci D.ν / 2 - D.C ip iq * D.Ap iq ip *
-        ci D.ν ^ 2 / 4 - D.C iq ip * D.Ap ip iq * ci D.ν ^ 2 / 4) • (colS D.Am 1) +
-        (-path1 D.res (-3) (rowS D.C 0) (colS D.Am 1) * ci D.ν / 4 -
-        path1 D.res (-1) (rowS D.Am 0) (colS D.C 1) * ci D.ν / 4 + D.C ip ip * D.Am ip iq *
-        ci D.ν ^ 2 / 16 + D.C ip iq * D.Am ip ip * ci D.ν ^ 2 / 8 + D.C ip iq * D.Am iq iq *
-        ci D.ν ^ 2 / 8 - D.C iq iq * D.Am ip iq * ci D.ν ^ 2 / 16) • (colS D.Ap 0) +
-        (-path1 D.res (-3) (rowS D.C 1) (colS D.Am 1) * ci D.ν / 2 -
-        path1 D.res (-1) (rowS D.Am 1) (colS D.C 1) * ci D.ν / 2 + D.C ip iq * D.Am iq ip *
-        ci D.ν ^ 2 / 4 + D.C iq ip * D.Am ip iq * ci D.ν ^ 2 / 8) • (colS D.Ap 1) +
-        (-path1 D.res (-1) (rowS D.C 0) (colS D.C 1) * ci D.ν / 2 -
-        path1 D.res 1 (rowS D.Am 0) (colS D.Ap 1) * ci D.ν / 2 -
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.Am 1) * ci D.ν / 2 + D.C ip ip * D.C ip iq *
-        ci D.ν ^ 2 / 4 - D.C ip iq * D.C iq iq * ci D.ν ^ 2 / 4 + D.Ap ip ip * D.Am ip iq *
-        ci D.ν ^ 2 / 8 - D.Ap ip iq * D.Am ip ip * ci D.ν ^ 2 / 4 + D.Ap ip iq * D.Am iq iq *
-        ci D.ν ^ 2 / 4 - D.Ap iq iq * D.Am ip iq * ci D.ν ^ 2 / 4) • (colS D.C 0) +
-        (-path1 D.res 1 (rowS D.C 0) (colS D.Ap 1) - path1 D.res (-1) (rowS D.Ap 0) (colS D.C 1) +
-        D.C ip iq * D.Ap ip ip * ci D.ν / 2 - D.C ip iq * D.Ap iq iq * ci D.ν / 2) • (D.res (-1) *ᵥ
-        (colS D.Am 0)) + (-D.C iq ip * D.Ap ip iq * ci D.ν / 2 - D.C iq iq * D.Ap iq iq *
-        ci D.ν / 2) • (D.res (-1) *ᵥ (colS D.Am 1)) + (D.C iq iq * D.Am ip iq * ci D.ν / 4) •
-        (D.res (-1) *ᵥ (colS D.Ap 0)) + (D.C iq iq * D.Am iq iq * ci D.ν / 2) • (D.res (-1) *ᵥ
-        (colS D.Ap 1)) + (D.C ip iq * D.C iq iq * ci D.ν / 2 + D.Ap ip iq * D.Am ip ip *
-        ci D.ν / 2) • (D.res (-1) *ᵥ (colS D.C 0)) + (-path1 D.res (-1) (rowS D.C 1) (colS D.C 1) -
-        path1 D.res 1 (rowS D.Am 1) (colS D.Ap 1) - path1 D.res (-3) (rowS D.Ap 1) (colS D.Am 1) +
-        D.C ip iq * D.C iq ip * ci D.ν / 2 + D.Ap iq ip * D.Am ip iq * ci D.ν / 4) • (D.res (-1) *ᵥ
-        (colS D.C 1)) + (-D.C ip iq * ci D.ν / 2) • (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 0))) + (D.Ap iq iq * ci D.ν / 2) • (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.C 1))) + (-D.C ip iq * ci D.ν / 2) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
-        (colS D.Am 0))) + (-D.Am ip iq * ci D.ν / 4) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
-        (colS D.C 0))) + (-D.Am iq iq * ci D.ν / 2) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
-        (colS D.C 1))) + (D.Ap iq iq * ci D.ν / 2) • (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.Am 1))) + (-D.Am ip iq * ci D.ν / 4) • (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.Ap 0))) + (-D.Am iq iq * ci D.ν / 2) • (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.Ap 1))) + (-D.C ip iq * ci D.ν / 2) • (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 0))) + (D.C ip ip * D.Ap ip iq + D.C iq iq * D.Ap ip iq) • (D.res (-1) *ᵥ
-        (D.res (-1) *ᵥ (colS D.Am 0))) + (D.C iq iq ^ 2 + D.Ap ip iq * D.Am iq ip) • (D.res (-1) *ᵥ
-        (D.res (-1) *ᵥ (colS D.C 1))) + (-D.C iq iq) • (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1)))) + (-D.Ap ip iq) • (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.res 1 *ᵥ
-        (colS D.C 0)))) + (-D.C iq iq) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (D.res (-3) *ᵥ
-        (colS D.Am 1)))) + (-D.Ap ip iq) • (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.res (-1) *ᵥ
-        (colS D.Am 0)))) + (-D.C iq iq) • (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 1)))) + (-D.C iq iq) • (D.res (-1) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1)))) + (-D.Ap ip iq) • (D.res (-1) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.C 0)))) + (-D.C iq iq) • (D.res (-1) *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
-        (colS D.Am 1)))) + (-D.Ap ip iq) • (D.res (-1) *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.Am 0)))) + (-D.C iq iq) • (D.res (-1) *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 1)))) + (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 1))))) + (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1))))) + (D.Ap.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 1))))) + (D.Ap.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
-        (colS D.Am 1))))) + (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ
-        (colS D.Ap 1))))) + (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ
-        (colS D.Am 1))))) + (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ
-        (colS D.C 1))))))) := by
-  have hM := star_Am D hP
-  rw [c3_p1 D hC hP, resC3p1, cj_elim]
+/-- **The conjugate of `c₃(1)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC3p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    cj (resC3p1 ν R C P M) = Sum.elim ![-path2 R (-1) (-1) (rowS C 0) C.toBlocks₂₂ (colS C 1) *
+        ci ν / 2 - path2 R (-1) 1 (rowS C 0) M.toBlocks₂₂ (colS P 1) * ci ν / 2 -
+        path2 R (-1) (-3) (rowS C 0) P.toBlocks₂₂ (colS M 1) * ci ν / 2 -
+        path2 R 1 1 (rowS M 0) C.toBlocks₂₂ (colS P 1) * ci ν / 2 -
+        path2 R 1 (-1) (rowS M 0) P.toBlocks₂₂ (colS C 1) * ci ν / 2 -
+        path2 R (-3) (-3) (rowS P 0) C.toBlocks₂₂ (colS M 1) * ci ν / 2 -
+        path2 R (-3) (-1) (rowS P 0) M.toBlocks₂₂ (colS C 1) * ci ν / 2 -
+        C ip ip ^ 2 * C ip iq * ci ν ^ 3 / 8 + C ip ip *
+        path1 R (-1) (rowS C 0) (colS C 1) * ci ν ^ 2 / 4 + C ip ip *
+        path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ 2 / 4 + C ip ip *
+        path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ 2 / 4 + C ip iq ^ 2 * C iq ip *
+        ci ν ^ 3 / 8 - C ip iq * C iq iq ^ 2 * ci ν ^ 3 / 8 + C ip iq *
+        path1 R (-1) (rowS C 0) (colS C 0) * ci ν ^ 2 / 4 - C ip iq *
+        path1 R (-1) (rowS C 1) (colS C 1) * ci ν ^ 2 / 4 + C ip iq *
+        path1 R 1 (rowS M 0) (colS P 0) * ci ν ^ 2 / 4 - C ip iq *
+        path1 R 1 (rowS M 1) (colS P 1) * ci ν ^ 2 / 4 + C ip iq *
+        path1 R (-3) (rowS P 0) (colS M 0) * ci ν ^ 2 / 4 - C ip iq *
+        path1 R (-3) (rowS P 1) (colS M 1) * ci ν ^ 2 / 4 - C iq iq *
+        path1 R (-1) (rowS C 0) (colS C 1) * ci ν ^ 2 / 4 - C iq iq *
+        path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ 2 / 4 - C iq iq *
+        path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ 2 / 4 + C iq iq *
+        pathSq R (-1) (rowS C 0) (colS C 1) * ci ν / 2 + C iq iq *
+        pathSq R 1 (rowS M 0) (colS P 1) * ci ν / 2 + C iq iq *
+        pathSq R (-3) (rowS P 0) (colS M 1) * ci ν / 2 + P ip ip *
+        path1 R (-3) (rowS C 0) (colS M 1) * ci ν ^ 2 / 8 + P ip ip *
+        path1 R (-1) (rowS M 0) (colS C 1) * ci ν ^ 2 / 8 - P ip iq *
+        path1 R (-1) (rowS C 0) (colS M 0) * ci ν ^ 2 / 4 + P ip iq *
+        path1 R (-3) (rowS C 1) (colS M 1) * ci ν ^ 2 / 4 - P ip iq *
+        path1 R 1 (rowS M 0) (colS C 0) * ci ν ^ 2 / 4 + P ip iq *
+        path1 R (-1) (rowS M 1) (colS C 1) * ci ν ^ 2 / 4 + P ip iq *
+        pathSq R (-1) (rowS C 0) (colS M 0) * ci ν / 2 + P ip iq *
+        pathSq R 1 (rowS M 0) (colS C 0) * ci ν / 2 - P iq iq *
+        path1 R (-1) (rowS C 0) (colS M 1) * ci ν ^ 2 / 4 - P iq iq *
+        path1 R 1 (rowS M 0) (colS C 1) * ci ν ^ 2 / 4 - M ip ip *
+        path1 R 1 (rowS C 0) (colS P 1) * ci ν ^ 2 / 4 - M ip ip *
+        path1 R (-1) (rowS P 0) (colS C 1) * ci ν ^ 2 / 4 + M ip iq *
+        path1 R (-1) (rowS C 0) (colS P 0) * ci ν ^ 2 / 8 - M ip iq *
+        path1 R 1 (rowS C 1) (colS P 1) * ci ν ^ 2 / 4 + M ip iq *
+        path1 R (-3) (rowS P 0) (colS C 0) * ci ν ^ 2 / 8 - M ip iq *
+        path1 R (-1) (rowS P 1) (colS C 1) * ci ν ^ 2 / 4 + M iq iq *
+        path1 R (-1) (rowS C 0) (colS P 1) * ci ν ^ 2 / 4 + M iq iq *
+        path1 R (-3) (rowS P 0) (colS C 1) * ci ν ^ 2 / 4 + C ip ip * C ip iq *
+        C iq iq * ci ν ^ 3 / 4 - 3 * C ip ip * P ip ip * M ip iq * ci ν ^ 3 / 32 +
+        C ip ip * P ip iq * M ip ip * ci ν ^ 3 / 8 - C ip ip * P ip iq * M iq iq *
+        ci ν ^ 3 / 8 + C ip ip * P iq iq * M ip iq * ci ν ^ 3 / 8 + C ip iq *
+        P ip ip * M ip ip * ci ν ^ 3 / 16 - C ip iq * P ip ip * M iq iq *
+        ci ν ^ 3 / 16 - C ip iq * P ip iq * M iq ip * ci ν ^ 3 / 4 + 3 * C ip iq *
+        P iq ip * M ip iq * ci ν ^ 3 / 16 - C ip iq * P iq iq * M ip ip *
+        ci ν ^ 3 / 8 - C iq ip * P ip iq * M ip iq * ci ν ^ 3 / 16 + 3 * C iq iq *
+        P ip ip * M ip iq * ci ν ^ 3 / 32 - C iq iq * P ip iq * M ip ip *
+        ci ν ^ 3 / 8 + C iq iq * P ip iq * M iq iq * ci ν ^ 3 / 8 - C iq iq *
+        P iq iq * M ip iq * ci ν ^ 3 / 8,
+        0] (R (-1) *ᵥ ((path1 R 1 (rowS C 1) (colS P 1) * ci ν / 2 +
+        path1 R (-1) (rowS P 1) (colS C 1) * ci ν / 2 - C ip iq * P iq ip *
+        ci ν ^ 2 / 4 - C iq ip * P ip iq * ci ν ^ 2 / 4) • (colS M 1) +
+        (-path1 R (-3) (rowS C 0) (colS M 1) * ci ν / 4 -
+        path1 R (-1) (rowS M 0) (colS C 1) * ci ν / 4 + C ip ip * M ip iq *
+        ci ν ^ 2 / 16 + C ip iq * M ip ip * ci ν ^ 2 / 8 + C ip iq * M iq iq *
+        ci ν ^ 2 / 8 - C iq iq * M ip iq * ci ν ^ 2 / 16) • (colS P 0) +
+        (-path1 R (-3) (rowS C 1) (colS M 1) * ci ν / 2 -
+        path1 R (-1) (rowS M 1) (colS C 1) * ci ν / 2 + C ip iq * M iq ip *
+        ci ν ^ 2 / 4 + C iq ip * M ip iq * ci ν ^ 2 / 8) • (colS P 1) +
+        (-path1 R (-1) (rowS C 0) (colS C 1) * ci ν / 2 -
+        path1 R 1 (rowS M 0) (colS P 1) * ci ν / 2 -
+        path1 R (-3) (rowS P 0) (colS M 1) * ci ν / 2 + C ip ip * C ip iq *
+        ci ν ^ 2 / 4 - C ip iq * C iq iq * ci ν ^ 2 / 4 + P ip ip * M ip iq *
+        ci ν ^ 2 / 8 - P ip iq * M ip ip * ci ν ^ 2 / 4 + P ip iq * M iq iq *
+        ci ν ^ 2 / 4 - P iq iq * M ip iq * ci ν ^ 2 / 4) • (colS C 0) +
+        (-path1 R 1 (rowS C 0) (colS P 1) - path1 R (-1) (rowS P 0) (colS C 1) +
+        C ip iq * P ip ip * ci ν / 2 - C ip iq * P iq iq * ci ν / 2) • (R (-1) *ᵥ
+        (colS M 0)) + (-C iq ip * P ip iq * ci ν / 2 - C iq iq * P iq iq *
+        ci ν / 2) • (R (-1) *ᵥ (colS M 1)) + (C iq iq * M ip iq * ci ν / 4) •
+        (R (-1) *ᵥ (colS P 0)) + (C iq iq * M iq iq * ci ν / 2) • (R (-1) *ᵥ
+        (colS P 1)) + (C ip iq * C iq iq * ci ν / 2 + P ip iq * M ip ip *
+        ci ν / 2) • (R (-1) *ᵥ (colS C 0)) + (-path1 R (-1) (rowS C 1) (colS C 1) -
+        path1 R 1 (rowS M 1) (colS P 1) - path1 R (-3) (rowS P 1) (colS M 1) +
+        C ip iq * C iq ip * ci ν / 2 + P iq ip * M ip iq * ci ν / 4) • (R (-1) *ᵥ
+        (colS C 1)) + (-C ip iq * ci ν / 2) • (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 0))) + (P iq iq * ci ν / 2) • (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS C 1))) + (-C ip iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
+        (colS M 0))) + (-M ip iq * ci ν / 4) • (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
+        (colS C 0))) + (-M iq iq * ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
+        (colS C 1))) + (P iq iq * ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS M 1))) + (-M ip iq * ci ν / 4) • (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS P 0))) + (-M iq iq * ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS P 1))) + (-C ip iq * ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS C 0))) + (C ip ip * P ip iq + C iq iq * P ip iq) • (R (-1) *ᵥ
+        (R (-1) *ᵥ (colS M 0))) + (C iq iq ^ 2 + P ip iq * M iq ip) • (R (-1) *ᵥ
+        (R (-1) *ᵥ (colS C 1))) + (-C iq iq) • (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ
+        (colS P 1)))) + (-P ip iq) • (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (R 1 *ᵥ
+        (colS C 0)))) + (-C iq iq) • (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (R (-3) *ᵥ
+        (colS M 1)))) + (-P ip iq) • (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ
+        (colS M 0)))) + (-C iq iq) • (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ
+        (colS C 1)))) + (-C iq iq) • (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1)))) + (-P ip iq) • (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS C 0)))) + (-C iq iq) • (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
+        (colS M 1)))) + (-P ip iq) • (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS M 0)))) + (-C iq iq) • (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS C 1)))) + (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (P.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS C 1))))) + (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (C.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1))))) + (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS C 1))))) + (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
+        (colS M 1))))) + (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ
+        (colS P 1))))) + (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ
+        (colS M 1))))) + (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ
+        (colS C 1))))))) := by
+  have hM := star_Am hP
+  rw [resC3p1, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil,
-      star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
+      star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil,
-      star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
+      star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg]
-  · rw [star_res_mulVec]
+  · rw [star_mulVec_map, hR]
     congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, res_map_star,
+    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,
@@ -639,155 +648,157 @@ set_option maxHeartbeats 4000000 in
       List.foldr_cons, List.foldr_nil, star_dot, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM]
     module
 
+omit [DecidableEq Y] in
 set_option maxHeartbeats 4000000 in
-/-- The conjugate of the third-order harmonic `c₃(3)` in resolvent form
-(real harmonic data). -/
-@[tmio T, powerlib_foundation] theorem cj_c3_p3
-    (hC : ∀ i j, star (D.C i j) = D.C (swapS i) (swapS j))
-    (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
-    cj (D.c3 3) = Sum.elim ![-path2 D.res (-3) (-3) (rowS D.C 0) D.C.toBlocks₂₂ (colS D.Am 1) *
-        ci D.ν / 4 - path2 D.res (-3) (-1) (rowS D.C 0) D.Am.toBlocks₂₂ (colS D.C 1) * ci D.ν / 4 -
-        path2 D.res (-1) (-1) (rowS D.Am 0) D.C.toBlocks₂₂ (colS D.C 1) * ci D.ν / 4 -
-        path2 D.res (-1) 1 (rowS D.Am 0) D.Am.toBlocks₂₂ (colS D.Ap 1) * ci D.ν / 4 -
-        path2 D.res (-1) (-3) (rowS D.Am 0) D.Ap.toBlocks₂₂ (colS D.Am 1) * ci D.ν / 4 -
-        path2 D.res (-5) (-3) (rowS D.Ap 0) D.Am.toBlocks₂₂ (colS D.Am 1) * ci D.ν / 4 -
-        D.C ip ip ^ 2 * D.Am ip iq * ci D.ν ^ 3 / 64 + D.C ip ip *
-        path1 D.res (-3) (rowS D.C 0) (colS D.Am 1) * ci D.ν ^ 2 / 16 + D.C ip ip *
-        path1 D.res (-1) (rowS D.Am 0) (colS D.C 1) * ci D.ν ^ 2 / 16 - D.C ip iq ^ 2 * D.Am iq ip *
-        ci D.ν ^ 3 / 16 + D.C ip iq * path1 D.res (-3) (rowS D.C 0) (colS D.Am 0) * ci D.ν ^ 2 / 8 +
-        D.C ip iq * path1 D.res (-3) (rowS D.C 1) (colS D.Am 1) * ci D.ν ^ 2 / 8 + D.C ip iq *
-        path1 D.res (-1) (rowS D.Am 0) (colS D.C 0) * ci D.ν ^ 2 / 8 + D.C ip iq *
-        path1 D.res (-1) (rowS D.Am 1) (colS D.C 1) * ci D.ν ^ 2 / 8 - D.C iq iq ^ 2 * D.Am ip iq *
-        ci D.ν ^ 3 / 64 - D.C iq iq * path1 D.res (-3) (rowS D.C 0) (colS D.Am 1) *
-        ci D.ν ^ 2 / 16 - D.C iq iq * path1 D.res (-1) (rowS D.Am 0) (colS D.C 1) *
-        ci D.ν ^ 2 / 16 + D.C iq iq * pathSq D.res (-3) (rowS D.C 0) (colS D.Am 1) * ci D.ν / 4 +
-        D.C iq iq * pathSq D.res (-1) (rowS D.Am 0) (colS D.C 1) * ci D.ν / 4 + D.Ap ip ip *
-        path1 D.res (-3) (rowS D.Am 0) (colS D.Am 1) * ci D.ν ^ 2 / 24 + 3 * D.Ap ip iq *
-        D.Am ip ip ^ 2 * ci D.ν ^ 3 / 32 - D.Ap ip iq * D.Am iq iq ^ 2 * ci D.ν ^ 3 / 32 -
-        D.Ap ip iq * path1 D.res (-1) (rowS D.Am 0) (colS D.Am 0) * ci D.ν ^ 2 / 16 + D.Ap ip iq *
-        path1 D.res (-3) (rowS D.Am 1) (colS D.Am 1) * ci D.ν ^ 2 / 16 + D.Ap ip iq *
-        pathSq D.res (-1) (rowS D.Am 0) (colS D.Am 0) * ci D.ν / 4 + D.Ap iq ip * D.Am ip iq ^ 2 *
-        ci D.ν ^ 3 / 64 - D.Ap iq iq * path1 D.res (-1) (rowS D.Am 0) (colS D.Am 1) *
-        ci D.ν ^ 2 / 8 + D.Am ip ip * path1 D.res (-1) (rowS D.C 0) (colS D.C 1) * ci D.ν ^ 2 / 8 +
-        D.Am ip ip * path1 D.res 1 (rowS D.Am 0) (colS D.Ap 1) * ci D.ν ^ 2 / 8 + D.Am ip ip *
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.Am 1) * ci D.ν ^ 2 / 8 + D.Am ip iq *
-        path1 D.res (-3) (rowS D.C 0) (colS D.C 0) * ci D.ν ^ 2 / 16 - D.Am ip iq *
-        path1 D.res (-1) (rowS D.C 1) (colS D.C 1) * ci D.ν ^ 2 / 16 + D.Am ip iq *
-        path1 D.res (-1) (rowS D.Am 0) (colS D.Ap 0) * ci D.ν ^ 2 / 16 - D.Am ip iq *
-        path1 D.res 1 (rowS D.Am 1) (colS D.Ap 1) * ci D.ν ^ 2 / 16 + D.Am ip iq *
-        path1 D.res (-5) (rowS D.Ap 0) (colS D.Am 0) * ci D.ν ^ 2 / 16 - D.Am ip iq *
-        path1 D.res (-3) (rowS D.Ap 1) (colS D.Am 1) * ci D.ν ^ 2 / 16 + D.Am iq iq *
-        path1 D.res (-3) (rowS D.C 0) (colS D.C 1) * ci D.ν ^ 2 / 8 + D.Am iq iq *
-        path1 D.res (-1) (rowS D.Am 0) (colS D.Ap 1) * ci D.ν ^ 2 / 8 + D.Am iq iq *
-        path1 D.res (-5) (rowS D.Ap 0) (colS D.Am 1) * ci D.ν ^ 2 / 8 - 3 * D.C ip ip * D.C ip iq *
-        D.Am ip ip * ci D.ν ^ 3 / 32 - D.C ip ip * D.C ip iq * D.Am iq iq * ci D.ν ^ 3 / 32 +
-        D.C ip ip * D.C iq iq * D.Am ip iq * ci D.ν ^ 3 / 32 + 3 * D.C ip iq * D.C iq iq *
-        D.Am ip ip * ci D.ν ^ 3 / 32 + D.C ip iq * D.C iq iq * D.Am iq iq * ci D.ν ^ 3 / 32 -
-        D.Ap ip ip * D.Am ip ip * D.Am ip iq * ci D.ν ^ 3 / 24 - D.Ap ip ip * D.Am ip iq *
-        D.Am iq iq * ci D.ν ^ 3 / 48 - D.Ap ip iq * D.Am ip ip * D.Am iq iq * ci D.ν ^ 3 / 16 -
-        D.Ap ip iq * D.Am ip iq * D.Am iq ip * ci D.ν ^ 3 / 32 + D.Ap iq iq * D.Am ip ip *
-        D.Am ip iq * ci D.ν ^ 3 / 16,
-        -path2 D.res (-3) (-3) (rowS D.C 1) D.C.toBlocks₂₂ (colS D.Am 1) * ci D.ν / 2 -
-        path2 D.res (-3) (-1) (rowS D.C 1) D.Am.toBlocks₂₂ (colS D.C 1) * ci D.ν / 2 -
-        path2 D.res (-1) (-1) (rowS D.Am 1) D.C.toBlocks₂₂ (colS D.C 1) * ci D.ν / 2 -
-        path2 D.res (-1) 1 (rowS D.Am 1) D.Am.toBlocks₂₂ (colS D.Ap 1) * ci D.ν / 2 -
-        path2 D.res (-1) (-3) (rowS D.Am 1) D.Ap.toBlocks₂₂ (colS D.Am 1) * ci D.ν / 2 -
-        path2 D.res (-5) (-3) (rowS D.Ap 1) D.Am.toBlocks₂₂ (colS D.Am 1) * ci D.ν / 2 + D.C ip iq *
-        path1 D.res (-3) (rowS D.C 1) (colS D.Am 0) * ci D.ν ^ 2 / 4 + D.C ip iq *
-        path1 D.res (-1) (rowS D.Am 1) (colS D.C 0) * ci D.ν ^ 2 / 4 + D.C iq ip *
-        path1 D.res (-3) (rowS D.C 0) (colS D.Am 1) * ci D.ν ^ 2 / 8 + D.C iq ip *
-        path1 D.res (-1) (rowS D.Am 0) (colS D.C 1) * ci D.ν ^ 2 / 8 + D.C iq iq *
-        pathSq D.res (-3) (rowS D.C 1) (colS D.Am 1) * ci D.ν / 2 + D.C iq iq *
-        pathSq D.res (-1) (rowS D.Am 1) (colS D.C 1) * ci D.ν / 2 - D.Ap ip iq *
-        path1 D.res (-1) (rowS D.Am 1) (colS D.Am 0) * ci D.ν ^ 2 / 4 + D.Ap ip iq *
-        pathSq D.res (-1) (rowS D.Am 1) (colS D.Am 0) * ci D.ν / 2 + D.Ap iq ip *
-        path1 D.res (-3) (rowS D.Am 0) (colS D.Am 1) * ci D.ν ^ 2 / 12 - D.Ap iq iq *
-        D.Am iq iq ^ 2 * ci D.ν ^ 3 / 16 - D.Ap iq iq *
-        path1 D.res (-1) (rowS D.Am 1) (colS D.Am 1) * ci D.ν ^ 2 / 4 + D.Ap iq iq *
-        path1 D.res (-3) (rowS D.Am 1) (colS D.Am 1) * ci D.ν ^ 2 / 8 + D.Am ip iq *
-        path1 D.res (-3) (rowS D.C 1) (colS D.C 0) * ci D.ν ^ 2 / 8 + D.Am ip iq *
-        path1 D.res (-1) (rowS D.Am 1) (colS D.Ap 0) * ci D.ν ^ 2 / 8 + D.Am ip iq *
-        path1 D.res (-5) (rowS D.Ap 1) (colS D.Am 0) * ci D.ν ^ 2 / 8 + D.Am iq ip *
-        path1 D.res (-1) (rowS D.C 0) (colS D.C 1) * ci D.ν ^ 2 / 4 + D.Am iq ip *
-        path1 D.res 1 (rowS D.Am 0) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.Am iq ip *
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.Am 1) * ci D.ν ^ 2 / 4 - D.Am iq iq *
-        path1 D.res (-1) (rowS D.C 1) (colS D.C 1) * ci D.ν ^ 2 / 4 + D.Am iq iq *
-        path1 D.res (-3) (rowS D.C 1) (colS D.C 1) * ci D.ν ^ 2 / 4 - D.Am iq iq *
-        path1 D.res 1 (rowS D.Am 1) (colS D.Ap 1) * ci D.ν ^ 2 / 4 + D.Am iq iq *
-        path1 D.res (-1) (rowS D.Am 1) (colS D.Ap 1) * ci D.ν ^ 2 / 4 - D.Am iq iq *
-        path1 D.res (-3) (rowS D.Ap 1) (colS D.Am 1) * ci D.ν ^ 2 / 4 + D.Am iq iq *
-        path1 D.res (-5) (rowS D.Ap 1) (colS D.Am 1) * ci D.ν ^ 2 / 4 - D.C ip ip * D.C ip iq *
-        D.Am iq ip * ci D.ν ^ 3 / 8 - D.C ip ip * D.C iq ip * D.Am ip iq * ci D.ν ^ 3 / 32 -
-        D.C ip iq * D.C iq ip * D.Am ip ip * ci D.ν ^ 3 / 16 + D.C ip iq * D.C iq ip * D.Am iq iq *
-        ci D.ν ^ 3 / 16 + D.C ip iq * D.C iq iq * D.Am iq ip * ci D.ν ^ 3 / 8 + D.C iq ip *
-        D.C iq iq * D.Am ip iq * ci D.ν ^ 3 / 32 - D.Ap ip ip * D.Am ip iq * D.Am iq ip *
-        ci D.ν ^ 3 / 16 + D.Ap ip iq * D.Am ip ip * D.Am iq ip * ci D.ν ^ 3 / 4 - D.Ap ip iq *
-        D.Am iq ip * D.Am iq iq * ci D.ν ^ 3 / 4 - D.Ap iq ip * D.Am ip ip * D.Am ip iq *
-        ci D.ν ^ 3 / 48 + D.Ap iq ip * D.Am ip iq * D.Am iq iq * ci D.ν ^ 3 / 48 + 3 * D.Ap iq iq *
-        D.Am ip iq * D.Am iq ip * ci D.ν ^ 3 / 32] (D.res (-3) *ᵥ
-        ((-path1 D.res (-1) (rowS D.C 0) (colS D.C 1) * ci D.ν / 2 -
-        path1 D.res 1 (rowS D.Am 0) (colS D.Ap 1) * ci D.ν / 2 -
-        path1 D.res (-3) (rowS D.Ap 0) (colS D.Am 1) * ci D.ν / 2 + D.C ip ip * D.C ip iq *
-        ci D.ν ^ 2 / 4 - D.C ip iq * D.C iq iq * ci D.ν ^ 2 / 4 + D.Ap ip ip * D.Am ip iq *
-        ci D.ν ^ 2 / 8 - D.Ap ip iq * D.Am ip ip * ci D.ν ^ 2 / 4 + D.Ap ip iq * D.Am iq iq *
-        ci D.ν ^ 2 / 4 - D.Ap iq iq * D.Am ip iq * ci D.ν ^ 2 / 4) • (colS D.Am 0) +
-        (-path1 D.res (-3) (rowS D.Am 0) (colS D.Am 1) * ci D.ν / 6 + D.Am ip ip * D.Am ip iq *
-        ci D.ν ^ 2 / 24 + D.Am ip iq * D.Am iq iq * ci D.ν ^ 2 / 12) • (colS D.Ap 0) +
-        (D.Am iq iq ^ 2 * ci D.ν ^ 2 / 8 - path1 D.res (-3) (rowS D.Am 1) (colS D.Am 1) *
-        ci D.ν / 4 + D.Am ip iq * D.Am iq ip * ci D.ν ^ 2 / 16) • (colS D.Ap 1) +
-        (-path1 D.res (-3) (rowS D.C 0) (colS D.Am 1) * ci D.ν / 4 -
-        path1 D.res (-1) (rowS D.Am 0) (colS D.C 1) * ci D.ν / 4 + D.C ip ip * D.Am ip iq *
-        ci D.ν ^ 2 / 16 + D.C ip iq * D.Am ip ip * ci D.ν ^ 2 / 8 + D.C ip iq * D.Am iq iq *
-        ci D.ν ^ 2 / 8 - D.C iq iq * D.Am ip iq * ci D.ν ^ 2 / 16) • (colS D.C 0) +
-        (-path1 D.res (-3) (rowS D.C 1) (colS D.Am 1) * ci D.ν / 2 -
-        path1 D.res (-1) (rowS D.Am 1) (colS D.C 1) * ci D.ν / 2 + D.C ip iq * D.Am iq ip *
-        ci D.ν ^ 2 / 4 + D.C iq ip * D.Am ip iq * ci D.ν ^ 2 / 8) • (colS D.C 1) + (D.C ip iq *
-        D.C iq iq * ci D.ν / 2 + D.Ap ip iq * D.Am ip ip * ci D.ν / 2) • (D.res (-3) *ᵥ
-        (colS D.Am 0)) + (-path1 D.res (-1) (rowS D.C 1) (colS D.C 1) -
-        path1 D.res 1 (rowS D.Am 1) (colS D.Ap 1) - path1 D.res (-3) (rowS D.Ap 1) (colS D.Am 1) +
-        D.C ip iq * D.C iq ip * ci D.ν / 2 + D.Ap iq ip * D.Am ip iq * ci D.ν / 4) • (D.res (-3) *ᵥ
-        (colS D.Am 1)) + (D.C iq iq * D.Am ip iq * ci D.ν / 4) • (D.res (-3) *ᵥ (colS D.C 0)) +
-        (D.C iq iq * D.Am iq iq * ci D.ν / 2) • (D.res (-3) *ᵥ (colS D.C 1)) + (D.Ap iq iq *
-        ci D.ν / 2) • (D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.Am 1))) + (-D.Am ip iq *
-        ci D.ν / 4) • (D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.Ap 0))) + (-D.Am iq iq *
-        ci D.ν / 2) • (D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.Ap 1))) + (-D.C ip iq *
-        ci D.ν / 2) • (D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.C 0))) + (-D.Am ip iq *
-        ci D.ν / 4) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-5) *ᵥ (colS D.Am 0))) + (-D.Am iq iq *
-        ci D.ν / 2) • (D.Ap.toBlocks₂₂ *ᵥ (D.res (-5) *ᵥ (colS D.Am 1))) + (-D.C ip iq *
-        ci D.ν / 2) • (D.C.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (colS D.Am 0))) + (-D.Am ip iq *
-        ci D.ν / 4) • (D.C.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (colS D.C 0))) + (-D.Am iq iq *
-        ci D.ν / 2) • (D.C.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (colS D.C 1))) + (D.C iq iq ^ 2 +
-        D.Ap ip iq * D.Am iq ip) • (D.res (-3) *ᵥ (D.res (-3) *ᵥ (colS D.Am 1))) + (-D.Ap ip iq) •
-        (D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.res (-1) *ᵥ (colS D.Am 0)))) + (-D.C iq iq) •
-        (D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (D.res (-1) *ᵥ (colS D.C 1)))) + (-D.C iq iq) •
-        (D.C.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (D.res (-3) *ᵥ (colS D.Am 1)))) + (-D.Ap ip iq) •
-        (D.res (-3) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.Am 0)))) + (-D.C iq iq) •
-        (D.res (-3) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.C 1)))) + (-D.C iq iq) •
-        (D.res (-3) *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (colS D.Am 1)))) + (D.Am.toBlocks₂₂ *ᵥ
-        (D.res (-1) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res 1 *ᵥ (colS D.Ap 1))))) + (D.Am.toBlocks₂₂ *ᵥ
-        (D.res (-1) *ᵥ (D.Ap.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (colS D.Am 1))))) + (D.Am.toBlocks₂₂ *ᵥ
-        (D.res (-1) *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.C 1))))) + (D.Ap.toBlocks₂₂ *ᵥ
-        (D.res (-5) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (colS D.Am 1))))) + (D.C.toBlocks₂₂ *ᵥ
-        (D.res (-3) *ᵥ (D.Am.toBlocks₂₂ *ᵥ (D.res (-1) *ᵥ (colS D.C 1))))) + (D.C.toBlocks₂₂ *ᵥ
-        (D.res (-3) *ᵥ (D.C.toBlocks₂₂ *ᵥ (D.res (-3) *ᵥ (colS D.Am 1))))))) := by
-  have hM := star_Am D hP
-  rw [c3_p3 D hC hP, resC3p3, cj_elim]
+/-- **The conjugate of `c₃(3)` in resolvent form, as a function of `(ν, R, C, P, M)`**: for
+real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star`). -/
+@[tmio T, powerlib_foundation] theorem cj_resC3p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (C P M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (hR : ∀ m, (R m).map star = R (-m))
+    (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
+    (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
+    cj (resC3p3 ν R C P M) = Sum.elim ![-path2 R (-3) (-3) (rowS C 0) C.toBlocks₂₂ (colS M 1) *
+        ci ν / 4 - path2 R (-3) (-1) (rowS C 0) M.toBlocks₂₂ (colS C 1) * ci ν / 4 -
+        path2 R (-1) (-1) (rowS M 0) C.toBlocks₂₂ (colS C 1) * ci ν / 4 -
+        path2 R (-1) 1 (rowS M 0) M.toBlocks₂₂ (colS P 1) * ci ν / 4 -
+        path2 R (-1) (-3) (rowS M 0) P.toBlocks₂₂ (colS M 1) * ci ν / 4 -
+        path2 R (-5) (-3) (rowS P 0) M.toBlocks₂₂ (colS M 1) * ci ν / 4 -
+        C ip ip ^ 2 * M ip iq * ci ν ^ 3 / 64 + C ip ip *
+        path1 R (-3) (rowS C 0) (colS M 1) * ci ν ^ 2 / 16 + C ip ip *
+        path1 R (-1) (rowS M 0) (colS C 1) * ci ν ^ 2 / 16 - C ip iq ^ 2 * M iq ip *
+        ci ν ^ 3 / 16 + C ip iq * path1 R (-3) (rowS C 0) (colS M 0) * ci ν ^ 2 / 8 +
+        C ip iq * path1 R (-3) (rowS C 1) (colS M 1) * ci ν ^ 2 / 8 + C ip iq *
+        path1 R (-1) (rowS M 0) (colS C 0) * ci ν ^ 2 / 8 + C ip iq *
+        path1 R (-1) (rowS M 1) (colS C 1) * ci ν ^ 2 / 8 - C iq iq ^ 2 * M ip iq *
+        ci ν ^ 3 / 64 - C iq iq * path1 R (-3) (rowS C 0) (colS M 1) *
+        ci ν ^ 2 / 16 - C iq iq * path1 R (-1) (rowS M 0) (colS C 1) *
+        ci ν ^ 2 / 16 + C iq iq * pathSq R (-3) (rowS C 0) (colS M 1) * ci ν / 4 +
+        C iq iq * pathSq R (-1) (rowS M 0) (colS C 1) * ci ν / 4 + P ip ip *
+        path1 R (-3) (rowS M 0) (colS M 1) * ci ν ^ 2 / 24 + 3 * P ip iq *
+        M ip ip ^ 2 * ci ν ^ 3 / 32 - P ip iq * M iq iq ^ 2 * ci ν ^ 3 / 32 -
+        P ip iq * path1 R (-1) (rowS M 0) (colS M 0) * ci ν ^ 2 / 16 + P ip iq *
+        path1 R (-3) (rowS M 1) (colS M 1) * ci ν ^ 2 / 16 + P ip iq *
+        pathSq R (-1) (rowS M 0) (colS M 0) * ci ν / 4 + P iq ip * M ip iq ^ 2 *
+        ci ν ^ 3 / 64 - P iq iq * path1 R (-1) (rowS M 0) (colS M 1) *
+        ci ν ^ 2 / 8 + M ip ip * path1 R (-1) (rowS C 0) (colS C 1) * ci ν ^ 2 / 8 +
+        M ip ip * path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ 2 / 8 + M ip ip *
+        path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ 2 / 8 + M ip iq *
+        path1 R (-3) (rowS C 0) (colS C 0) * ci ν ^ 2 / 16 - M ip iq *
+        path1 R (-1) (rowS C 1) (colS C 1) * ci ν ^ 2 / 16 + M ip iq *
+        path1 R (-1) (rowS M 0) (colS P 0) * ci ν ^ 2 / 16 - M ip iq *
+        path1 R 1 (rowS M 1) (colS P 1) * ci ν ^ 2 / 16 + M ip iq *
+        path1 R (-5) (rowS P 0) (colS M 0) * ci ν ^ 2 / 16 - M ip iq *
+        path1 R (-3) (rowS P 1) (colS M 1) * ci ν ^ 2 / 16 + M iq iq *
+        path1 R (-3) (rowS C 0) (colS C 1) * ci ν ^ 2 / 8 + M iq iq *
+        path1 R (-1) (rowS M 0) (colS P 1) * ci ν ^ 2 / 8 + M iq iq *
+        path1 R (-5) (rowS P 0) (colS M 1) * ci ν ^ 2 / 8 - 3 * C ip ip * C ip iq *
+        M ip ip * ci ν ^ 3 / 32 - C ip ip * C ip iq * M iq iq * ci ν ^ 3 / 32 +
+        C ip ip * C iq iq * M ip iq * ci ν ^ 3 / 32 + 3 * C ip iq * C iq iq *
+        M ip ip * ci ν ^ 3 / 32 + C ip iq * C iq iq * M iq iq * ci ν ^ 3 / 32 -
+        P ip ip * M ip ip * M ip iq * ci ν ^ 3 / 24 - P ip ip * M ip iq *
+        M iq iq * ci ν ^ 3 / 48 - P ip iq * M ip ip * M iq iq * ci ν ^ 3 / 16 -
+        P ip iq * M ip iq * M iq ip * ci ν ^ 3 / 32 + P iq iq * M ip ip *
+        M ip iq * ci ν ^ 3 / 16,
+        -path2 R (-3) (-3) (rowS C 1) C.toBlocks₂₂ (colS M 1) * ci ν / 2 -
+        path2 R (-3) (-1) (rowS C 1) M.toBlocks₂₂ (colS C 1) * ci ν / 2 -
+        path2 R (-1) (-1) (rowS M 1) C.toBlocks₂₂ (colS C 1) * ci ν / 2 -
+        path2 R (-1) 1 (rowS M 1) M.toBlocks₂₂ (colS P 1) * ci ν / 2 -
+        path2 R (-1) (-3) (rowS M 1) P.toBlocks₂₂ (colS M 1) * ci ν / 2 -
+        path2 R (-5) (-3) (rowS P 1) M.toBlocks₂₂ (colS M 1) * ci ν / 2 + C ip iq *
+        path1 R (-3) (rowS C 1) (colS M 0) * ci ν ^ 2 / 4 + C ip iq *
+        path1 R (-1) (rowS M 1) (colS C 0) * ci ν ^ 2 / 4 + C iq ip *
+        path1 R (-3) (rowS C 0) (colS M 1) * ci ν ^ 2 / 8 + C iq ip *
+        path1 R (-1) (rowS M 0) (colS C 1) * ci ν ^ 2 / 8 + C iq iq *
+        pathSq R (-3) (rowS C 1) (colS M 1) * ci ν / 2 + C iq iq *
+        pathSq R (-1) (rowS M 1) (colS C 1) * ci ν / 2 - P ip iq *
+        path1 R (-1) (rowS M 1) (colS M 0) * ci ν ^ 2 / 4 + P ip iq *
+        pathSq R (-1) (rowS M 1) (colS M 0) * ci ν / 2 + P iq ip *
+        path1 R (-3) (rowS M 0) (colS M 1) * ci ν ^ 2 / 12 - P iq iq *
+        M iq iq ^ 2 * ci ν ^ 3 / 16 - P iq iq *
+        path1 R (-1) (rowS M 1) (colS M 1) * ci ν ^ 2 / 4 + P iq iq *
+        path1 R (-3) (rowS M 1) (colS M 1) * ci ν ^ 2 / 8 + M ip iq *
+        path1 R (-3) (rowS C 1) (colS C 0) * ci ν ^ 2 / 8 + M ip iq *
+        path1 R (-1) (rowS M 1) (colS P 0) * ci ν ^ 2 / 8 + M ip iq *
+        path1 R (-5) (rowS P 1) (colS M 0) * ci ν ^ 2 / 8 + M iq ip *
+        path1 R (-1) (rowS C 0) (colS C 1) * ci ν ^ 2 / 4 + M iq ip *
+        path1 R 1 (rowS M 0) (colS P 1) * ci ν ^ 2 / 4 + M iq ip *
+        path1 R (-3) (rowS P 0) (colS M 1) * ci ν ^ 2 / 4 - M iq iq *
+        path1 R (-1) (rowS C 1) (colS C 1) * ci ν ^ 2 / 4 + M iq iq *
+        path1 R (-3) (rowS C 1) (colS C 1) * ci ν ^ 2 / 4 - M iq iq *
+        path1 R 1 (rowS M 1) (colS P 1) * ci ν ^ 2 / 4 + M iq iq *
+        path1 R (-1) (rowS M 1) (colS P 1) * ci ν ^ 2 / 4 - M iq iq *
+        path1 R (-3) (rowS P 1) (colS M 1) * ci ν ^ 2 / 4 + M iq iq *
+        path1 R (-5) (rowS P 1) (colS M 1) * ci ν ^ 2 / 4 - C ip ip * C ip iq *
+        M iq ip * ci ν ^ 3 / 8 - C ip ip * C iq ip * M ip iq * ci ν ^ 3 / 32 -
+        C ip iq * C iq ip * M ip ip * ci ν ^ 3 / 16 + C ip iq * C iq ip * M iq iq *
+        ci ν ^ 3 / 16 + C ip iq * C iq iq * M iq ip * ci ν ^ 3 / 8 + C iq ip *
+        C iq iq * M ip iq * ci ν ^ 3 / 32 - P ip ip * M ip iq * M iq ip *
+        ci ν ^ 3 / 16 + P ip iq * M ip ip * M iq ip * ci ν ^ 3 / 4 - P ip iq *
+        M iq ip * M iq iq * ci ν ^ 3 / 4 - P iq ip * M ip ip * M ip iq *
+        ci ν ^ 3 / 48 + P iq ip * M ip iq * M iq iq * ci ν ^ 3 / 48 + 3 * P iq iq *
+        M ip iq * M iq ip * ci ν ^ 3 / 32] (R (-3) *ᵥ
+        ((-path1 R (-1) (rowS C 0) (colS C 1) * ci ν / 2 -
+        path1 R 1 (rowS M 0) (colS P 1) * ci ν / 2 -
+        path1 R (-3) (rowS P 0) (colS M 1) * ci ν / 2 + C ip ip * C ip iq *
+        ci ν ^ 2 / 4 - C ip iq * C iq iq * ci ν ^ 2 / 4 + P ip ip * M ip iq *
+        ci ν ^ 2 / 8 - P ip iq * M ip ip * ci ν ^ 2 / 4 + P ip iq * M iq iq *
+        ci ν ^ 2 / 4 - P iq iq * M ip iq * ci ν ^ 2 / 4) • (colS M 0) +
+        (-path1 R (-3) (rowS M 0) (colS M 1) * ci ν / 6 + M ip ip * M ip iq *
+        ci ν ^ 2 / 24 + M ip iq * M iq iq * ci ν ^ 2 / 12) • (colS P 0) +
+        (M iq iq ^ 2 * ci ν ^ 2 / 8 - path1 R (-3) (rowS M 1) (colS M 1) *
+        ci ν / 4 + M ip iq * M iq ip * ci ν ^ 2 / 16) • (colS P 1) +
+        (-path1 R (-3) (rowS C 0) (colS M 1) * ci ν / 4 -
+        path1 R (-1) (rowS M 0) (colS C 1) * ci ν / 4 + C ip ip * M ip iq *
+        ci ν ^ 2 / 16 + C ip iq * M ip ip * ci ν ^ 2 / 8 + C ip iq * M iq iq *
+        ci ν ^ 2 / 8 - C iq iq * M ip iq * ci ν ^ 2 / 16) • (colS C 0) +
+        (-path1 R (-3) (rowS C 1) (colS M 1) * ci ν / 2 -
+        path1 R (-1) (rowS M 1) (colS C 1) * ci ν / 2 + C ip iq * M iq ip *
+        ci ν ^ 2 / 4 + C iq ip * M ip iq * ci ν ^ 2 / 8) • (colS C 1) + (C ip iq *
+        C iq iq * ci ν / 2 + P ip iq * M ip ip * ci ν / 2) • (R (-3) *ᵥ
+        (colS M 0)) + (-path1 R (-1) (rowS C 1) (colS C 1) -
+        path1 R 1 (rowS M 1) (colS P 1) - path1 R (-3) (rowS P 1) (colS M 1) +
+        C ip iq * C iq ip * ci ν / 2 + P iq ip * M ip iq * ci ν / 4) • (R (-3) *ᵥ
+        (colS M 1)) + (C iq iq * M ip iq * ci ν / 4) • (R (-3) *ᵥ (colS C 0)) +
+        (C iq iq * M iq iq * ci ν / 2) • (R (-3) *ᵥ (colS C 1)) + (P iq iq *
+        ci ν / 2) • (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 1))) + (-M ip iq *
+        ci ν / 4) • (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS P 0))) + (-M iq iq *
+        ci ν / 2) • (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS P 1))) + (-C ip iq *
+        ci ν / 2) • (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 0))) + (-M ip iq *
+        ci ν / 4) • (P.toBlocks₂₂ *ᵥ (R (-5) *ᵥ (colS M 0))) + (-M iq iq *
+        ci ν / 2) • (P.toBlocks₂₂ *ᵥ (R (-5) *ᵥ (colS M 1))) + (-C ip iq *
+        ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 0))) + (-M ip iq *
+        ci ν / 4) • (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS C 0))) + (-M iq iq *
+        ci ν / 2) • (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS C 1))) + (C iq iq ^ 2 +
+        P ip iq * M iq ip) • (R (-3) *ᵥ (R (-3) *ᵥ (colS M 1))) + (-P ip iq) •
+        (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ (colS M 0)))) + (-C iq iq) •
+        (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-C iq iq) •
+        (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (R (-3) *ᵥ (colS M 1)))) + (-P ip iq) •
+        (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS M 0)))) + (-C iq iq) •
+        (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1)))) + (-C iq iq) •
+        (R (-3) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1)))) + (M.toBlocks₂₂ *ᵥ
+        (R (-1) *ᵥ (M.toBlocks₂₂ *ᵥ (R 1 *ᵥ (colS P 1))))) + (M.toBlocks₂₂ *ᵥ
+        (R (-1) *ᵥ (P.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))) + (M.toBlocks₂₂ *ᵥ
+        (R (-1) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))) + (P.toBlocks₂₂ *ᵥ
+        (R (-5) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))) + (C.toBlocks₂₂ *ᵥ
+        (R (-3) *ᵥ (M.toBlocks₂₂ *ᵥ (R (-1) *ᵥ (colS C 1))))) + (C.toBlocks₂₂ *ᵥ
+        (R (-3) *ᵥ (C.toBlocks₂₂ *ᵥ (R (-3) *ᵥ (colS M 1))))))) := by
+  have hM := star_Am hP
+  rw [resC3p3, cj_elim]
   refine elim_ext ?_ ?_ ?_
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil,
-      star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
+      star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil,
-      star_dot, star_mulVec_map, res_map_star, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
+      star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP,
       toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP, star_rowS_eq hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
-  · rw [star_res_mulVec]
+  · rw [star_mulVec_map, hR]
     congr 1
-    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, res_map_star,
+    simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
       toBlocks₂₂_map_star hC, toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_colS_eq hC,
       star_colS_eq hP, star_colS_eq hM, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, r0, r1, Int.reduceNeg, neg_neg, path1, pathSq,

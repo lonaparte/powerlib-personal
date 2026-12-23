@@ -173,7 +173,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
 @[tmio T, powerlib_foundation] theorem star_Am
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) (i j : Fin 2 ⊕ Fin 1) :
     star (D.Am i j) = D.Ap (swapPQ i) (swapPQ j) :=
-  ModalThirdOrder.star_Am D hP i j
+  ModalThirdOrder.star_Am hP i j
 
 /-- The first-order coefficient `a₁ = C_pp`. -/
 @[tmio T, powerlib_foundation] theorem a1_eq : D.a1 = D.C ip ip := by
