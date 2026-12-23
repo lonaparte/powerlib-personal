@@ -31,10 +31,13 @@ Scope.
   only (no Lipschitz hypothesis); the expansion holds when `U − cplx` is twice differentiable
   at `0` (Peano remainder; not formalised here for maps on `ℝ²`).
 * Decided: the right derivative of `φ` at `0` exists under the second-order expansion and can
-  fail to exist with `U`, `F` of class `C¹` and remainder `0`. Not proved: that `φ` is `C¹` on
-  `(0, r₁)` under the `C²`/`C⁶` hypotheses of `StrongResonanceFastCurve.lipschitz_of_jet`
-  (needs the derivative cocycle along the fast orbits, an invariant-manifold regularity
-  argument), hence also not that `φ'` has a limit at `0⁺` (only: if it has one, it is the slope).
+  fail to exist with `U`, `F` of class `C¹` and remainder `0`. The `C¹` regularity is in
+  `theorem/Map/StrongResonanceFastCurveSmooth.lean` (`resonance14_fast_curve_contDiff`): with
+  `F`, `U` of class `C¹` near `0`, `φ` is `C¹` on `(0, r₁)` (the derivative cocycle along the
+  fast orbits); if moreover `D(U − cplx)` is differentiable at `0` with derivative `B`, then
+  `U = cplx + ½ B(x, x) + o(‖x‖²)`, `φ'` tends to the slope `−½ Im(ζ̄ B(ζ, ζ))` at `0⁺` and `φ` is
+  `C¹` on `[0, r₁)`. The example `resonance14_fast_curve_no_slope` is `C¹` on `(0, ε)` without
+  this limit: `C¹` of `F`, `U` alone does not give the extension.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: wave-15 brief I2b, items 1 (the limit of `φ'` at `0⁺` under derivative control:
@@ -45,7 +48,8 @@ and `F` … is not proved"); Kuznetsov, *Elements of Applied Bifurcation Theory*
 
 Results.
 * `im_sq_expansion` — `Im(ξ u²)` for `u = r ζ (1 + iτ) + r² q + E`, `ξ ζ² = 1` (private).
-* `ofCplx_segment` — the segment point as `r ζ + r τ (iζ)` in `ℝ²` (private).
+* `ofCplx_segment` — the segment point as `r ζ + r τ (iζ)` in `ℝ²` (public, for
+  `theorem/Map/StrongResonanceFastCurveSmooth.lean`).
 * `no_limit_of_two_seq` — two sequences to `0⁺` with different constant values (private).
 * `exp_seq_tendsto` — `e^{c − 2πk} → 0⁺` (private).
 * **`resonance14_fast_curve_slope`** — `φ r / r → −Im(ζ̄ B(ζ, ζ))`, and the limit of `φ'` at
@@ -117,7 +121,7 @@ and `u = r ζ (1 + iτ) + r² q + E`, then
     _ ≤ _ := by rw [h1]; linarith
 
 /-- The segment point in `ℝ²`: `ofCplx (r ζ (1 + iτ)) = r • ofCplx ζ + (r τ) • ofCplx (ζ i)`. -/
-@[tmio T, powerlib_foundation] private theorem ofCplx_segment (r τ : ℝ) (ζ : ℂ) :
+@[tmio T, powerlib_foundation] theorem ofCplx_segment (r τ : ℝ) (ζ : ℂ) :
     Map.ofCplx ((r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I)) =
       r • Map.ofCplx ζ + (r * τ) • Map.ofCplx (ζ * Complex.I) := by
   have e : (r : ℂ) * ζ * (1 + (τ : ℂ) * Complex.I) = r • ζ + (r * τ) • (ζ * Complex.I) := by

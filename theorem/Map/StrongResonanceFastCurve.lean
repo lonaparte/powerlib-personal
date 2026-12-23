@@ -53,7 +53,9 @@ half-ray.
 * **Not differentiable in general** (`resonance14_fast_curve_not_differentiable`): for the shear
   `U = cplx + i u |u| |sin log |u||` (`u = Re cplx x`) and `F = U⁻¹ ∘ nf14 ∘ U` all hypotheses
   hold, `𝓕` is `U⁻¹` of the real axis, and `φ r = −r |sin log r|` near `0`, which has a corner
-  at every `exp(−2πk)`: the Lipschitz bound is the best regularity these hypotheses give.
+  at every `exp(−2πk)`: the Lipschitz bound is the best regularity these hypotheses give
+  (with `F`, `U` of class `C¹` the curve is `C¹`:
+  `theorem/Map/StrongResonanceFastCurveSmooth.lean`).
 
 Scope.
 * Planar maps `F : ℝ² → ℝ²` and coordinates `U = cplx + O(‖x‖²)` as in
@@ -73,12 +75,15 @@ Scope.
   constant in the constants of the four bounds and a rate constant of `φ`; the rate constant
   itself comes from `resonance14_boundary` and is not explicit), and the curve is tangent to the
   fast half-ray at rate `O(r)` (`|φ r| ≤ C r`). Under these hypotheses `φ` need not be
-  differentiable on any `(0, r₂)` (`resonance14_fast_curve_not_differentiable`); a `C¹` curve
-  under derivative control of `U` and `F` (e.g. the `C²`/`C⁶` hypotheses of `lipschitz_of_jet`)
-  is not proved. At `r = 0`: `theorem/Map/StrongResonanceFastCurveSlope.lean` gives the slope
-  `φ r / r → −Im(ζ̄ B(ζ, ζ))` when `U = cplx + B(x, x) + o(‖x‖²)`
-  (`resonance14_fast_curve_slope`) and a `C¹` counterexample without slope
-  (`resonance14_fast_curve_no_slope`). No invariant circles.
+  differentiable on any `(0, r₂)` (`resonance14_fast_curve_not_differentiable`); with `F` and
+  `U` of class `C¹` near `0` in addition, `φ` is `C¹` on `(0, r₁)`
+  (`theorem/Map/StrongResonanceFastCurveSmooth.lean`, `resonance14_fast_curve_contDiff`: the
+  derivative cocycle along the fast orbits has one cone direction). At `r = 0`:
+  `theorem/Map/StrongResonanceFastCurveSlope.lean` gives the slope `φ r / r → −Im(ζ̄ B(ζ, ζ))`
+  when `U = cplx + B(x, x) + o(‖x‖²)` (`resonance14_fast_curve_slope`) and a `C¹`
+  counterexample without slope (`resonance14_fast_curve_no_slope`); when `D(U − cplx)` is
+  differentiable at `0`, `φ'` has the limit `−½ Im(ζ̄ D²(U − cplx)(0)(ζ, ζ))` at `0⁺` and `φ` is
+  `C¹` on `[0, r₁)` (`resonance14_fast_curve_contDiff`). No invariant circles.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: the open item of `theorem/Map/StrongResonanceBoundary.lean` (Scope: "Not proved for
@@ -88,11 +93,14 @@ the remainder"); Arnold, *Geometrical Methods in the Theory of Ordinary Differen
 theorem `continuous_of_isClosed_graph`.
 
 Results.
-* `cub_lip`, `quint_lip`, `rest_lip`, `step_z`, `one_step`, `pair_unique`, `pair_step`,
-  `pair_lin` — two orbits in the sector (private).
-* `im_sq_le_of_quartic`, `nf14_frame`, `quartic_conj_pow`, `tau_small`, `cone_init`,
-  `transversal_geom`, `transversal_pair`, `transversal_lin`, `transversal_unique`, `cube_tele`,
-  `tau_le_of_im`, `chain_ratio` — the transversal (private).
+* `cub_lip`, `quint_lip`, `rest_lip`, `step_z`, `one_step`, `pair_unique` — two orbits in the
+  sector (private); `pair_step`, `pair_lin` — one step of a pair and the second-order
+  transversal separation (public: `theorem/Map/StrongResonanceFastCurveSmooth.lean` takes their
+  limits along the derivative cocycle).
+* `im_sq_le_of_quartic`, `nf14_frame`, `quartic_conj_pow` — the sector in `z = ξ w²`, the
+  rotating frame, `quartic` in the frame (public, for the same module); `tau_small`,
+  `cone_init`, `transversal_geom`, `transversal_pair`, `transversal_lin`, `transversal_unique`,
+  `cube_tele`, `tau_le_of_im`, `chain_ratio` — the transversal (private).
 * `fast_tau_rate` — the rate of tangency: on `𝓕`, `Im (ζ^{−2} (U y)²) = O(r⁴)` and `τ = O(r)`.
 * **`resonance14_fast_curve`** — `𝓕` meets each segment across a fast half-ray in exactly one
   point `φ r`, `φ` continuous and Lipschitz (explicit constant near `0`), `r ↦ r φ r`
@@ -1091,7 +1099,7 @@ condition): the next pair is close, `x − 5 |Re A| x² ≤ x⁺ ≤ x − 2 |Re
 `|Im D⁺ − Im D| ≤ C₂ x² (|Re D| + |Im D|)` with the explicit constant
 `C₂ = 86 (20 S + 4 K + 2 (6 ‖A‖ + 5 S + K)²)`, `S = ‖p‖ + ‖q‖ + ‖s‖`, and
 `|Re D⁺| ≤ (1 − 7 |Re A| x) |Re D| + (4 ‖A‖ + |Re A|) x |Im D|`. -/
-@[tmio T, powerlib_foundation] private theorem pair_step (hA : A.re < 0) (hk : κ * conj κ = 1)
+@[tmio T, powerlib_foundation] theorem pair_step (hA : A.re < 0) (hk : κ * conj κ = 1)
     {K : ℝ} (hK : 0 ≤ K) :
     ∃ r₁ > 0, ∃ s₀ > 0, ∃ θ > 0, ∃ C₂ ≥ (0 : ℝ), C₂ = 86 * (20 * (‖p‖ + ‖q‖ + ‖s‖) + 4 * K +
           2 * (6 * ‖A‖ + 5 * (‖p‖ + ‖q‖ + ‖s‖) + K) ^ 2) ∧ ∀ ξ : ℂ,
@@ -1557,7 +1565,7 @@ sector `|Im z| ≤ s₀ |Re z|` (`z = ξ w²`) whose starts are close (`‖v'₀
 the pair, `Re D` contracts and `Im D` moves by
 `O(xₙ² |D|)` with `∑ xₙ² ≤ x₀ / (2 |Re A|)`, while `Im Dₙ → 0` (both orbits tend to `0` in the
 sector), so `|Im D₀| = O(x₀ |D|)`. No lower rate and no cone condition are needed. -/
-@[tmio T, powerlib_foundation] private theorem pair_lin (hA : A.re < 0) (hk : κ * conj κ = 1)
+@[tmio T, powerlib_foundation] theorem pair_lin (hA : A.re < 0) (hk : κ * conj κ = 1)
     {K : ℝ} (hK : 0 ≤ K) :
     ∃ r₁ > 0, ∃ s₀ > 0, ∃ β > 0, ∃ C ≥ (0 : ℝ),
       C = 3 * (86 * (20 * (‖p‖ + ‖q‖ + ‖s‖) + 4 * K +
@@ -1829,7 +1837,7 @@ local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
 /-- In the sector `quartic η ≤ λ · quartic κ` (`λ ≤ 1/2`, `ξ² = η`, `|ξ| = |κ| = 1`) the
 coordinate `z = ξ w²` satisfies `(Im z)² ≤ 2 λ (Re z)²` (`quartic η w = 2 (Im z)²`). -/
-@[tmio T, powerlib_foundation] private theorem im_sq_le_of_quartic {ξ η κ w : ℂ} {lam : ℝ}
+@[tmio T, powerlib_foundation] theorem im_sq_le_of_quartic {ξ η κ w : ℂ} {lam : ℝ}
     (hξ : ‖ξ‖ = 1) (hξη : ξ ^ 2 = η) (hκ : ‖κ‖ = 1) (hlam : lam ≤ 1 / 2) (hlam0 : 0 ≤ lam)
     (h : quartic η w ≤ lam * quartic κ w) : (ξ * w ^ 2).im ^ 2 ≤ 2 * lam * (ξ * w ^ 2).re ^ 2 := by
   set z := ξ * w ^ 2 with hz
@@ -1852,7 +1860,7 @@ coordinate `z = ξ w²` satisfies `(Im z)² ≤ 2 λ (Re z)²` (`quartic η w = 
 
 /-- The rotating frame of the `1:4` normal form: `μ̄ⁿ⁺¹ nf14(μⁿ v) = v + cub A κ v + quint p q s v`
 (`|μ| = 1`, `μ⁴ = 1`, `μ̄ nf14 w − w = cub A κ w + quint p q s w`). -/
-@[tmio T, powerlib_foundation] private theorem nf14_frame {μ c d c₂ e₁ e₀ A κ p q s : ℂ}
+@[tmio T, powerlib_foundation] theorem nf14_frame {μ c d c₂ e₁ e₀ A κ p q s : ℂ}
     (hμ : ‖μ‖ = 1) (h4 : μ ^ 4 = 1)
     (hnf : ∀ w : ℂ, conj μ * nf14 μ c d c₂ e₁ e₀ w - w = cub A κ w + quint p q s w)
     (n : ℕ) (v : ℂ) :
@@ -1877,7 +1885,7 @@ coordinate `z = ξ w²` satisfies `(Im z)² ≤ 2 λ (Re z)²` (`quartic η w = 
   linear_combination (v + cub A κ v + quint p q s v) * hmc
 
 /-- `quartic` is invariant under `w ↦ μ̄ⁿ w` (`|μ| = 1`, `μ⁴ = 1`). -/
-@[tmio T, powerlib_foundation] private theorem quartic_conj_pow {μ : ℂ} (hμ : ‖μ‖ = 1)
+@[tmio T, powerlib_foundation] theorem quartic_conj_pow {μ : ℂ} (hμ : ‖μ‖ = 1)
     (h4 : μ ^ 4 = 1) (n : ℕ) (g w : ℂ) : quartic g (conj μ ^ n * w) = quartic g w := by
   have h1 : ‖conj μ ^ n‖ = 1 := by rw [norm_pow, Complex.norm_conj, hμ, one_pow]
   have h2 : (conj μ ^ n) ^ 4 = 1 := by
