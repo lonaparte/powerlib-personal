@@ -44,8 +44,10 @@ Scope.
 * `harmG G 2` as an explicit composition of modal amplitudes, with no recursion left:
   `Loaded.harmG_two_loaded` (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`).
   Its expansion into one rational expression in the machine data: `Loaded.harmG_two_closed`
-  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`); its sign as a
-  function of the data is not decided.
+  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`); its sign on the
+  threshold with `Q = 0`: positive for `D₀ < 0`, `Loaded.harmG_two_pos`
+  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoStable.lean`), not decided for
+  `D₀ > 0`.
 * `w₀, w₁, w₂, v₀` in closed form: `Loaded.response_closed`
   (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedResponse.lean`); `v₁`, `h3f`, `R3c`, `R3f`
   in closed form: `Loaded.v1_closed`, `Loaded.h3f_closed`, `Loaded.R3c_closed`,

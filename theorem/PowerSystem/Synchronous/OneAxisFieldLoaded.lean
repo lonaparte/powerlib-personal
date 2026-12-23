@@ -119,8 +119,13 @@ Model boundary.
   `Q = 0` at every order and the doubly degenerate case `Q = Δ₃ = 0` (decided by the first
   nonvanishing coefficient `κₖ`, `k ≥ 3`, of the critical exponent) are in
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedAllOrders.lean`.
-  Not covered: `Δ₃` expanded into one rational expression in the machine data, `κₖ` (`k ≥ 3`)
-  in closed form, detuning, AVR, PSS, saturation.
+  `harmG G 2` expanded into one rational expression in the machine data:
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`
+  (`Loaded.harmG_two_closed`); for `D₀ < 0` it is positive on `Q = 0`, so there the orbit is
+  stable: `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoStable.lean`
+  (`Loaded.harmG_two_pos`, `Loaded.orbit_at_threshold_third_stable`).
+  Not covered: the sign of `Δ₃` for `D₀ > 0`, `κₖ` (`k ≥ 3`) in closed form, detuning, AVR,
+  PSS, saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the

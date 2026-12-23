@@ -37,8 +37,12 @@ Scope.
   to closed form;
   `Δ₃`, `y₃` and `B₃` are in harmonic closed form in
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (`Loaded.delta3_harmonic`,
-  `Loaded.third_order_response`, `Loaded.smB3_point`); `harmG G 2` is not expanded into one
-  rational expression in the machine data.
+  `Loaded.third_order_response`, `Loaded.smB3_point`); `harmG G 2` as one rational expression
+  in the machine data: `Loaded.harmG_two_closed`
+  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`). For `D₀ < 0`
+  it is positive on `Q = 0` (`Loaded.harmG_two_pos`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoStable.lean`), so the doubly
+  degenerate case `Q = Δ₃ = 0` occurs only for `D₀ > 0`.
 * Conclusions for all sufficiently small `ε > 0`; constants and radii are existential.
 
 Source: the open items of `theorem/PowerSystem/Synchronous/OneAxisFieldLoaded.lean` (Model

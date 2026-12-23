@@ -34,8 +34,11 @@ Scope.
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoChain01.lean` to `…Chain18.lean`
   (with the modal form entrywise, `Loaded.modalK_apply`), its inputs in
   `OneAxisFieldLoadedHarmonicTwoLeaves.lean`, and the identification with the `let`s below in
-  `Loaded.harmG_two_closed` (`OneAxisFieldLoadedHarmonicTwoClosed.lean`). Its sign is not
-  decided; positivity certificates towards it: `OneAxisFieldLoadedHarmonicTwoSign.lean`.
+  `Loaded.harmG_two_closed` (`OneAxisFieldLoadedHarmonicTwoClosed.lean`). Its sign on the
+  threshold with `Q = 0`: positive for `D₀ < 0`, `Loaded.harmG_two_pos`
+  (`OneAxisFieldLoadedHarmonicTwoStable.lean`, from the certificates of
+  `OneAxisFieldLoadedHarmonicTwoSign.lean` and the reduction of `…Locus.lean`, `…Division.lean`,
+  `…Roots.lean`); not decided for `D₀ > 0`.
 
 Source: the item "Not covered: `harmG G 2` expanded into one rational expression" of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean`;
