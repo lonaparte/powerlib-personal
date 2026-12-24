@@ -28,8 +28,11 @@ nonzero). This file gives `κ₄` through the graded harmonic recursion of the e
 Scope.
 * The loaded one-axis machine in the triply degenerate case: the hypotheses of
   `Loaded.kappa3_harmonic` (the Hopf point, the threshold in closed form, `Q = 0`,
-  `harmG harmData 2 = 0`) and `harmG harmData4 3 = 0` (`κ₃ = 0`). Whether machines in this case
-  exist, and the sign of `κ₄` there, is not settled here.
+  `harmG harmData 2 = 0`) and `harmG harmData4 3 = 0` (`κ₃ = 0`). For this machine the case
+  never occurs: `harmG harmData4 3 < 0` on the whole doubly degenerate set
+  (`Loaded.harmG_four_three_ne_zero`, `Loaded.kappa3_pos`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThreeLocus.lean`); `κ₄` is kept as the
+  general statement.
 * `R₀ = A₂`, `R₁ = A₃`, `R₂ = A₄` and `R₃ = A₅` are identified
   (`SmoothAllOrders.jacobian_coeff_low`, `ForcedOrbitFourth.jacobian_coeff_four`,
   `ForcedOrbitFifth.jacobian_coeff_five`); `κ₅` would need `R₄` (sixth-order data) and is not

@@ -28,15 +28,21 @@ Scope.
 * The loaded one-axis machine in the doubly degenerate case of `Loaded.orbit_doubly_degenerate`
   (same hypotheses: the Hopf point, the threshold in closed form, `Q = 0`, `harmG harmData 2 = 0`).
   Machines in this case exist, all with `D₀ > 0` (`Loaded.exists_threshold_harmG_two_sign`,
-  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoMixed.lean`); the sign of `κ₃`
-  there is not evaluated.
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoMixed.lean`). On this set
+  `D₀ > 0`, `σ < 11/10 ν` and the numerator `N` of `κ₃` is positive
+  (`Loaded.doubly_degenerate_nK3_pos`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThreeVerdict.lean`); with the closed form
+  `harmG harmData4 3 = −F N`, `F > 0` (`Loaded.harmG_four_three_sign`), this gives `κ₃ > 0` and
+  an unstable forced orbit (`Loaded.kappa3_pos`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThreeLocus.lean`).
 * `R₀ = A₂`, `R₁ = A₃` (`SmoothAllOrders.jacobian_coeff_low`) and `R₂ = A₄`
   (`ForcedOrbitFourth.jacobian_coeff_four`, the fourth-order expansion of the forced orbit and of
   its Jacobian for a generic analytic field) are identified; `κ₄`, with `R₃ = A₅` from the
   fifth-order data, is in `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaFour.lean`
   (`Loaded.kappa4_harmonic`, for the case `harmG harmData4 3 = 0`).
-* `harmG harmData4 3` is a definition-level closed form in the machine data, not expanded into
-  one rational expression.
+* `harmG harmData4 3` is a definition-level closed form in the machine data here; its expansion
+  into one rational expression on the threshold is `Loaded.harmG_four_three_closed`
+  (`OneAxisFieldLoadedKappaThreeChain10.lean`).
 
 Source: `Loaded.orbit_doubly_degenerate`, `Loaded.fourth_order_response`, `Loaded.R4_harmonic`,
 `Loaded.R3_harmonic`, `Loaded.R2_harmonic`, `SmoothAllOrders.jacobian_coeff_low`,

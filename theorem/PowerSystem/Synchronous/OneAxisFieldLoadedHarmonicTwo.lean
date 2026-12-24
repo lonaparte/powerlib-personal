@@ -38,7 +38,10 @@ Scope.
   threshold with `Q = 0`: positive for `D₀ < 0`, `Loaded.harmG_two_pos`
   (`OneAxisFieldLoadedHarmonicTwoStable.lean`, from the certificates of
   `OneAxisFieldLoadedHarmonicTwoSign.lean` and the reduction of `…Locus.lean`, `…Division.lean`,
-  `…Roots.lean`); not decided for `D₀ > 0`.
+  `…Roots.lean`); for `D₀ > 0` the sign of the remainder `q₁ t x + q₀`
+  (`Loaded.harmG_two_remainder`), both signs occur (`Loaded.exists_threshold_harmG_two_sign`,
+  `OneAxisFieldLoadedHarmonicTwoMixed.lean`), positive for `σ ≥ 11/10 ν`
+  (`Loaded.harmG_two_pos_region`, `OneAxisFieldLoadedHarmonicTwoRegion.lean`).
 
 Source: the item "Not covered: `harmG G 2` expanded into one rational expression" of
 `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean`;

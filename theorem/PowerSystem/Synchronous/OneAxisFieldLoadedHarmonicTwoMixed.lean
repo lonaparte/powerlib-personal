@@ -38,11 +38,15 @@ Scope.
 * The loaded one-axis machine at its Hopf point on the threshold with `D̂ > 0`, `Q = 0`, under the
   hypotheses of `orbit_at_threshold_third`; the sign rule is a polynomial statement in
   `s, u, ν, t, x`. The regions `{P* ≷ 0}`, `{mSum ≷ 0}` of `(s, u, ν, t²)` are given by these
-  explicit polynomials; their shape is described numerically only (exact samples, `D₀ > 0`:
-  for `σ ≳ 1.15 ν` every real root of `Q` has `G̃ > 0`, and `P* > 0` there; for `σ ≲ 1.1 ν` real
-  roots need `1/τ ≲ 0.4 σ`, and all three fibre types occur); no semialgebraic certificate of
-  these regions is given. Whether a doubly degenerate machine is stable is decided by `κ₃`
-  (`Loaded.kappa3_harmonic`), whose sign is not evaluated here.
+  explicit polynomials; their shape is described here numerically (exact samples, `D₀ > 0`:
+  for `σ ≳ 1.065 ν` every real root of `Q` has `G̃ > 0`, with `P* > 0` and `mSum > 0` wherever
+  `discQ ≥ 0` (`P*` itself vanishes at `q₁ = q₀ = 0`, inside `discQ < 0`, for
+  `1.35 ν ≲ σ ≲ 2.1 ν`); for `σ ≲ 1.06 ν` all three fibre types occur, real roots needing
+  `1/τ ≲ 0.4 σ` for `σ ≲ 1.1 ν`). A certified sub-region: for `σ ≥ 11/10 ν` every root of `Q`
+  has `G̃ > 0` and the forced orbit is stable (`Loaded.harmG_two_pos_region`,
+  `Loaded.orbit_at_threshold_third_region`, `OneAxisFieldLoadedHarmonicTwoRegion.lean`).
+  A doubly degenerate machine is decided by `κ₃` (`Loaded.kappa3_harmonic`): `κ₃ > 0` there, the
+  forced orbit is unstable (`Loaded.kappa3_pos`, `OneAxisFieldLoadedKappaThreeLocus.lean`).
 
 Source: `Loaded.harmG_two_locus` (`OneAxisFieldLoadedHarmonicTwoLocus`); `HarmTwoLocus.division`
 (`OneAxisFieldLoadedHarmonicTwoDivision`); `HarmTwoSign.mProd_eq`, `HarmTwoSign.mSum_eq`,

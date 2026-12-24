@@ -28,9 +28,9 @@ Scope.
   sub-region; it is not sharp. Exact samples put the threshold of "`G̃ > 0` at every real root of
   `Q`" between `σ = 1.06 ν` and `σ = 1.065 ν`; below it all three fibre types of
   `HarmTwoSign.gTil_fiber_signs` occur. Hence the doubly degenerate set `Q = 0 = harmG harmData 2`
-  (`D₀ > 0`, `P* = 0`) lies in `σ < 11/10 ν` (numerically in `σ < 1.06 ν`); the sign of `κ₃`
-  there (`Loaded.kappa3_harmonic`) is not decided in Lean (numerically `κ₃ > 0`, an unstable
-  forced orbit, at every sampled point: `OneAxisFieldLoadedKappaThree.lean`).
+  (`D₀ > 0`, `P* = 0`) lies in `σ < 11/10 ν` (numerically in `σ < 1.06 ν`); there `κ₃ > 0`
+  and the forced orbit is unstable (`Loaded.doubly_degenerate_nK3_pos`, `Loaded.kappa3_pos`,
+  `OneAxisFieldLoadedKappaThreeVerdict.lean`, `OneAxisFieldLoadedKappaThreeLocus.lean`).
 
 Source: `HarmTwoSign.gTil_sign_rule`, `Loaded.harmG_two_remainder`,
 `Loaded.orbit_at_threshold_third_remainder` (`OneAxisFieldLoadedHarmonicTwoMixed`);

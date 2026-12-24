@@ -44,7 +44,10 @@ Scope.
   (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`). For `D₀ < 0`
   it is positive on `Q = 0` (`Loaded.harmG_two_pos`,
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoStable.lean`), so the doubly
-  degenerate case `Q = Δ₃ = 0` occurs only for `D₀ > 0`; there it does occur
+  degenerate case `Q = Δ₃ = 0` occurs only for `D₀ > 0` (and `σ < 11/10 ν`,
+  `Loaded.harmG_two_pos_region`); there `κ₃ > 0` and the forced orbit is unstable
+  (`Loaded.kappa3_pos`, `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThreeLocus.lean`);
+  it does occur
   (`Loaded.exists_threshold_harmG_two_sign`,
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoMixed.lean`).
 * Conclusions for all sufficiently small `ε > 0`; constants and radii are existential.

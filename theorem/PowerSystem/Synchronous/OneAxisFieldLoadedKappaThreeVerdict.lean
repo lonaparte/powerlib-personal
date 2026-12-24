@@ -20,7 +20,9 @@ With the closed form `harmG harmData4 3 = −F · N`, `F > 0` (the statement
 Scope.
 * The doubly degenerate case of `Loaded.orbit_doubly_degenerate`. The closed form of
   `harmG harmData4 3` (`−F · N` with `F > 0`) is a hypothesis of `Loaded.kappa3_pos_of_sign`; its
-  proof is the closed-form chain of `harmG harmData4 3` (not in this file).
+  proof is the closed-form chain of `harmG harmData4 3` (`Loaded.harmG_four_three_sign`, with the
+  unconditional verdict `Loaded.kappa3_pos`, in
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThreeLocus.lean`).
 
 Source: `Loaded.harmG_two_pos` (`OneAxisFieldLoadedHarmonicTwoStable`),
 `Loaded.harmG_two_pos_region` (`OneAxisFieldLoadedHarmonicTwoRegion`), `KappaThree.nK3_pos`

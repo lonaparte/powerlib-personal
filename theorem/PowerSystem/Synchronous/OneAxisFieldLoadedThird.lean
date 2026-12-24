@@ -46,8 +46,14 @@ Scope.
   Its expansion into one rational expression in the machine data: `Loaded.harmG_two_closed`
   (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`); its sign on the
   threshold with `Q = 0`: positive for `D₀ < 0`, `Loaded.harmG_two_pos`
-  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoStable.lean`), not decided for
-  `D₀ > 0`.
+  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoStable.lean`); for `D₀ > 0` the
+  sign of the remainder `q₁ t x + q₀` (`Loaded.harmG_two_remainder`,
+  `Loaded.orbit_at_threshold_third_remainder`), not constant
+  (`Loaded.exists_threshold_harmG_two_sign`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoMixed.lean`) and positive for
+  `σ ≥ 11/10 ν` (`Loaded.harmG_two_pos_region`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoRegion.lean`); where it vanishes,
+  `κ₃ > 0` (`Loaded.kappa3_pos`).
 * `w₀, w₁, w₂, v₀` in closed form: `Loaded.response_closed`
   (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedResponse.lean`); `v₁`, `h3f`, `R3c`, `R3f`
   in closed form: `Loaded.v1_closed`, `Loaded.h3f_closed`, `Loaded.R3c_closed`,

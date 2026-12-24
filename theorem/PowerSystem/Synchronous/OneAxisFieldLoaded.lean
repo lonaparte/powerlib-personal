@@ -123,9 +123,20 @@ Model boundary.
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoClosed.lean`
   (`Loaded.harmG_two_closed`); for `D₀ < 0` it is positive on `Q = 0`, so there the orbit is
   stable: `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoStable.lean`
-  (`Loaded.harmG_two_pos`, `Loaded.orbit_at_threshold_third_stable`).
-  Not covered: the sign of `Δ₃` for `D₀ > 0`, `κₖ` (`k ≥ 3`) in closed form, detuning, AVR,
-  PSS, saturation.
+  (`Loaded.harmG_two_pos`, `Loaded.orbit_at_threshold_third_stable`). For `D₀ > 0` the sign
+  of `Δ₃` on `Q = 0` is the sign of the remainder `q₁ t x + q₀` and takes both signs
+  (`Loaded.harmG_two_remainder`, `Loaded.orbit_at_threshold_third_remainder`,
+  `Loaded.exists_threshold_harmG_two_sign`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoMixed.lean`); it is positive,
+  and the orbit stable, for `σ ≥ 11/10 ν` (`Loaded.harmG_two_pos_region`,
+  `Loaded.orbit_at_threshold_third_region`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoRegion.lean`). In the doubly
+  degenerate case `Q = Δ₃ = 0` (only for `D₀ > 0`, `σ < 11/10 ν`) `κ₃ > 0`: every such machine
+  has an unstable forced orbit (`Loaded.kappa3_pos`, `Loaded.harmG_four_three_ne_zero`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThreeLocus.lean`).
+  Not covered: a closed description of the sign of `Δ₃` for `D₀ > 0`, `σ < 11/10 ν` (it is
+  decided pointwise by `q₁ t x + q₀`), `κₖ` (`k ≥ 5`) in closed form, detuning, AVR, PSS,
+  saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the
