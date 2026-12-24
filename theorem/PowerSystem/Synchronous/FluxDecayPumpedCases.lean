@@ -1167,7 +1167,7 @@ data are `a₁ = −jd'`, `|b₁| = |η̂ν|/4`. -/
         !![-(2 * f.coupRho * f.dD), -(2 * f.coupRho * f.sD)] !![f.coupRho * f.coupB] :=
     f.modalB_eq hν.ne' hω hH.ne'
   rw [hA, hB]
-  obtain ⟨h1, h2⟩ := ZeroDamping.three_state_first_order (l := f.fieldPole) hν.ne' 0 0
+  obtain ⟨h1, h2⟩ := ZeroDamping.three_state_first_order (ν := f.ν) (l := f.fieldPole) 0 0
     (-(2 * f.dD)) (-(2 * f.sD)) 0 f.coupB (-(2 * f.coupRho * f.dD)) (-(2 * f.coupRho * f.sD))
     (f.coupRho * f.coupB) (f.ηh * f.ν) 0 f.coupRho
   refine ⟨?_, ?_, h2⟩
@@ -1276,7 +1276,7 @@ variable (f : Converse)
     congr 1
     ext i j; fin_cases i; fin_cases j <;> simp
   rw [hA, f.modalB_eq hν.ne' hω hH.ne' hτ]
-  obtain ⟨h1, h2⟩ := ZeroDamping.three_state_first_order (l := f.fieldPole) hν.ne'
+  obtain ⟨h1, h2⟩ := ZeroDamping.three_state_first_order (ν := f.ν) (l := f.fieldPole)
     (-(2 * f.coupK * f.tau)) 0 (-(2 * f.dD)) (-(f.Dh / (2 * f.H)))
     (f.coupK * f.ω₀ * f.K₂ * f.tau ^ 3 / (f.H * f.mden))
     (f.ω₀ * f.K₂ * f.tau * (f.sD + f.ν * f.tau * f.dD - f.coupK * f.tau) / (f.H * f.ν * f.mden))
@@ -1403,7 +1403,7 @@ variable (f : Weak)
     congr 1
     ext i j; fin_cases i; fin_cases j; simp
   rw [hA, hB]
-  obtain ⟨h1, h2⟩ := ZeroDamping.three_state_first_order (l := f.fieldPole) hν.ne' 0 0
+  obtain ⟨h1, h2⟩ := ZeroDamping.three_state_first_order (ν := f.ν) (l := f.fieldPole) 0 0
     (-(2 * f.dh * f.ν)) (-(f.Dh / (2 * f.H))) 0 (f.ω₀ * f.K2h / (2 * f.H * f.ν))
     (-(f.K4h / f.Td0)) 0 0 (f.ηh * f.ν) 0 0
   refine ⟨?_, ?_, h2⟩

@@ -14,12 +14,12 @@ verdict are in `theorem/ParametricResonance/ThreeStateFifthOrderGeneral.lean`.
   `M` the harmonics `e^{±jωt}`), the critical unit `(jν)⁻¹` (`ci ν`) and the resolvents
   `rs ν l m = (jmν − l)⁻¹` of the stable mode (`m = −3, −1, 1, 3, 5`); every monomial is a product
   of four of these inverse frequencies and four entries; grouped by the inverse frequencies.
-* `a5_closed_form`: for harmonic data with `A_s = [l]`, `ν ≠ 0` and real modal matrices
+* `a5_closed_form`: for harmonic data with `A_s = [l]` and real modal matrices
   (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`),
   `aS D 5 = closedA5 D.ν l D.C D.Ap D.Am`.
 
 Scope.
-* Generic mathematics: harmonic data on `Fin 2 ⊕ Fin 1` with one real stable mode, `ν ≠ 0`.
+* Generic mathematics: harmonic data on `Fin 2 ⊕ Fin 1` with one real stable mode, every `ν`.
 * The closed form is the recursion evaluated symbolically (computer algebra outside the library);
   proved here by `ring` from the closed forms of `c₄`.
 * Generic mathematics; no model family.
@@ -1759,16 +1759,16 @@ variable {D : HData (Fin 1)} {l : ℝ}
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
 /-- **The fifth-order shift of a real three-state core in closed form.** For harmonic data `D`
-with one real stable mode (`D.As = [l]`, `ν = D.ν ≠ 0`) whose modal matrices come from a real
+with one real stable mode (`D.As = [l]`, any `ν = D.ν`) whose modal matrices come from a real
 system (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`): the fifth-order shift
 `a₅ = aS D 5` of the harmonic recursion is `closedA5 (D.ν, l, D.C, D.Ap, D.Am)`. -/
-@[tmio T, powerlib_foundation] theorem a5_closed_form (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem a5_closed_form (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     aS D 5 = closedA5 D.ν l D.C D.Ap D.Am := by
   rw [show aS D 5 = D.lin (cS D 4) 1 (Sum.inl 0) from rfl, (cS_low D).2.2.2.2.2.2.2.2.2.2.2]
-  simp only [HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c4_p1 hAs hν hC hP,
-    c4_m1 hAs hν hC hP, c4_p3 hAs hν hC hP]
+  simp only [HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c4_p1 hAs hC hP,
+    c4_m1 hAs hC hP, c4_p3 hAs hC hP]
   simp [mulVec3]
   simp only [closedA5]
   ring

@@ -585,7 +585,7 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c1_m3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c1_m3 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 (-3) = v3
       (0)
       (0)
@@ -616,7 +616,7 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c1_m1 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c1_m1 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 (-1) = v3
       (-((1 : ℂ) / 8) * ci ν * I * (a : ℂ))
       (0)
@@ -627,27 +627,27 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
+      sr_c1_m3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
+      sr_c1_m3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
+      sr_c1_m3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c1_p1 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c1_p1 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 (1) = v3
       (0)
       (((1 : ℂ) / 2) * ci ν * (s : ℂ))
@@ -658,27 +658,27 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
+      sr_c1_m3, sr_c1_m1, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
+      sr_c1_m3, sr_c1_m1, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
+      sr_c1_m3, sr_c1_m1, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c1_p3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c1_p3 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 (3) = v3
       (((1 : ℂ) / 8) * ci ν * I * (a : ℂ))
       (-((1 : ℂ) / 16) * ci ν * I * (a : ℂ))
@@ -689,27 +689,27 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7, sr_a1, sr_b1]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a2 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a2 :
     aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 =
       ((1 : ℂ) / 2) * ci ν * (s : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * (a : ℂ) ^ 2 - rs ν l (1)
       * (b : ℂ) * (ρ : ℂ) * (s : ℂ) := by
@@ -718,14 +718,14 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
       sr_a1, sr_b1]
   linear_combination
     (-((1 : ℂ) / 64) * ci ν * (a : ℂ) ^ 2 + rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (s : ℂ)) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b2 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b2 :
     bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 =
       -((1 : ℂ) / 4) * ci ν * I * (a : ℂ) * (s : ℂ) - ((1 : ℂ) / 4) * I * rs ν l (-1) * (a :
       ℂ) * (b : ℂ) * (ρ : ℂ) := by
@@ -734,14 +734,14 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
-      sr_a1, sr_b1, sr_a2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
+      sr_a1, sr_b1, sr_a2]
   linear_combination
     (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c2_m5 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c2_m5 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (-5) = v3
       (0)
       (0)
@@ -752,30 +752,30 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
-      sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
+      sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
-      sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
+      sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
-      sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_p7,
+      sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c2_m3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c2_m3 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (-3) = v3
       (-((3 : ℂ) / 256) * ci ν ^ 2 * (a : ℂ) ^ 2)
       (((1 : ℂ) / 32) * ci ν ^ 2 * (a : ℂ) ^ 2)
@@ -787,30 +787,30 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (((3 : ℂ) / 256) * ci ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (-((1 : ℂ) / 32) * ci ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c2_m1 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c2_m1 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (-1) = v3
       (-((1 : ℂ) / 8) * ci ν * I * rs ν l (-1) * (a : ℂ) * (b : ℂ) * (ρ : ℂ))
       (0)
@@ -823,31 +823,31 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (-((1 : ℂ) / 2) * (a : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 - ((1 : ℂ) / 4) * ci ν
       * rs ν l (-1) * (a : ℂ) * (ρ : ℂ) * (s : ℂ)) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c2_p1 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c2_p1 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (1) = v3
       (0)
       (((1 : ℂ) / 128) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 2) * ci ν * rs ν l (1) * (b :
@@ -862,16 +862,16 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (-((1 : ℂ) / 128) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 2) * ci ν * rs ν l (1) * (b :
       ℂ) * (ρ : ℂ) * (s : ℂ)) * Complex.I_sq
@@ -879,14 +879,14 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c2_p3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c2_p3 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (3) = v3
       (((1 : ℂ) / 32) * I * (a : ℂ) * (s : ℂ) * ci ν ^ 2 + ((1 : ℂ) / 8) * ci ν * I * rs ν l
        (3) * (a : ℂ) * (b : ℂ) * (ρ : ℂ))
@@ -900,30 +900,30 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (((3 : ℂ) / 8) * ci ν * rs ν l (3) * (a : ℂ) * (ρ : ℂ) * (s : ℂ)) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c2_p5 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c2_p5 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 (5) = v3
       (-((1 : ℂ) / 256) * ci ν ^ 2 * (a : ℂ) ^ 2)
       (((1 : ℂ) / 384) * ci ν ^ 2 * (a : ℂ) ^ 2)
@@ -934,33 +934,30 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2
-          hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (((1 : ℂ) / 256) * ci ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2
-          hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (-((1 : ℂ) / 384) * ci ν ^ 2 * (a : ℂ) ^ 2) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2 hν, sr_b2
-          hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a3 :
     aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 =
       -(b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 - (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ)
       ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2
@@ -973,9 +970,8 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2
-      hν, sr_b2 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2]
   linear_combination
     (((1 : ℂ) / 128) * (s : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 2
     * (s : ℂ) ^ 2 + (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 16) *
@@ -986,7 +982,7 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b3 :
     bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 =
       -((7 : ℂ) / 1024) * I * ci ν ^ 2 * (a : ℂ) ^ 3 - ((1 : ℂ) / 4) * I * (a : ℂ) * rs ν l
       (-1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 2) * I * (a : ℂ) * (b : ℂ) * (ρ : ℂ)
@@ -998,15 +994,14 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2
-      hν, sr_b2 hν, sr_a3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3]
   linear_combination
     (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c3_m5 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c3_m5 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (-5) = v3
       (-((17 : ℂ) / 18432) * I * ci ν ^ 3 * (a : ℂ) ^ 3)
       (((3 : ℂ) / 2048) * I * ci ν ^ 3 * (a : ℂ) ^ 3)
@@ -1018,33 +1013,33 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2
-      hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2,
+      sr_a3, sr_b3]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2
-      hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2,
+      sr_a3, sr_b3]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_a1, sr_b1, sr_a2
-      hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_a1, sr_b1, sr_a2, sr_b2,
+      sr_a3, sr_b3]
     linear_combination
       (((1 : ℂ) / 128) * ci ν * (ρ : ℂ) * rs ν l (-5) ^ 2 * (a : ℂ) ^ 3) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c3_m3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c3_m3 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (-3) = v3
       (-((3 : ℂ) / 256) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((3 : ℂ) / 256) * rs ν l (-1) *
        (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((3 : ℂ) / 256) * rs ν l (-3) * (b : ℂ)
@@ -1067,9 +1062,9 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν, sr_a1,
-      sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5, sr_a1,
+      sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (((1 : ℂ) / 256) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 64) * ci ν * (b : ℂ) *
       (ρ : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 + ((3 : ℂ) / 256) * rs ν l (-1) * (b : ℂ) * (ρ
@@ -1079,9 +1074,9 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν, sr_a1,
-      sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5, sr_a1,
+      sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (-((3 : ℂ) / 256) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * rs ν l (-1) *
       (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 32) * rs ν l (-3) * (b : ℂ) *
@@ -1091,15 +1086,15 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν, sr_a1,
-      sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5, sr_a1,
+      sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c3_m1 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c3_m1 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (-1) = v3
       (-((11 : ℂ) / 2048) * I * ci ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 32) * I * (a : ℂ) * ci ν
        ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 8) * ci ν * I * (a : ℂ) * rs ν l (-1) ^ 2 * (b : ℂ) ^
@@ -1120,27 +1115,27 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (-((1 : ℂ) / 32) * (ρ : ℂ) * rs ν l (-1) ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 2) * (a : ℂ) *
       (ρ : ℂ) * rs ν l (-1) ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 128) * ci ν * (ρ : ℂ) * rs ν l
@@ -1150,7 +1145,7 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c3_p1 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c3_p1 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (1) = v3
       (0)
       (-((1 : ℂ) / 8) * ci ν ^ 3 * (s : ℂ) ^ 3 + ((1 : ℂ) / 64) * (s : ℂ) * ci ν ^ 3 * (a :
@@ -1176,18 +1171,18 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (-((5 : ℂ) / 256) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 2) * ci ν * (b : ℂ) *
       (ρ : ℂ) * rs ν l (1) ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 2) * ci ν * (s : ℂ) * rs ν l (1) ^
@@ -1199,15 +1194,15 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c3_p3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c3_p3 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (3) = v3
       (((23 : ℂ) / 6144) * I * ci ν ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 32) * I * (a : ℂ) * ci ν
        ^ 3 * (s : ℂ) ^ 2 + ((1 : ℂ) / 8) * ci ν * I * (a : ℂ) * rs ν l (3) ^ 2 * (b : ℂ) ^ 2
@@ -1237,27 +1232,27 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (-((1 : ℂ) / 32) * (ρ : ℂ) * rs ν l (3) ^ 3 * (a : ℂ) ^ 3 - ((1 : ℂ) / 64) * ci ν * (ρ
       : ℂ) * rs ν l (3) ^ 2 * (a : ℂ) ^ 3 + ((1 : ℂ) / 16) * rs ν l (3) * (a : ℂ) * (ρ : ℂ)
@@ -1266,7 +1261,7 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c3_p5 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c3_p5 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 (5) = v3
       (-((1 : ℂ) / 768) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 256) * rs ν l (3) *
        (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 256) * rs ν l (5) * (b : ℂ) *
@@ -1284,10 +1279,9 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3
-      hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (((1 : ℂ) / 512) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (3) * (b
       : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 256) * rs ν l (5) * (b : ℂ) * (ρ
@@ -1296,10 +1290,9 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3
-      hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (-((1 : ℂ) / 768) * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 2 - ((1 : ℂ) / 384) * rs ν l (3) *
       (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 384) * rs ν l (5) * (b : ℂ) *
@@ -1308,16 +1301,15 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3
-      hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a4 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a4 :
     aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 =
       -((1 : ℂ) / 8) * ci ν ^ 3 * (s : ℂ) ^ 4 + ((31 : ℂ) / 49152) * ci ν ^ 3 * (a : ℂ) ^ 4
       + ((3 : ℂ) / 256) * ci ν ^ 3 * (a : ℂ) ^ 2 * (s : ℂ) ^ 2 - (b : ℂ) * (ρ : ℂ) * rs ν l
@@ -1343,10 +1335,9 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2
-      hν, sr_a3 hν, sr_b3 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3]
   linear_combination
     (-((31 : ℂ) / 49152) * ci ν ^ 3 * (a : ℂ) ^ 4 + ((1 : ℂ) / 256) * ci ν ^ 3 * (a : ℂ) ^ 2
     * (s : ℂ) ^ 2 + (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 3 * (s : ℂ) ^ 3 + (s : ℂ) * rs ν l (1)
@@ -1369,7 +1360,7 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b4 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b4 :
     bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 =
       -((11 : ℂ) / 1024) * I * (s : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 + ((1 : ℂ) / 16) * I * (a :
       ℂ) * ci ν ^ 3 * (s : ℂ) ^ 3 - ((1 : ℂ) / 4) * I * (a : ℂ) * rs ν l (-1) ^ 3 * (b : ℂ)
@@ -1394,16 +1385,16 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2
-      hν, sr_a3 hν, sr_b3 hν, sr_a4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3,
+      sr_a4]
   linear_combination
     (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c4_m3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c4_m3 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 (-3) = v3
       (-((301 : ℂ) / 589824) * ci ν ^ 4 * (a : ℂ) ^ 4 - ((3 : ℂ) / 1024) * ci ν ^ 4 * (a :
        ℂ) ^ 2 * (s : ℂ) ^ 2 - ((3 : ℂ) / 256) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 *
@@ -1462,10 +1453,10 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2
-      hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3,
+      sr_a4, sr_b4]
     linear_combination
       (((137 : ℂ) / 294912) * ci ν ^ 4 * (a : ℂ) ^ 4 - ((3 : ℂ) / 1024) * ci ν ^ 4 * (a : ℂ)
       ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * rs ν l (-3) ^ 3 * (a : ℂ) ^ 2 * (b : ℂ) ^
@@ -1484,10 +1475,10 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2
-      hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3,
+      sr_a4, sr_b4]
     linear_combination
       (-((221 : ℂ) / 147456) * ci ν ^ 4 * (a : ℂ) ^ 4 + ((3 : ℂ) / 256) * ci ν ^ 4 * (a : ℂ)
       ^ 2 * (s : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν ^ 2 * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2 * (b :
@@ -1506,16 +1497,16 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2
-      hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3,
+      sr_a4, sr_b4]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c4_m1 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c4_m1 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 (-1) = v3
       (-((11 : ℂ) / 1024) * I * rs ν l (-1) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 -
        ((7 : ℂ) / 2048) * I * rs ν l (-3) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 3 * (a : ℂ) ^ 3 - ((1
@@ -1572,30 +1563,30 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_a1, sr_b1,
-      sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_a1, sr_b1,
+      sr_a2, sr_b2, sr_a3, sr_b3, sr_a4, sr_b4]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_a1, sr_b1,
-      sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_a1, sr_b1,
+      sr_a2, sr_b2, sr_a3, sr_b3, sr_a4, sr_b4]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_a1, sr_b1,
-      sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_a1, sr_b1,
+      sr_a2, sr_b2, sr_a3, sr_b3, sr_a4, sr_b4]
     linear_combination
       (-((3 : ℂ) / 32) * (b : ℂ) * rs ν l (-1) ^ 4 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((3 : ℂ) /
       32) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 4 * (a : ℂ) ^ 3 - ((1 : ℂ) / 2) * (a : ℂ) * (ρ
@@ -1617,7 +1608,7 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c4_p1 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c4_p1 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 (1) = v3
       (0)
       (((71 : ℂ) / 98304) * ci ν ^ 4 * (a : ℂ) ^ 4 - ((1 : ℂ) / 256) * ci ν ^ 4 * (a : ℂ) ^
@@ -1680,20 +1671,20 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_c4_m1 hν,
-      sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_c4_m1,
+      sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3, sr_a4, sr_b4]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_c4_m1 hν,
-      sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_c4_m1,
+      sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3, sr_a4, sr_b4]
     linear_combination
       (-((77 : ℂ) / 98304) * ci ν ^ 4 * (a : ℂ) ^ 4 + ((1 : ℂ) / 512) * ci ν ^ 4 * (a : ℂ) ^
       2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 2) * (b : ℂ) * (ρ : ℂ) * ci ν ^ 2 * rs ν l (1) ^ 2 * (s :
@@ -1717,16 +1708,16 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_c4_m1 hν,
-      sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_c4_m1,
+      sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3, sr_a4, sr_b4]
     linear_combination
       (0) * Complex.I_sq
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_c4_p3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_c4_p3 :
     cS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 (3) = v3
       (-((1 : ℂ) / 64) * I * (a : ℂ) * ci ν ^ 4 * (s : ℂ) ^ 3 + ((71 : ℂ) / 24576) * I * (s
        : ℂ) * ci ν ^ 4 * (a : ℂ) ^ 3 - ((1 : ℂ) / 6144) * I * rs ν l (5) * (b : ℂ) * (ρ : ℂ)
@@ -1806,30 +1797,30 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_c4_m1 hν,
-      sr_c4_p1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_c4_m1,
+      sr_c4_p1, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3, sr_a4, sr_b4]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_c4_m1 hν,
-      sr_c4_p1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_c4_m1,
+      sr_c4_p1, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3, sr_a4, sr_b4]
     linear_combination
       (0) * Complex.I_sq
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_c4_m1 hν,
-      sr_c4_p1 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν, sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_c4_m1,
+      sr_c4_p1, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3, sr_a4, sr_b4]
     linear_combination
       (-((1 : ℂ) / 16) * (b : ℂ) * rs ν l (3) ^ 4 * (a : ℂ) ^ 3 * (ρ : ℂ) ^ 2 - ((1 : ℂ) /
       16) * (ρ : ℂ) * (s : ℂ) * rs ν l (3) ^ 4 * (a : ℂ) ^ 3 - ((3 : ℂ) / 32) * rs ν l (3) *
@@ -1849,7 +1840,7 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a5 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a5 :
     aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 5 =
       -(b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 4 * (s : ℂ) ^ 4 - (s : ℂ) * rs ν l (1) ^ 4 * (b : ℂ)
       ^ 4 * (ρ : ℂ) ^ 4 - (6 : ℂ) * rs ν l (1) ^ 4 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 3
@@ -1910,11 +1901,11 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_c4_m1 hν,
-      sr_c4_p1 hν, sr_c4_p3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν,
-      sr_b4 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_c4_m1,
+      sr_c4_p1, sr_c4_p3, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3, sr_a4,
+      sr_b4]
   linear_combination
     (-((1 : ℂ) / 256) * ci ν ^ 4 * (a : ℂ) ^ 2 * (s : ℂ) ^ 3 + ((71 : ℂ) / 98304) * (s : ℂ) *
     ci ν ^ 4 * (a : ℂ) ^ 4 + (b : ℂ) * (ρ : ℂ) * rs ν l (1) ^ 4 * (s : ℂ) ^ 4 + (s : ℂ) * rs
@@ -1975,7 +1966,7 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b5 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b5 :
     bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 5 =
       -((1153 : ℂ) / 2359296) * I * ci ν ^ 4 * (a : ℂ) ^ 5 + ((5 : ℂ) / 4096) * I * ci ν ^ 4
       * (a : ℂ) ^ 3 * (s : ℂ) ^ 2 - ((1 : ℂ) / 4) * I * (a : ℂ) * rs ν l (-1) ^ 4 * (b : ℂ)
@@ -2042,11 +2033,11 @@ set_option maxRecDepth 20000 in
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
       sr_Am_yy, sr_c0_m5, sr_c0_m3, sr_c0_m1, sr_c0_p1, sr_c0_p3, sr_c0_p5, sr_c1_m7, sr_c1_m5,
-      sr_c1_m3 hν, sr_c1_m1 hν, sr_c1_p1 hν, sr_c1_p3 hν, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5 hν,
-      sr_c2_m3 hν, sr_c2_m1 hν, sr_c2_p1 hν, sr_c2_p3 hν, sr_c2_p5 hν, sr_c2_p7, sr_c3_m5 hν,
-      sr_c3_m3 hν, sr_c3_m1 hν, sr_c3_p1 hν, sr_c3_p3 hν, sr_c3_p5 hν, sr_c4_m3 hν, sr_c4_m1 hν,
-      sr_c4_p1 hν, sr_c4_p3 hν, sr_a1, sr_b1, sr_a2 hν, sr_b2 hν, sr_a3 hν, sr_b3 hν, sr_a4 hν,
-      sr_b4 hν, sr_a5 hν]
+      sr_c1_m3, sr_c1_m1, sr_c1_p1, sr_c1_p3, sr_c1_p5, sr_c1_p7, sr_c2_m7, sr_c2_m5,
+      sr_c2_m3, sr_c2_m1, sr_c2_p1, sr_c2_p3, sr_c2_p5, sr_c2_p7, sr_c3_m5,
+      sr_c3_m3, sr_c3_m1, sr_c3_p1, sr_c3_p3, sr_c3_p5, sr_c4_m3, sr_c4_m1,
+      sr_c4_p1, sr_c4_p3, sr_a1, sr_b1, sr_a2, sr_b2, sr_a3, sr_b3, sr_a4,
+      sr_b4, sr_a5]
   linear_combination
     (0) * Complex.I_sq
 
@@ -2089,90 +2080,90 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a2_re (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a2_re :
     (aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2).re =
       (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * s := by
-  rw [sr_a2 hν]
+  rw [sr_a2]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a2_im (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a2_im :
     (aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2).im =
       -(ν⁻¹ * a ^ 2 / 64) - (ν⁻¹ * s ^ 2 / 2) + (l ^ 2 + ν ^ 2)⁻¹ * b * ν * ρ * s := by
-  rw [sr_a2 hν]
+  rw [sr_a2]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b2_re (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b2_re :
     (bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2).re =
       -(ν⁻¹ * a * s / 4) + ((l ^ 2 + ν ^ 2)⁻¹ * a * b * ν * ρ / 4) := by
-  rw [sr_b2 hν]
+  rw [sr_b2]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b2_im (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b2_im :
     (bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2).im =
       (l ^ 2 + ν ^ 2)⁻¹ * a * b * l * ρ / 4 := by
-  rw [sr_b2 hν]
+  rw [sr_b2]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a3_re (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a3_re :
     (aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3).re =
       ν⁻¹ * (l ^ 2 + ν ^ 2)⁻¹ * b * ν * ρ * a ^ 2 / 64 - ν⁻¹ * (l ^ 2 + ν ^ 2)⁻¹ * b * ν * ρ * s ^ 2
       + (3 * ν⁻¹ * (l ^ 2 + 9 * ν ^ 2)⁻¹ * b * ν * ρ * a ^ 2 / 64) - (b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 2
       * a ^ 2 * l ^ 2 / 16) + (b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * a ^ 2 * ν ^ 2 / 16) - s * (l ^ 2 + ν
       ^ 2)⁻¹ ^ 2 * b ^ 2 * l ^ 2 * ρ ^ 2 + s * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * b ^ 2 * ν ^ 2 * ρ ^ 2 - b * ρ
       * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * l ^ 2 * s ^ 2 + b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * ν ^ 2 * s ^ 2 := by
-  rw [sr_a3 hν]
+  rw [sr_a3]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a3_im (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a3_im :
     (aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3).im =
       3 * ν⁻¹ * (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * a ^ 2 / 64 + ν⁻¹ * (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * s
       ^ 2 - (ν⁻¹ * (l ^ 2 + 9 * ν ^ 2)⁻¹ * b * l * ρ * a ^ 2 / 64) - (b * l * ν * ρ * (l ^ 2 + ν ^
       2)⁻¹ ^ 2 * a ^ 2 / 8) - 2 * l * ν * s * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * b ^ 2 * ρ ^ 2 - 2 * b * l * ν
       * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * s ^ 2 := by
-  rw [sr_a3 hν]
+  rw [sr_a3]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b3_re (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b3_re :
     (bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3).re =
       ν⁻¹ * (l ^ 2 + ν ^ 2)⁻¹ * a * b * l * ρ * s / 2 - (a * l * ν * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * b ^ 2 *
       ρ ^ 2 / 2) - a * b * l * ν * ρ * s * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 := by
-  rw [sr_b3 hν]
+  rw [sr_b3]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b3_im (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b3_im :
     (bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3).im =
       7 * ν⁻¹ ^ 2 * a ^ 3 / 1024 - (ν⁻¹ * (l ^ 2 + ν ^ 2)⁻¹ * a * b * ν * ρ * s / 4) - (a * (l ^ 2 +
       ν ^ 2)⁻¹ ^ 2 * b ^ 2 * l ^ 2 * ρ ^ 2 / 4) + (a * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * b ^ 2 * ν ^ 2 * ρ ^ 2
       / 4) - (a * b * ρ * s * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * l ^ 2 / 2) + (a * b * ρ * s * (l ^ 2 + ν ^
       2)⁻¹ ^ 2 * ν ^ 2 / 2) := by
-  rw [sr_b3 hν]
+  rw [sr_b3]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a4_re (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a4_re :
     (aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4).re =
       -(3 * (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * s * ν⁻¹ ^ 2 * a ^ 2 / 256) + (3 * (l ^ 2 + 9 * ν ^ 2)⁻¹
       * b * l * ρ * s * ν⁻¹ ^ 2 * a ^ 2 / 256) - (ν⁻¹ * l * ν * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * a ^ 2 * b ^
@@ -2187,13 +2178,13 @@ set_option maxRecDepth 20000 in
       ρ ^ 3 + 3 * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * b ^ 2 * l ^ 3 * ρ ^ 2 * s ^ 2 - 9 * l * (l ^ 2 + ν ^ 2)⁻¹
       ^ 3 * b ^ 2 * ν ^ 2 * ρ ^ 2 * s ^ 2 + b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * l ^ 3 * s ^ 3 - 3 * b *
       l * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * ν ^ 2 * s ^ 3 := by
-  rw [sr_a4 hν]
+  rw [sr_a4]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a4_im (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a4_im :
     (aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4).im =
       31 * ν⁻¹ ^ 3 * a ^ 4 / 49152 + (3 * ν⁻¹ ^ 3 * a ^ 2 * s ^ 2 / 256) - (ν⁻¹ ^ 3 * s ^ 4 / 8) -
       (3 * (l ^ 2 + ν ^ 2)⁻¹ * b * ν * ρ * s * ν⁻¹ ^ 2 * a ^ 2 / 256) + (9 * (l ^ 2 + 9 * ν ^ 2)⁻¹ *
@@ -2215,13 +2206,13 @@ set_option maxRecDepth 20000 in
       b ^ 3 * ν ^ 3 * ρ ^ 3 + 9 * ν * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * b ^ 2 * l ^ 2 * ρ ^ 2 * s ^ 2 - 3 * (l
       ^ 2 + ν ^ 2)⁻¹ ^ 3 * b ^ 2 * ν ^ 3 * ρ ^ 2 * s ^ 2 + 3 * b * ν * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * l
       ^ 2 * s ^ 3 - b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * ν ^ 3 * s ^ 3 := by
-  rw [sr_a4 hν]
+  rw [sr_a4]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b4_re (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b4_re :
     (bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4).re =
       11 * s * ν⁻¹ ^ 3 * a ^ 3 / 1024 - (a * ν⁻¹ ^ 3 * s ^ 3 / 16) - (5 * (l ^ 2 + ν ^ 2)⁻¹ * b * ν
       * ρ * ν⁻¹ ^ 2 * a ^ 3 / 512) - (9 * (l ^ 2 + 9 * ν ^ 2)⁻¹ * b * ν * ρ * ν⁻¹ ^ 2 * a ^ 3 /
@@ -2237,13 +2228,13 @@ set_option maxRecDepth 20000 in
       2 - a * s * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * b ^ 2 * ν ^ 3 * ρ ^ 2 + (9 * a * b * ν * ρ * (l ^ 2 + ν ^
       2)⁻¹ ^ 3 * l ^ 2 * s ^ 2 / 4) - (3 * a * b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * ν ^ 3 * s ^ 2 / 4) :=
           by
-  rw [sr_b4 hν]
+  rw [sr_b4]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b4_im (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b4_im :
     (bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4).im =
       -(7 * (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * ν⁻¹ ^ 2 * a ^ 3 / 512) - (7 * (l ^ 2 + 9 * ν ^ 2)⁻¹ * b
       * l * ρ * ν⁻¹ ^ 2 * a ^ 3 / 1024) - (ν⁻¹ * b * l * ν * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 2 * a ^ 3 / 64)
@@ -2255,13 +2246,13 @@ set_option maxRecDepth 20000 in
       ^ 2 + ν ^ 2)⁻¹ ^ 3 * b ^ 2 * l ^ 3 * ρ ^ 2 / 2) - (7 * a * l * s * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * b ^
       2 * ν ^ 2 * ρ ^ 2 / 2) + (3 * a * b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * l ^ 3 * s ^ 2 / 4) - (9 * a
       * b * l * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 3 * ν ^ 2 * s ^ 2 / 4) := by
-  rw [sr_b4 hν]
+  rw [sr_b4]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a5_re (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a5_re :
     (aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 5).re =
       -(23 * (l ^ 2 + ν ^ 2)⁻¹ * b * ν * ρ * ν⁻¹ ^ 3 * a ^ 4 / 12288) + (9 * (l ^ 2 + ν ^ 2)⁻¹ * b *
       ν * ρ * ν⁻¹ ^ 3 * a ^ 2 * s ^ 2 / 128) - ((l ^ 2 + ν ^ 2)⁻¹ * b * ν * ρ * ν⁻¹ ^ 3 * s ^ 4 / 2)
@@ -2321,13 +2312,13 @@ set_option maxRecDepth 20000 in
       2 + ν ^ 2)⁻¹ ^ 4 * b ^ 2 * ν ^ 4 * ρ ^ 2 * s ^ 3 - b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * l ^ 4 * s ^
       4 + 6 * b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * l ^ 2 * ν ^ 2 * s ^ 4 - b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 4
       * ν ^ 4 * s ^ 4 := by
-  rw [sr_a5 hν]
+  rw [sr_a5]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_a5_im (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_a5_im :
     (aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 5).im =
       -(65 * (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * ν⁻¹ ^ 3 * a ^ 4 / 24576) - (5 * (l ^ 2 + ν ^ 2)⁻¹ * b *
       l * ρ * ν⁻¹ ^ 3 * a ^ 2 * s ^ 2 / 128) + ((l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * ν⁻¹ ^ 3 * s ^ 4 / 2)
@@ -2376,13 +2367,13 @@ set_option maxRecDepth 20000 in
       ^ 2 * s ^ 3 + 24 * l * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * b ^ 2 * ν ^ 3 * ρ ^ 2 * s ^ 3 - 4 * b * ν * ρ *
       (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * l ^ 3 * s ^ 4 + 4 * b * l * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * ν ^ 3 * s ^ 4
           := by
-  rw [sr_a5 hν]
+  rw [sr_a5]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b5_re (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b5_re :
     (bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 5).re =
       -(67 * (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * s * ν⁻¹ ^ 3 * a ^ 3 / 2048) + ((l ^ 2 + ν ^ 2)⁻¹ * a *
       b * l * ρ * ν⁻¹ ^ 3 * s ^ 3 / 4) - (21 * (l ^ 2 + 9 * ν ^ 2)⁻¹ * b * l * ρ * s * ν⁻¹ ^ 3 * a ^
@@ -2414,13 +2405,13 @@ set_option maxRecDepth 20000 in
       * b ^ 2 * l ^ 3 * ρ ^ 2 * s ^ 2 / 2) + (25 * a * l * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * b ^ 2 * ν ^ 3 * ρ
       ^ 2 * s ^ 2 / 2) - 4 * a * b * ν * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * l ^ 3 * s ^ 3 + 4 * a * b * l *
       ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * ν ^ 3 * s ^ 3 := by
-  rw [sr_b5 hν]
+  rw [sr_b5]
   reim_simp
   try ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_b5_im (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_b5_im :
     (bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 5).im =
       -(1153 * ν⁻¹ ^ 4 * a ^ 5 / 2359296) + (5 * ν⁻¹ ^ 4 * a ^ 3 * s ^ 2 / 4096) + (9 * (l ^ 2 + ν ^
       2)⁻¹ * b * ν * ρ * s * ν⁻¹ ^ 3 * a ^ 3 / 512) - ((l ^ 2 + ν ^ 2)⁻¹ * a * b * ν * ρ * ν⁻¹ ^ 3 *
@@ -2458,7 +2449,7 @@ set_option maxRecDepth 20000 in
       * ρ ^ 2 * s ^ 2 / 2) - 3 * a * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * b ^ 2 * ν ^ 4 * ρ ^ 2 * s ^ 2 - a * b *
       ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * l ^ 4 * s ^ 3 + 6 * a * b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * l ^ 2 * ν
       ^ 2 * s ^ 3 - a * b * ρ * (l ^ 2 + ν ^ 2)⁻¹ ^ 4 * ν ^ 4 * s ^ 3 := by
-  rw [sr_b5 hν]
+  rw [sr_b5]
   reim_simp
   try ring
 
@@ -2476,18 +2467,18 @@ set_option maxRecDepth 20000 in
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_P1 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_P1 :
     harmK (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 =
       (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * a ^ 2 / 8 - 2 * (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * s ^ 2 := by
   rw [harmK_eq]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceAdd,
     Nat.reduceSub, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im,
-    sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re hν, sr_a2_im hν, sr_b2_re hν, sr_b2_im hν]
+    sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re, sr_a2_im, sr_b2_re, sr_b2_im]
   ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_P2 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_P2 :
     harmK (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 =
       15 * ν⁻¹ ^ 2 * a ^ 4 / 4096 - (3 * ν⁻¹ ^ 2 * a ^ 2 * s ^ 2 / 64) + (ν⁻¹ ^ 2 * s ^ 4 / 4) -
       (ν⁻¹ * (l ^ 2 + ν ^ 2)⁻¹ * b * ν * ρ * s * a ^ 2 / 16) + ν⁻¹ * (l ^ 2 + ν ^ 2)⁻¹ * b * ν * ρ *
@@ -2500,13 +2491,13 @@ set_option maxRecDepth 20000 in
   rw [harmK_eq]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceAdd,
     Nat.reduceSub, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im,
-    sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re hν, sr_a2_im hν, sr_b2_re hν, sr_b2_im hν,
-    sr_a3_re hν, sr_a3_im hν, sr_b3_re hν, sr_b3_im hν]
+    sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re, sr_a2_im, sr_b2_re, sr_b2_im,
+    sr_a3_re, sr_a3_im, sr_b3_re, sr_b3_im]
   ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_P3 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_P3 :
     harmK (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 3 =
       -(3 * (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * ν⁻¹ ^ 2 * a ^ 4 / 256) + (25 * (l ^ 2 + ν ^ 2)⁻¹ * b * l
       * ρ * ν⁻¹ ^ 2 * a ^ 2 * s ^ 2 / 128) - (l ^ 2 + ν ^ 2)⁻¹ * b * l * ρ * ν⁻¹ ^ 2 * s ^ 4 - (3 *
@@ -2530,14 +2521,14 @@ set_option maxRecDepth 20000 in
   rw [harmK_eq]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceAdd,
     Nat.reduceSub, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im,
-    sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re hν, sr_a2_im hν, sr_b2_re hν, sr_b2_im hν,
-    sr_a3_re hν, sr_a3_im hν, sr_b3_re hν, sr_b3_im hν, sr_a4_re hν, sr_a4_im hν, sr_b4_re hν,
-    sr_b4_im hν]
+    sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re, sr_a2_im, sr_b2_re, sr_b2_im,
+    sr_a3_re, sr_a3_im, sr_b3_re, sr_b3_im, sr_a4_re, sr_a4_im, sr_b4_re,
+    sr_b4_im]
   ring
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
-@[tmio T, powerlib_foundation] private theorem sr_P4 (hν : ν ≠ 0) :
+@[tmio T, powerlib_foundation] private theorem sr_P4 :
     harmK (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 4 =
       -(2933 * ν⁻¹ ^ 4 * a ^ 6 / 9437184) + (245 * ν⁻¹ ^ 4 * a ^ 4 * s ^ 2 / 49152) - (5 * ν⁻¹ ^ 4 *
       a ^ 2 * s ^ 4 / 128) + (ν⁻¹ ^ 4 * s ^ 6 / 8) + (15 * (l ^ 2 + ν ^ 2)⁻¹ * b * ν * ρ * s * ν⁻¹ ^
@@ -2622,9 +2613,9 @@ set_option maxRecDepth 20000 in
   rw [harmK_eq]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceAdd,
     Nat.reduceSub, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im,
-    sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re hν, sr_a2_im hν, sr_b2_re hν, sr_b2_im hν,
-    sr_a3_re hν, sr_a3_im hν, sr_b3_re hν, sr_b3_im hν, sr_a4_re hν, sr_a4_im hν, sr_b4_re hν,
-    sr_b4_im hν, sr_a5_re hν, sr_a5_im hν, sr_b5_re hν, sr_b5_im hν]
+    sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re, sr_a2_im, sr_b2_re, sr_b2_im,
+    sr_a3_re, sr_a3_im, sr_b3_re, sr_b3_im, sr_a4_re, sr_a4_im, sr_b4_re,
+    sr_b4_im, sr_a5_re, sr_a5_im, sr_b5_re, sr_b5_im]
   ring
 
 /-! ## The decisive quantities on the boundaries -/
@@ -2649,9 +2640,9 @@ set_option maxHeartbeats 16000000 in
   rw [sr_P0]; linarith
 
 set_option maxHeartbeats 16000000 in
-@[tmio T, powerlib_foundation] private theorem sr_H1_zero (hν : 0 < ν) (h1 : a ^ 2 = 16 * s ^ 2) :
+@[tmio T, powerlib_foundation] private theorem sr_H1_zero (h1 : a ^ 2 = 16 * s ^ 2) :
     harmK (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 = 0 := by
-  rw [sr_P1 hν.ne', h1]; ring
+  rw [sr_P1, h1]; ring
 
 set_option maxHeartbeats 16000000 in
 @[tmio T, powerlib_foundation] private theorem sr_H2_zero (hν : 0 < ν) (h1 : a ^ 2 = 16 * s ^ 2)
@@ -2660,7 +2651,7 @@ set_option maxHeartbeats 16000000 in
   have h0 : ν ≠ 0 := hν.ne'
   have hd1 : l ^ 2 + ν ^ 2 ≠ 0 := by positivity
   have hd3 : l ^ 2 + 9 * ν ^ 2 ≠ 0 := by positivity
-  rw [sr_P2 h0]
+  rw [sr_P2]
   have hs' := sr_damping hν h2
   rcases sr_branch h1 with h | h <;> subst h <;> subst hs' <;> field_simp <;> ring
 
@@ -2680,7 +2671,7 @@ where the third-order verdict is silent, so is the fourth-order one. -/
   have hd1 : l ^ 2 + ν ^ 2 ≠ 0 := by positivity
   have hd3 : l ^ 2 + 9 * ν ^ 2 ≠ 0 := by positivity
   have hd5 : l ^ 2 + 25 * ν ^ 2 ≠ 0 := by positivity
-  rw [sr_P3 h0]
+  rw [sr_P3]
   rcases sr_branch h1 with h | h <;> subst h <;> field_simp <;> ring
 
 set_option maxHeartbeats 16000000 in
@@ -2701,7 +2692,7 @@ set_option maxHeartbeats 16000000 in
   have hd1 : l ^ 2 + ν ^ 2 ≠ 0 := by positivity
   have hd3 : l ^ 2 + 9 * ν ^ 2 ≠ 0 := by positivity
   have hd5 : l ^ 2 + 25 * ν ^ 2 ≠ 0 := by positivity
-  rw [sr_P4 h0]
+  rw [sr_P4]
   have hs' := sr_damping hν h2
   rcases sr_branch h1 with h | h <;> subst h <;> subst hs' <;> field_simp <;> ring
 
@@ -2736,7 +2727,7 @@ is Floquet unstable (`AllOrdersIdentification.core_all_orders_harmonic`, `sr_har
     intro i hi
     rw [hB]
     interval_cases i
-    exacts [sr_H0_zero h1, sr_H1_zero hν h1, sr_H2_zero hν h1 h2, sr_H3_zero hν h1 h2]
+    exacts [sr_H0_zero h1, sr_H1_zero h1, sr_H2_zero hν h1 h2, sr_H3_zero hν h1 h2]
   have ha : (coreData (2 * ν) !![l] (srA a ρ)
       (srB s b ρ + fromBlocks (slowFlowMatrix 0 0 0) 0 0 0)).a1.re < 0 := by
     rw [hB, ha1]; linarith

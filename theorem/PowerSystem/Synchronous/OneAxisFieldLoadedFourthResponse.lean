@@ -29,7 +29,7 @@ Scope.
 Source: `Loaded.smH4_point`, `Loaded.smB4_point`, `Loaded.smDx_point`, `Loaded.third_order_response`
 (the construction of `y₄` is that of `y₃`); `CoupledOrbitMixed.quart_harm`,
 `CoupledOrbitMixed.kky_harm`, `CoupledOrbitMixed.ku_harm`, `CoupledOrbitMixed.yy_harm`,
-`HopfThree.hopf_res`, `ForcedOrbit.harm_hasDerivAt`; harmonic balance (Nayfeh–Mook,
+`Loaded.harm_response`; harmonic balance (Nayfeh–Mook,
 *Nonlinear Oscillations*, Ch. 4).
 
 Results.
@@ -157,63 +157,26 @@ def uamp (j : Fin 3) : Fin 5 → ℂ := ![((m.u0 j : ℝ) : ℂ), m.u1 j, m.u2 j
   rfl
 
 /-- **The fourth-order response by harmonic balance.** At the Hopf point, `y₄` is a
-`π/ν`-periodic solution of `ẏ₄ = ∂ₓF(q₀) y₄ + h₄` (`smH4_harmonic`, `HopfThree.hopf_res`;
-`p(s) = (s² + ν²)(s + σ)` vanishes at none of `0`, `2jν`, `4jν`, `6jν`, `8jν`). -/
+`π/ν`-periodic solution of `ẏ₄ = ∂ₓF(q₀) y₄ + h₄` (`smH4_harmonic`, `harm_response` at
+`N = 4`). -/
 @[tmio M, powerlib_domain] theorem fourth_order_response (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν)
     (hHopf : m.IsHopf) (hσ : 0 < m.sigma) :
     (∀ t, m.y4 (t + 2 * Real.pi / (2 * m.ν)) = m.y4 t) ∧
     ∀ t, HasDerivAt m.y4 (matX m.field m.point *ᵥ m.y4 t +
       ForcedOrbitFourth.smH4 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z m.y2 m.y3 t) t := by
-  have hA := m.matX_point ha.ne' hq.ne' hH.ne' hT.ne'
-  have hν2 : 0 < m.ν ^ 2 := by positivity
-  have hc0 := m.hopfChar_ne hH hT ha hd hHopf hσ 0 (by simpa using hν2.ne)
-  rw [Complex.ofReal_zero, zero_mul] at hc0
-  have hc1 := m.hopfChar_ne hH hT ha hd hHopf hσ (2 * m.ν) (by nlinarith)
-  have hc2 := m.hopfChar_ne hH hT ha hd hHopf hσ (2 * (2 * m.ν)) (by nlinarith)
-  have hc3 := m.hopfChar_ne hH hT ha hd hHopf hσ (3 * (2 * m.ν)) (by nlinarith)
-  have hc4 := m.hopfChar_ne hH hT ha hd hHopf hσ (4 * (2 * m.ν)) (by nlinarith)
-  have k0 := HopfThree.hopf_res hc0 (fun j => ((m.h4c j : ℝ) : ℂ))
-  rw [zero_smul, zero_sub] at k0
-  have h₀ : matX m.field m.point *ᵥ m.u0 = -m.h4c := by
-    rw [hA]
-    funext i
-    have hi := congrArg Complex.re (congrFun k0 i)
-    simp only [Pi.neg_apply, Complex.neg_re, Complex.ofReal_re] at hi
-    rw [Pi.neg_apply, ← hi]
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, u0, res]
-  have h₁ : (((2 * m.ν : ℝ) : ℂ) * I) • m.u1 - (matX m.field m.point).map (algebraMap ℝ ℂ) *ᵥ
-      m.u1 = m.h4 1 := by rw [hA]; exact HopfThree.hopf_res hc1 _
-  have h₂ : (((2 * (2 * m.ν) : ℝ) : ℂ) * I) • m.u2 -
-      (matX m.field m.point).map (algebraMap ℝ ℂ) *ᵥ m.u2 = m.h4 2 := by
-    rw [hA]; exact HopfThree.hopf_res hc2 _
-  have h₃ : (((3 * (2 * m.ν) : ℝ) : ℂ) * I) • m.u3 -
-      (matX m.field m.point).map (algebraMap ℝ ℂ) *ᵥ m.u3 = m.h4 3 := by
-    rw [hA]; exact HopfThree.hopf_res hc3 _
-  have h₄ : (((4 * (2 * m.ν) : ℝ) : ℂ) * I) • m.u4 -
-      (matX m.field m.point).map (algebraMap ℝ ℂ) *ᵥ m.u4 = m.h4 4 := by
-    rw [hA]; exact HopfThree.hopf_res hc4 _
-  refine ⟨fun t => ?_, fun t => ?_⟩
-  · have e1 : 2 * m.ν * (t + 2 * Real.pi / (2 * m.ν)) = 2 * m.ν * t + 2 * Real.pi := by
-      field_simp
-    have e2 : 2 * (2 * m.ν) * (t + 2 * Real.pi / (2 * m.ν)) =
-        2 * (2 * m.ν) * t + 2 * Real.pi + 2 * Real.pi := by field_simp; ring
-    have e3 : 3 * (2 * m.ν) * (t + 2 * Real.pi / (2 * m.ν)) =
-        3 * (2 * m.ν) * t + 2 * Real.pi + 2 * Real.pi + 2 * Real.pi := by field_simp; ring
-    have e4 : 4 * (2 * m.ν) * (t + 2 * Real.pi / (2 * m.ν)) =
-        4 * (2 * m.ν) * t + 2 * Real.pi + 2 * Real.pi + 2 * Real.pi + 2 * Real.pi := by
-      field_simp; ring
-    funext i
-    simp only [y4, harm, Pi.add_apply, e1, e2, e3, e4, Real.cos_add_two_pi, Real.sin_add_two_pi]
-  · have d1 := ForcedOrbit.harm_hasDerivAt h₁ t
-    have d2 := ForcedOrbit.harm_hasDerivAt h₂ t
-    have d3 := ForcedOrbit.harm_hasDerivAt h₃ t
-    have d4 := ForcedOrbit.harm_hasDerivAt h₄ t
-    have h := ((((hasDerivAt_const t m.u0).add d1).add d2).add d3).add d4
-    refine h.congr_deriv ?_
-    rw [m.smH4_harmonic ha.ne' hq.ne' hH.ne' hT.ne', y4, Matrix.mulVec_add, Matrix.mulVec_add,
-      Matrix.mulVec_add, Matrix.mulVec_add, h₀]
-    abel
+  have e : ∀ (a b c d : Fin 3 → ℂ) t,
+      ∑ n : Fin 4, harm (![a, b, c, d] n) ((n + 1 : ℕ) * (2 * m.ν)) t =
+        harm a (2 * m.ν) t + harm b (2 * (2 * m.ν)) t + harm c (3 * (2 * m.ν)) t +
+          harm d (4 * (2 * m.ν)) t :=
+    fun a b c d t => by norm_num [Fin.sum_univ_four, add_assoc]
+  obtain ⟨hp, hD⟩ := m.harm_response hH hT ha hq hd hν hHopf hσ (c := m.h4c) (u₀ := m.u0)
+    (u := ![m.u1, m.u2, m.u3, m.u4]) (h := ![m.h4 1, m.h4 2, m.h4 3, m.h4 4]) rfl
+    (fun n => by fin_cases n <;> norm_num [u1, u2, u3, u4])
+  simp only [e, ← add_assoc] at hp hD
+  refine ⟨hp, fun t => (hD t).congr_deriv ?_⟩
+  rw [y4, m.smH4_harmonic ha.ne' hq.ne' hH.ne' hT.ne']
+  abel
 
 /-! ### The harmonics of `A₄` -/
 

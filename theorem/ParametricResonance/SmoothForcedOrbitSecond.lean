@@ -20,7 +20,7 @@ first-order forced response):
   its periodic response `ẏ₂ = ∂ₓF(q₀) y₂ + h₂`, unique and given by the Green function
   (`second_response`), explicitly `y₂ = w₀ + Re{w₁ e^{jωt}} + Re{w₂ e^{2jωt}}` with
   `A w₀ = −h₀`, `(jωI − A) w₁ = A₀' z`, `(2jωI − A) w₂ = h₂ᶜ` by harmonic balance
-  (`smH2_harmonic`, `second_response_harmonic`);
+  (`smH2_harmonic`, `second_response_harmonic`); with `N` harmonics `harmSum_response`;
 * the second-order part of the variational matrix
   `A₂ = D_x(∂ₓF)(q₀)[y₂] + ½ D²(∂ₓF)(q₀)[k, k]` (`smDx`, `smB2`): the second-order response through
   the curvature of the Jacobian, plus the third derivatives of the field on the first-order
@@ -70,7 +70,8 @@ Results.
   nonlinearity and of the Jacobian along the first-order orbit.
 * `second_response` — existence, uniqueness and Green-function form of `y₂`; `kapR`, `kapI`,
   `smH0`, `smH2c`, `smK_eq`, `smH2_harmonic` (`h₂ = h₀ + Re{h₂ᶜ e^{2jωt}} + Re{A₀' z e^{jωt}}`),
-  `second_response_harmonic` — `y₂ = w₀ + Re{w₁ e^{jωt}} + Re{w₂ e^{2jωt}}` by harmonic balance.
+  `second_response_harmonic` — `y₂ = w₀ + Re{w₁ e^{jωt}} + Re{w₂ e^{2jωt}}` by harmonic balance;
+  `harmSum_response` — harmonic balance with `N` harmonics (`u₀ + ∑ₖ Re{u_k e^{jkωt}}`).
 * `smooth_orbit_boundary_floquet` — level L1 on the boundary, decided by the sign of `Δ`.
 * `smooth_orbit_L0` — from the multipliers of any small periodic solution to its nonlinear
   stability or instability; `smooth_orbit_boundary` — level L0 on the boundary;
@@ -731,10 +732,38 @@ perturbation acting on the first-order response the frequency `ω`. -/
   simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, smH0, harm, smH2c, hc2, hs2]
   linear_combination (1 / 4 * (D2 (kapR z Vh) (kapR z Vh) i + D2 (kapI z) (kapI z) i)) * hsc
 
+omit [DecidableEq X] in
+/-- **Harmonic balance with `N` harmonics.** If `A u₀ = −c` and `(jkωI − A) u_k = h_k` for
+`k = 1, …, N` (`u n`, `h n` at `k = n + 1`), then `y(t) = u₀ + ∑_k Re{u_k e^{jkωt}}` is a
+`2π/ω`-periodic solution of `ẏ = A y + c + ∑_k Re{h_k e^{jkωt}}` (`ForcedOrbit.harm_hasDerivAt`). -/
+@[tmio T, powerlib_foundation] theorem harmSum_response {A : Matrix X X ℝ} {ω : ℝ} (hω : ω ≠ 0)
+    {N : ℕ} {c u₀ : X → ℝ} {u h : Fin N → X → ℂ} (h₀ : A *ᵥ u₀ = -c)
+    (hu : ∀ n : Fin N, ((((n + 1 : ℕ) * ω : ℝ) : ℂ) * I) • u n -
+      A.map (algebraMap ℝ ℂ) *ᵥ u n = h n) :
+    (∀ t, u₀ + ∑ n, harm (u n) ((n + 1 : ℕ) * ω) (t + 2 * Real.pi / ω) =
+      u₀ + ∑ n, harm (u n) ((n + 1 : ℕ) * ω) t) ∧
+    ∀ t, HasDerivAt (fun t => u₀ + ∑ n, harm (u n) ((n + 1 : ℕ) * ω) t)
+      (A *ᵥ (u₀ + ∑ n, harm (u n) ((n + 1 : ℕ) * ω) t) +
+        (c + ∑ n, harm (h n) ((n + 1 : ℕ) * ω) t)) t := by
+  refine ⟨fun t => ?_, fun t => ?_⟩
+  · congr 1
+    refine Finset.sum_congr rfl fun n _ => ?_
+    have e : ((n + 1 : ℕ) : ℝ) * ω * (t + 2 * Real.pi / ω) =
+        ((n + 1 : ℕ) : ℝ) * ω * t + ((n + 1 : ℕ) : ℝ) * (2 * Real.pi) := by
+      field_simp
+    funext i
+    simp only [harm, e, Real.cos_add_nat_mul_two_pi,
+      Real.sin_add_nat_mul_two_pi]
+  · have hs := HasDerivAt.fun_sum (u := Finset.univ) fun n _ => ForcedOrbit.harm_hasDerivAt (hu n) t
+    refine ((hasDerivAt_const t u₀).add hs).congr_deriv ?_
+    rw [Matrix.mulVec_add, Matrix.mulVec_sum, h₀, Finset.sum_add_distrib]
+    abel
+
 /-- **The second-order forced response by harmonic balance.** If `w₀`, `w₁`, `w₂` solve
 `A w₀ + h₀ = 0`, `(jωI − A) w₁ = A₀' z`, `(2jωI − A) w₂ = h₂ᶜ` (`A = ∂ₓF(q₀)`), then
 `y₂(t) = w₀ + Re{w₁ e^{jωt}} + Re{w₂ e^{2jωt}}` is a `T`-periodic solution of
-`ẏ₂ = A y₂ + h₂` (`T = 2π/ω`), hence the second-order response of `second_response`. -/
+`ẏ₂ = A y₂ + h₂` (`T = 2π/ω`), hence the second-order response of `second_response`
+(`harmSum_response` at `N = 2`, `smH2_harmonic`). -/
 @[tmio T, powerlib_foundation] theorem second_response_harmonic {F : (X → ℝ) × ℝ → X → ℝ}
     {q0 : (X → ℝ) × ℝ} {Vh ω : ℝ} (hω : ω ≠ 0) (A0' : Matrix X X ℝ) (z : X → ℂ)
     {w₀ : X → ℝ} {w₁ w₂ : X → ℂ} (h₀ : matX F q0 *ᵥ w₀ + smH0 F q0 Vh z = 0)
@@ -746,21 +775,16 @@ perturbation acting on the first-order response the frequency `ω`. -/
       w₀ + harm w₁ ω t + harm w₂ (2 * ω) t) ∧
     ∀ t, HasDerivAt (fun t => w₀ + harm w₁ ω t + harm w₂ (2 * ω) t)
       (matX F q0 *ᵥ (w₀ + harm w₁ ω t + harm w₂ (2 * ω) t) + smH2 F q0 Vh ω A0' z t) t := by
-  refine ⟨fun t => ?_, fun t => ?_⟩
-  · have e2 : 2 * ω * (t + 2 * Real.pi / ω) = 2 * ω * t + 2 * Real.pi + 2 * Real.pi := by
-      field_simp; ring
-    rw [ForcedOrbit.harm_periodic w₁ hω]
-    congr 1
-    funext i
-    simp only [harm, e2, Real.cos_add_two_pi, Real.sin_add_two_pi]
-  · have d1 := ForcedOrbit.harm_hasDerivAt h₁ t
-    have d2 := ForcedOrbit.harm_hasDerivAt h₂ t
-    have h := ((hasDerivAt_const t w₀).add d1).add d2
-    refine h.congr_deriv ?_
-    rw [smH2_harmonic, Matrix.mulVec_add, Matrix.mulVec_add, ← sub_eq_zero]
-    have h₀' : matX F q0 *ᵥ w₀ = -smH0 F q0 Vh z := eq_neg_of_add_eq_zero_left h₀
-    rw [h₀']
-    abel
+  have e : ∀ (a b : X → ℂ) t, ∑ n : Fin 2, harm (![a, b] n) ((n + 1 : ℕ) * ω) t =
+      harm a ω t + harm b (2 * ω) t := fun a b t => by
+    norm_num [Fin.sum_univ_two]
+  obtain ⟨hp, hD⟩ := harmSum_response hω (u₀ := w₀) (u := ![w₁, w₂])
+    (h := ![A0'.map (algebraMap ℝ ℂ) *ᵥ z, smH2c F q0 Vh z]) (eq_neg_of_add_eq_zero_left h₀)
+    (fun n => by fin_cases n; exacts [by simpa using h₁, by simpa using h₂])
+  simp only [e, ← add_assoc] at hp hD
+  refine ⟨hp, fun t => (hD t).congr_deriv ?_⟩
+  rw [smH2_harmonic]
+  abel
 
 /-- **The forced operating point at the drive threshold `|V̂||g₁| = 2|λ₁|`, decided at second
 order** (levels L1 and L0). `z₁` is the forced response per unit drive amplitude, `g₁ = u A₁(1) r̄`

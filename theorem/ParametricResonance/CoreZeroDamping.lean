@@ -916,9 +916,9 @@ end Physical
 /-! ## Three-state cores in closed form -/
 
 /-- **The harmonic data of a three-state core in closed form.** For one real stable mode `l`
-(`A_s = [l]`, `ω ≠ 0`): `a₁ = C_pp`, `b₁ = M_qp` and `a₂ = closedA2 (ω/2) l C P M` with
+(`A_s = [l]`, every `ω`): `a₁ = C_pp`, `b₁ = M_qp` and `a₂ = closedA2 (ω/2) l C P M` with
 `C = modalC 0 0 B`, `P = modalP A`, `M = modalP Ā` (`ThreeStateThirdOrderGeneral`). -/
-@[tmio T, powerlib_foundation] theorem three_state_data {ω : ℝ} (hω : ω ≠ 0) (l : ℝ)
+@[tmio T, powerlib_foundation] theorem three_state_data {ω : ℝ} (l : ℝ)
     (A : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ) (B : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℝ) :
     (coreData ω !![l] A B).a1 = ThreeStateThirdOrderGeneral.modalC 0 0 B
         ThreeStateThirdOrderGeneral.ip ThreeStateThirdOrderGeneral.ip ∧
@@ -933,7 +933,7 @@ end Physical
   obtain ⟨h1, h2, h3, -⟩ := ThreeStateThirdOrderGeneral.coeffs_closed_form
     (D := ⟨ω / 2, !![l], ThreeStateThirdOrderGeneral.modalC 0 0 B,
       ThreeStateThirdOrderGeneral.modalP A, ThreeStateThirdOrderGeneral.modalP (A.map star)⟩)
-    (l := l) rfl (div_ne_zero hω two_ne_zero) (ThreeStateThirdOrderGeneral.modalC_star 0 0 B)
+    (l := l) rfl (ThreeStateThirdOrderGeneral.modalC_star 0 0 B)
     (ThreeStateThirdOrderGeneral.modalP_star A)
   exact ⟨h1, h2, h3⟩
 
@@ -950,7 +950,7 @@ The pair–pair terms of `a₂` are imaginary; only the excursion through the st
         (fromBlocks !![B00, B01; B10, B11] !![β0; β1] !![γ0, γ1] !![e])).a2.re =
       (ν * (β1 * γ0 - β0 * γ1) - l * (β0 * γ0 + β1 * γ1)) / (2 * (l ^ 2 + ν ^ 2)) +
         a ^ 2 * c * k / 8 * (3 * ν / (l ^ 2 + 9 * ν ^ 2) - ν / (l ^ 2 + ν ^ 2)) := by
-  rw [(three_state_data (by positivity : (2 * ν) ≠ 0) l _ _).2.2,
+  rw [(three_state_data (ω := 2 * ν) l _ _).2.2,
     show 2 * ν / 2 = ν by ring]
   simp only [ThreeStateThirdOrderGeneral.closedA2]
   rw [ThreeStateThirdOrderGeneral.rs_eq ν l 1, ThreeStateThirdOrderGeneral.rs_eq ν l (-1),
@@ -974,7 +974,7 @@ The pair–pair terms of `a₂` are imaginary; only the excursion through the st
 
 /-- **The first-order data of the three-state core of `three_state_re_a2`**:
 `a₁ = (B₀₀ + B₁₁)/2 + j(B₁₀ − B₀₁)/2` and `|b₁| = |a|/4`. -/
-@[tmio T, powerlib_foundation] theorem three_state_first_order {ν l : ℝ} (hν : ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem three_state_first_order {ν l : ℝ}
     (B00 B01 B10 B11 β0 β1 γ0 γ1 e a c k : ℝ) :
     (coreData (2 * ν) !![l]
         (fromBlocks !![0, 0; (a : ℂ), 0] !![0; ((a * c : ℝ) : ℂ)] !![((a * k : ℝ) : ℂ), 0] 0)
@@ -983,7 +983,7 @@ The pair–pair terms of `a₂` are imaginary; only the excursion through the st
       ‖(coreData (2 * ν) !![l]
         (fromBlocks !![0, 0; (a : ℂ), 0] !![0; ((a * c : ℝ) : ℂ)] !![((a * k : ℝ) : ℂ), 0] 0)
         (fromBlocks !![B00, B01; B10, B11] !![β0; β1] !![γ0, γ1] !![e])).b1‖ = |a| / 4 := by
-  obtain ⟨h1, h2, -⟩ := three_state_data (by positivity : (2 * ν) ≠ 0) l
+  obtain ⟨h1, h2, -⟩ := three_state_data (ω := 2 * ν) l
     (fromBlocks !![0, 0; (a : ℂ), 0] !![0; ((a * c : ℝ) : ℂ)] !![((a * k : ℝ) : ℂ), 0] 0)
     (fromBlocks !![B00, B01; B10, B11] !![β0; β1] !![γ0, γ1] !![e])
   refine ⟨?_, ?_⟩

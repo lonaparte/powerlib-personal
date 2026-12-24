@@ -12,8 +12,8 @@ general three-state core `BlockAveraging.fullN s d ω [l] A B 0 ε` of
 arbitrary complex modulation `A`, an arbitrary real constant part `B`, damping `s` and detuning
 `d` of the pair).
 
-* The recursion in closed form (`coeffs4_closed_form`). For harmonic data with `A_s = [l]`,
-  `ν ≠ 0` and real modal matrices (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`), `a₄` and
+* The recursion in closed form (`coeffs4_closed_form`). For harmonic data with `A_s = [l]`
+  and real modal matrices (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`), `a₄` and
   `b₄` are polynomials (`closedA4`, `closedB4`, 350 and 291 monomials) in the modal entries, the
   critical unit `(jν)⁻¹` and the resolvents `rs ν l m = (jmν − l)⁻¹`; every monomial is a product
   of three of these inverse frequencies (`a₄`: `m = −3, −1, 1, 3, 5`; `b₄`: `m = −3, −1, 1, 3`).
@@ -28,7 +28,7 @@ arbitrary complex modulation `A`, an arbitrary real constant part `B`, damping `
   `closedFourthK < 0` Floquet instability, for all small `ε > 0`.
 
 Scope.
-* Generic mathematics: harmonic data on `Fin 2 ⊕ Fin 1` with one real stable mode, `ν ≠ 0`; the
+* Generic mathematics: harmonic data on `Fin 2 ⊕ Fin 1` with one real stable mode, every `ν`; the
   verdict for `l < 0`, `ω > 0`, `T = 2π/ω`, and all sufficiently small `ε > 0`.
 * Larger stable blocks (matrix resolvents `BlockThirdOrderClosedForm.HData.res`) in resolvent
   form: `theorem/ParametricResonance/ModalFourthOrder.lean`
@@ -94,7 +94,7 @@ section Recursion
 variable {D : HData (Fin 1)} {l : ℝ}
 
 /-- The second-order harmonic coefficient at `m = 5` for one real stable mode. -/
-@[tmio T, powerlib_foundation] theorem c2_p5 (hAs : D.As = !![l]) (hν : D.ν ≠ 0) :
+@[tmio T, powerlib_foundation] theorem c2_p5 (hAs : D.As = !![l]) :
     D.c2 5 = Sum.elim ![D.Ap ip ip ^ 2 * ci D.ν ^ 2 / 8 +
       D.Ap ip iq * D.Ap iq ip * ci D.ν ^ 2 / 16 + D.Ap ip iy * D.Ap iy ip * ci D.ν * rs D.ν l 3 / 4,
       D.Ap ip ip * D.Ap iq ip * ci D.ν ^ 2 / 12 + D.Ap iq ip * D.Ap iq iq * ci D.ν ^ 2 / 24 +
@@ -108,13 +108,13 @@ variable {D : HData (Fin 1)} {l : ℝ}
   rw [HData.c2, solve_eq D hAs _]
   simp only [HData.rhs2, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [z5, z7, z5']
-  simp only [c1_three hAs hν]
+  simp only [c1_three hAs]
   funext i; rcases i with k | k
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
 
 /-- The conjugate `cj c₂(−3)` for one real stable mode and real modal data. -/
-@[tmio T, powerlib_foundation] theorem cj_c2_m3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem cj_c2_m3 (hAs : D.As = !![l])
     (_hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     cj (D.c2 (-3)) = Sum.elim ![-(D.Ap ip ip * D.Ap ip iq * ci D.ν ^ 2 / 4) +
@@ -126,7 +126,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
       D.Ap iq iq * D.Ap iy iq * ci D.ν * rs D.ν l 3 / 2] := by
   have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
   have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  rw [c2_neg_three hAs hν hP]
+  rw [c2_neg_three hAs hP]
   funext i; rcases i with k | k
   · fin_cases k <;>
       simp [cj, star_mul', star_div₀, star_ci, star_rs, star_ofNat, star_neg, star_pow,
@@ -136,7 +136,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
       swapPQ, hP, star_Am hP, Sum.map_inl, Sum.map_inr, id_eq, r0, r1]; try ring
 
 /-- The conjugate `cj c₂(−1)` for one real stable mode and real modal data. -/
-@[tmio T, powerlib_foundation] theorem cj_c2_m1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem cj_c2_m1 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     cj (D.c2 (-1)) = Sum.elim ![0, -(D.C ip iq * D.Ap iq ip * ci D.ν ^ 2 / 4) -
@@ -149,7 +149,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
       D.C ip iq * D.Ap iy ip * ci D.ν * rs D.ν l 1 / 2] := by
   have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
   have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  rw [c2_neg_one hAs hν hC]
+  rw [c2_neg_one hAs hC]
   funext i; rcases i with k | k
   · fin_cases k <;>
       simp [cj, star_mul', star_div₀, star_ci, star_rs, star_ofNat, star_neg, star_pow,
@@ -159,7 +159,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
       swapPQ, hP, star_Am hP, hC, Sum.map_inl, Sum.map_inr, id_eq, r0, r1]; try ring
 
 /-- The conjugate `cj c₂(1)` for one real stable mode and real modal data. -/
-@[tmio T, powerlib_foundation] theorem cj_c2_p1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem cj_c2_p1 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     cj (D.c2 (1)) = Sum.elim ![-(D.C ip iq * D.C iq iq * ci D.ν ^ 2 / 4) -
@@ -179,7 +179,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
       D.Am ip iq * D.Ap iy ip * ci D.ν * rs D.ν l (-1) / 4] := by
   have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
   have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  rw [c2_one hAs hν hP]
+  rw [c2_one hAs hP]
   funext i; rcases i with k | k
   · fin_cases k <;>
       simp [cj, star_mul', star_div₀, star_ci, star_rs, star_ofNat, star_neg, star_pow,
@@ -189,7 +189,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
       swapPQ, hP, star_Am hP, hC, Sum.map_inl, Sum.map_inr, id_eq, r0, r1]; try ring
 
 /-- The conjugate `cj c₂(3)` for one real stable mode and real modal data. -/
-@[tmio T, powerlib_foundation] theorem cj_c2_p3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem cj_c2_p3 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     cj (D.c2 (3)) = Sum.elim ![-(D.C iq iq * D.Am ip iq * ci D.ν ^ 2 / 16) +
@@ -207,7 +207,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
       D.C iy ip * D.Am ip iq * ci D.ν * rs D.ν l (-3) / 4] := by
   have r0 : Fin.rev (0 : Fin 2) = 1 := rfl
   have r1 : Fin.rev (1 : Fin 2) = 0 := rfl
-  rw [c2_three hAs hν]
+  rw [c2_three hAs]
   funext i; rcases i with k | k
   · fin_cases k <;>
       simp [cj, star_mul', star_div₀, star_ci, star_rs, star_ofNat, star_neg, star_pow,
@@ -218,7 +218,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
 
 set_option maxHeartbeats 4000000 in
 /-- The third-order harmonic coefficient at `m = −3` for one real stable mode. -/
-@[tmio T, powerlib_foundation] theorem c3_m3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem c3_m3 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     D.c3 (-3) = Sum.elim ![-(D.C iq ip * D.Am ip iq * D.Am iq iq * ci D.ν ^ 3 / 32) -
@@ -307,16 +307,16 @@ set_option maxHeartbeats 4000000 in
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
-  simp only [cj_c2_p3 hAs hν hC hP, cj_c1_three hAs hν hP, y5, y7, z3]
-  simp only [c2_neg_three hAs hν hP, c2_neg_one hAs hν hC, y5, y7, z3]
-  simp only [a2_poly hAs hν, b2_poly hAs hν, a3_poly hAs hν hC hP, b3_poly hAs hν hC hP]
+  simp only [cj_c2_p3 hAs hC hP, cj_c1_three hAs hP, y5, y7, z3]
+  simp only [c2_neg_three hAs hP, c2_neg_one hAs hC, y5, y7, z3]
+  simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   funext i; rcases i with k | k
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
 
 set_option maxHeartbeats 4000000 in
 /-- The third-order harmonic coefficient at `m = −1` for one real stable mode. -/
-@[tmio T, powerlib_foundation] theorem c3_m1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem c3_m1 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     D.c3 (-1) = Sum.elim ![-(D.Am ip ip ^ 2 * D.Ap ip ip * ci D.ν ^ 3 / 16) -
@@ -427,17 +427,17 @@ set_option maxHeartbeats 4000000 in
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
-  simp only [cj_c2_p1 hAs hν hC hP, cj_c1_one hAs hν hC, y5, y7, z3]
-  simp only [c2_neg_three hAs hν hP, c2_neg_one hAs hν hC, c2_one hAs hν hP, c1_neg_one hAs hν, y5,
+  simp only [cj_c2_p1 hAs hC hP, cj_c1_one hAs hC, y5, y7, z3]
+  simp only [c2_neg_three hAs hP, c2_neg_one hAs hC, c2_one hAs hP, c1_neg_one hAs, y5,
     y7, z3]
-  simp only [a2_poly hAs hν, b2_poly hAs hν, a3_poly hAs hν hC hP, b3_poly hAs hν hC hP]
+  simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   funext i; rcases i with k | k
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
 
 set_option maxHeartbeats 4000000 in
 /-- The third-order harmonic coefficient at `m = 1` for one real stable mode. -/
-@[tmio T, powerlib_foundation] theorem c3_p1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem c3_p1 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     D.c3 (1) = Sum.elim ![0, -(D.C ip iq * D.C iq ip ^ 2 * ci D.ν ^ 3 / 8) +
@@ -569,16 +569,16 @@ set_option maxHeartbeats 4000000 in
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
-  simp only [cj_c2_m1 hAs hν hC hP, cj_c1_neg_one hAs hν hP, y5, y7, z3]
-  simp only [c2_neg_one hAs hν hC, c2_one hAs hν hP, c2_three hAs hν, c1_one hAs hν, y5, y7, z3]
-  simp only [a2_poly hAs hν, b2_poly hAs hν, a3_poly hAs hν hC hP, b3_poly hAs hν hC hP]
+  simp only [cj_c2_m1 hAs hC hP, cj_c1_neg_one hAs hP, y5, y7, z3]
+  simp only [c2_neg_one hAs hC, c2_one hAs hP, c2_three hAs, c1_one hAs, y5, y7, z3]
+  simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   funext i; rcases i with k | k
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
 
 set_option maxHeartbeats 4000000 in
 /-- The third-order harmonic coefficient at `m = 3` for one real stable mode. -/
-@[tmio T, powerlib_foundation] theorem c3_p3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem c3_p3 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     D.c3 (3) = Sum.elim ![D.Am ip ip * D.Ap ip ip ^ 2 * ci D.ν ^ 3 / 16 -
@@ -732,9 +732,9 @@ set_option maxHeartbeats 4000000 in
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
-  simp only [cj_c2_m3 hAs hν hC hP, y5, y7, z3]
-  simp only [c2_one hAs hν hP, c2_three hAs hν, c2_p5 hAs hν, c1_three hAs hν, y5, y7, z3]
-  simp only [a2_poly hAs hν, b2_poly hAs hν, a3_poly hAs hν hC hP, b3_poly hAs hν hC hP]
+  simp only [cj_c2_m3 hAs hC hP, y5, y7, z3]
+  simp only [c2_one hAs hP, c2_three hAs, c2_p5 hAs, c1_three hAs, y5, y7, z3]
+  simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   funext i; rcases i with k | k
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
@@ -1126,33 +1126,33 @@ variable {D : HData (Fin 1)} {l : ℝ}
 
 set_option maxHeartbeats 8000000 in
 /-- **The fourth-order coefficients of a real three-state core in closed form.** For harmonic
-data `D` with one real stable mode (`D.As = [l]`, `ν = D.ν ≠ 0`) whose modal matrices come from a
+data `D` with one real stable mode (`D.As = [l]`, any `ν = D.ν`) whose modal matrices come from a
 real system (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`): `a₄`, `b₄` are
 `closedA4`, `closedB4` of `(D.ν, l, D.C, D.Ap, D.Am)`. -/
-@[tmio T, powerlib_foundation] theorem coeffs4_closed_form (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem coeffs4_closed_form (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     a4 D = closedA4 D.ν l D.C D.Ap D.Am ∧ b4 D = closedB4 D.ν l D.C D.Ap D.Am := by
   constructor
-  · simp only [a4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c3_p1 hAs hν hC hP,
-      c3_m1 hAs hν hC hP, c3_p3 hAs hν hC hP]
+  · simp only [a4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c3_p1 hAs hC hP,
+      c3_m1 hAs hC hP, c3_p3 hAs hC hP]
     simp [mulVec3]
     simp only [closedA4, ci]
     ring
-  · simp only [b4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c3_m1 hAs hν hC hP,
-      c3_m3 hAs hν hC hP, c3_p1 hAs hν hC hP]
+  · simp only [b4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c3_m1 hAs hC hP,
+      c3_m3 hAs hC hP, c3_p1 hAs hC hP]
     simp [mulVec3]
     simp only [closedB4, ci]
     ring
 
 /-- **The fourth-order quantity of a real three-state core in closed form**:
 `fourthK D = closedFourthK D.ν l D.C D.Ap D.Am` (hypotheses of `coeffs4_closed_form`). -/
-@[tmio T, powerlib_foundation] theorem fourthK_closed_form (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem fourthK_closed_form (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     fourthK D = closedFourthK D.ν l D.C D.Ap D.Am := by
-  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := coeffs_closed_form hAs hν hC hP
-  obtain ⟨h7, h8⟩ := coeffs4_closed_form hAs hν hC hP
+  obtain ⟨h1, h2, h3, h4, h5, h6⟩ := coeffs_closed_form hAs hC hP
+  obtain ⟨h7, h8⟩ := coeffs4_closed_form hAs hC hP
   rw [fourthK, closedFourthK, h1, h2, h3, h4, h5, h6, h7, h8]
   simp only [Complex.sub_re, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im]
   ring
@@ -1162,12 +1162,12 @@ end ClosedForm
 /-! ## The general three-state core -/
 
 /-- **The fourth-order quantity of the general three-state core in closed form.** -/
-@[tmio T, powerlib_foundation] theorem core_fourthK {ω : ℝ} (hω : 0 < ω) (s d l : ℝ)
+@[tmio T, powerlib_foundation] theorem core_fourthK {ω : ℝ} (s d l : ℝ)
     (A : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ) (B : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℝ) :
     fourthK (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) =
       closedFourthK (ω / 2) l (modalC s d B) (modalP A) (modalP (A.map star)) := by
   rw [coreData_modal]
-  exact fourthK_closed_form rfl (show ω / 2 ≠ 0 by positivity) (modalC_star s d B)
+  exact fourthK_closed_form rfl (modalC_star s d B)
     (modalP_star A)
 
 /-! ## The verdict on the fourth-order boundary -/
@@ -1209,11 +1209,11 @@ every Floquet multiplier inside the unit circle, negative gives Floquet instabil
     interval_cases i
     · rw [h0, hb', sub_self]
     · rw [h1]; have := blockMixed_eq_secondM hω s d l A B; linarith
-    · rw [h2, core_thirdK hω]; exact hk
+    · rw [h2, core_thirdK]; exact hk
   have h := AllOrdersIdentification.core_all_orders_harmonic hω !![l] A B
     (BlockAveraging.spectralRadius_expS_fin_one_lt_one hl (by positivity)) ha (by norm_num : 1 ≤ 3)
     hK
-  rwa [h3, core_fourthK hω] at h
+  rwa [h3, core_fourthK] at h
 
 end Verdict
 

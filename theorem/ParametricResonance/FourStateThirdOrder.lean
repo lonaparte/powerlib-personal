@@ -241,7 +241,7 @@ couplings `A_{y₁y₂}`, `B_{y₁y₂}` between the two stable modes and `A_{y�
 arbitrary), then `secondM` and `thirdK` of the four-state core are the three-state closed forms
 `ThreeStateThirdOrderGeneral.closedSecondM`, `closedThirdK` of the core restricted to the pair
 and the first mode (`A₃ = A|_{pair, y₁}`, `B₃ = B|_{pair, y₁}`), for every `l₂ ≠ 0`. -/
-@[tmio T, powerlib_foundation] theorem two_real_decoupled {ω : ℝ} (hω : 0 < ω) (s d : ℝ)
+@[tmio T, powerlib_foundation] theorem two_real_decoupled {ω : ℝ} (s d : ℝ)
     {l₁ l₂ : ℝ} (h₁ : l₁ ≠ 0) (h₂ : l₂ ≠ 0) (A : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℂ)
     (B : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) ℝ)
     (hA : ∀ a : Fin 2, A (Sum.inl a) (Sum.inr 1) = 0 ∧ A (Sum.inr 1) (Sum.inl a) = 0)
@@ -262,7 +262,7 @@ and the first mode (`A₃ = A|_{pair, y₁}`, `B₃ = B|_{pair, y₁}`), for eve
   simp only [stab_one] at e3
   have hAs : (A.submatrix firstMode firstMode).map star = (A.map star).submatrix firstMode
       firstMode := rfl
-  rw [← ThreeStateThirdOrderGeneral.core_secondM hω, ← ThreeStateThirdOrderGeneral.core_thirdK hω,
+  rw [← ThreeStateThirdOrderGeneral.core_secondM, ← ThreeStateThirdOrderGeneral.core_thirdK,
     e3.1, e3.2, (two_real_core s d ω h₁ h₂ A B).1, (two_real_core s d ω h₁ h₂ A B).2, hAs,
     coreC_restrict, coreP_restrict, coreP_restrict]
   have zC : ∀ a : Fin 2, coreC s d B (Sum.inl a) (Sum.inr 1) = 0 ∧
@@ -310,7 +310,7 @@ decides the four-state core (`two_real_third_order`, `two_real_decoupled`). -/
           (BlockAveraging.fullN s d ω (realBlock l₁ l₂) A B 0 ε) (2 * Real.pi / ω)) := by
   have h := two_real_third_order hω hl₁ hl₂ A B hs hb hm
   rwa [← (two_real_core s d ω hl₁.ne hl₂.ne A B).2,
-    (two_real_decoupled hω s d hl₁.ne hl₂.ne A B hA hB).2] at h
+    (two_real_decoupled (ω := ω) s d hl₁.ne hl₂.ne A B hA hB).2] at h
 
 end Decoupled
 

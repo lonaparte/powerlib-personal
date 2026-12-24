@@ -410,56 +410,25 @@ def y3 (t : ℝ) : Fin 3 → ℝ :=
   m.v0 + harm m.v1 (2 * m.ν) t + harm m.v2 (2 * (2 * m.ν)) t + harm m.v3 (3 * (2 * m.ν)) t
 
 /-- **The third-order response by harmonic balance.** At the Hopf point, `y₃` is a
-`π/ν`-periodic solution of `ẏ₃ = ∂ₓF(q₀) y₃ + h₃` (`smH3_harmonic`, `HopfThree.hopf_res`;
-`p(s) = (s² + ν²)(s + σ)` vanishes at none of `0`, `2jν`, `4jν`, `6jν`); by
-`orbit_at_threshold_third` it is the only one. -/
+`π/ν`-periodic solution of `ẏ₃ = ∂ₓF(q₀) y₃ + h₃` (`smH3_harmonic`, `harm_response` at
+`N = 3`); by `orbit_at_threshold_third` it is the only one. -/
 @[tmio M, powerlib_domain] theorem third_order_response (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν)
     (hHopf : m.IsHopf) (hσ : 0 < m.sigma) :
     (∀ t, m.y3 (t + 2 * Real.pi / (2 * m.ν)) = m.y3 t) ∧
     ∀ t, HasDerivAt m.y3 (matX m.field m.point *ᵥ m.y3 t +
       ForcedOrbitThird.smH3 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z m.y2 t) t := by
-  have hA := m.matX_point ha.ne' hq.ne' hH.ne' hT.ne'
-  have hν2 : 0 < m.ν ^ 2 := by positivity
-  have hc0 := m.hopfChar_ne hH hT ha hd hHopf hσ 0 (by simpa using hν2.ne)
-  rw [Complex.ofReal_zero, zero_mul] at hc0
-  have hc1 := m.hopfChar_ne hH hT ha hd hHopf hσ (2 * m.ν) (by nlinarith)
-  have hc2 := m.hopfChar_ne hH hT ha hd hHopf hσ (2 * (2 * m.ν)) (by nlinarith)
-  have hc3 := m.hopfChar_ne hH hT ha hd hHopf hσ (3 * (2 * m.ν)) (by nlinarith)
-  have k0 := HopfThree.hopf_res hc0 (fun j => ((m.h3c j : ℝ) : ℂ))
-  rw [zero_smul, zero_sub] at k0
-  have h₀ : matX m.field m.point *ᵥ m.v0 = -m.h3c := by
-    rw [hA]
-    funext i
-    have hi := congrArg Complex.re (congrFun k0 i)
-    simp only [Pi.neg_apply, Complex.neg_re, Complex.ofReal_re] at hi
-    rw [Pi.neg_apply, ← hi]
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, v0, res]
-  have h₁ : (((2 * m.ν : ℝ) : ℂ) * I) • m.v1 - (matX m.field m.point).map (algebraMap ℝ ℂ) *ᵥ
-      m.v1 = m.h3f := by rw [hA]; exact HopfThree.hopf_res hc1 _
-  have h₂ : (((2 * (2 * m.ν) : ℝ) : ℂ) * I) • m.v2 -
-      (matX m.field m.point).map (algebraMap ℝ ℂ) *ᵥ m.v2 = m.h3s := by
-    rw [hA]; exact HopfThree.hopf_res hc2 _
-  have h₃ : (((3 * (2 * m.ν) : ℝ) : ℂ) * I) • m.v3 -
-      (matX m.field m.point).map (algebraMap ℝ ℂ) *ᵥ m.v3 = m.h3t := by
-    rw [hA]; exact HopfThree.hopf_res hc3 _
-  refine ⟨fun t => ?_, fun t => ?_⟩
-  · have e1 : 2 * m.ν * (t + 2 * Real.pi / (2 * m.ν)) = 2 * m.ν * t + 2 * Real.pi := by
-      field_simp
-    have e2 : 2 * (2 * m.ν) * (t + 2 * Real.pi / (2 * m.ν)) =
-        2 * (2 * m.ν) * t + 2 * Real.pi + 2 * Real.pi := by field_simp; ring
-    have e3 : 3 * (2 * m.ν) * (t + 2 * Real.pi / (2 * m.ν)) =
-        3 * (2 * m.ν) * t + 2 * Real.pi + 2 * Real.pi + 2 * Real.pi := by field_simp; ring
-    funext i
-    simp only [y3, harm, Pi.add_apply, e1, e2, e3, Real.cos_add_two_pi, Real.sin_add_two_pi]
-  · have d1 := ForcedOrbit.harm_hasDerivAt h₁ t
-    have d2 := ForcedOrbit.harm_hasDerivAt h₂ t
-    have d3 := ForcedOrbit.harm_hasDerivAt h₃ t
-    have h := (((hasDerivAt_const t m.v0).add d1).add d2).add d3
-    refine h.congr_deriv ?_
-    rw [m.smH3_harmonic ha.ne' hq.ne' hH.ne' hT.ne', y3, Matrix.mulVec_add, Matrix.mulVec_add,
-      Matrix.mulVec_add, h₀]
-    abel
+  have e : ∀ (a b c : Fin 3 → ℂ) t,
+      ∑ n : Fin 3, harm (![a, b, c] n) ((n + 1 : ℕ) * (2 * m.ν)) t =
+        harm a (2 * m.ν) t + harm b (2 * (2 * m.ν)) t + harm c (3 * (2 * m.ν)) t :=
+    fun a b c t => by norm_num [Fin.sum_univ_three, add_assoc]
+  obtain ⟨hp, hD⟩ := m.harm_response hH hT ha hq hd hν hHopf hσ (c := m.h3c) (u₀ := m.v0)
+    (u := ![m.v1, m.v2, m.v3]) (h := ![m.h3f, m.h3s, m.h3t]) rfl
+    (fun n => by fin_cases n <;> norm_num [v1, v2, v3])
+  simp only [e, ← add_assoc] at hp hD
+  refine ⟨hp, fun t => (hD t).congr_deriv ?_⟩
+  rw [y3, m.smH3_harmonic ha.ne' hq.ne' hH.ne' hT.ne']
+  abel
 
 /-- The harmonic amplitude of `A₃ = D_x(∂ₓF)(q₀) y₃ + B₃` built from the response amplitude `v`,
 the cubic amplitudes `c₀₀₀`, `c₀₀₂` of `k₀³`, `k₀²k₂` and the product amplitudes `p₀₀`, `p₀₂`,

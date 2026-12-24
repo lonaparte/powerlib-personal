@@ -163,7 +163,8 @@ Results.
   relations and the resolvent in the reduced variables `ω₀`, `−K₂/(2H)`, `−1/τ`, `σ`, `ν`.
 * `fderiv2_point`, `smH2_point`, `smH0_point`, `smH2c_point`, `smB2_point`,
   `second_order_response`, `R2_eq`, `R2_harmonic`, `shift_dot` — the second-order data in closed
-  form; `orbitMixed_eq` — the decisive quantity `Δ = (π/ν) Φ` on the threshold;
+  form; `harm_response` — harmonic balance at the Hopf point with `N` harmonics (every order);
+  `orbitMixed_eq` — the decisive quantity `Δ = (π/ν) Φ` on the threshold;
   `thresholdMixed_eq` — `Φ` as one real rational expression with sign numerator `N`, and
   `N = (V̂/T'_{d0})² ω₀² S` on the threshold; `pump_norm_sq` — `|g|²` in closed form;
   `thresholdSign_eq` — `S` in the machine data, `S ∝ D₀ Q`, and `M` as a sum of two squares;
@@ -679,41 +680,63 @@ Jacobian). -/
   simp at this
   linarith
 
+/-- **Harmonic balance at the Hopf point.** For a constant forcing `c` and amplitudes `h n` at the
+harmonics `2(n + 1)ν` (`n < N`), `y(t) = u₀ + ∑ₙ Re{uₙ e^{2j(n+1)νt}}` with
+`u₀ = Re res 0 c = −∂ₓF(q₀)⁻¹ c` and `uₙ = res (2j(n + 1)ν) (h n)` is a `π/ν`-periodic solution of
+`ẏ = ∂ₓF(q₀) y + c + ∑ₙ Re{h n e^{2j(n+1)νt}}` (`HopfThree.hopf_res`: `p(s) = (s² + ν²)(s + σ)`
+vanishes at none of `0`, `2jkν`, `k ≥ 1`; `ForcedOrbitSecond.harmSum_response`). -/
+@[tmio M, powerlib_domain] theorem harm_response (hH : 0 < m.H) (hT : 0 < m.Td0)
+    (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν)
+    (hHopf : m.IsHopf) (hσ : 0 < m.sigma) {N : ℕ} {c u₀ : Fin 3 → ℝ} {u h : Fin N → Fin 3 → ℂ}
+    (hu₀ : u₀ = fun i => (m.res 0 (fun j => ((c j : ℝ) : ℂ)) i).re)
+    (hu : ∀ n, u n = m.res ((((n + 1 : ℕ) * (2 * m.ν) : ℝ) : ℂ) * I) (h n)) :
+    (∀ t, u₀ + ∑ n, harm (u n) ((n + 1 : ℕ) * (2 * m.ν)) (t + 2 * Real.pi / (2 * m.ν)) =
+      u₀ + ∑ n, harm (u n) ((n + 1 : ℕ) * (2 * m.ν)) t) ∧
+    ∀ t, HasDerivAt (fun t => u₀ + ∑ n, harm (u n) ((n + 1 : ℕ) * (2 * m.ν)) t)
+      (matX m.field m.point *ᵥ (u₀ + ∑ n, harm (u n) ((n + 1 : ℕ) * (2 * m.ν)) t) +
+        (c + ∑ n, harm (h n) ((n + 1 : ℕ) * (2 * m.ν)) t)) t := by
+  have hA := m.matX_point ha.ne' hq.ne' hH.ne' hT.ne'
+  have hν2 : 0 < m.ν ^ 2 := by positivity
+  have hc0 := m.hopfChar_ne hH hT ha hd hHopf hσ 0 (by simpa using hν2.ne)
+  rw [Complex.ofReal_zero, zero_mul] at hc0
+  have k0 := HopfThree.hopf_res hc0 (fun j => ((c j : ℝ) : ℂ))
+  rw [zero_smul, zero_sub] at k0
+  refine ForcedOrbitSecond.harmSum_response (by positivity) ?_ fun n => ?_
+  · rw [hA, hu₀]
+    funext i
+    have hi := congrArg Complex.re (congrFun k0 i)
+    simp only [Pi.neg_apply, Complex.neg_re, Complex.ofReal_re] at hi
+    rw [Pi.neg_apply, ← hi]
+    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, res]
+  · have hk : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) ^ 2 := by
+      have : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left 1 n
+      nlinarith
+    have hx : (((n + 1 : ℕ) : ℝ) * (2 * m.ν)) ^ 2 ≠ m.ν ^ 2 := by
+      rw [mul_pow]; exact ne_of_gt (by nlinarith)
+    rw [hA, hu n]
+    exact HopfThree.hopf_res (m.hopfChar_ne hH hT ha hd hHopf hσ _ hx) _
+
 /-- **The second-order response by harmonic balance.** `y₂ = w₀ + Re{w₁ e^{2jνt}} + Re{w₂ e^{4jνt}}`
 with `w₀ = −∂ₓF(q₀)⁻¹ hZero`, `w₁ = (2jνI − ∂ₓF(q₀))⁻¹ A₀' z`, `w₂ = (4jνI − ∂ₓF(q₀))⁻¹ hTwo`
-(`HopfThree.hopf_res`; `p(s) = (s² + ν²)(s + σ)` vanishes at none of `0`, `2jν`, `4jν`) is a
-`π/ν`-periodic solution of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂`
-(`ForcedOrbitSecond.second_response_harmonic`). -/
+is a `π/ν`-periodic solution of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂` (`harm_response`,
+`ForcedOrbitSecond.smH2_harmonic`). -/
 @[tmio M, powerlib_domain] theorem second_order_response (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν)
     (hHopf : m.IsHopf) (hσ : 0 < m.sigma) :
     (∀ t, m.y2 (t + 2 * Real.pi / (2 * m.ν)) = m.y2 t) ∧
     ∀ t, HasDerivAt m.y2 (matX m.field m.point *ᵥ m.y2 t +
       smH2 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z t) t := by
-  have hA := m.matX_point ha.ne' hq.ne' hH.ne' hT.ne'
-  have hν2 : 0 < m.ν ^ 2 := by positivity
-  have hc0 := m.hopfChar_ne hH hT ha hd hHopf hσ 0 (by simpa using hν2.ne)
-  rw [Complex.ofReal_zero, zero_mul] at hc0
-  have hc1 := m.hopfChar_ne hH hT ha hd hHopf hσ (2 * m.ν) (by nlinarith)
-  have hc2 := m.hopfChar_ne hH hT ha hd hHopf hσ (2 * (2 * m.ν)) (by nlinarith)
-  have k0 := HopfThree.hopf_res hc0 (fun j => ((m.hZero m.z j : ℝ) : ℂ))
-  rw [zero_smul, zero_sub] at k0
-  have h₀ : matX m.field m.point *ᵥ m.w0 + ForcedOrbitSecond.smH0 m.field m.point m.Vh m.z = 0 := by
-    rw [m.smH0_point ha.ne' hq.ne' hH.ne' hT.ne', hA]
-    funext i
-    have hi := congrArg Complex.re (congrFun k0 i)
-    simp only [Pi.neg_apply, Complex.neg_re, Complex.ofReal_re] at hi
-    simp only [Pi.add_apply, Pi.zero_apply]
-    rw [← hi]
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, w0, res]
-  have h₁ : (((2 * m.ν : ℝ) : ℂ) * I) • m.w1 - (matX m.field m.point).map (algebraMap ℝ ℂ) *ᵥ
-      m.w1 = m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ m.z := by
-    rw [hA]; exact HopfThree.hopf_res hc1 _
-  have h₂ : (((2 * (2 * m.ν) : ℝ) : ℂ) * I) • m.w2 -
-      (matX m.field m.point).map (algebraMap ℝ ℂ) *ᵥ m.w2 =
-      ForcedOrbitSecond.smH2c m.field m.point m.Vh m.z := by
-    rw [hA, m.smH2c_point ha.ne' hq.ne' hH.ne' hT.ne']; exact HopfThree.hopf_res hc2 _
-  exact ForcedOrbitSecond.second_response_harmonic (by positivity) m.shiftMatrix m.z h₀ h₁ h₂
+  have e : ∀ (a b : Fin 3 → ℂ) t, ∑ n : Fin 2, harm (![a, b] n) ((n + 1 : ℕ) * (2 * m.ν)) t =
+      harm a (2 * m.ν) t + harm b (2 * (2 * m.ν)) t := fun a b t => by
+    norm_num [Fin.sum_univ_two]
+  obtain ⟨hp, hD⟩ := m.harm_response hH hT ha hq hd hν hHopf hσ (c := m.hZero m.z) (u₀ := m.w0)
+    (u := ![m.w1, m.w2]) (h := ![m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ m.z, m.hTwo m.z]) rfl
+    (fun n => by fin_cases n <;> norm_num [w1, w2])
+  simp only [e, ← add_assoc] at hp hD
+  refine ⟨hp, fun t => (hD t).congr_deriv ?_⟩
+  rw [y2, ForcedOrbitSecond.smH2_harmonic, m.smH0_point ha.ne' hq.ne' hH.ne' hT.ne',
+    m.smH2c_point ha.ne' hq.ne' hH.ne' hT.ne']
+  abel
 
 /-- **The second-order part of the Jacobian at the loaded operating point** in closed form: with
 `k = Re{z e^{jωt}}`, `B₂ = ½ D²(∂ₓF)(q₀)[k, k]` has the rows `0`,

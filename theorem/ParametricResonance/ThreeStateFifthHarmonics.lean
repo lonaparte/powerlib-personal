@@ -11,7 +11,7 @@ modal data `C`, `P = A_p`, `M = A_m`), continuing
 `theorem/ParametricResonance/ThreeStateFourthOrder.lean` (`c₃(m)`, `m = −3, −1, 1, 3`).
 
 * The third-order harmonics at `m = ±5` (private): the new inputs of `c₄(±3)`.
-* `c4_m3`, `c4_m1`, `c4_p1`, `c4_p3`: for harmonic data with `A_s = [l]`, `ν ≠ 0` and real modal
+* `c4_m3`, `c4_m1`, `c4_p1`, `c4_p3`: for harmonic data with `A_s = [l]` and real modal
   matrices (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`), each component of
   `c₄(m)` is a polynomial in the modal entries, the critical unit `(jν)⁻¹` and the resolvents
   `rs ν l k = (jkν − l)⁻¹` (`k = −5, …, 5` odd), every monomial a product of four of these
@@ -21,7 +21,7 @@ modal data `C`, `P = A_p`, `M = A_m`), continuing
 
 Scope.
 * Generic mathematics: harmonic data on `Fin 2 ⊕ Fin 1` with one real stable mode and real modal
-  matrices, `ν ≠ 0` (no sign of `l` is needed: `jkν − l ≠ 0` for odd `k`).
+  matrices, every `ν` and `l`.
 * The closed forms are the recursion evaluated symbolically (computer algebra outside the
   library); proved here by `simp` and `ring`.
 * Used by `theorem/ParametricResonance/ThreeStateFifthShift.lean` and
@@ -67,7 +67,7 @@ section Recursion
 variable {D : HData (Fin 1)} {l : ℝ}
 
 set_option maxHeartbeats 16000000 in
-@[tmio T, powerlib_foundation] private theorem c3_m5 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] private theorem c3_m5 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     D.c3 (-5) = Sum.elim ![-(ci D.ν * rs D.ν l (-3) * rs D.ν l (-1) * D.Am ip iy * D.Am iy ip *
@@ -104,12 +104,12 @@ set_option maxHeartbeats 16000000 in
     by decide⟩
   rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
-  simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
-    cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
+  simp only [cj_c2_m3 hAs hC hP, cj_c2_m1 hAs hC hP, cj_c2_p1 hAs hC hP,
+    cj_c2_p3 hAs hC hP, cj_c1_neg_one hAs hP, cj_c1_one hAs hC, cj_c1_three hAs hP,
     z3, z5, z5', y7, y5', y7']
-  simp only [c2_neg_three hAs hν hP, c2_neg_one hAs hν hC, c2_one hAs hν hP, c2_three hAs hν,
-    c2_p5 hAs hν, c1_neg_one hAs hν, c1_one hAs hν, c1_three hAs hν, z3, z5, z5', y7, y5', y7']
-  simp only [a2_poly hAs hν, b2_poly hAs hν, a3_poly hAs hν hC hP, b3_poly hAs hν hC hP]
+  simp only [c2_neg_three hAs hP, c2_neg_one hAs hC, c2_one hAs hP, c2_three hAs,
+    c2_p5 hAs, c1_neg_one hAs, c1_one hAs, c1_three hAs, z3, z5, z5', y7, y5', y7']
+  simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   have hC' : ∀ i j, (starRingEnd ℂ) (D.C i j) = D.C (swapPQ i) (swapPQ j) := hC
   have hP' : ∀ i j, (starRingEnd ℂ) (D.Ap i j) = D.Am (swapPQ i) (swapPQ j) := hP
   have hM' : ∀ i j, (starRingEnd ℂ) (D.Am i j) = D.Ap (swapPQ i) (swapPQ j) := star_Am hP
@@ -122,7 +122,7 @@ set_option maxHeartbeats 16000000 in
       Sum.map_inr, id_eq, r0, r1]; ring
 
 set_option maxHeartbeats 16000000 in
-@[tmio T, powerlib_foundation] private theorem c3_p5 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] private theorem c3_p5 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     D.c3 5 = Sum.elim ![ci D.ν * rs D.ν l 1 * rs D.ν l 3 * D.C iy ip * D.Ap ip iy * D.Ap iy iy / 4 +
@@ -181,12 +181,12 @@ set_option maxHeartbeats 16000000 in
     by decide⟩
   rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
-  simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
-    cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
+  simp only [cj_c2_m3 hAs hC hP, cj_c2_m1 hAs hC hP, cj_c2_p1 hAs hC hP,
+    cj_c2_p3 hAs hC hP, cj_c1_neg_one hAs hP, cj_c1_one hAs hC, cj_c1_three hAs hP,
     z3, z5, z5', y7, y5', y7']
-  simp only [c2_neg_three hAs hν hP, c2_neg_one hAs hν hC, c2_one hAs hν hP, c2_three hAs hν,
-    c2_p5 hAs hν, c1_neg_one hAs hν, c1_one hAs hν, c1_three hAs hν, z3, z5, z5', y7, y5', y7']
-  simp only [a2_poly hAs hν, b2_poly hAs hν, a3_poly hAs hν hC hP, b3_poly hAs hν hC hP]
+  simp only [c2_neg_three hAs hP, c2_neg_one hAs hC, c2_one hAs hP, c2_three hAs,
+    c2_p5 hAs, c1_neg_one hAs, c1_one hAs, c1_three hAs, z3, z5, z5', y7, y5', y7']
+  simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   have hC' : ∀ i j, (starRingEnd ℂ) (D.C i j) = D.C (swapPQ i) (swapPQ j) := hC
   have hP' : ∀ i j, (starRingEnd ℂ) (D.Ap i j) = D.Am (swapPQ i) (swapPQ j) := hP
   have hM' : ∀ i j, (starRingEnd ℂ) (D.Am i j) = D.Ap (swapPQ i) (swapPQ j) := star_Am hP
@@ -203,7 +203,7 @@ set_option maxRecDepth 20000 in
 /-- **The fourth-order harmonic coefficient `c₄(−3)` in closed form** for one real stable
 mode and real modal data, grouped by the products of the inverse frequencies `(jν)⁻¹`,
 `rs ν l k = (jkν − l)⁻¹`. -/
-@[tmio T, powerlib_foundation] theorem c4_m3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem c4_m3 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     c4 D (-3) = Sum.elim ![-(ci D.ν * rs D.ν l (-1) * rs D.ν l 1 * rs D.ν l 3 * D.Am ip iy *
@@ -770,14 +770,14 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
     by decide⟩
   rw [c4, solve_eq D hAs _]
   simp only [rhs4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
-  simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
-    cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
+  simp only [cj_c2_m3 hAs hC hP, cj_c2_m1 hAs hC hP, cj_c2_p1 hAs hC hP,
+    cj_c2_p3 hAs hC hP, cj_c1_neg_one hAs hP, cj_c1_one hAs hC, cj_c1_three hAs hP,
     z3, z5, z5', y7, y5', y7']
-  simp only [c3_m5 hAs hν hC hP, c3_m3 hAs hν hC hP, c3_m1 hAs hν hC hP, c3_p1 hAs hν hC hP,
-    c3_p3 hAs hν hC hP, c3_p5 hAs hν hC hP]
-  simp only [c2_neg_three hAs hν hP, c2_neg_one hAs hν hC, c2_one hAs hν hP, c2_three hAs hν,
-    c2_p5 hAs hν, c1_neg_one hAs hν, c1_one hAs hν, c1_three hAs hν, z3, z5, z5', y7, y5', y7']
-  simp only [a2_poly hAs hν, b2_poly hAs hν, a3_poly hAs hν hC hP, b3_poly hAs hν hC hP]
+  simp only [c3_m5 hAs hC hP, c3_m3 hAs hC hP, c3_m1 hAs hC hP, c3_p1 hAs hC hP,
+    c3_p3 hAs hC hP, c3_p5 hAs hC hP]
+  simp only [c2_neg_three hAs hP, c2_neg_one hAs hC, c2_one hAs hP, c2_three hAs,
+    c2_p5 hAs, c1_neg_one hAs, c1_one hAs, c1_three hAs, z3, z5, z5', y7, y5', y7']
+  simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   have hC' : ∀ i j, (starRingEnd ℂ) (D.C i j) = D.C (swapPQ i) (swapPQ j) := hC
   have hP' : ∀ i j, (starRingEnd ℂ) (D.Ap i j) = D.Am (swapPQ i) (swapPQ j) := hP
   have hM' : ∀ i j, (starRingEnd ℂ) (D.Am i j) = D.Ap (swapPQ i) (swapPQ j) := star_Am hP
@@ -794,7 +794,7 @@ set_option maxRecDepth 20000 in
 /-- **The fourth-order harmonic coefficient `c₄(−1)` in closed form** for one real stable
 mode and real modal data, grouped by the products of the inverse frequencies `(jν)⁻¹`,
 `rs ν l k = (jkν − l)⁻¹`. -/
-@[tmio T, powerlib_foundation] theorem c4_m1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem c4_m1 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     c4 D (-1) = Sum.elim ![-(ci D.ν * rs D.ν l (-1) * rs D.ν l 1 * rs D.ν l 3 * D.C ip iy *
@@ -1336,14 +1336,14 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
     by decide⟩
   rw [c4, solve_eq D hAs _]
   simp only [rhs4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
-  simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
-    cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
+  simp only [cj_c2_m3 hAs hC hP, cj_c2_m1 hAs hC hP, cj_c2_p1 hAs hC hP,
+    cj_c2_p3 hAs hC hP, cj_c1_neg_one hAs hP, cj_c1_one hAs hC, cj_c1_three hAs hP,
     z3, z5, z5', y7, y5', y7']
-  simp only [c3_m5 hAs hν hC hP, c3_m3 hAs hν hC hP, c3_m1 hAs hν hC hP, c3_p1 hAs hν hC hP,
-    c3_p3 hAs hν hC hP, c3_p5 hAs hν hC hP]
-  simp only [c2_neg_three hAs hν hP, c2_neg_one hAs hν hC, c2_one hAs hν hP, c2_three hAs hν,
-    c2_p5 hAs hν, c1_neg_one hAs hν, c1_one hAs hν, c1_three hAs hν, z3, z5, z5', y7, y5', y7']
-  simp only [a2_poly hAs hν, b2_poly hAs hν, a3_poly hAs hν hC hP, b3_poly hAs hν hC hP]
+  simp only [c3_m5 hAs hC hP, c3_m3 hAs hC hP, c3_m1 hAs hC hP, c3_p1 hAs hC hP,
+    c3_p3 hAs hC hP, c3_p5 hAs hC hP]
+  simp only [c2_neg_three hAs hP, c2_neg_one hAs hC, c2_one hAs hP, c2_three hAs,
+    c2_p5 hAs, c1_neg_one hAs, c1_one hAs, c1_three hAs, z3, z5, z5', y7, y5', y7']
+  simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   have hC' : ∀ i j, (starRingEnd ℂ) (D.C i j) = D.C (swapPQ i) (swapPQ j) := hC
   have hP' : ∀ i j, (starRingEnd ℂ) (D.Ap i j) = D.Am (swapPQ i) (swapPQ j) := hP
   have hM' : ∀ i j, (starRingEnd ℂ) (D.Am i j) = D.Ap (swapPQ i) (swapPQ j) := star_Am hP
@@ -1361,7 +1361,7 @@ set_option maxRecDepth 20000 in
 /-- **The fourth-order harmonic coefficient `c₄(1)` in closed form** for one real stable
 mode and real modal data, grouped by the products of the inverse frequencies `(jν)⁻¹`,
 `rs ν l k = (jkν − l)⁻¹`. -/
-@[tmio T, powerlib_foundation] theorem c4_p1 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem c4_p1 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     c4 D 1 = Sum.elim ![0, ci D.ν * rs D.ν l (-1) * rs D.ν l 1 * rs D.ν l 3 * (D.Am iq iy *
@@ -2014,14 +2014,14 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
     by decide⟩
   rw [c4, solve_eq D hAs _]
   simp only [rhs4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
-  simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
-    cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
+  simp only [cj_c2_m3 hAs hC hP, cj_c2_m1 hAs hC hP, cj_c2_p1 hAs hC hP,
+    cj_c2_p3 hAs hC hP, cj_c1_neg_one hAs hP, cj_c1_one hAs hC, cj_c1_three hAs hP,
     z3, z5, z5', y7, y5', y7']
-  simp only [c3_m5 hAs hν hC hP, c3_m3 hAs hν hC hP, c3_m1 hAs hν hC hP, c3_p1 hAs hν hC hP,
-    c3_p3 hAs hν hC hP, c3_p5 hAs hν hC hP]
-  simp only [c2_neg_three hAs hν hP, c2_neg_one hAs hν hC, c2_one hAs hν hP, c2_three hAs hν,
-    c2_p5 hAs hν, c1_neg_one hAs hν, c1_one hAs hν, c1_three hAs hν, z3, z5, z5', y7, y5', y7']
-  simp only [a2_poly hAs hν, b2_poly hAs hν, a3_poly hAs hν hC hP, b3_poly hAs hν hC hP]
+  simp only [c3_m5 hAs hC hP, c3_m3 hAs hC hP, c3_m1 hAs hC hP, c3_p1 hAs hC hP,
+    c3_p3 hAs hC hP, c3_p5 hAs hC hP]
+  simp only [c2_neg_three hAs hP, c2_neg_one hAs hC, c2_one hAs hP, c2_three hAs,
+    c2_p5 hAs, c1_neg_one hAs, c1_one hAs, c1_three hAs, z3, z5, z5', y7, y5', y7']
+  simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   have hC' : ∀ i j, (starRingEnd ℂ) (D.C i j) = D.C (swapPQ i) (swapPQ j) := hC
   have hP' : ∀ i j, (starRingEnd ℂ) (D.Ap i j) = D.Am (swapPQ i) (swapPQ j) := hP
   have hM' : ∀ i j, (starRingEnd ℂ) (D.Am i j) = D.Ap (swapPQ i) (swapPQ j) := star_Am hP
@@ -2039,7 +2039,7 @@ set_option maxRecDepth 20000 in
 /-- **The fourth-order harmonic coefficient `c₄(3)` in closed form** for one real stable
 mode and real modal data, grouped by the products of the inverse frequencies `(jν)⁻¹`,
 `rs ν l k = (jkν − l)⁻¹`. -/
-@[tmio T, powerlib_foundation] theorem c4_p3 (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem c4_p3 (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     c4 D 3 = Sum.elim ![ci D.ν * rs D.ν l (-1) * rs D.ν l 1 * rs D.ν l 3 * D.C ip iy * D.Am iy ip *
@@ -2799,14 +2799,14 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
     by decide⟩
   rw [c4, solve_eq D hAs _]
   simp only [rhs4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
-  simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
-    cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
+  simp only [cj_c2_m3 hAs hC hP, cj_c2_m1 hAs hC hP, cj_c2_p1 hAs hC hP,
+    cj_c2_p3 hAs hC hP, cj_c1_neg_one hAs hP, cj_c1_one hAs hC, cj_c1_three hAs hP,
     z3, z5, z5', y7, y5', y7']
-  simp only [c3_m5 hAs hν hC hP, c3_m3 hAs hν hC hP, c3_m1 hAs hν hC hP, c3_p1 hAs hν hC hP,
-    c3_p3 hAs hν hC hP, c3_p5 hAs hν hC hP]
-  simp only [c2_neg_three hAs hν hP, c2_neg_one hAs hν hC, c2_one hAs hν hP, c2_three hAs hν,
-    c2_p5 hAs hν, c1_neg_one hAs hν, c1_one hAs hν, c1_three hAs hν, z3, z5, z5', y7, y5', y7']
-  simp only [a2_poly hAs hν, b2_poly hAs hν, a3_poly hAs hν hC hP, b3_poly hAs hν hC hP]
+  simp only [c3_m5 hAs hC hP, c3_m3 hAs hC hP, c3_m1 hAs hC hP, c3_p1 hAs hC hP,
+    c3_p3 hAs hC hP, c3_p5 hAs hC hP]
+  simp only [c2_neg_three hAs hP, c2_neg_one hAs hC, c2_one hAs hP, c2_three hAs,
+    c2_p5 hAs, c1_neg_one hAs, c1_one hAs, c1_three hAs, z3, z5, z5', y7, y5', y7']
+  simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   have hC' : ∀ i j, (starRingEnd ℂ) (D.C i j) = D.C (swapPQ i) (swapPQ j) := hC
   have hP' : ∀ i j, (starRingEnd ℂ) (D.Ap i j) = D.Am (swapPQ i) (swapPQ j) := hP
   have hM' : ∀ i j, (starRingEnd ℂ) (D.Am i j) = D.Ap (swapPQ i) (swapPQ j) := star_Am hP

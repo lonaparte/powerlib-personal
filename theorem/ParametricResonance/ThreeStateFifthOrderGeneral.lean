@@ -29,7 +29,7 @@ arbitrary complex modulation `A`, an arbitrary real constant part `B`, damping `
   and `closedFifthK < 0` Floquet instability, for all small `ε > 0`.
 
 Scope.
-* Generic mathematics: harmonic data on `Fin 2 ⊕ Fin 1` with one real stable mode, `ν ≠ 0`; the
+* Generic mathematics: harmonic data on `Fin 2 ⊕ Fin 1` with one real stable mode, every `ν`; the
   verdict for `l < 0`, `ω > 0`, `T = 2π/ω`, and all sufficiently small `ε > 0`.
 * The closed forms are the recursion evaluated symbolically (computer algebra outside the
   library); proved here by `ring`.
@@ -1624,33 +1624,33 @@ variable {D : HData (Fin 1)} {l : ℝ}
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
 /-- **The fifth-order pump of a real three-state core in closed form.** For harmonic data `D`
-with one real stable mode (`D.As = [l]`, `ν = D.ν ≠ 0`) whose modal matrices come from a real
+with one real stable mode (`D.As = [l]`, any `ν = D.ν`) whose modal matrices come from a real
 system (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`): the fifth-order pump
 `b₅ = bS D 5` of the harmonic recursion is `closedB5 (D.ν, l, D.C, D.Ap, D.Am)`. -/
-@[tmio T, powerlib_foundation] theorem b5_closed_form (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem b5_closed_form (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     bS D 5 = closedB5 D.ν l D.C D.Ap D.Am := by
   rw [show bS D 5 = D.lin (cS D 4) (-1) (Sum.inl 1) from rfl, (cS_low D).2.2.2.2.2.2.2.2.2.2.2]
-  simp only [HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c4_m1 hAs hν hC hP,
-    c4_m3 hAs hν hC hP, c4_p1 hAs hν hC hP]
+  simp only [HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c4_m1 hAs hC hP,
+    c4_m3 hAs hC hP, c4_p1 hAs hC hP]
   simp [mulVec3]
   simp only [closedB5]
   ring
 
 /-- **The fifth-order quantity of a real three-state core in closed form**:
 `harmK D 4 = closedFifthK D.ν l D.C D.Ap D.Am` (hypotheses of `b5_closed_form`). -/
-@[tmio T, powerlib_foundation] theorem fifthK_closed_form (hAs : D.As = !![l]) (hν : D.ν ≠ 0)
+@[tmio T, powerlib_foundation] theorem fifthK_closed_form (hAs : D.As = !![l])
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     harmK D 4 = closedFifthK D.ν l D.C D.Ap D.Am := by
   obtain ⟨-, -, -, e1, e2, e3, e4, f1, f2, f3, f4, -⟩ := cS_low D
-  obtain ⟨g1, g2, g3, g4, g5, g6⟩ := coeffs_closed_form hAs hν hC hP
-  obtain ⟨g7, g8⟩ := coeffs4_closed_form hAs hν hC hP
+  obtain ⟨g1, g2, g3, g4, g5, g6⟩ := coeffs_closed_form hAs hC hP
+  obtain ⟨g7, g8⟩ := coeffs4_closed_form hAs hC hP
   rw [harmK_eq]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceSub,
     Nat.reduceAdd]
-  rw [e1, e2, e3, e4, f1, f2, f3, f4, a5_closed_form hAs hν hC hP, b5_closed_form hAs hν hC hP,
+  rw [e1, e2, e3, e4, f1, f2, f3, f4, a5_closed_form hAs hC hP, b5_closed_form hAs hC hP,
     g1, g2, g3, g4, g5, g6, g7, g8, closedFifthK, Complex.sq_norm, Complex.sq_norm]
   simp only [Complex.sub_re, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im,
     Complex.normSq_apply]
@@ -1663,12 +1663,12 @@ end ClosedForm
 /-- **The fifth-order quantity of the general three-state core in closed form**:
 `harmK 4` of `coreData ω [l] A (B + diag(slowFlowMatrix s d 0, 0))` is `closedFifthK` at
 `(ω/2, l, modalC s d B, modalP A, modalP Ā)`. -/
-@[tmio T, powerlib_foundation] theorem core_fifthK {ω : ℝ} (hω : 0 < ω) (s d l : ℝ)
+@[tmio T, powerlib_foundation] theorem core_fifthK {ω : ℝ} (s d l : ℝ)
     (A : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ) (B : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℝ) :
     harmK (coreData ω !![l] A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) 4 =
       closedFifthK (ω / 2) l (modalC s d B) (modalP A) (modalP (A.map star)) := by
   rw [coreData_modal]
-  exact fifthK_closed_form rfl (show ω / 2 ≠ 0 by positivity) (modalC_star s d B)
+  exact fifthK_closed_form rfl (modalC_star s d B)
     (modalP_star A)
 
 /-! ## The verdict on the fourth-order boundary -/
@@ -1695,8 +1695,8 @@ and `ThreeStateFourthOrder.closedFourthK = 0` at `(ω/2, l, modalC s d B, modalP
   interval_cases i
   · rw [h0, hb', sub_self]
   · rw [h1]; have := blockMixed_eq_secondM hω s d l A B; linarith
-  · rw [h2, core_thirdK hω]; exact hk
-  · rw [h3, core_fourthK hω]; exact hk4
+  · rw [h2, core_thirdK]; exact hk
+  · rw [h3, core_fourthK]; exact hk4
 
 /-- **The general three-state core on its fourth-order boundary, decided at fifth order in
 closed form.** For `BlockAveraging.fullN s d ω [l] A B 0 ε` (the critical pair
@@ -1729,6 +1729,6 @@ inside the unit circle, negative gives Floquet instability, for all small `ε > 
   have h := AllOrdersIdentification.core_all_orders_harmonic hω !![l] A B
     (BlockAveraging.spectralRadius_expS_fin_one_lt_one hl (by positivity)) ha (k := 4)
     (by norm_num) hK
-  rwa [core_fifthK hω] at h
+  rwa [core_fifthK] at h
 
 end powerlib.ParametricResonance.ThreeStateFifthOrderGeneral

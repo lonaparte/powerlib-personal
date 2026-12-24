@@ -90,7 +90,7 @@ coefficients `κⱼ` of the critical exponent of the frame family
   obtain ⟨ha, hK⟩ := three_state_fourth_boundary hω A B hs hb hm hk hk4
   have h := AllOrdersIdentification.frameKappa_harmonic hω !![l] A B hρ ha.ne (k := 4)
     (by norm_num) hK
-  rw [core_fifthK hω, (ThirdOrderIdentification.first_order_data (s := s) (d := d) hω !![l] A B
+  rw [core_fifthK, (ThirdOrderIdentification.first_order_data (s := s) (d := d) hω !![l] A B
     hρ).1, neg_sub] at h
   exact h
 
@@ -120,7 +120,7 @@ up to `K ε⁶` (`T = 2π/ω`). -/
   obtain ⟨ha, hK⟩ := three_state_fourth_boundary hω A B hs hb hm hk hk4
   have h := AllOrdersIdentification.core_critical_multiplier_harmonic hω !![l] A B hρ ha (k := 4)
     (by norm_num) hK
-  rw [core_fifthK hω, (ThirdOrderIdentification.first_order_data (s := s) (d := d) hω !![l] A B
+  rw [core_fifthK, (ThirdOrderIdentification.first_order_data (s := s) (d := d) hω !![l] A B
     hρ).1, neg_sub] at h
   exact h
 
@@ -164,7 +164,7 @@ real multiplier `μ_c = −1 − (T closedFifthK/(2 shiftRe B)) ε⁵ + O(ε⁶)
     (T := 2 * Real.pi / ω) (by positivity)
   obtain ⟨ha, hK⟩ := three_state_fourth_boundary (s := 0) (d := 0) hω A B (by linarith)
     (by rw [zero_sub, zero_sub, neg_sq, neg_sq]; exact hb) hm hk hk4
-  have h5 := core_fifthK hω 0 0 l A B
+  have h5 := core_fifthK (ω := ω) 0 0 l A B
   have h1 := (ThirdOrderIdentification.first_order_data (s := 0) (d := 0) hω !![l] A B hρ).1
   rw [h0] at ha hK h5 h1
   rw [zero_sub, neg_neg] at h1

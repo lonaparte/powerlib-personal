@@ -15,7 +15,7 @@ order.
 * the resolvents of the harmonic data `(ν, [l], C, P, M)` are the `1 × 1` matrices
   `[rs ν l m]` for every `m` (also where `jmν = l`, where both are `0`):
   `ThreeStateThirdOrder.res_one`;
-* `resThirdK_one_mode`, `resFourthK_one_mode`: for `ν ≠ 0`, every real `l` and all modal matrices
+* `resThirdK_one_mode`, `resFourthK_one_mode`: for every `ν`, every real `l` and all modal matrices
   `C`, `P`, `M` on `Fin 2 ⊕ Fin 1` from a real system (`conj C_ij = C_{σi σj}`,
   `conj P_ij = M_{σi σj}`, `σ = swapS`), `resThirdK ν (m ↦ [rs ν l m]) C P M =
   closedThirdK ν l C P M` and `resFourthK ν (m ↦ [rs ν l m]) C P M = closedFourthK ν l C P M`:
@@ -25,7 +25,7 @@ order.
   `ThreeStateFourthOrder.fourthK_closed_form`).
 
 Scope.
-* Generic mathematics: one real stable mode, `ν ≠ 0`, real harmonic data.
+* Generic mathematics: one real stable mode, every `ν`, real harmonic data.
 * Fifth order: `ModalFifthOneMode.resFifthK_one_mode`.
 * Generic mathematics; no model family.
 
@@ -62,10 +62,10 @@ open ThreeStateThirdOrderGeneral (rs closedThirdK thirdK_closed_form)
 open ThreeStateFourthOrder (closedFourthK fourthK_closed_form)
 
 /-- **The third-order quantity in resolvent form at one real stable mode is the closed form.**
-For `ν ≠ 0`, a real `l` and modal matrices `C`, `P`, `M` on `Fin 2 ⊕ Fin 1` of a real system
+For every `ν`, a real `l` and modal matrices `C`, `P`, `M` on `Fin 2 ⊕ Fin 1` of a real system
 (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapS`):
 `resThirdK ν (m ↦ [(jmν − l)⁻¹]) C P M = closedThirdK ν l C P M`. -/
-@[tmio T, powerlib_foundation] theorem resThirdK_one_mode {ν : ℝ} (hν : ν ≠ 0) (l : ℝ)
+@[tmio T, powerlib_foundation] theorem resThirdK_one_mode {ν : ℝ} (l : ℝ)
     {C P M : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ}
     (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
     (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
@@ -73,13 +73,13 @@ For `ν ≠ 0`, a real `l` and modal matrices `C`, `P`, `M` on `Fin 2 ⊕ Fin 1`
   set D : HData (Fin 1) := ⟨ν, !![l], C, P, M⟩
   have hR : D.res = fun m => !![rs ν l m] := funext (ThreeStateThirdOrder.res_one D rfl)
   rw [← hR, ← thirdK_resolvent_form D hC hP]
-  exact thirdK_closed_form (D := D) rfl hν hC hP
+  exact thirdK_closed_form (D := D) rfl hC hP
 
 /-- **The fourth-order quantity in resolvent form at one real stable mode is the closed form.**
-For `ν ≠ 0`, a real `l` and modal matrices `C`, `P`, `M` on `Fin 2 ⊕ Fin 1` of a real system
+For every `ν`, a real `l` and modal matrices `C`, `P`, `M` on `Fin 2 ⊕ Fin 1` of a real system
 (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapS`):
 `resFourthK ν (m ↦ [(jmν − l)⁻¹]) C P M = closedFourthK ν l C P M`. -/
-@[tmio T, powerlib_foundation] theorem resFourthK_one_mode {ν : ℝ} (hν : ν ≠ 0) (l : ℝ)
+@[tmio T, powerlib_foundation] theorem resFourthK_one_mode {ν : ℝ} (l : ℝ)
     {C P M : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ}
     (hC : ∀ i j, star (C i j) = C (swapS i) (swapS j))
     (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
@@ -87,6 +87,6 @@ For `ν ≠ 0`, a real `l` and modal matrices `C`, `P`, `M` on `Fin 2 ⊕ Fin 1`
   set D : HData (Fin 1) := ⟨ν, !![l], C, P, M⟩
   have hR : D.res = fun m => !![rs ν l m] := funext (ThreeStateThirdOrder.res_one D rfl)
   rw [← hR, ← fourthK_resolvent_form D hC hP]
-  exact fourthK_closed_form (D := D) rfl hν hC hP
+  exact fourthK_closed_form (D := D) rfl hC hP
 
 end powerlib.ParametricResonance.ModalFourthOneMode
