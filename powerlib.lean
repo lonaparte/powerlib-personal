@@ -838,6 +838,7 @@ import theorem.GridTiedConverter.GFM.HopfLyapunovSymbolic
 import theorem.Criteria.Bilharz
 import theorem.Dynamics.PolyCertificate
 import theorem.Dynamics.SparsePolyCertificate
+import theorem.Dynamics.SparseComplexForm
 import theorem.Dynamics.CenterManifoldChart
 import theorem.GridTiedConverter.GFM.HopfBautinData
 import theorem.GridTiedConverter.GFM.HopfBautinPoint
@@ -1033,6 +1034,7 @@ import theorem.ParametricResonance.CoupledFourthSeries
 import theorem.ParametricResonance.CoupledWordSeries
 import theorem.ParametricResonance.CoupledOrbitMixed
 import theorem.ParametricResonance.CoupledThirdExplicit
+import theorem.ParametricResonance.CoupledFourthExplicit
 import theorem.ParametricResonance.SmoothForcedOrbitFourth
 import theorem.ParametricResonance.DefectiveMultipliers
 import theorem.ParametricResonance.ForcedOrbitMultiplierRates
@@ -1243,5 +1245,17 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeCertPi02
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeCertPi03
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeSign
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeVerdict
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeModal
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeChain01
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeChain02
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeChain03
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeChain04
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeChain05
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeChain06
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeChain07
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeChain08
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeChain09
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeChain10
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeLocus
 import theorem.ParametricResonance.OrbitMixedClosedForm
 import theorem.Dynamics.GlobalSolution
