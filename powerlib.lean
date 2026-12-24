@@ -837,6 +837,7 @@ import theorem.GridTiedConverter.GFM.HopfLyapunovCurrent
 import theorem.GridTiedConverter.GFM.HopfLyapunovSymbolic
 import theorem.Criteria.Bilharz
 import theorem.Dynamics.PolyCertificate
+import theorem.Dynamics.SparsePolyCertificate
 import theorem.Dynamics.CenterManifoldChart
 import theorem.GridTiedConverter.GFM.HopfBautinData
 import theorem.GridTiedConverter.GFM.HopfBautinPoint
@@ -1234,5 +1235,13 @@ import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThree
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedFifth
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedFifthResponse
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaFour
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeReduce
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreePi
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeCertA
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeCertPi01
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeCertPi02
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeCertPi03
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeSign
+import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedKappaThreeVerdict
 import theorem.ParametricResonance.OrbitMixedClosedForm
 import theorem.Dynamics.GlobalSolution
