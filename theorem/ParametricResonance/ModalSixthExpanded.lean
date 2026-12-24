@@ -18,13 +18,14 @@ import theorem.ParametricResonance.ModalSixthExpandedB8
 /-! # Block cores at sixth order: `a₆` and `b₆` as expanded sums of path words
 
 `ModalSixthOrder.coeffs6_resolvent_form` writes the sixth-order shift `a₆` and pump `b₆` of a block
-core in resolvent form, `resA6`, `resB6`: pair projections of the fifth-order harmonics
-`c₅(m)`, themselves nested solves of the lower harmonics. This file assembles the expansion of
-the groups `ModalSixthExpandedA1` … `ModalSixthExpandedB8`: `a₆` and `b₆` are explicit
-polynomials in the critical entries `X_ab` (`X = C, A₊, A₋`), the critical unit `(jν)⁻¹` and the
-path words `u L₁ ⋯ L_k w` through at most five resolvents `R(m) = (jmν − A_s)⁻¹`
-(37423 and 34562 monomials as the groups list them; 28568 and 26197 once like terms of different
-groups are combined).
+core in resolvent form, `resA6`, `resB6`: pair projections of the fifth-order harmonics `c₅(m)`,
+themselves nested solves of the lower harmonics. This file assembles the expansion of the groups
+`ModalSixthExpandedA1` … `ModalSixthExpandedB8`: `a₆` and `b₆` are explicit polynomials in the
+critical entries `X_ab` (`X = C, A₊, A₋`), the critical unit `(jν)⁻¹` and the path words
+`u L₁ ⋯ L_k w` through at most five resolvents `R(m) = (jmν − A_s)⁻¹` (the groups list 14325 and
+11463 monomials and read the 23099 monomials of the `c₅(±1)` contributions, expanded once for both
+in `ModalSixthExpandedShared1` … `ModalSixthExpandedShared4`; 37423 and 34562 with the shared
+monomials counted for each, 28568 and 26197 once like terms of different groups are combined).
 
 * `resA6x`, `resB6x`: the expanded sums (definitions: the sums of the groups).
 * `resA6_expanded`, `resB6_expanded`: `resA6 ν R 1 C P M = resA6x ν R C P M` and the same for
@@ -42,7 +43,8 @@ Scope.
   path words; the sum of the groups agrees with a direct evaluation of the recursion to within
   `5 · 10⁻¹²` for coefficients of size `3 · 10³`–`5 · 10³`, `|Y| = 3`, random real data); in the
   library it is proved by the group identities and `ring`.
-* Not covered: `c₅(m)` monomial by monomial, and orders beyond six.
+* Not covered: `c₅(±3)` monomial by monomial, `c₅(±1)` other than one term at a time (the stable
+  rows against a row vector), and orders beyond six.
 * Generic mathematics; no model family.
 
 Source: the wave-15 question of this library (`a₆`, `b₆` monomial by monomial, left open in

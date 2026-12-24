@@ -45,12 +45,15 @@ Scope.
   `ω > 0`, `ρ(e^{TA_s}) < 1`, `T = 2π/ω`, and all sufficiently small `ε > 0`; physical systems with
   real modal coordinates `P Q = Q P = 1` on any finite state space `X`.
 * `a₆`, `b₆` as expanded sums of path words, for real data (`conj R(m) = R(−m)`):
-  `ModalSixthExpanded.resA6_expanded`, `resB6_expanded` (37423 and 34562 monomials in groups
-  `ModalSixthExpandedA1` … `ModalSixthExpandedB8`, 28568 and 26197 once like terms of different
-  groups are combined; the conjugated fourth-order harmonics in `ModalSixthConjugates`). Not
-  covered: `c₅` as expanded sums (about 10⁴ monomials for each `c₅(m)`), and orders beyond six. The
-  modal and Jordan forms (diagonal or Jordan resolvents, `Γ = W V̄`) are in `ModalSixthModes`; the
-  mode sums of every path word are `ModalFourthOrder.pathW_modalRes_runWord`,
+  `ModalSixthExpanded.resA6_expanded`, `resB6_expanded` (48887 monomials listed: 14325 and 11463 in
+  the groups `ModalSixthExpandedA1` … `ModalSixthExpandedB8`, and 23099 in the expansions of the
+  `c₅(±1)` contributions that `a₆` and `b₆` share, `ModalSixthExpandedShared1` …
+  `ModalSixthExpandedShared4`; 28568 and 26197 once like terms of different groups are combined; the
+  conjugated fourth-order harmonics in `ModalSixthConjugates`). Not covered: `c₅(±3)` as expanded
+  sums and `c₅(±1)` as one expanded sum (its contributions are expanded one term at a time, the
+  stable rows against a row vector; about 10⁴ monomials for each `c₅(m)`), and orders beyond six.
+  The modal and Jordan forms (diagonal or Jordan resolvents, `Γ = W V̄`) are in `ModalSixthModes`;
+  the mode sums of every path word are `ModalFourthOrder.pathW_modalRes_runWord`,
   `ModalFourthOrder.pathW_jordanRes_runWord`, those of `solveR` are in `ModalWordSums`.
 * Generic mathematics; no model family.
 
