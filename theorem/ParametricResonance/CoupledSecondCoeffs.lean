@@ -83,7 +83,7 @@ open scoped Matrix.Norms.Operator
 open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj norm_modal_le)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
-open CoupledThirdOrder (grade0 coupledDataN physCoupledN)
+open CoupledThirdOrder (grade0 coupledDataN physCoupledN modalConj)
 open CoupledAllOrders (aG_one_physCoupledN bG_one_physCoupledN)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
@@ -136,14 +136,12 @@ grade**: for every harmonic order `L ≥ 1` and remainder harmonics `R̂`,
     (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ) (ω : ℝ) (A0' : Matrix X X ℝ)
     (A1 : Matrix X X ℂ) {L : ℕ} (hL : 1 ≤ L) (Rh : ℕ → ℤ → Matrix X X ℂ) :
     (physCoupledN P Q As ω A0' A1 L Rh).aG 2 = (physCoupledN P Q As ω A0' A1 1 0).aG 2 +
-      (modU * (Q.map (algebraMap ℝ ℂ) * Rh 0 0 * P.map (algebraMap ℝ ℂ)) * modV :
-        Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0) := by
+      modalConj P Q (Rh 0 0) (Sum.inl 0) (Sum.inl 0) := by
   have key : ∀ (L' : ℕ) (Rh' : ℕ → ℤ → Matrix X X ℂ), 1 ≤ L' →
       (physCoupledN P Q As ω A0' A1 L' Rh').aG 2 =
         (physCoupledN P Q As ω A0' A1 L' Rh').linG 0
           ((physCoupledN P Q As ω A0' A1 L' Rh').cG 1) 1 (Sum.inl 0) +
-        (modU * (Q.map (algebraMap ℝ ℂ) * Rh' 0 0 * P.map (algebraMap ℝ ℂ)) * modV :
-          Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 0) := by
+        modalConj P Q (Rh' 0 0) (Sum.inl 0) (Sum.inl 0) := by
     intro L' Rh' hL'
     simp only [GData.aG, aL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
       zero_add, Nat.sub_zero, Nat.sub_self, GData.cG_zero, Pi.add_apply]
@@ -156,7 +154,7 @@ grade**: for every harmonic order `L ≥ 1` and remainder harmonics `R̂`,
     · intro h; exact absurd (by simp [hR]) h
   rw [key L Rh hL, key 1 0 le_rfl, cG_one_eq P Q As ω A0' A1 hL Rh 0,
     linG_zero_eq P Q As ω A0' A1 hL Rh 0]
-  simp
+  simp [modalConj]
 
 
 omit [DecidableEq X] in
@@ -168,14 +166,12 @@ remainder. -/
     (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ) (ω : ℝ) (A0' : Matrix X X ℝ)
     (A1 : Matrix X X ℂ) {L : ℕ} (hL : 1 ≤ L) (Rh : ℕ → ℤ → Matrix X X ℂ) :
     (physCoupledN P Q As ω A0' A1 L Rh).bG 2 = (physCoupledN P Q As ω A0' A1 1 0).bG 2 +
-      (modU * (Q.map (algebraMap ℝ ℂ) * Rh 0 (-1) * P.map (algebraMap ℝ ℂ)) * modV :
-        Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 1) (Sum.inl 0) := by
+      modalConj P Q (Rh 0 (-1)) (Sum.inl 1) (Sum.inl 0) := by
   have key : ∀ (L' : ℕ) (Rh' : ℕ → ℤ → Matrix X X ℂ), 1 ≤ L' →
       (physCoupledN P Q As ω A0' A1 L' Rh').bG 2 =
         (physCoupledN P Q As ω A0' A1 L' Rh').linG 0
           ((physCoupledN P Q As ω A0' A1 L' Rh').cG 1) (-1) (Sum.inl 1) +
-        (modU * (Q.map (algebraMap ℝ ℂ) * Rh' 0 (-1) * P.map (algebraMap ℝ ℂ)) * modV :
-          Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 1) (Sum.inl 0) := by
+        modalConj P Q (Rh' 0 (-1)) (Sum.inl 1) (Sum.inl 0) := by
     intro L' Rh' hL'
     simp only [GData.bG, bL, driveL, Finset.sum_range_succ, Finset.sum_range_zero,
       zero_add, Nat.sub_zero, Nat.sub_self, GData.cG_zero, Pi.add_apply]
@@ -188,7 +184,7 @@ remainder. -/
     · intro h; exact (h (by simp only [hR, Finset.mem_Icc, physCoupledN, coupledDataN]; omega)).elim
   rw [key L Rh hL, key 1 0 le_rfl, cG_one_eq P Q As ω A0' A1 hL Rh 0,
     linG_zero_eq P Q As ω A0' A1 hL Rh 0]
-  simp
+  simp [modalConj]
 
 omit [DecidableEq X] [DecidableEq Y] in
 /-- An entry of `U (A M B) V` is linear in `M`: on a finite combination it is the combination
@@ -240,8 +236,7 @@ of the entries. -/
     {B : ℝ} (hb : ∀ m, ∀ t ∈ Icc 0 (2 * Real.pi / ω), ‖Rm m t‖ ≤ B)
     (hl : ∀ t ∈ Icc 0 (2 * Real.pi / ω), Tendsto (fun m => Rm m t) atTop (𝓝 (R t)))
     {k : ℤ} (hk : ∀ m, k ∈ hR (Lm m)) (i j : Fin 2 ⊕ Y) (Φ : Matrix X X ℂ → ℂ)
-    (hΦ : Φ = fun M => (modU * (Q.map (algebraMap ℝ ℂ) * M * P.map (algebraMap ℝ ℂ)) *
-      modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) i j) :
+    (hΦ : Φ = fun M => modalConj P Q M i j) :
     Tendsto (fun m => Φ (Rhm m k)) atTop
       (𝓝 (((ω / (2 * Real.pi) : ℝ) : ℂ) * ∫ t in (0 : ℝ)..2 * Real.pi / ω,
         Complex.exp (-(I * (k : ℂ) * (ω : ℂ) * (t : ℂ))) * Φ ((R t).map (algebraMap ℝ ℂ)))) := by
@@ -251,7 +246,7 @@ of the entries. -/
       Complex.ofReal_one]
   have hexp : ∀ m t, Φ ((Rm m t).map (algebraMap ℝ ℂ)) =
       ∑ h ∈ hR (Lm m), Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) * Φ (Rhm m h) := by
-    intro m t; rw [hΦ]; dsimp only; rw [hRhm, entry_sum]
+    intro m t; rw [hΦ]; dsimp only [modalConj]; rw [hRhm, entry_sum]
   have hc : ∀ m, Φ (Rhm m k) = ((ω / (2 * Real.pi) : ℝ) : ℂ) *
       ∫ t in (0 : ℝ)..2 * Real.pi / ω, Complex.exp (-(I * (k : ℂ) * (ω : ℂ) * (t : ℂ))) *
         Φ ((Rm m t).map (algebraMap ℝ ℂ)) := by
@@ -302,15 +297,13 @@ bounded on `[0, T]`, `T = 2π/ω`, and convergent pointwise there to `R₀(t)`. 
     Tendsto (fun m => (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).aG 2) atTop
       (𝓝 ((physCoupledN P Q As ω A0' A1 1 0).aG 2 +
         ((ω / (2 * Real.pi) : ℝ) : ℂ) * ∫ t in (0 : ℝ)..2 * Real.pi / ω,
-          (modU * (Q.map (algebraMap ℝ ℂ) * (R0 t).map (algebraMap ℝ ℂ) *
-            P.map (algebraMap ℝ ℂ)) * modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+          modalConj P Q ((R0 t).map (algebraMap ℝ ℂ))
               (Sum.inl 0) (Sum.inl 0))) ∧
     Tendsto (fun m => (physCoupledN P Q As ω A0' A1 (Lm m) (Rhm m)).bG 2) atTop
       (𝓝 ((physCoupledN P Q As ω A0' A1 1 0).bG 2 +
         ((ω / (2 * Real.pi) : ℝ) : ℂ) * ∫ t in (0 : ℝ)..2 * Real.pi / ω,
           Complex.exp (I * (ω : ℂ) * (t : ℂ)) *
-            (modU * (Q.map (algebraMap ℝ ℂ) * (R0 t).map (algebraMap ℝ ℂ) *
-              P.map (algebraMap ℝ ℂ)) * modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+            modalConj P Q ((R0 t).map (algebraMap ℝ ℂ))
                 (Sum.inl 1) (Sum.inl 0))) := by
   have h0 := coeff_tendsto hω P Q R0 (Rhm := fun m => Rhm m 0) hRhm hb hl (k := 0)
     (fun m => by simp [hR]) (Sum.inl 0) (Sum.inl 0) _ rfl
@@ -666,7 +659,7 @@ harmonics `R̂_{n,h}` of `n < N`, `|h| ≤ L`, and `0` otherwise. -/
       have e3 : h ≠ -1 := fun e => hh (by simp [hR, e]; omega)
       simp [h0, grade0, e1, e2, e3]
     · rw [ite_eq_right h0, ite_eq_right fun c => hh c.2]
-      simp
+      simp [modalConj]
 
 /-- **Bounded harmonic order: every coefficient converges, with explicit limits.** Let
 `Rᵐₙ(t) = ∑_{|h| ≤ Lₘ} e^{jhωt} R̂ᵐ_{n,h}` (`1 ≤ Lₘ ≤ L̄`) approximate the first `N` remainder

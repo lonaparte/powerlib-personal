@@ -54,7 +54,7 @@ data that couple the stable block to the pair), the wave-14 question of this lib
 Results.
 * `grade0`, `coupledDataN`, `modK_coupled_zero`, `eh_coupled`, `modal_coupledN` — the graded
   data of a block core with `N` remainder grades.
-* `ser2`, `tsum_ser2`, `norm_le_of_trig`, `physCoupledN`, `harmG` — physical data.
+* `ser2`, `tsum_ser2`, `norm_le_of_trig`, `modalConj`, `physCoupledN`, `harmG` — physical data.
 * `coupled_third_order` — `Δ₃` in harmonic closed form.
 
 Corrections.
@@ -192,6 +192,12 @@ omit [Fintype X] [DecidableEq X] in
   rw [norm_smul, Complex.norm_exp]
   simp
 
+/-- The modal form `modU (Q M P) modV` of a physical harmonic amplitude `M` (`P`, `Q` real modal
+matrices, `Q P = 1`). -/
+abbrev modalConj (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (M : Matrix X X ℂ) :
+    Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ :=
+  modU * (Q.map (algebraMap ℝ ℂ) * M * P.map (algebraMap ℝ ℂ)) * modV
+
 /-- **The graded data of a forced orbit with `N` remainder grades**: `coupledDataN` of the modal
 core `(Q A₁ P, Q A₀' P)` and of the modal harmonics `modU Q R̂_{n,h} P modV` of the
 remainders `Rₙ` (two grades `R₂`, `R₃`: `Rh = ser2 R̂₂ R̂₃`). -/
@@ -199,7 +205,7 @@ def physCoupledN (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X �
     (ω : ℝ) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (L : ℕ) (Rh : ℕ → ℤ → Matrix X X ℂ) :
     GData Y :=
   coupledDataN ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) L
-    (fun n h => modU * (Q.map (algebraMap ℝ ℂ) * Rh n h * P.map (algebraMap ℝ ℂ)) * modV)
+    (fun n h => modalConj P Q (Rh n h))
 
 /-- The harmonic decisive quantities of graded data: the `εᵏ` coefficient of
 `det(∑ εʲ G_{j+1})`, `G_j = realify2 (a_j, b_j)`. -/
@@ -307,7 +313,7 @@ the graded recursion `G = physCoupledN P Q A_s ω A₀' A₁ L (ser2 R̂₂ R̂�
       (algebraMap ℝ ℂ) = ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) • Rkh h) →
       ∀ t, modU * (Q * Rk t * P).map (algebraMap ℝ ℂ) * modV = ∑ h ∈ hR L,
         Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) •
-          (modU * (Q.map (algebraMap ℝ ℂ) * Rkh h * P.map (algebraMap ℝ ℂ)) * modV) := by
+          (modalConj P Q (Rkh h)) := by
     intro Rk Rkh hRk t
     rw [Matrix.map_mul, Matrix.map_mul, hRk, Matrix.mul_sum, Matrix.sum_mul, Matrix.mul_sum,
       Matrix.sum_mul]
@@ -315,7 +321,7 @@ the graded recursion `G = physCoupledN P Q A_s ω A₀' A₁ L (ser2 R̂₂ R̂�
     simp only [Matrix.mul_smul, Matrix.smul_mul]
   have hS2 : ∀ n < 2, ∀ t, modU * (Q * ser2 R₂ R₃ n t * P).map (algebraMap ℝ ℂ) * modV =
       ∑ h ∈ hR L, Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) •
-        (modU * (Q.map (algebraMap ℝ ℂ) * ser2 R₂h R₃h n h * P.map (algebraMap ℝ ℂ)) * modV) := by
+        (modalConj P Q (ser2 R₂h R₃h n h)) := by
     intro n hn t
     rcases n with _ | _ | n
     · exact hSk R₂ R₂h hR₂ t

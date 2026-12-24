@@ -251,9 +251,7 @@ eliminated); for `τ > 0` the sign and the zero of `Q` are those of `A + B κ`, 
 forces the `D₀`-free resultant `rawQuadRes e w g x t = e A² + A B (w + e²) + e B² g` to vanish.
 -/
 @[tmio M, powerlib_domain] theorem thresholdQuad_raw (hT : 0 < m.Td0) (ha : 0 < m.Xd' + m.Xe)
-    (hd : 0 < m.Xd + m.Xe)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2) :
+    (hd : 0 < m.Xd + m.Xe) (hHopf : m.IsHopf) :
     -1 / m.tau * (m.D0 / (2 * m.H)) ^ 2 -
         (m.ω₀ * m.K1 / (2 * m.H) + (-1 / m.tau) ^ 2) * (m.D0 / (2 * m.H)) +
         -1 / m.tau * (m.ω₀ * (m.K2 * m.K3 * m.K4) / (2 * m.H)) = 0 ∧
@@ -276,6 +274,7 @@ forces the `D₀`-free resultant `rawQuadRes e w g x t = e A² + A B (w + e²) +
       rawQuadRes (-1 / m.tau) (m.ω₀ * m.K1 / (2 * m.H))
         (m.ω₀ * (m.K2 * m.K3 * m.K4) / (2 * m.H)) (m.ω₀ * (m.K1δ / (2 * m.H)))
         (Real.cos m.δ0 / Real.sin m.δ0) = 0) := by
+  obtain ⟨hβ, hγ⟩ := hHopf
   have hH : -1 / m.tau * (m.D0 / (2 * m.H)) ^ 2 -
       (m.ω₀ * m.K1 / (2 * m.H) + (-1 / m.tau) ^ 2) * (m.D0 / (2 * m.H)) +
       -1 / m.tau * (m.ω₀ * (m.K2 * m.K3 * m.K4) / (2 * m.H)) = 0 := by
@@ -312,9 +311,7 @@ quadratic (the other root has `ν² < 0`, as `w − g = τσν² > 0`), `D₀ < 
 So the verdict `sign(D₀ Q)` of `orbit_at_threshold` is decided by polynomials in the data. -/
 @[tmio M, powerlib_domain] theorem thresholdQuad_raw_sign (hH : 0 < m.H) (hω : 0 < m.ω₀)
     (hT : 0 < m.Td0) (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : m.ν ≠ 0)
-    (hσ : 0 < m.sigma)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hσ : 0 < m.sigma) (hHopf : m.IsHopf)
     (e w g x t : ℝ) (he : e = -1 / m.tau) (hw : w = m.ω₀ * m.K1 / (2 * m.H))
     (hg : g = m.ω₀ * (m.K2 * m.K3 * m.K4) / (2 * m.H)) (hx : x = m.ω₀ * (m.K1δ / (2 * m.H)))
     (ht : t = Real.cos m.δ0 / Real.sin m.δ0) :
@@ -327,7 +324,8 @@ So the verdict `sign(D₀ Q)` of `orbit_at_threshold` is decided by polynomials 
     (rawQuadRes e w g x t = 0 →
       (m.thresholdQuad = 0 ↔ 0 ≤ rawQuadB e w g x t * rawQuadS e w g x t) ∧
       (0 < m.thresholdQuad ↔ 0 < rawQuadB e w g x t ∧ rawQuadS e w g x t < 0)) := by
-  obtain ⟨hH2, -, hpos, hzero, -⟩ := m.thresholdQuad_raw hT ha hd hβ hγ
+  obtain ⟨hH2, -, hpos, hzero, -⟩ := m.thresholdQuad_raw hT ha hd hHopf
+  obtain ⟨hβ, hγ⟩ := hHopf
   rw [← he, ← hw, ← hg] at hH2
   rw [← he, ← hw, ← hg, ← hx, ← ht] at hpos hzero
   have hτ := m.tau_pos hT ha hd

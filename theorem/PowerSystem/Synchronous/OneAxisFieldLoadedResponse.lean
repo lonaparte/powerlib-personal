@@ -18,7 +18,7 @@ The Hopf relations `ω₀(−K₁/(2H)) = (−σ + 1/τ)(−1/τ) − ν²` and
 `ω₀ (K₂/(2H)) (K₄/T'_{d0}) = −(σ − 1/τ)(1/τ² + ν²)` eliminate `K₁` and `K₄`.
 
 Scope.
-* The loaded one-axis machine of `OneAxisFieldLoaded` at its Hopf point (`hβ`, `hγ`, `σ > 0`,
+* The loaded one-axis machine of `OneAxisFieldLoaded` at its Hopf point (`IsHopf`, `σ > 0`,
   `ν > 0`, `D₀ ≠ 0`, `H, T'_{d0}, ω₀ > 0`, `X'_d + X_e, X_d + X_e > 0`).
 * The fundamental `v₁` of the third-order response, its forcing `h3f` and the harmonics `R3c`,
   `R3f` of `A₃` in closed form: `Loaded.v1_closed`, `Loaded.h3f_closed`, `Loaded.R3c_closed`,
@@ -35,7 +35,7 @@ Source: the former open item "the expansion of the composition into one rational
 closed by `Loaded.harmG_two_closed`); `Loaded.z`, `Loaded.w0`,
 `Loaded.w1`, `Loaded.w2` (`OneAxisFieldLoaded`), `Loaded.v0`, `Loaded.v1`, `Loaded.h3c`,
 `Loaded.h3f` (`OneAxisFieldLoadedThird`), `Loaded.hopf_reduced`, `Loaded.res_reduced`,
-`HopfThree.hopfForced`; P. Kundur, *Power System Stability and Control* (1994) §12.3.
+`HopfThree.hopfForced_closed`; P. Kundur, *Power System Stability and Control* (1994) §12.3.
 
 Results.
 * `Loaded.w0Closed`, `Loaded.w1Closed`, `Loaded.w2Closed`, `Loaded.v0Closed` — the closed forms.
@@ -198,35 +198,20 @@ def zClosed (w c e s ν V : ℝ) : Fin 3 → ℂ :=
 /-- **The first-order forced response in closed form.** At the Hopf point, in the reduced
 variables of `response_closed`: `z = zClosed` (`Loaded.z`). -/
 @[tmio M, powerlib_domain] theorem z_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
-    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau)) (hσ : 0 < m.sigma) :
+    (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν)
+    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau)) :
     m.z = zClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.Vh / m.Td0) := by
   have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
-  have h1 : m.ν ^ 2 = -m.D0 / (2 * m.H) * (-1 / (m.K3 * m.Td0)) - m.ω₀ * (-m.K1 / (2 * m.H)) := by
-    simp only [tau] at hβ; rw [hβ]; field_simp; ring
   have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
     simp only [sigma, tau]; ring
-  rw [hb] at h1
   have hA : m.ω₀ * (-m.K1 / (2 * m.H)) =
-      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
-  rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
-  set e := -1 / (m.K3 * m.Td0) with he
-  set c := -m.K2 / (2 * m.H) with hcd
-  set a := -m.K1 / (2 * m.H) with had
-  set V := m.Vh / m.Td0 with hV
-  set w := m.ω₀ with hw
-  set s := m.sigma with hs
-  set ν := m.ν with hνd
-  have hw0 : w ≠ 0 := hω.ne'
-  have hν0 : ν ≠ 0 := hν.ne'
-  have hs0 : s ≠ 0 := hσ.ne'
-  have h4' : s ^ 2 + 4 * ν ^ 2 ≠ 0 := by positivity
-  have ha' : a = ((-s - e) * e - ν ^ 2) / w := by rw [eq_div_iff hw0]; linarith
-  simp only [zClosed, z]; rw [hb]
-  simp only [← he, ← hcd, ← had, ← hw, ← hV, ← hνd]
+      (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by
+    rw [← hb]; simp only [tau] at hβ; rw [hβ]; field_simp; ring
+  simp only [z]; rw [hb, HopfThree.hopfForced_closed hν.ne' hA]
+  simp only [zClosed, tau]
   funext j; fin_cases j <;> apply Complex.ext <;>
-    simp [HopfThree.hopfForced, Complex.div_re, Complex.div_im, Complex.normSq, pow_two, ha'] <;>
-        field_simp <;> ring
+    simp [-Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
+      -Complex.ofReal_sub, -Complex.ofReal_inv, -Complex.ofReal_pow] <;> ring
 
 set_option linter.unusedSimpArgs false in
 set_option maxHeartbeats 400000000 in
@@ -238,9 +223,7 @@ Hopf point, in the reduced variables `w = ω₀`, `c = −K₂/(2H)`, `e = −1/
 `v₀ = v0Closed` (`Loaded.v0`). -/
 @[tmio M, powerlib_domain] theorem response_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     m.w0 = w0Closed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.Vh / m.Td0) ∧
@@ -250,10 +233,10 @@ Hopf point, in the reduced variables `w = ω₀`, `c = −K₂/(2H)`, `e = −1/
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.Vh / m.Td0) ∧
     m.v0 = v0Closed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
-  have hz := m.z_closed hH hT ha hd hω hν hβ hσ
+  have hz := m.z_closed hH hT ha hd hν hHopf.1
   simp only [tau] at hz
-  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
-  have hres := m.res_reduced hH hT ha hd hν hD0 hβ hγ
+  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hHopf
+  have hres := m.res_reduced hH hT ha hd hν hD0 hHopf
   try rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
   set e := -1 / (m.K3 * m.Td0) with he
   set c := -m.K2 / (2 * m.H) with hcd

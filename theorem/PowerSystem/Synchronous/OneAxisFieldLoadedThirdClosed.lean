@@ -24,7 +24,7 @@ and its forcing `h3f`, in the same reduced variables `w = ω₀`, `c = −K₂/(
 
 Scope.
 * The loaded one-axis machine of `OneAxisFieldLoaded` at its Hopf point, under the hypotheses of
-  `response_closed` (`hβ`, `hγ`, `σ > 0`, `ν > 0`, `D₀ ≠ 0`, `H, T'_{d0}, ω₀ > 0`,
+  `response_closed` (`IsHopf`, `σ > 0`, `ν > 0`, `D₀ ≠ 0`, `H, T'_{d0}, ω₀ > 0`,
   `X'_d + X_e, X_d + X_e > 0`).
 * The modal composition of `harmG_two_loaded` as one rational expression
   `harmG harmData 2 = qHR / qHD` (a numerator of 2596 monomials) is not one `ring` identity: it
@@ -916,19 +916,17 @@ set_option maxRecDepth 20000 in
 `cube1 z₀ z₀ z₂`, `kyF z₀ 0`, `kyF z₀ 2`, `kyF z₂ 0` are the entries of `r3PiecesClosed`. -/
 @[tmio M, powerlib_domain] theorem r3_pieces_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     let P := r3PiecesClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
         (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.Vh / m.Td0)
     cube1 (m.z 0) (m.z 0) (m.z 0) = P 0 ∧ cube1 (m.z 0) (m.z 0) (m.z 2) = P 1 ∧
       m.kyF (m.z 0) 0 = P 2 ∧ m.kyF (m.z 0) 2 = P 3 ∧ m.kyF (m.z 2) 0 = P 4 := by
   intro P
-  obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
-  have hres := m.res_reduced hH hT ha hd hν hD0 hβ hγ
-  have hzc := m.z_closed hH hT ha hd hω hν hβ hσ
+  obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hHopf hσ
+  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hHopf
+  have hres := m.res_reduced hH hT ha hd hν hD0 hHopf
+  have hzc := m.z_closed hH hT ha hd hν hHopf.1
   simp only [tau] at hzc
   try rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
   set e := -1 / (m.K3 * m.Td0) with he
@@ -1230,18 +1228,16 @@ point, in the reduced variables of `response_closed` and the curvatures `α₂ =
 `cube1` of the first- and second-order responses). -/
 @[tmio M, powerlib_domain] theorem h3f_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     m.h3f = h3fClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
       (m.K4δδ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
-  obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  obtain ⟨hp0, hp1, hp2, hp3, hp4⟩ := m.r3_pieces_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
-  have hres := m.res_reduced hH hT ha hd hν hD0 hβ hγ
-  have hzc := m.z_closed hH hT ha hd hω hν hβ hσ
+  obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hHopf hσ
+  obtain ⟨hp0, hp1, hp2, hp3, hp4⟩ := m.r3_pieces_closed hH hT ha hd hω hν hD0 hHopf hσ
+  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hHopf
+  have hres := m.res_reduced hH hT ha hd hν hD0 hHopf
+  have hzc := m.z_closed hH hT ha hd hν hHopf.1
   simp only [tau] at hzc
   try rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
   set e := -1 / (m.K3 * m.Td0) with he
@@ -1569,17 +1565,15 @@ set_option maxRecDepth 20000 in
 /-- Component `0` of `v1_closed`. -/
 @[tmio M, powerlib_domain] private theorem v1_closed_zero (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     m.v1 0 = v1Closed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
       (m.K4δδ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) 0 := by
-  have hh := m.h3f_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
-  have hres := m.res_reduced hH hT ha hd hν hD0 hβ hγ
-  have hzc := m.z_closed hH hT ha hd hω hν hβ hσ
+  have hh := m.h3f_closed hH hT ha hd hω hν hD0 hHopf hσ
+  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hHopf
+  have hres := m.res_reduced hH hT ha hd hν hD0 hHopf
+  have hzc := m.z_closed hH hT ha hd hν hHopf.1
   simp only [tau] at hzc
   try rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
   set e := -1 / (m.K3 * m.Td0) with he
@@ -1935,17 +1929,15 @@ set_option maxRecDepth 20000 in
 /-- Component `1` of `v1_closed`. -/
 @[tmio M, powerlib_domain] private theorem v1_closed_one (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     m.v1 1 = v1Closed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
       (m.K4δδ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) 1 := by
-  have hh := m.h3f_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
-  have hres := m.res_reduced hH hT ha hd hν hD0 hβ hγ
-  have hzc := m.z_closed hH hT ha hd hω hν hβ hσ
+  have hh := m.h3f_closed hH hT ha hd hω hν hD0 hHopf hσ
+  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hHopf
+  have hres := m.res_reduced hH hT ha hd hν hD0 hHopf
+  have hzc := m.z_closed hH hT ha hd hν hHopf.1
   simp only [tau] at hzc
   try rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
   set e := -1 / (m.K3 * m.Td0) with he
@@ -2301,17 +2293,15 @@ set_option maxRecDepth 20000 in
 /-- Component `2` of `v1_closed`. -/
 @[tmio M, powerlib_domain] private theorem v1_closed_two (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     m.v1 2 = v1Closed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
       (m.K4δδ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) 2 := by
-  have hh := m.h3f_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
-  have hres := m.res_reduced hH hT ha hd hν hD0 hβ hγ
-  have hzc := m.z_closed hH hT ha hd hω hν hβ hσ
+  have hh := m.h3f_closed hH hT ha hd hω hν hD0 hHopf hσ
+  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hHopf
+  have hres := m.res_reduced hH hT ha hd hν hD0 hHopf
+  have hzc := m.z_closed hH hT ha hd hν hHopf.1
   simp only [tau] at hzc
   try rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
   set e := -1 / (m.K3 * m.Td0) with he
@@ -2777,17 +2767,15 @@ reduced variables of `response_closed` and the curvatures `α₂ = K₁δδ/(2H)
 at `2jν` applied to `h3f`). -/
 @[tmio M, powerlib_domain] theorem v1_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     m.v1 = v1Closed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
       (m.K4δδ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
   funext j; fin_cases j
-  · exact m.v1_closed_zero hH hT ha hd hω hν hD0 hβ hγ hσ
-  · exact m.v1_closed_one hH hT ha hd hω hν hD0 hβ hγ hσ
-  · exact m.v1_closed_two hH hT ha hd hω hν hD0 hβ hγ hσ
+  · exact m.v1_closed_zero hH hT ha hd hω hν hD0 hHopf hσ
+  · exact m.v1_closed_one hH hT ha hd hω hν hD0 hHopf hσ
+  · exact m.v1_closed_two hH hT ha hd hω hν hD0 hHopf hσ
 
 set_option linter.unusedSimpArgs false in
 set_option maxHeartbeats 400000000 in
@@ -2796,18 +2784,16 @@ set_option maxRecDepth 20000 in
 entries of `kyCClosed`. -/
 @[tmio M, powerlib_domain] theorem kyC_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     let P := kyCClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.Dh / (2 * m.H))
         (m.Vh / m.Td0)
     m.kyC (m.z 0) 0 = P 0 ∧ m.kyC (m.z 0) 2 = P 1 ∧ m.kyC (m.z 2) 0 = P 2 := by
   intro P
-  obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
-  have hres := m.res_reduced hH hT ha hd hν hD0 hβ hγ
-  have hzc := m.z_closed hH hT ha hd hω hν hβ hσ
+  obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hHopf hσ
+  obtain ⟨hb, hA, hes, hD, hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hHopf
+  have hres := m.res_reduced hH hT ha hd hν hD0 hHopf
+  have hzc := m.z_closed hH hT ha hd hν hHopf.1
   simp only [tau] at hzc
   try rw [show (-1 / m.tau) = -1 / (m.K3 * m.Td0) from rfl]
   set e := -1 / (m.K3 * m.Td0) with he
@@ -2944,15 +2930,13 @@ def R3fClosed (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : Matrix (
 `R3c = R3cClosed` (`Loaded.R3c`). -/
 @[tmio M, powerlib_domain] theorem R3c_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     m.R3c = R3cClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
       (m.K4δδ / m.Td0) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
-  obtain ⟨-, -, -, hv0⟩ := m.response_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  obtain ⟨h0, h1, h2⟩ := m.kyC_closed hH hT ha hd hω hν hD0 hβ hγ hσ
+  obtain ⟨-, -, -, hv0⟩ := m.response_closed hH hT ha hd hω hν hD0 hHopf hσ
+  obtain ⟨h0, h1, h2⟩ := m.kyC_closed hH hT ha hd hω hν hD0 hHopf hσ
   simp only [R3c, R3cClosed, hv0, h0, h1, h2]
 
 /-- **The fundamental amplitude of `A₃` in closed form.** At the Hopf point, in the reduced
@@ -2960,15 +2944,13 @@ variables of `response_closed`, the curvatures `α₂ = K₁δδ/(2H)`, `β₂ =
 `γ₂ = K₄δδ/T'_{d0}` and `α₃ = K₁δδδ/(2H)`: `R3f = R3fClosed` (`Loaded.R3f`). -/
 @[tmio M, powerlib_domain] theorem R3f_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀) (hν : 0 < m.ν)
-    (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     m.R3f = R3fClosed m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
       (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
       (m.K4δδ / m.Td0) (m.K1δδδ / (2 * m.H)) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) := by
-  obtain ⟨h0, h1, h2, h3, h4⟩ := m.r3_pieces_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  simp only [R3f, r3Mat, R3fClosed, m.v1_closed hH hT ha hd hω hν hD0 hβ hγ hσ, h0, h1, h2, h3, h4]
+  obtain ⟨h0, h1, h2, h3, h4⟩ := m.r3_pieces_closed hH hT ha hd hω hν hD0 hHopf hσ
+  simp only [R3f, r3Mat, R3fClosed, m.v1_closed hH hT ha hd hω hν hD0 hHopf hσ, h0, h1, h2, h3, h4]
   ext i j; fin_cases i <;> fin_cases j <;> simp [Complex.real_smul] <;> ring
 
 end Loaded

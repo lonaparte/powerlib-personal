@@ -49,7 +49,8 @@ Results.
 * `Loaded.harmData_grade0` — grade `0` of `harmData` in modal form.
 * `Loaded.harmData_grade1` — grade `1` of `harmData` in modal form.
 * `Loaded.harmData_grade2` — grade `2` of `harmData` on the base coefficients.
-* `Loaded.harmData_solve` — the harmonic solve of the base in closed form.
+* `Loaded.harmData_solve` — the harmonic solve of the base in closed form
+  (`ThreeStateThirdOrder.solve_inr` at `l = −σ`).
 * `Loaded.harmG_two_loaded` — `harmG harmData 2` as an explicit composition.
 
 Corrections.
@@ -74,10 +75,10 @@ namespace Loaded
 
 variable (m : Loaded)
 
-/-- The modal form `modU Q M P modV` of a physical harmonic amplitude `M` of the machine. -/
+/-- The modal form `modU Q M P modV` of a physical harmonic amplitude `M` of the machine
+(`CoupledThirdOrder.modalConj`). -/
 def modalK (M : Matrix (Fin 3) (Fin 3) ℂ) : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℂ :=
-  modU * ((modalQ m.leftVec m.fieldLeft).map (algebraMap ℝ ℂ) * M *
-    (modalP m.rightVec m.fieldRight).map (algebraMap ℝ ℂ)) * modV
+  CoupledThirdOrder.modalConj (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft) M
 
 /-- The rows `u`, `ū`, `ℓ` of the modal projection `modU Q` of the machine. -/
 def modalRow : Fin 2 ⊕ Fin 1 → Fin 3 → ℂ :=
@@ -92,7 +93,8 @@ the columns `r, r̄, p`. -/
 @[tmio M, powerlib_domain] theorem modalK_apply (M : Matrix (Fin 3) (Fin 3) ℂ)
     (i j : Fin 2 ⊕ Fin 1) : m.modalK M i j = m.modalRow i ⬝ᵥ (M *ᵥ m.modalCol j) := by
   rcases i with i | i <;> rcases j with j | j <;> fin_cases i <;> fin_cases j <;>
-  · simp only [modalK, modalRow, modalCol, Matrix.mul_apply, Matrix.mulVec, dotProduct,
+  · simp only [modalK, CoupledThirdOrder.modalConj, modalRow, modalCol, Matrix.mul_apply,
+      Matrix.mulVec, dotProduct,
       modU, modV, modalP, modalQ, basisP, basisQ, critP, critQ, Fintype.sum_sum_type,
       Fin.sum_univ_two, Fin.sum_univ_three, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
       fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.map_apply, fromCols_apply_inl,
@@ -132,7 +134,7 @@ the columns `r, r̄, p`. -/
   simp only [GradedHarmonic.GData.linG, harmData, CoupledThirdOrder.physCoupledN,
     CoupledThirdOrder.coupledDataN, sum_hR_three]
   simp [CoupledThirdOrder.grade0, BlockThirdOrderClosedForm.coreData, modalK,
-    mapR_mul, Matrix.mul_smul, Matrix.smul_mul, conjR]
+    CoupledThirdOrder.modalConj, mapR_mul, Matrix.mul_smul, Matrix.smul_mul, conjR]
   abel
 
 /-- **Grade `1` of `harmData`**: the harmonics `R2c`, `R2f`, `R2s` of `A₂` in modal form. -/
@@ -145,7 +147,7 @@ the columns `r, r̄, p`. -/
       m.modalK ((1 / 2 : ℂ) • m.R2s.map star) *ᵥ c (n + 4) := by
   simp only [GradedHarmonic.GData.linG, harmData, CoupledThirdOrder.physCoupledN,
     CoupledThirdOrder.coupledDataN, sum_hR_three]
-  simp [Rh, CoupledOrbitMixed.trigCoeffs, modalK]
+  simp [Rh, CoupledOrbitMixed.trigCoeffs, modalK, CoupledThirdOrder.modalConj]
   abel
 
 /-- **Grade `2` of `harmData` on the base coefficients**: only `R3c` (at `m = 1`) and `R̄3f`
@@ -166,14 +168,15 @@ the columns `r, r̄, p`. -/
       Sum.elim ![v (Sum.inl 0) / (I * ((k : ℂ) - 1) * (m.ν : ℂ)),
         v (Sum.inl 1) / (I * ((k : ℂ) + 1) * (m.ν : ℂ))]
         (fun _ => v (Sum.inr 0) / (I * (k : ℂ) * (m.ν : ℂ) + (m.sigma : ℂ))) := by
+  have hν : m.harmData.base.ν = m.ν := by
+    simp [harmData, CoupledThirdOrder.physCoupledN, CoupledThirdOrder.coupledDataN,
+      GradedHarmonic.GData.base]
   funext i
-  rcases i with i | i <;>
-    simp [BlockThirdOrderClosedForm.HData.solve, harmData, CoupledThirdOrder.physCoupledN,
-      CoupledThirdOrder.coupledDataN, GradedHarmonic.GData.base,
-      BlockThirdOrderClosedForm.HData.res]
-  fin_cases i
-  rw [div_eq_inv_mul]
-  rfl
+  rcases i with i | i
+  · fin_cases i <;> simp [BlockThirdOrderClosedForm.HData.solve, hν]
+  · obtain rfl : i = 0 := Subsingleton.elim _ _
+    rw [ThreeStateThirdOrder.solve_inr _ (l := -m.sigma) rfl, hν]
+    simp
 
 /-- **`harmG harmData 2` as an explicit composition**: with the modal amplitudes of
 `harmData_grade0`, `harmData_grade1`, `harmData_grade2` and the solve `S` of `harmData_solve`,

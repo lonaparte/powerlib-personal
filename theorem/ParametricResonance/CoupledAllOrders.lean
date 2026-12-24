@@ -152,7 +152,8 @@ open BlockAllOrdersHarmonic (hR hS QS ypolyS_smul hS_eq_mul QS_zero)
 open GradedHarmonic
 open SeriesAllOrders
 open BlockAveraging (fullN Fzc physJ expS physLeft physRight)
-open CoupledThirdOrder (grade0 coupledDataN modal_coupledN physCoupledN norm_le_of_trig harmG)
+open CoupledThirdOrder (grade0 coupledDataN modal_coupledN physCoupledN norm_le_of_trig harmG
+  modalConj)
 open Boundary (mixedDet)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
@@ -306,7 +307,7 @@ to order `N` (the common part of `coupled_kappa_eq_harmonic` and `coupled_kappa`
       Matrix.mul_one]
   have hSk : ∀ n < N, ∀ t, modU * (Q * R n t * P).map (algebraMap ℝ ℂ) * modV = ∑ h ∈ hR L,
       Complex.exp (I * (h : ℂ) * (ω : ℂ) * (t : ℂ)) •
-        (modU * (Q.map (algebraMap ℝ ℂ) * Rh n h * P.map (algebraMap ℝ ℂ)) * modV) := by
+        (modalConj P Q (Rh n h)) := by
     intro n hn t
     rw [Matrix.map_mul, Matrix.map_mul, hRh n hn, Matrix.mul_sum, Matrix.sum_mul,
       Matrix.mul_sum, Matrix.sum_mul]

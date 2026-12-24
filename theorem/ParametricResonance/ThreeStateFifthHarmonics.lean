@@ -102,7 +102,7 @@ set_option maxHeartbeats 16000000 in
     by decide⟩
   have y7' : D.c2 (-7) = 0 := HData.c2_eq_zero _ ⟨by decide, by decide, by decide, by decide,
     by decide⟩
-  rw [HData.c3, solve_eq D hAs hν (by decide)]
+  rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
     cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
@@ -179,7 +179,7 @@ set_option maxHeartbeats 16000000 in
     by decide⟩
   have y7' : D.c2 (-7) = 0 := HData.c2_eq_zero _ ⟨by decide, by decide, by decide, by decide,
     by decide⟩
-  rw [HData.c3, solve_eq D hAs hν (by decide)]
+  rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
     cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
@@ -768,7 +768,7 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
     by decide⟩
   have y7' : D.c2 (-7) = 0 := HData.c2_eq_zero _ ⟨by decide, by decide, by decide, by decide,
     by decide⟩
-  rw [c4, solve_eq D hAs hν (by decide)]
+  rw [c4, solve_eq D hAs _]
   simp only [rhs4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
     cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
@@ -1334,7 +1334,7 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
     by decide⟩
   have y7' : D.c2 (-7) = 0 := HData.c2_eq_zero _ ⟨by decide, by decide, by decide, by decide,
     by decide⟩
-  rw [c4, solve_eq D hAs hν (by decide)]
+  rw [c4, solve_eq D hAs _]
   simp only [rhs4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
     cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
@@ -2012,7 +2012,7 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
     by decide⟩
   have y7' : D.c2 (-7) = 0 := HData.c2_eq_zero _ ⟨by decide, by decide, by decide, by decide,
     by decide⟩
-  rw [c4, solve_eq D hAs hν (by decide)]
+  rw [c4, solve_eq D hAs _]
   simp only [rhs4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
     cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,
@@ -2797,7 +2797,7 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
     by decide⟩
   have y7' : D.c2 (-7) = 0 := HData.c2_eq_zero _ ⟨by decide, by decide, by decide, by decide,
     by decide⟩
-  rw [c4, solve_eq D hAs hν (by decide)]
+  rw [c4, solve_eq D hAs _]
   simp only [rhs4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c2_m3 hAs hν hC hP, cj_c2_m1 hAs hν hC hP, cj_c2_p1 hAs hν hC hP,
     cj_c2_p3 hAs hν hC hP, cj_c1_neg_one hAs hν hP, cj_c1_one hAs hν hC, cj_c1_three hAs hν hP,

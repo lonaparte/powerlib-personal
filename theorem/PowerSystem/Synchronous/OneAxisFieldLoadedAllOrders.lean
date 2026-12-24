@@ -108,9 +108,7 @@ multiplier of the orbit (real eigenvector, no multiplier of modulus `> 1`)
 (`SmoothAllOrders.smooth_orbit_all_orders`, `SmoothAllOrders.analytic_kappa_low`). -/
 @[tmio M, powerlib_domain] theorem orbit_threshold_all_orders (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
-    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) (hD : 0 < m.Dh)
     (hthr' : (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
         ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
@@ -176,19 +174,19 @@ multiplier of the orbit (real eigenvector, no multiplier of modulus `> 1`)
               ‖μ‖ ≤ 1) := by
   -- the modal data of the machine (`modal_data`)
   obtain ⟨hQP, hPQ, hA0, hsr, hL, hR⟩ :=
-    m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
+    m.modal_data hH hT ha hq hd hω hν hD0 hHopf hσ
   obtain ⟨hre, -⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
-  have hz := m.forced_response hH hT ha hq hd hν hβ hγ
+  have hz := m.forced_response hH hT ha hq hd hν hHopf
   have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
   -- the boundary data on the threshold (`threshold_boundary_data`)
   obtain ⟨-, hs, hbd⟩ :=
-    m.threshold_boundary_data hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr'
-  obtain ⟨hyp, hyd⟩ := m.second_order_response hH hT ha hq hd hν hβ hγ hσ
+    m.threshold_boundary_data hH hT ha hq hd hω hν hD0 hHopf hσ hD hthr'
+  obtain ⟨hyp, hyd⟩ := m.second_order_response hH hT ha hq hd hν hHopf hσ
   have hR2 : (fun t => smDx m.field m.point (m.y2 t) +
       smB2 m.field m.point m.Vh (2 * m.ν) m.z t) = m.R2 :=
     funext (m.R2_eq ha.ne' hq.ne' hH.ne' hT.ne')
   -- `Δ = 0` on `Q = 0`
-  have hΔ := (m.orbit_at_threshold_third hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr' hQ).1
+  have hΔ := (m.orbit_at_threshold_third hH hT ha hq hd hω hν hD0 hHopf hσ hD hthr' hQ).1
   -- the field is analytic
   have hF : AnalyticAt ℝ m.field m.point :=
     ((m.machine 0).contDiff_inputField ha.ne' hq.ne' (n := ω)).contDiffAt.analyticAt
@@ -219,9 +217,9 @@ multiplier of the orbit (real eigenvector, no multiplier of modulus `> 1`)
   -- `κ₂` in harmonic closed form (`third_order_response`, `delta3_harmonic`)
   have hk2h : m.kappa R 2 = -(2 * Real.pi / (2 * m.ν) * CoupledThirdOrder.harmG m.harmData 2 /
       (2 * (m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))))) := by
-    obtain ⟨h3p, h3d⟩ := m.third_order_response hH hT ha hq hd hν hβ hγ hσ
+    obtain ⟨h3p, h3d⟩ := m.third_order_response hH hT ha hq hd hν hHopf hσ
     rw [hk2 m.y3 h3p h3d,
-      (m.delta3_harmonic hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr' hQ).2.2]
+      (m.delta3_harmonic hH hT ha hq hd hω hν hD0 hHopf hσ hD hthr' hQ).2.2]
     have hT0 : 2 * Real.pi / (2 * m.ν) ≠ 0 := by positivity
     rw [sq, mul_assoc, mul_comm (2 * (m.Dh / (4 * m.H) * _)), mul_div_mul_left _ _ hT0]
   refine ⟨R, hRc, ⟨C, r, hr0, hRb'⟩, hRJ, k0, ?_, hk2, hk2h, c, hc, hverd, hflat⟩
@@ -248,9 +246,7 @@ unstable from every initial time; if every `κₖ` vanishes, `−1` is an exact 
 of the orbit with no multiplier of modulus `> 1`. -/
 @[tmio M, powerlib_domain] theorem orbit_doubly_degenerate (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
-    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) (hD : 0 < m.Dh)
     (hthr' : (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
         ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
@@ -303,7 +299,7 @@ of the orbit with no multiplier of modulus `> 1`. -/
               m.shiftMatrix ε t (y t)) (2 * Real.pi / (2 * m.ν)) 0).map (algebraMap ℝ ℂ)),
               ‖μ‖ ≤ 1) := by
   obtain ⟨R, hRc, hRb, hRJ, k0, k1, -, hk2, c, hc, hverd, hflat⟩ :=
-    m.orbit_threshold_all_orders hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr' hQ
+    m.orbit_threshold_all_orders hH hT ha hq hd hω hν hD0 hHopf hσ hD hthr' hQ
   have k2 : m.kappa R 2 = 0 := by rw [hk2, hΔ₃, mul_zero, zero_div, neg_zero]
   refine ⟨R, hRc, hRb, hRJ, k0, k1, k2, c, hc, fun k hk3 hk => hverd k fun j hj => ?_, hflat⟩
   rcases lt_or_ge j 3 with h3 | h3

@@ -107,19 +107,13 @@ private def v3 (p q y : ℂ) : Fin 2 ⊕ Fin 1 → ℂ := Sum.elim ![p, q] ![y]
     rfl
 
 @[tmio T, powerlib_foundation] private theorem solve_eq (D : HData (Fin 1)) {l : ℝ} (hAs : D.As =
-    !![l]) (hν : D.ν ≠ 0) {m : ℤ}
-    (hm : m ≠ 0) (v : Fin 2 ⊕ Fin 1 → ℂ) :
+    !![l]) (m : ℤ) (v : Fin 2 ⊕ Fin 1 → ℂ) :
     D.solve m v = v3 (v ip * ((m : ℂ) - 1)⁻¹ * ci D.ν) (v iq * ((m : ℂ) + 1)⁻¹ * ci D.ν)
       (v iy * rs D.ν l m) := by
-  have hz : I * (m : ℂ) * (D.ν : ℂ) - l ≠ 0 := by
-    intro h; have := congrArg Complex.im h; simp at this
-    rcases this with h1 | h1
-    · exact hm h1
-    · exact hν h1
   funext i; rcases i with k | k
   · fin_cases k <;> simp [v3, HData.solve, ci, div_eq_mul_inv] <;> ring
   · fin_cases k
-    simp [v3, HData.solve, res_one D hAs hz, rs, dotProduct, mul_comm]
+    simp [v3, HData.solve, res_one D hAs m, rs, dotProduct, mul_comm]
 
 @[tmio T, powerlib_foundation] private theorem aS_zero (D : HData (Fin 1)) : aS D 0 = 0 := rfl
 
@@ -596,7 +590,7 @@ set_option maxRecDepth 20000 in
       (0)
       (0)
       (0) := by
-  rw [cS_succ _ 0, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 0, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -627,7 +621,7 @@ set_option maxRecDepth 20000 in
       (-((1 : ℂ) / 8) * ci ν * I * (a : ℂ))
       (0)
       (((1 : ℂ) / 2) * rs ν l (-1) * (a : ℂ) * (ρ : ℂ)) := by
-  rw [cS_succ _ 0, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 0, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -658,7 +652,7 @@ set_option maxRecDepth 20000 in
       (0)
       (((1 : ℂ) / 2) * ci ν * (s : ℂ))
       ((2 : ℂ) * I * rs ν l (1) * (ρ : ℂ) * (s : ℂ)) := by
-  rw [cS_succ _ 0, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 0, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -689,7 +683,7 @@ set_option maxRecDepth 20000 in
       (((1 : ℂ) / 8) * ci ν * I * (a : ℂ))
       (-((1 : ℂ) / 16) * ci ν * I * (a : ℂ))
       (((1 : ℂ) / 2) * rs ν l (3) * (a : ℂ) * (ρ : ℂ)) := by
-  rw [cS_succ _ 0, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 0, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -752,7 +746,7 @@ set_option maxRecDepth 20000 in
       (0)
       (0)
       (0) := by
-  rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 1, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -787,7 +781,7 @@ set_option maxRecDepth 20000 in
       (((1 : ℂ) / 32) * ci ν ^ 2 * (a : ℂ) ^ 2)
       (((1 : ℂ) / 8) * I * (ρ : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν *
        I * rs ν l (-3) * (ρ : ℂ) * (a : ℂ) ^ 2) := by
-  rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 1, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -823,7 +817,7 @@ set_option maxRecDepth 20000 in
       ((a : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 + ((1 : ℂ) / 2) * (a : ℂ) * (b : ℂ) *
        rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 2) * ci ν * rs ν l (-1) * (a : ℂ) * (ρ :
        ℂ) * (s : ℂ)) := by
-  rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 1, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -862,7 +856,7 @@ set_option maxRecDepth 20000 in
        rs ν l (1) ^ 2 * (a : ℂ) ^ 2 - ci ν * I * rs ν l (1) * (ρ : ℂ) * (s : ℂ) ^ 2 + (2 :
        ℂ) * I * (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 32) * ci ν * I
        * rs ν l (1) * (ρ : ℂ) * (a : ℂ) ^ 2) := by
-  rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 1, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -900,7 +894,7 @@ set_option maxRecDepth 20000 in
       (((1 : ℂ) / 2) * (a : ℂ) * (b : ℂ) * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 2) * (a
        : ℂ) * (ρ : ℂ) * (s : ℂ) * rs ν l (3) ^ 2 - ((1 : ℂ) / 8) * ci ν * rs ν l (3) * (a :
        ℂ) * (ρ : ℂ) * (s : ℂ)) := by
-  rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 1, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -934,7 +928,7 @@ set_option maxRecDepth 20000 in
       (-((1 : ℂ) / 256) * ci ν ^ 2 * (a : ℂ) ^ 2)
       (((1 : ℂ) / 384) * ci ν ^ 2 * (a : ℂ) ^ 2)
       (((1 : ℂ) / 32) * ci ν * I * rs ν l (5) * (ρ : ℂ) * (a : ℂ) ^ 2) := by
-  rw [cS_succ _ 1, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 1, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1018,7 +1012,7 @@ set_option maxRecDepth 20000 in
       (((3 : ℂ) / 2048) * I * ci ν ^ 3 * (a : ℂ) ^ 3)
       (-((1 : ℂ) / 128) * ci ν * (ρ : ℂ) * rs ν l (-5) ^ 2 * (a : ℂ) ^ 3 + ((5 : ℂ) / 512) *
        rs ν l (-5) * (ρ : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 3) := by
-  rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 2, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1067,7 +1061,7 @@ set_option maxRecDepth 20000 in
        (-1) * (b : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 32) * ci ν
        * I * (ρ : ℂ) * (s : ℂ) * rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * I *
        rs ν l (-1) * rs ν l (-3) * (b : ℂ) * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
-  rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 2, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1120,7 +1114,7 @@ set_option maxRecDepth 20000 in
        (1) * (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 4) *
        ci ν * (a : ℂ) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 4) *
        ci ν * rs ν l (1) * rs ν l (-1) * (a : ℂ) * (b : ℂ) * (s : ℂ) * (ρ : ℂ) ^ 2) := by
-  rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 2, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1176,7 +1170,7 @@ set_option maxRecDepth 20000 in
        rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 16) * ci ν * I * rs ν l (1) *
        rs ν l (-1) * (b : ℂ) * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * I * rs ν
        l (1) * rs ν l (3) * (b : ℂ) * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
-  rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 2, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1237,7 +1231,7 @@ set_option maxRecDepth 20000 in
        ℂ) * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 - ((1 : ℂ) / 2) * ci ν * (a : ℂ) * (b : ℂ) * (s :
        ℂ) * rs ν l (3) ^ 2 * (ρ : ℂ) ^ 2 + ((1 : ℂ) / 4) * ci ν * rs ν l (1) * rs ν l (3) *
        (a : ℂ) * (b : ℂ) * (s : ℂ) * (ρ : ℂ) ^ 2) := by
-  rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 2, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1284,7 +1278,7 @@ set_option maxRecDepth 20000 in
        ((1 : ℂ) / 32) * ci ν * I * (ρ : ℂ) * (s : ℂ) * rs ν l (5) ^ 2 * (a : ℂ) ^ 2 + ((1 :
        ℂ) / 384) * I * rs ν l (5) * (ρ : ℂ) * (s : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) /
        32) * ci ν * I * rs ν l (3) * rs ν l (5) * (b : ℂ) * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
-  rw [cS_succ _ 2, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 2, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1462,7 +1456,7 @@ set_option maxRecDepth 20000 in
        - ((1 : ℂ) / 8) * ci ν * I * rs ν l (-3) * (b : ℂ) * (s : ℂ) * rs ν l (-1) ^ 2 * (a :
        ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 32) * ci ν * I * rs ν l (-1) * (b : ℂ) * (s : ℂ) *
        rs ν l (-3) ^ 2 * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
-  rw [cS_succ _ 3, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 3, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1572,7 +1566,7 @@ set_option maxRecDepth 20000 in
        : ℂ) ^ 3 + ((1 : ℂ) / 4) * ci ν * rs ν l (-1) * (a : ℂ) * (b : ℂ) * rs ν l (1) ^ 2 *
        (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 + ((1 : ℂ) / 4) * ci ν * rs ν l (-1) * (a : ℂ) * (s : ℂ) *
        rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 3) := by
-  rw [cS_succ _ 3, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 3, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1680,7 +1674,7 @@ set_option maxRecDepth 20000 in
        16) * ci ν * I * rs ν l (3) * (b : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (a : ℂ) ^ 2 * (ρ :
        ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * I * rs ν l (1) * (b : ℂ) * (s : ℂ) * rs ν l (3) ^ 2
        * (a : ℂ) ^ 2 * (ρ : ℂ) ^ 2) := by
-  rw [cS_succ _ 3, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 3, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
@@ -1806,7 +1800,7 @@ set_option maxRecDepth 20000 in
        4) * ci ν * rs ν l (3) * (a : ℂ) * (b : ℂ) * rs ν l (1) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^
        2 + ((1 : ℂ) / 4) * ci ν * rs ν l (3) * (a : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ)
        ^ 2 * (ρ : ℂ) ^ 3) := by
-  rw [cS_succ _ 3, solve_eq _ rfl (by rw [sr_ν]; exact hν) (by decide)]
+  rw [cS_succ _ 3, solve_eq _ rfl _]
   refine eq_v3 ?_ ?_ ?_
   · sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,

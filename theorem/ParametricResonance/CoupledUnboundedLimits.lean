@@ -82,7 +82,7 @@ open scoped Matrix.Norms.Operator
 open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj norm_modal_le)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
-open CoupledThirdOrder (grade0 coupledDataN physCoupledN)
+open CoupledThirdOrder (grade0 coupledDataN physCoupledN modalConj)
 open CoupledSecondCoeffs (fourierHat integral_coeff fourierHat_tendsto continuous_solve)
 open CoupledUnboundedCoeffs (kx coeffs_uniform cG_uniform exists_weight_bound)
 
@@ -173,8 +173,7 @@ then `∑_{h∈S} ‖modU (Q Mₕ P) modV‖² ≤ (c n² β)²` with `c = ‖mo
 @[tmio T, powerlib_foundation] private theorem sum_modal_sq_le (P : Matrix X (Fin 2 ⊕ Y) ℝ)
     (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (S : Finset ℤ) (M : ℤ → Matrix X X ℂ) {β : ℝ}
     (hM : ∀ i j, ∑ h ∈ S, ‖M h i j‖ ^ 2 ≤ β ^ 2) :
-    ∑ h ∈ S, ‖(modU * (Q.map (algebraMap ℝ ℂ) * M h * P.map (algebraMap ℝ ℂ)) * modV :
-      Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ ^ 2 ≤
+    ∑ h ∈ S, ‖modalConj P Q (M h)‖ ^ 2 ≤
       (‖(modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ * ‖Q.map (algebraMap ℝ ℂ)‖ *
         ‖P.map (algebraMap ℝ ℂ)‖ * ‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ *
           (Fintype.card X : ℝ) ^ 2 * β) ^ 2 := by
@@ -191,8 +190,7 @@ then `∑_{h∈S} ‖modU (Q Mₕ P) modV‖² ≤ (c n² β)²` with `c = ‖mo
     have h' : ((Finset.univ.sup fun i => ∑ j, ‖A i j‖₊ : NNReal) : ℝ) ≤
         ((∑ i, ∑ j, ‖A i j‖₊ : NNReal) : ℝ) := by exact_mod_cast h
     exact h'.trans (le_of_eq (by simp))
-  have h1 : ∀ h, ‖(modU * (Q.map (algebraMap ℝ ℂ) * M h * P.map (algebraMap ℝ ℂ)) * modV :
-      Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ ≤ c * ∑ i, ∑ j, ‖M h i j‖ := by
+  have h1 : ∀ h, ‖modalConj P Q (M h)‖ ≤ c * ∑ i, ∑ j, ‖M h i j‖ := by
     intro h
     calc _ ≤ ‖(modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ * (‖Q.map (algebraMap ℝ ℂ)‖ *
           ‖M h‖ * ‖P.map (algebraMap ℝ ℂ)‖) * ‖(modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖ :=
@@ -229,14 +227,13 @@ then `∑_{h∈S} ‖modU (Q Mₕ P) modV‖² ≤ (c n² β)²` with `c = ‖mo
     (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ) (ω : ℝ) (A0' : Matrix X X ℝ)
     (A1 : Matrix X X ℂ) (L : ℕ) (Rh : ℕ → ℤ → Matrix X X ℂ) (n : ℕ) (h : ℤ) :
     kx (physCoupledN P Q As ω A0' A1 L Rh) (n + 1) h =
-      modU * (Q.map (algebraMap ℝ ℂ) * (if h ∈ hR L then Rh n h else 0) *
-        P.map (algebraMap ℝ ℂ)) * modV ∧
+      modalConj P Q (if h ∈ hR L then Rh n h else 0) ∧
     (1 ≤ L → kx (physCoupledN P Q As ω A0' A1 L Rh) 0 h =
       kx (physCoupledN P Q As ω A0' A1 1 0) 0 h) := by
   refine ⟨?_, fun hL => ?_⟩
   · simp only [kx, physCoupledN, coupledDataN, Nat.add_one_ne_zero, ite_false,
       Nat.add_sub_cancel]
-    split_ifs <;> simp
+    split_ifs <;> simp [modalConj]
   · simp only [kx, physCoupledN, coupledDataN, ite_true]
     by_cases h1 : h ∈ hR 1
     · rw [ite_eq_left (hR_mono hL h1), ite_eq_left h1]
@@ -411,11 +408,8 @@ convergence, Bessel's bound for the limits, and the bound of the modal map). -/
       (Fintype.card X : ℝ) ^ 2 with hc
   have hc0 : 0 ≤ c := by positivity
   have hsub : ∀ A A' : Matrix X X ℂ,
-      (modU * (Q.map (algebraMap ℝ ℂ) * A * P.map (algebraMap ℝ ℂ)) * modV :
-        Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) -
-      modU * (Q.map (algebraMap ℝ ℂ) * A' * P.map (algebraMap ℝ ℂ)) * modV =
-      modU * (Q.map (algebraMap ℝ ℂ) * (A - A') * P.map (algebraMap ℝ ℂ)) * modV := by
-    intro A A'; simp only [Matrix.mul_sub, Matrix.sub_mul]
+      modalConj P Q A - modalConj P Q A' = modalConj P Q (A - A') := by
+    intro A A'; simp only [modalConj, Matrix.mul_sub, Matrix.sub_mul]
   set G1 := physCoupledN P Q As ω A0' A1 1 0 with hG1
   set K0 := ∑ h ∈ hR 1, ‖kx G1 0 h‖ ^ 2 with hK0
   have hG0 : ∀ S : Finset ℤ, ∑ h ∈ S, ‖kx G1 0 h‖ ^ 2 ≤ K0 := sum_sq_le_of_supp fun h hh => by
@@ -663,7 +657,7 @@ def physCoupledI (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X �
     (ω : ℝ) (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (Rh : ℕ → ℤ → Matrix X X ℂ) : IData Y :=
   ⟨ω / 2, As, fun g h => if g = 0 then grade0 (coreData ω As (Q.map (algebraMap ℝ ℂ) * A1 *
     P.map (algebraMap ℝ ℂ)) (Q * A0' * P)) h else
-      modU * (Q.map (algebraMap ℝ ℂ) * Rh (g - 1) h * P.map (algebraMap ℝ ℂ)) * modV⟩
+      modalConj P Q (Rh (g - 1) h)⟩
 
 /-- **Unbounded harmonic order: every coefficient converges, with explicit limits.** Let
 `Rᵐₙ(t) = ∑_{|h| ≤ Lₘ} e^{jhωt} R̂ᵐ_{n,h}` (`Lₘ ≥ 1`, unbounded allowed) approximate the first

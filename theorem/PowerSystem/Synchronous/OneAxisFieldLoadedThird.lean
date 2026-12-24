@@ -42,7 +42,7 @@ every piece in closed form in the machine data:
 
 Scope.
 * The loaded one-axis machine of `OneAxisFieldLoaded` (`X'_d + X_e ≠ 0`, `X_q + X_e ≠ 0`,
-  `H ≠ 0`, `T'_{d0} ≠ 0` for the jets; the Hopf point `hβ`, `hγ`, `σ > 0`, `ν > 0` for `y₃`; the
+  `H ≠ 0`, `T'_{d0} ≠ 0` for the jets; the Hopf point `IsHopf`, `σ > 0`, `ν > 0` for `y₃`; the
   hypotheses of `orbit_at_threshold_third` for `Δ₃`).
 * `harmG G 2` as an explicit composition of modal amplitudes, with no recursion left:
   `Loaded.harmG_two_loaded` (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwo.lean`).
@@ -415,19 +415,17 @@ def y3 (t : ℝ) : Fin 3 → ℝ :=
 `orbit_at_threshold_third` it is the only one. -/
 @[tmio M, powerlib_domain] theorem third_order_response (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
-    (hσ : 0 < m.sigma) :
+    (hHopf : m.IsHopf) (hσ : 0 < m.sigma) :
     (∀ t, m.y3 (t + 2 * Real.pi / (2 * m.ν)) = m.y3 t) ∧
     ∀ t, HasDerivAt m.y3 (matX m.field m.point *ᵥ m.y3 t +
       ForcedOrbitThird.smH3 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z m.y2 t) t := by
   have hA := m.matX_point ha.ne' hq.ne' hH.ne' hT.ne'
   have hν2 : 0 < m.ν ^ 2 := by positivity
-  have hc0 := m.hopfChar_ne hH hT ha hd hβ hγ hσ 0 (by simpa using hν2.ne)
+  have hc0 := m.hopfChar_ne hH hT ha hd hHopf hσ 0 (by simpa using hν2.ne)
   rw [Complex.ofReal_zero, zero_mul] at hc0
-  have hc1 := m.hopfChar_ne hH hT ha hd hβ hγ hσ (2 * m.ν) (by nlinarith)
-  have hc2 := m.hopfChar_ne hH hT ha hd hβ hγ hσ (2 * (2 * m.ν)) (by nlinarith)
-  have hc3 := m.hopfChar_ne hH hT ha hd hβ hγ hσ (3 * (2 * m.ν)) (by nlinarith)
+  have hc1 := m.hopfChar_ne hH hT ha hd hHopf hσ (2 * m.ν) (by nlinarith)
+  have hc2 := m.hopfChar_ne hH hT ha hd hHopf hσ (2 * (2 * m.ν)) (by nlinarith)
+  have hc3 := m.hopfChar_ne hH hT ha hd hHopf hσ (3 * (2 * m.ν)) (by nlinarith)
   have k0 := HopfThree.hopf_res hc0 (fun j => ((m.h3c j : ℝ) : ℂ))
   rw [zero_smul, zero_sub] at k0
   have h₀ : matX m.field m.point *ᵥ m.v0 = -m.h3c := by
@@ -565,9 +563,7 @@ third-order response `y₃ = y3` (`third_order_response`) and the graded harmoni
 `CoupledAllOrders.harmG_pairs`). -/
 @[tmio M, powerlib_domain] theorem delta3_harmonic (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
-    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) (hD : 0 < m.Dh)
     (hthr' : (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
         ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
@@ -583,12 +579,12 @@ third-order response `y₃ = y3` (`third_order_response`) and the graded harmoni
       (2 * Real.pi / (2 * m.ν)) ^ 2 * CoupledThirdOrder.harmG m.harmData 2 := by
   -- the modal data of the machine (`modal_data`)
   obtain ⟨hQP, hPQ, hA0, hsr, -, -⟩ :=
-    m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
+    m.modal_data hH hT ha hq hd hω hν hD0 hHopf hσ
   have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
   -- the threshold `|g/2|² = |λ₁|²` and the boundary data (`threshold_boundary_data`)
   obtain ⟨-, hs, hbd⟩ :=
-    m.threshold_boundary_data hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr'
-  have hΔ := (m.orbit_at_threshold_third hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr' hQ).1
+    m.threshold_boundary_data hH hT ha hq hd hω hν hD0 hHopf hσ hD hthr'
+  have hΔ := (m.orbit_at_threshold_third hH hT ha hq hd hω hν hD0 hHopf hσ hD hthr' hQ).1
   -- the remainders as trigonometric polynomials of degree `3` in `2νt`
   have hm0 : ∀ t, TwoToOne.modReal (0 : Matrix (Fin 3) (Fin 3) ℂ) (3 * (2 * m.ν)) t = 0 :=
     fun t => by ext i j; simp [TwoToOne.modReal, NormalForm.pumpRe]

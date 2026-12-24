@@ -161,20 +161,18 @@ def uamp (j : Fin 3) : Fin 5 → ℂ := ![((m.u0 j : ℝ) : ℂ), m.u1 j, m.u2 j
 `p(s) = (s² + ν²)(s + σ)` vanishes at none of `0`, `2jν`, `4jν`, `6jν`, `8jν`). -/
 @[tmio M, powerlib_domain] theorem fourth_order_response (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hν : 0 < m.ν)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
-    (hσ : 0 < m.sigma) :
+    (hHopf : m.IsHopf) (hσ : 0 < m.sigma) :
     (∀ t, m.y4 (t + 2 * Real.pi / (2 * m.ν)) = m.y4 t) ∧
     ∀ t, HasDerivAt m.y4 (matX m.field m.point *ᵥ m.y4 t +
       ForcedOrbitFourth.smH4 m.field m.point m.Vh (2 * m.ν) m.shiftMatrix m.z m.y2 m.y3 t) t := by
   have hA := m.matX_point ha.ne' hq.ne' hH.ne' hT.ne'
   have hν2 : 0 < m.ν ^ 2 := by positivity
-  have hc0 := m.hopfChar_ne hH hT ha hd hβ hγ hσ 0 (by simpa using hν2.ne)
+  have hc0 := m.hopfChar_ne hH hT ha hd hHopf hσ 0 (by simpa using hν2.ne)
   rw [Complex.ofReal_zero, zero_mul] at hc0
-  have hc1 := m.hopfChar_ne hH hT ha hd hβ hγ hσ (2 * m.ν) (by nlinarith)
-  have hc2 := m.hopfChar_ne hH hT ha hd hβ hγ hσ (2 * (2 * m.ν)) (by nlinarith)
-  have hc3 := m.hopfChar_ne hH hT ha hd hβ hγ hσ (3 * (2 * m.ν)) (by nlinarith)
-  have hc4 := m.hopfChar_ne hH hT ha hd hβ hγ hσ (4 * (2 * m.ν)) (by nlinarith)
+  have hc1 := m.hopfChar_ne hH hT ha hd hHopf hσ (2 * m.ν) (by nlinarith)
+  have hc2 := m.hopfChar_ne hH hT ha hd hHopf hσ (2 * (2 * m.ν)) (by nlinarith)
+  have hc3 := m.hopfChar_ne hH hT ha hd hHopf hσ (3 * (2 * m.ν)) (by nlinarith)
+  have hc4 := m.hopfChar_ne hH hT ha hd hHopf hσ (4 * (2 * m.ν)) (by nlinarith)
   have k0 := HopfThree.hopf_res hc0 (fun j => ((m.h4c j : ℝ) : ℂ))
   rw [zero_smul, zero_sub] at k0
   have h₀ : matX m.field m.point *ᵥ m.u0 = -m.h4c := by

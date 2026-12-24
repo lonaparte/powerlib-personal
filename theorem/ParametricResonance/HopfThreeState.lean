@@ -40,9 +40,9 @@ Results.
   `hopf_damping` — the action of the `(1, 1)` entry on the pair.
 * `hopfChar`, `hopfRes`, `hopf_res`, `hopfChar_eq` — the characteristic polynomial and the
   resolvent.
-* `hopf_closed`, `hopfChar_closed`, `hopfRes_closed` — the eigen-data, the forced response, the
-  characteristic polynomial and the resolvent in real rectangular form at a Hopf point with field
-  pole `−s`.
+* `hopf_closed`, `hopfForced_closed`, `hopfChar_closed`, `hopfRes_closed` — the eigen-data, the
+  forced response, the characteristic polynomial and the resolvent in real rectangular form at
+  a Hopf point with field pole `−s`.
 
 Corrections.
 None.
@@ -259,13 +259,29 @@ def hopfRes (w a b c d e : ℝ) (s : ℂ) (v : Fin 3 → ℂ) : Fin 3 → ℂ :=
   have h2 : w * (a * e - c * d) = -((-s - e) + e) * ν ^ 2 := by linear_combination e * ha - hd
   rw [hopfChar_eq h1 h2]; push_cast; ring
 
+/-- **The forced response of the Hopf core in real rectangular form.** For
+`w a = (−s − e)e − ν²` (`b = −s − e`) and `ν ≠ 0`, `hopfForced` (input `V`) has the real and
+imaginary parts below, with `a` eliminated (no condition on `c`, `d`). -/
+@[tmio T, powerlib_foundation] theorem hopfForced_closed {w a c e s ν : ℝ} (hν : ν ≠ 0)
+    (ha : w * a = (-s - e) * e - ν ^ 2) (V : ℝ) :
+    hopfForced w a (-s - e) c e ν (V : ℂ) = ![((-V*c*s*w/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((2*V*c*w/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I, ((-4*V*c/(3*(4*ν^2 + s^2)) : ℝ) : ℂ) +
+      ((-2*V*c*s/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I, ((-V*(e^2*s + 4*e*ν^2 + e*s^2 +
+      ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2 + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ)
+      : ℂ) * I] := by
+  have h4 : 4 * ν ^ 2 + s ^ 2 ≠ 0 := by positivity
+  have hwa : (w : ℂ) * a = (((-s - e) * e - ν ^ 2 : ℝ) : ℂ) := by rw [← ha]; push_cast; ring
+  simp only [hopfForced, hwa]
+  funext k; fin_cases k <;> apply Complex.ext <;>
+    simp [Complex.div_re, Complex.div_im, Complex.normSq, pow_two] <;> field_simp <;> ring
+
 /-- **The Hopf-core eigen-data in real rectangular form.** At a Hopf point written as
-`w a = (−s − e)e − ν²`, `w c d = −(e + s)(e² + ν²)` (`b = −s − e`, field pole `−s`, `s > 0`,
-`e + s ≠ 0`), `c ≠ 0` and the vectors `hopfRight`, `hopfLeft`, `hopfFieldRight`,
-`hopfFieldLeft` and the forced response `hopfForced` (input `V`) have the real and imaginary
-parts below, with `d` and `a` eliminated. -/
+`w a = (−s − e)e − ν²`, `w c d = −(e + s)(e² + ν²)` (`b = −s − e`, field pole `−s`,
+`e + s ≠ 0`, `ν ≠ 0`), `c ≠ 0` and the vectors `hopfRight`, `hopfLeft`, `hopfFieldRight`,
+`hopfFieldLeft` and the forced response `hopfForced` (input `V`, `hopfForced_closed`) have the
+real and imaginary parts below, with `d` and `a` eliminated. -/
 @[tmio T, powerlib_foundation] theorem hopf_closed {w a c d e s ν : ℝ} (hw : w ≠ 0)
-    (hν : 0 < ν) (hs : 0 < s) (hes : e + s ≠ 0) (ha : w * a = (-s - e) * e - ν ^ 2)
+    (hν : ν ≠ 0) (hes : e + s ≠ 0) (ha : w * a = (-s - e) * e - ν ^ 2)
     (hd : w * c * d = -(e + s) * (e ^ 2 + ν ^ 2)) (V : ℝ) :
     c ≠ 0 ∧
     hopfRight w d e ν = ![((-e*w : ℝ) : ℂ) + ((ν*w : ℝ) : ℂ) * I, ((-ν^2 : ℝ) : ℂ) + ((-e*ν : ℝ) :
@@ -281,7 +297,8 @@ parts below, with `d` and `a` eliminated. -/
       ((-2*V*c*s/(3*ν*(4*ν^2 + s^2)) : ℝ) : ℂ) * I, ((-V*(e^2*s + 4*e*ν^2 + e*s^2 +
       ν^2*s)/(3*ν^2*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-2*V*(-e^2 + 3*ν^2 + s^2)/(3*ν*(4*ν^2 + s^2)) : ℝ)
       : ℂ) * I] := by
-  have hν0 : ν ≠ 0 := hν.ne'
+  have hν0 : ν ≠ 0 := hν
+  have hF := hopfForced_closed (c := c) hν ha V
   have he2 : e ^ 2 + ν ^ 2 ≠ 0 := by positivity
   have hc : c ≠ 0 := by
     rintro rfl
@@ -293,7 +310,7 @@ parts below, with `d` and `a` eliminated. -/
   have hn : ν ^ 2 + s ^ 2 ≠ 0 := by positivity
   have h4 : 4 * ν ^ 2 + s ^ 2 ≠ 0 := by positivity
   have hes' : -e - s ≠ 0 := by intro h; apply hes; linarith
-  refine ⟨hc, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨hc, ?_, ?_, ?_, ?_, hF⟩
   · funext k; fin_cases k
     · apply Complex.ext
       · simp [hopfRight]; ring
@@ -309,9 +326,6 @@ parts below, with `d` and `a` eliminated. -/
   · funext k; fin_cases k <;> simp [hopfFieldRight] <;> field_simp <;> ring
   · have hb : -s - e ≠ 0 := by intro h; apply hes; linarith
     funext k; fin_cases k <;> simp [hopfFieldLeft] <;> field_simp <;> ring
-  · funext k; fin_cases k <;> apply Complex.ext <;>
-      simp [hopfForced, Complex.div_re, Complex.div_im, Complex.normSq, pow_two] <;>
-        field_simp <;> ring
 
 /-- **The resolvent of the Hopf core in real rectangular form.** At the Hopf point of
 `hopf_closed` (`c ≠ 0`) and for `v` with `v₀ = 0`, the components `0` and `2` of

@@ -111,24 +111,22 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
 `qHD = 14929920 ν¹⁴ s² (s² + ν²)⁵ (s² + 4ν²)³ (s² + 9ν²)² (s² + 16ν²)`. -/
 @[tmio M, powerlib_domain] theorem harmG_two_closed (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
-    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) :
     harmG m.harmData 2 =
       qHR m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν (m.K1δ / (2 * m.H))
           (m.K1E / (2 * m.H)) (m.K4δ / m.Td0) (m.K1δδ / (2 * m.H)) (m.K1δE / (2 * m.H))
           (m.K4δδ / m.Td0) (m.K1δδδ / (2 * m.H)) (m.Dh / (2 * m.H)) (m.Vh / m.Td0) /
         qHD m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau) m.sigma m.ν := by
-  obtain ⟨-, -, hes0, hD, hc0⟩ := m.hopf_reduced hH hT ha hd hν hD0 hβ hγ
+  obtain ⟨-, -, hes0, hD, hc0⟩ := m.hopf_reduced hH hT ha hd hν hD0 hHopf
   have hdp : -m.K4 / m.Td0 = -(-1 / m.tau + m.sigma) * ((-1 / m.tau) ^ 2 + m.ν ^ 2) /
       (m.ω₀ * (-m.K2 / (2 * m.H))) := by
     simp only [tau]; rw [eq_div_iff (mul_ne_zero hω.ne' hc0)]; linear_combination hD
   replace hes0 : -1 / m.tau + m.sigma ≠ 0 := hes0
-  obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  have hzv := m.z_closed hH hT ha hd hω hν hβ hσ
-  have hR3c := m.R3c_closed hH hT ha hd hω hν hD0 hβ hγ hσ
-  have hR3f := m.R3f_closed hH hT ha hd hω hν hD0 hβ hγ hσ
+  obtain ⟨hw0v, hw1v, hw2v, -⟩ := m.response_closed hH hT ha hd hω hν hD0 hHopf hσ
+  have hzv := m.z_closed hH hT ha hd hν hHopf.1
+  have hR3c := m.R3c_closed hH hT ha hd hω hν hD0 hHopf hσ
+  have hR3f := m.R3f_closed hH hT ha hd hω hν hD0 hHopf hσ
   have hA1 := m.smA1_point ha.ne' hq.ne' hH.ne' hT.ne' m.z
   have huv : m.leftVec = hopfLeft m.ω₀ (-m.sigma - -1 / m.tau) (-m.K2 / (2 * m.H)) (-1 / m.tau) m.ν
       := by
@@ -165,9 +163,9 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
   simp only [← hcv, ← hev, ← hαv, ← hβv, ← hγv, ← hα₂v, ← hβ₂v, ← hγ₂v, ← hα₃v, ← hkv, ← hVv, ← hwv,
       ← hsv, ← hνv] at hc0 hes0 hw0v hw1v hw2v hzv hR3c hR3f huv hlv hrv hpv hν0 hs0 hw0 ⊢
   have L_u1 := leaf_u1 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 hs0 hw0 hes0
-  have L_u2 := leaf_u2 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 hs0 hw0 hc0 hes0
+  have L_u2 := leaf_u2 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 hw0 hc0 hes0
   have L_l1 := leaf_l1 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 hs0 hw0 hes0
-  have L_l2 := leaf_l2 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 hs0 hw0 hc0 hes0
+  have L_l2 := leaf_l2 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 hw0 hc0 hes0
   have L_r0 := leaf_r0 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 hs0 hw0 hes0
   have L_r1 := leaf_r1 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 hs0 hes0
   have L_r2 := leaf_r2 w c e s ν α β γ α₂ β₂ γ₂ α₃ k V hν0 hs0 hw0 hc0 hes0

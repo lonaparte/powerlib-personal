@@ -18,7 +18,7 @@ checks them against each other in Lean.
   functions of the entries, `ν` and `l`. Both sides are `harmK 4` of the harmonic data
   `(ν, [l], C, P, M)` (`ModalFifthOrder.fifthK_resolvent_form`,
   `ThreeStateFifthOrderGeneral.fifthK_closed_form`); the `1 × 1` resolvents are
-  `ModalFourthOneMode.res_one_mode` (at `m = 0`, `l = 0` both resolvents are `0`).
+  `ThreeStateThirdOrder.res_one` (at `m = 0`, `l = 0` both resolvents are `0`).
 
 Scope.
 * Generic mathematics: one real stable mode, `ν ≠ 0`, real harmonic data.
@@ -29,7 +29,7 @@ Scope.
 Source: the wave-14 question of this library (a cross-check of the two fifth-order evaluations,
 left open by the report of `theorem/ParametricResonance/ModalFifthOrder.lean`);
 `ModalFifthOrder.fifthK_resolvent_form`, `ThreeStateFifthOrderGeneral.fifthK_closed_form`,
-`ModalFourthOneMode.res_one_mode` (`theorem/ParametricResonance/ModalFifthOrder.lean`,
+`ThreeStateThirdOrder.res_one` (`theorem/ParametricResonance/ModalFifthOrder.lean`,
 `theorem/ParametricResonance/ThreeStateFifthOrderGeneral.lean`,
 `theorem/ParametricResonance/ModalFourthOneMode.lean`).
 
@@ -63,7 +63,7 @@ For `ν ≠ 0`, a real `l` and modal matrices `C`, `P`, `M` on `Fin 2 ⊕ Fin 1`
     (hP : ∀ i j, star (P i j) = M (swapS i) (swapS j)) :
     resFifthK ν (fun m => !![rs ν l m]) C P M = closedFifthK ν l C P M := by
   set D : HData (Fin 1) := ⟨ν, !![l], C, P, M⟩
-  have hR : D.res = fun m => !![rs ν l m] := ModalFourthOneMode.res_one_mode D rfl
+  have hR : D.res = fun m => !![rs ν l m] := funext (ThreeStateThirdOrder.res_one D rfl)
   rw [← hR, ← fifthK_resolvent_form D hC hP]
   exact fifthK_closed_form (D := D) rfl hν hC hP
 

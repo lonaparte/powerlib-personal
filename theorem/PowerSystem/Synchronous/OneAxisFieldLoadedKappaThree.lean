@@ -71,11 +71,11 @@ namespace Loaded
 
 variable (m : Loaded)
 
-/-- The harmonic data `R̂` of the remainders with `|h| ≤ 4`: grade `0` the harmonics of `A₂`,
-grade `1` those of `A₃`, grade `2` those of `A₄` (`CoupledOrbitMixed.trigCoeffs4`). -/
+/-- The harmonic data `R̂` of the remainders with `|h| ≤ 4`: grades `0`, `1` the harmonics `Rh` of
+`A₂`, `A₃` (`|h| ≤ 3`, `CoupledOrbitMixed.trigCoeffs4_zero`), grade `2` those of `A₄`
+(`CoupledOrbitMixed.trigCoeffs4`). -/
 def Rh4 (n : ℕ) : ℤ → Matrix (Fin 3) (Fin 3) ℂ :=
-  if n = 0 then CoupledOrbitMixed.trigCoeffs4 m.R2c m.R2f m.R2s 0 0
-  else if n = 1 then CoupledOrbitMixed.trigCoeffs4 m.R3c m.R3f m.R3s m.R3t 0
+  if n ≤ 1 then m.Rh n
   else CoupledOrbitMixed.trigCoeffs4 m.R4c (m.r4Mat 1) (m.r4Mat 2) (m.r4Mat 3) (m.r4Mat 4)
 
 /-- The graded harmonic recursion of the loaded machine with the remainders `A₂`, `A₃`, `A₄`
@@ -110,9 +110,7 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
 `k = 1, 2, 3`, `orbit_doubly_degenerate`). -/
 @[tmio M, powerlib_domain] theorem kappa3_harmonic (hH : 0 < m.H) (hT : 0 < m.Td0)
     (ha : 0 < m.Xd' + m.Xe) (hq : 0 < m.Xq + m.Xe) (hd : 0 < m.Xd + m.Xe) (hω : 0 < m.ω₀)
-    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0)
-    (hβ : m.ν ^ 2 = m.ω₀ * m.K1 / (2 * m.H) + m.D0 / (2 * m.H * m.tau))
-    (hγ : m.ω₀ * (m.K1 - m.K2 * m.K3 * m.K4) / (2 * m.H * m.tau) = m.sigma * m.ν ^ 2)
+    (hν : 0 < m.ν) (hD0 : m.D0 ≠ 0) (hHopf : m.IsHopf)
     (hσ : 0 < m.sigma) (hD : 0 < m.Dh)
     (hthr' : (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * (m.K2 / (2 * m.H)) ^ 2 *
         ((m.ω₀ * (m.K1δ / (2 * m.H)) - 3 * (Real.cos m.δ0 / Real.sin m.δ0) *
@@ -162,19 +160,19 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
                   m.point.2 + ε * (m.Vh * Real.cos (2 * m.ν * t))) + ε • (m.shiftMatrix *ᵥ v))
                   (Icc s t) ∧ ‖x s - y s‖ < δ ∧ η ≤ ‖x t - y t‖) := by
   obtain ⟨R, hRc, ⟨C, r, hr0, hRb⟩, hRJ, k0, k1, k2, c, hc, hverd, -⟩ :=
-    m.orbit_doubly_degenerate hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr' hQ hΔ₃
+    m.orbit_doubly_degenerate hH hT ha hq hd hω hν hD0 hHopf hσ hD hthr' hQ hΔ₃
   -- the modal data of the machine (`modal_data`)
-  obtain ⟨hQP, hPQ, hA0, hsr, hL, hR⟩ := m.modal_data hH hT ha hq hd hω hν hD0 hβ hγ hσ
+  obtain ⟨hQP, hPQ, hA0, hsr, hL, hR⟩ := m.modal_data hH hT ha hq hd hω hν hD0 hHopf hσ
   obtain ⟨hre, -⟩ := m.shift_norm_sq hω.ne' hν.ne' hσ
-  have hz := m.forced_response hH hT ha hq hd hν hβ hγ
+  have hz := m.forced_response hH hT ha hq hd hν hHopf
   have hω2 : (0 : ℝ) < 2 * m.ν := by positivity
   have hτ := m.tau_pos hT ha hd
   have hF : AnalyticAt ℝ m.field m.point :=
     ((m.machine 0).contDiff_inputField ha.ne' hq.ne' (n := ω)).contDiffAt.analyticAt
   obtain ⟨Minv, hML, hMR⟩ := ForcedOrbit.exists_minv_of_modal hω2 hPQ hQP _ hA0 hsr
-  obtain ⟨hyp, hyd⟩ := m.second_order_response hH hT ha hq hd hν hβ hγ hσ
-  obtain ⟨h3p, h3d⟩ := m.third_order_response hH hT ha hq hd hν hβ hγ hσ
-  obtain ⟨h4p, h4d⟩ := m.fourth_order_response hH hT ha hq hd hν hβ hγ hσ
+  obtain ⟨hyp, hyd⟩ := m.second_order_response hH hT ha hq hd hν hHopf hσ
+  obtain ⟨h3p, h3d⟩ := m.third_order_response hH hT ha hq hd hν hHopf hσ
+  obtain ⟨h4p, h4d⟩ := m.fourth_order_response hH hT ha hq hd hν hHopf hσ
   obtain ⟨hR0, hR1, hR2⟩ := ForcedOrbitFourth.jacobian_coeff_four hF m.field_point hω2
     m.shiftMatrix hML hMR hz hyp hyd h3p h3d h4p h4d hr0 hRb hRJ
   have hR0' : R 0 = m.R2 := by
@@ -191,14 +189,14 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
           TwoToOne.modReal m.R2s (2 * (2 * m.ν)) t + TwoToOne.modReal 0 (3 * (2 * m.ν)) t +
           TwoToOne.modReal 0 (4 * (2 * m.ν)) t := by
         rw [hm0, hm0, add_zero, add_zero, hR0', m.R2_harmonic]
-      rw [e, CoupledOrbitMixed.trig_four]
+      rw [e, CoupledOrbitMixed.trig_four, CoupledOrbitMixed.trigCoeffs4_zero]
       rfl
     · have e : R 1 t = m.R3c + TwoToOne.modReal m.R3f (2 * m.ν) t +
           TwoToOne.modReal m.R3s (2 * (2 * m.ν)) t + TwoToOne.modReal m.R3t (3 * (2 * m.ν)) t +
           TwoToOne.modReal 0 (4 * (2 * m.ν)) t := by
         rw [hm0, add_zero, hR1]
         exact m.R3_harmonic ha.ne' hq.ne' hH.ne' hT.ne' t
-      rw [e, CoupledOrbitMixed.trig_four]
+      rw [e, CoupledOrbitMixed.trig_four, CoupledOrbitMixed.trigCoeffs4_zero]
       rfl
     · rw [hR2]
       beta_reduce
@@ -209,7 +207,7 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
     (modalQ m.leftVec m.fieldLeft) !![-m.sigma] (2 * m.ν) m.shiftMatrix
     (smA1 m.field m.point m.Vh m.z) (L := 4) (by norm_num) m.Rh4
   -- the threshold in modal coordinates (`threshold_boundary_data`)
-  obtain ⟨-, -, hbd⟩ := m.threshold_boundary_data hH hT ha hq hd hω hν hD0 hβ hγ hσ hD hthr'
+  obtain ⟨-, -, hbd⟩ := m.threshold_boundary_data hH hT ha hq hd hω hν hD0 hHopf hσ hD hthr'
   set s := m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2)) with hsdef
   have hs0 : 0 < s := by positivity
   have hre1 : (m.harmData4.aG 1).re = -s := by

@@ -151,20 +151,15 @@ section Recursion
 
 /-- For one real stable mode `A_s = [l]`, `solve m v` in components:
 `(v_p/(m − 1), v_q/(m + 1))·(jν)⁻¹` on the critical pair and `v_y (jmν − l)⁻¹` on the stable
-mode (`m ≠ 0`). -/
+mode (every `m`, `ν`). -/
 @[tmio T, powerlib_foundation] theorem solve_eq (D : HData (Fin 1)) {l : ℝ}
-    (hAs : D.As = !![l]) (hν : D.ν ≠ 0) {m : ℤ} (hm : m ≠ 0) (v : Fin 2 ⊕ Fin 1 → ℂ) :
+    (hAs : D.As = !![l]) (m : ℤ) (v : Fin 2 ⊕ Fin 1 → ℂ) :
     D.solve m v = Sum.elim ![v ip * ((m : ℂ) - 1)⁻¹ * ci D.ν,
       v iq * ((m : ℂ) + 1)⁻¹ * ci D.ν] ![v iy * rs D.ν l m] := by
-  have hz : I * (m : ℂ) * (D.ν : ℂ) - l ≠ 0 := by
-    intro h; have := congrArg Complex.im h; simp at this
-    rcases this with h1 | h1
-    · exact hm h1
-    · exact hν h1
   funext i; rcases i with k | k
   · fin_cases k <;> simp [HData.solve, ci, div_eq_mul_inv] <;> ring
   · fin_cases k
-    simp [HData.solve, res_one D hAs hz, rs, dotProduct, mul_comm]
+    simp [HData.solve, res_one D hAs m, rs, dotProduct, mul_comm]
 
 variable {D : HData (Fin 1)} {l : ℝ}
 
@@ -186,7 +181,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
 /-- The first-order harmonic coefficient at `m = −1` for one real stable mode. -/
 @[tmio T, powerlib_foundation] theorem c1_neg_one (hAs : D.As = !![l]) (hν : D.ν ≠ 0) :
     D.c1 (-1) = Sum.elim ![-(D.Am ip ip * ci D.ν / 2), 0] ![D.Am iy ip * rs D.ν l (-1)] := by
-  rw [HData.c1, solve_eq D hAs hν (by decide)]
+  rw [HData.c1, solve_eq D hAs _]
   funext i; rcases i with k | k
   · fin_cases k <;> simp [HData.rhs1, HData.lin, c0, cj, a1_eq, b1_eq] <;> ring
   · fin_cases k; simp [HData.rhs1, HData.lin, c0, cj, a1_eq, b1_eq]
@@ -194,7 +189,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
 /-- The first-order harmonic coefficient at `m = 1` for one real stable mode. -/
 @[tmio T, powerlib_foundation] theorem c1_one (hAs : D.As = !![l]) (hν : D.ν ≠ 0) :
     D.c1 (1) = Sum.elim ![0, D.C iq ip * ci D.ν / 2] ![D.C iy ip * rs D.ν l 1] := by
-  rw [HData.c1, solve_eq D hAs hν (by decide)]
+  rw [HData.c1, solve_eq D hAs _]
   funext i; rcases i with k | k
   · fin_cases k <;> simp [HData.rhs1, HData.lin, c0, cj, a1_eq, b1_eq] <;> ring
   · fin_cases k; simp [HData.rhs1, HData.lin, c0, cj, a1_eq, b1_eq]
@@ -203,7 +198,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
 @[tmio T, powerlib_foundation] theorem c1_three (hAs : D.As = !![l]) (hν : D.ν ≠ 0) :
     D.c1 (3) = Sum.elim ![D.Ap ip ip * ci D.ν / 2, D.Ap iq ip * ci D.ν / 4] ![D.Ap iy ip *
       rs D.ν l 3] := by
-  rw [HData.c1, solve_eq D hAs hν (by decide)]
+  rw [HData.c1, solve_eq D hAs _]
   funext i; rcases i with k | k
   · fin_cases k <;> simp [HData.rhs1, HData.lin, c0, cj, a1_eq, b1_eq] <;> ring
   · fin_cases k; simp [HData.rhs1, HData.lin, c0, cj, a1_eq, b1_eq]
@@ -291,7 +286,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
   have z5 : D.c1 (-5) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z5' : D.c1 5 = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
-  rw [HData.c2, solve_eq D hAs hν (by decide)]
+  rw [HData.c2, solve_eq D hAs _]
   simp only [HData.rhs2, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c1_three hAs hν hP, z5, z3, z5']
   simp only [c1_neg_one hAs hν, c1_one hAs hν, c1_three hAs hν, z5, z3, z5']
@@ -311,7 +306,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
   have z5 : D.c1 (-5) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z5' : D.c1 5 = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
-  rw [HData.c2, solve_eq D hAs hν (by decide)]
+  rw [HData.c2, solve_eq D hAs _]
   simp only [HData.rhs2, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c1_one hAs hν hC, z5, z3, z5']
   simp only [c1_neg_one hAs hν, c1_one hAs hν, c1_three hAs hν, z5, z3, z5']
@@ -335,7 +330,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
   have z5 : D.c1 (-5) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z5' : D.c1 5 = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
-  rw [HData.c2, solve_eq D hAs hν (by decide)]
+  rw [HData.c2, solve_eq D hAs _]
   simp only [HData.rhs2, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c1_neg_one hAs hν hP, z5, z3, z5']
   simp only [c1_neg_one hAs hν, c1_one hAs hν, c1_three hAs hν, z5, z3, z5']
@@ -357,7 +352,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
   have z5 : D.c1 (-5) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z5' : D.c1 5 = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
-  rw [HData.c2, solve_eq D hAs hν (by decide)]
+  rw [HData.c2, solve_eq D hAs _]
   simp only [HData.rhs2, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [z5, z3, z5']
   simp only [c1_neg_one hAs hν, c1_one hAs hν, c1_three hAs hν, z5, z3, z5']

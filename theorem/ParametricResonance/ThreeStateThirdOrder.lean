@@ -87,9 +87,17 @@ open BlockThirdOrderClosedForm
       M i (Sum.inr 0) * v (Sum.inr 0) := by
   simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fin.sum_univ_two]
 
+/-- The resolvent of one real stable mode `[l]`: `D.res m = [(jmν − l)⁻¹]` for every `m` (where
+`jmν = l` both sides are `0`: the inverses of a singular matrix and of `0` are `0`). -/
 @[tmio T, powerlib_foundation] theorem res_one (D : HData (Fin 1)) {l : ℝ} (hAs : D.As = !![l])
-    {m : ℤ} (hz : I * (m : ℂ) * (D.ν : ℂ) - l ≠ 0) :
-    D.res m = !![(I * (m : ℂ) * (D.ν : ℂ) - l)⁻¹] := by
+    (m : ℤ) : D.res m = !![(I * (m : ℂ) * (D.ν : ℂ) - l)⁻¹] := by
+  by_cases hz : I * (m : ℂ) * (D.ν : ℂ) - l = 0
+  · have hS : (I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix (Fin 1) (Fin 1) ℂ) -
+        D.As.map (algebraMap ℝ ℂ) = 0 := by
+      ext i j; fin_cases i; fin_cases j
+      simpa [hAs] using hz
+    rw [HData.res, hS, Matrix.inv_zero, hz, _root_.inv_zero]
+    ext i j; fin_cases i; fin_cases j; rfl
   rw [HData.res, hAs]
   refine Matrix.inv_eq_left_inv ?_
   ext i j; fin_cases i; fin_cases j
@@ -97,9 +105,9 @@ open BlockThirdOrderClosedForm
   field_simp
 
 @[tmio T, powerlib_foundation] theorem solve_inr (D : HData (Fin 1)) {l : ℝ} (hAs : D.As = !![l])
-    {m : ℤ} (hz : I * (m : ℂ) * (D.ν : ℂ) - l ≠ 0) (v : Fin 2 ⊕ Fin 1 → ℂ) :
+    (m : ℤ) (v : Fin 2 ⊕ Fin 1 → ℂ) :
     D.solve m v (Sum.inr 0) = v (Sum.inr 0) / (I * (m : ℂ) * (D.ν : ℂ) - l) := by
-  simp [HData.solve, res_one D hAs hz, dotProduct, div_eq_mul_inv, mul_comm]
+  simp [HData.solve, res_one D hAs m, dotProduct, div_eq_mul_inv, mul_comm]
 
 @[tmio T, powerlib_foundation] theorem cj_inl0 (v : Fin 2 ⊕ Fin 1 → ℂ) :
     cj v (Sum.inl 0) = star (v (Sum.inl 1)) := rfl
@@ -189,9 +197,6 @@ variable {a d y b g l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((-1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).ν : ℂ) - l ≠ 0 :=
-      by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -207,7 +212,7 @@ variable {a d y b g l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c1, solve_inr _ hD hz]
+    rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
         wk_b1 hν]
@@ -223,8 +228,6 @@ variable {a d y b g l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).ν : ℂ) - l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -240,7 +243,7 @@ variable {a d y b g l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c1, solve_inr _ hD hz]
+    rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
         wk_b1 hν, wk_c1m1 hν]
@@ -256,8 +259,6 @@ variable {a d y b g l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((3 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).ν : ℂ) - l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -273,7 +274,7 @@ variable {a d y b g l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c1, solve_inr _ hD hz]
+    rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
         wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν]
@@ -323,9 +324,6 @@ variable {a d y b g l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((-3 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).ν : ℂ) - l ≠ 0 :=
-      by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -343,7 +341,7 @@ variable {a d y b g l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
         wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
@@ -361,9 +359,6 @@ variable {a d y b g l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((-1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).ν : ℂ) - l ≠ 0 :=
-      by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -381,7 +376,7 @@ variable {a d y b g l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
         wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
@@ -403,8 +398,6 @@ variable {a d y b g l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).ν : ℂ) - l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -424,7 +417,7 @@ variable {a d y b g l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
         wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
@@ -442,8 +435,6 @@ variable {a d y b g l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((3 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).ν : ℂ) - l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -463,7 +454,7 @@ variable {a d y b g l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
         wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
@@ -634,9 +625,6 @@ variable {a s b ρ l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((-1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).ν : ℂ) - l ≠ 0 :=
-      by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -652,7 +640,7 @@ variable {a s b ρ l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c1, solve_inr _ hD hz]
+    rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
         sr_b1 hν]
@@ -669,8 +657,6 @@ variable {a s b ρ l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).ν : ℂ) - l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -686,7 +672,7 @@ variable {a s b ρ l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c1, solve_inr _ hD hz]
+    rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
         sr_b1 hν, sr_c1m1 hν]
@@ -703,8 +689,6 @@ variable {a s b ρ l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((3 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).ν : ℂ) - l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -720,7 +704,7 @@ variable {a s b ρ l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c1, solve_inr _ hD hz]
+    rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
         sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν]
@@ -771,9 +755,6 @@ variable {a s b ρ l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((-3 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).ν : ℂ) - l ≠ 0 :=
-      by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -791,7 +772,7 @@ variable {a s b ρ l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
         sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
@@ -811,9 +792,6 @@ variable {a s b ρ l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((-1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).ν : ℂ) - l ≠ 0 :=
-      by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -831,7 +809,7 @@ variable {a s b ρ l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
         sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
@@ -853,8 +831,6 @@ variable {a s b ρ l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).ν : ℂ) - l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -874,7 +850,7 @@ variable {a s b ρ l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
         sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
@@ -896,8 +872,6 @@ variable {a s b ρ l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((3 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).ν : ℂ) - l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -917,7 +891,7 @@ variable {a s b ρ l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
         sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
@@ -1087,9 +1061,6 @@ variable {a c x y b0 b1 g e l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((-1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).ν : ℂ) -
-      l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -1105,7 +1076,7 @@ variable {a c x y b0 b1 g e l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c1, solve_inr _ hD hz]
+    rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
         cv_b1 hν]
@@ -1121,9 +1092,6 @@ variable {a c x y b0 b1 g e l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).ν : ℂ) -
-      l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -1139,7 +1107,7 @@ variable {a c x y b0 b1 g e l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c1, solve_inr _ hD hz]
+    rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
         cv_b1 hν, cv_c1m1 hν]
@@ -1155,9 +1123,6 @@ variable {a c x y b0 b1 g e l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((3 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).ν : ℂ) -
-      l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -1173,7 +1138,7 @@ variable {a c x y b0 b1 g e l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c1, solve_inr _ hD hz]
+    rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
         cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν]
@@ -1225,9 +1190,6 @@ variable {a c x y b0 b1 g e l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((-3 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).ν : ℂ) -
-      l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -1245,7 +1207,7 @@ variable {a c x y b0 b1 g e l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
         cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
@@ -1264,9 +1226,6 @@ variable {a c x y b0 b1 g e l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((-1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).ν : ℂ) -
-      l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -1284,7 +1243,7 @@ variable {a c x y b0 b1 g e l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
         cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
@@ -1305,9 +1264,6 @@ variable {a c x y b0 b1 g e l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((1 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).ν : ℂ) -
-      l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -1327,7 +1283,7 @@ variable {a c x y b0 b1 g e l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
         cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
@@ -1347,9 +1303,6 @@ variable {a c x y b0 b1 g e l ν}
   have h1 : l ^ 2 + ν ^ 2 ≠ 0 := (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + ν ^ 2).ne'
   have h9 : l ^ 2 + 9 * ν ^ 2 ≠ 0 :=
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
-  have hz : I * ((3 : ℤ) : ℂ) * ((coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).ν : ℂ) -
-      l ≠ 0 := by
-    rw [hν']; intro h; have := congrArg Complex.im h; simp at this; nlinarith
   funext i; rcases i with k | k
   · fin_cases k
     · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
@@ -1369,7 +1322,7 @@ variable {a c x y b0 b1 g e l ν}
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
   · obtain rfl : k = 0 := Subsingleton.elim _ _
-    rw [HData.c2, solve_inr _ hD hz]
+    rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
         cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),

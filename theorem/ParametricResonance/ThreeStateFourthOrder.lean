@@ -105,7 +105,7 @@ variable {D : HData (Fin 1)} {l : ℝ}
   have z5 : D.c1 5 = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z7 : D.c1 7 = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
   have z5' : D.c1 (-5) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
-  rw [HData.c2, solve_eq D hAs hν (by decide)]
+  rw [HData.c2, solve_eq D hAs _]
   simp only [HData.rhs2, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [z5, z7, z5']
   simp only [c1_three hAs hν]
@@ -305,7 +305,7 @@ set_option maxHeartbeats 4000000 in
   have y7 : D.c2 7 = 0 := HData.c2_eq_zero _ ⟨by decide, by decide, by decide, by decide,
     by decide⟩
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
-  rw [HData.c3, solve_eq D hAs hν (by decide)]
+  rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c2_p3 hAs hν hC hP, cj_c1_three hAs hν hP, y5, y7, z3]
   simp only [c2_neg_three hAs hν hP, c2_neg_one hAs hν hC, y5, y7, z3]
@@ -425,7 +425,7 @@ set_option maxHeartbeats 4000000 in
   have y7 : D.c2 7 = 0 := HData.c2_eq_zero _ ⟨by decide, by decide, by decide, by decide,
     by decide⟩
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
-  rw [HData.c3, solve_eq D hAs hν (by decide)]
+  rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c2_p1 hAs hν hC hP, cj_c1_one hAs hν hC, y5, y7, z3]
   simp only [c2_neg_three hAs hν hP, c2_neg_one hAs hν hC, c2_one hAs hν hP, c1_neg_one hAs hν, y5,
@@ -567,7 +567,7 @@ set_option maxHeartbeats 4000000 in
   have y7 : D.c2 7 = 0 := HData.c2_eq_zero _ ⟨by decide, by decide, by decide, by decide,
     by decide⟩
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
-  rw [HData.c3, solve_eq D hAs hν (by decide)]
+  rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c2_m1 hAs hν hC hP, cj_c1_neg_one hAs hν hP, y5, y7, z3]
   simp only [c2_neg_one hAs hν hC, c2_one hAs hν hP, c2_three hAs hν, c1_one hAs hν, y5, y7, z3]
@@ -730,7 +730,7 @@ set_option maxHeartbeats 4000000 in
   have y7 : D.c2 7 = 0 := HData.c2_eq_zero _ ⟨by decide, by decide, by decide, by decide,
     by decide⟩
   have z3 : D.c1 (-3) = 0 := HData.c1_eq_zero _ ⟨by decide, by decide, by decide⟩
-  rw [HData.c3, solve_eq D hAs hν (by decide)]
+  rw [HData.c3, solve_eq D hAs _]
   simp only [HData.rhs3, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub]
   simp only [cj_c2_m3 hAs hν hC hP, y5, y7, z3]
   simp only [c2_one hAs hν hP, c2_three hAs hν, c2_p5 hAs hν, c1_three hAs hν, y5, y7, z3]

@@ -71,7 +71,7 @@ noncomputable section
 namespace powerlib.ParametricResonance.CoupledKappaTruncation
 
 open Matrix Complex Finset
-open CoupledThirdOrder (grade0 coupledDataN physCoupledN)
+open CoupledThirdOrder (grade0 coupledDataN physCoupledN modalConj)
 open BlockThirdOrderClosedForm (HData modU modV c0 cj cj_zero cj_single realify2)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
@@ -244,12 +244,9 @@ truncation `|h| ≤ L < H` gives `κ₃ = T harmG 3/(2 Re a) = 0`
     (hAm : (modU * ((1 / 2 : ℂ) • (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)).map
       star) * modV : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) *ᵥ Pi.single (Sum.inl 0) 1 =
         b • Pi.single (Sum.inl 1) 1)
-    (hRx : (modU * (Q.map (algebraMap ℝ ℂ) * Rx * P.map (algebraMap ℝ ℂ)) * modV :
-      Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) *ᵥ Pi.single (Sum.inl 0) 1 = 0)
-    (hx : (modU * (Q.map (algebraMap ℝ ℂ) * Rx * P.map (algebraMap ℝ ℂ)) * modV :
-      Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (Sum.inl 0) (Sum.inl 1) = x)
-    (hRy : (modU * (Q.map (algebraMap ℝ ℂ) * Ry * P.map (algebraMap ℝ ℂ)) * modV :
-      Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) *ᵥ Pi.single (Sum.inl 0) 1 =
+    (hRx : modalConj P Q Rx *ᵥ Pi.single (Sum.inl 0) 1 = 0)
+    (hx : modalConj P Q Rx (Sum.inl 0) (Sum.inl 1) = x)
+    (hRy : modalConj P Q Ry *ᵥ Pi.single (Sum.inl 0) 1 =
         y • Pi.single (Sum.inl 1) 1) {L : ℕ} (hL : 1 ≤ L) :
     harmG (physCoupledN P Q As ω A0' A1 L (farRem H Rx Ry)) 0 = ‖a‖ ^ 2 - ‖b‖ ^ 2 ∧
       harmG (physCoupledN P Q As ω A0' A1 L (farRem H Rx Ry)) 1 = 0 ∧
@@ -259,9 +256,9 @@ truncation `|h| ≤ L < H` gives `κ₃ = T harmG 3/(2 Re a) = 0`
           ((ω / 2 : ℝ) : ℂ)))).re else 0 := by
   set G := physCoupledN P Q As ω A0' A1 L (farRem H Rx Ry) with hG
   set Kx : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ :=
-    modU * (Q.map (algebraMap ℝ ℂ) * Rx * P.map (algebraMap ℝ ℂ)) * modV
+    modalConj P Q Rx
   set Ky : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ :=
-    modU * (Q.map (algebraMap ℝ ℂ) * Ry * P.map (algebraMap ℝ ℂ)) * modV
+    modalConj P Q Ry
   have ite_mv : ∀ (p : Prop) [Decidable p] (M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) v,
       (if p then M else 0) *ᵥ v = if p then M *ᵥ v else 0 := by
     intro p _ M v; split_ifs <;> simp
@@ -321,7 +318,7 @@ truncation `|h| ≤ L < H` gives `κ₃ = T harmG 3/(2 Re a) = 0`
         simp [eH, hH0]; rfl
       · by_cases eH' : h = -(H : ℤ)
         · simp [eH', sub_eq_add_neg, hH0]; rfl
-        · simp [eH, eH']
+        · simp [eH, eH', modalConj]
     simp only [GData.linG, e, Finset.sum_add_distrib, Finset.sum_ite_eq']
     by_cases hHL : H ≤ L
     · simp [hG, physCoupledN, coupledDataN, hHL, hHm.2 hHL, hHm'.2 hHL]
@@ -332,7 +329,7 @@ truncation `|h| ≤ L < H` gives `κ₃ = T harmG 3/(2 Re a) = 0`
     intro g hg c m
     have : g ≠ 0 := by omega
     have : g - 1 ≠ 0 := by omega
-    simp [GData.linG, physCoupledN, coupledDataN, farRem, *]
+    simp [GData.linG, physCoupledN, coupledDataN, farRem, modalConj, *]
   have hp : (if H ≤ L then Kx else 0) *ᵥ Pi.single (Sum.inl 0) 1 = 0 := by
     split_ifs
     · exact hRx
