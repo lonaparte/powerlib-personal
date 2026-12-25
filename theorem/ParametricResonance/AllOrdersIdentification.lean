@@ -11,18 +11,21 @@ the harmonic recursion at every order of
 `theorem/ParametricResonance/BlockAllOrdersHarmonic.lean`
 (`D = coreData ω A_s A₁ (B + diag(slowFlowMatrix s d 0, 0))`, `G_k = realify2 (a_k, b_k)`):
 
-* the harmonic decisive quantities `harmK D k = detCoeff (G_{·+1}) k`, the `εᵏ` coefficient of
-  `det(∑ εʲ G_{j+1})`; explicitly `harmK D k = ∑_{i ≤ k} Re(a_{i+1} ā_{k−i+1} −
-  b_{i+1} b̄_{k−i+1})` (`harmK_eq`), with `harmK 0 = |a₁|² − |b₁|²`, `harmK 1 = 2 secondM`,
-  `harmK 2 = thirdK`, `harmK 3 = fourthK` (`harmK_low`), and the fifth-order quantity
+* the harmonic decisive quantities of graded data `harmG G k = detCoeff (G_{·+1}) k`, the `εᵏ`
+  coefficient of `det(∑ εʲ G_{j+1})`, and `harmK D k = harmG (ofHData D) k`; explicitly
+  `harmK D k = ∑_{i ≤ k} Re(a_{i+1} ā_{k−i+1} − b_{i+1} b̄_{k−i+1})` (`harmK_eq`, from
+  `detCoeff_realify2` for every pair of sequences), with `harmK 0 = |a₁|² − |b₁|²`,
+  `harmK 1 = 2 secondM`, `harmK 2 = thirdK`, `harmK 3 = fourthK` (`harmK_low`), and the
+  fifth-order quantity
   `harmK 4 = 2 Re(a₁ā₅ − b₁b̄₅) + 2 Re(a₂ā₄ − b₂b̄₄) + |a₃|² − |b₃|²`;
-* the harmonic exponent `H(ε) = hS N T G̃(ε) ε` (`I + εH = ypolyS N (εG̃) T`):
-  `detCoeff H k = T² ∑_{i ≤ k} harmK i · q_{k−i}` with `q₀ = 1` (`detCoeff_hS`,
+* the harmonic exponent `H(ε) = hS N T G̃(ε) ε` (`I + εH = ypolyS N (εG̃) T`, `G̃ = G.gG N`) of
+  every graded data `G`: `detCoeff H k = T² ∑_{i ≤ k} harmG G i · q_{k−i}` with `q₀ = 1`
+  (`detCoeff_hS`,
   `tc_det_QS_zero`; `H = T G̃ Q`, `det H = T² det G̃ det Q`), `conv_boundary`;
 * at every order `N` the frame and the harmonic coefficients agree, `tr Fₖ = tr Hₖ` and
   `detCoeff F k = detCoeff H k` for `k < N` (`frame_eq_harmonic`, through
-  `FourthOrderIdentification.coefficients_of_subspace` and
-  `BlockAllOrdersHarmonic.subXS_monodromy`); hence every `κₖ` in harmonic closed form
+  `FourthOrderIdentification.coefficients_of_subspace` and `GradedHarmonic.GData.subXG_monodromy`
+  for `ofHData D`, `BlockAllOrdersHarmonic.modM_ofHData`); hence every `κₖ` in harmonic closed form
   (`frameKappa_eq_harmonic`), `τ₀ = 2T Re a₁` (`frame_trace_zero`);
 * on the boundaries: the frame coefficients below `k` vanish exactly when `harmK D i`, `i < k`,
   do, and then `detCoeff F k = T² harmK D k` (`frame_detCoeff_harmonic`); with
@@ -57,8 +60,9 @@ wave-11 question of this library; `FourthOrderIdentification.coefficients_of_sub
 `ThirdOrderIdentification.first_order_data`.
 
 Results.
-* `harmK`, `harmK_eq`, `harmK_low` — the harmonic decisive quantities.
-* `analytic_polyM`, `mtc_polyM`, `mtc_gS`, `analytic_poly`, `detCoeff_congr`,
+* `harmG`, `harmK`, `detCoeff_realify2`, `harmK_eq`, `harmK_low` — the harmonic decisive
+  quantities.
+* `analytic_polyM`, `mtc_polyM`, `mtc_gG`, `analytic_poly`, `detCoeff_congr`,
   `detCoeff_hS_of_analytic`, `detCoeff_hS`, `tc_det_QS_zero`, `conv_boundary` — the harmonic
   exponent.
 * `frame_eq_harmonic`, `frame_trace_zero`, `frame_detCoeff_harmonic`, `kappaCoeff_congr`,
@@ -86,19 +90,25 @@ open Transform (complexSymm)
 open scoped Matrix.Norms.Operator
 open Boundary (mixedDet)
 open CriticalBranch
-open BlockThirdOrderClosedForm (HData coreData realify2 thirdK secondM)
+open BlockThirdOrderClosedForm (HData coreData realify2 thirdK secondM modU modV)
+open GradedHarmonic
 open BlockAllOrdersHarmonic
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
 /-! ## The harmonic decisive quantities -/
 
-/-- **The harmonic decisive quantity of order `k + 1`**: the `εᵏ` coefficient of
-`det G̃(ε)`, `G̃ = ∑_{j} εʲ G_{j+1}`, `G_j = realify2 (a_j, b_j)`; explicitly
-`∑_{i+j = k+2, i, j ≥ 1} Re(a_i ā_j − b_i b̄_j)` (`harmK_eq`): `harmK 0 = |a₁|² − |b₁|²`,
-`harmK 1 = 2 secondM`, `harmK 2 = thirdK`, `harmK 3 = fourthK` (`harmK_low`). -/
-def harmK (D : HData Y) (k : ℕ) : ℝ :=
-  detCoeff (fun j => realify2 (aS D (j + 1)) (bS D (j + 1))) k
+/-- The harmonic decisive quantities of graded data: the `εᵏ` coefficient of
+`det(∑ εʲ G_{j+1})`, `G_j = realify2 (a_j, b_j)`. -/
+def harmG (G : GData Y) (k : ℕ) : ℝ :=
+  detCoeff (fun j => realify2 (G.aG (j + 1)) (G.bG (j + 1))) k
+
+/-- **The harmonic decisive quantity of order `k + 1`**: `harmG` of the harmonic data read as
+graded data, the `εᵏ` coefficient of `det G̃(ε)`, `G̃ = ∑_{j} εʲ G_{j+1}`,
+`G_j = realify2 (a_j, b_j)`; explicitly `∑_{i+j = k+2, i, j ≥ 1} Re(a_i ā_j − b_i b̄_j)`
+(`harmK_eq`): `harmK 0 = |a₁|² − |b₁|²`, `harmK 1 = 2 secondM`, `harmK 2 = thirdK`,
+`harmK 3 = fourthK` (`harmK_low`). -/
+def harmK (D : HData Y) (k : ℕ) : ℝ := harmG (ofHData D) k
 
 omit [Fintype Y] [DecidableEq Y] in
 /-- `detCoeff f k` depends only on `f 0 … f k`. -/
@@ -109,12 +119,12 @@ omit [Fintype Y] [DecidableEq Y] in
   have hi' := Finset.mem_range.mp hi
   rw [h i (by omega), h (k - i) (by omega)]
 
-/-- **`harmK` explicitly**: `harmK D k = ∑_{i ≤ k} Re(a_{i+1} ā_{k−i+1} − b_{i+1} b̄_{k−i+1})`. -/
-@[tmio T, powerlib_foundation] theorem harmK_eq (D : HData Y) (k : ℕ) :
-    harmK D k = ∑ i ∈ range (k + 1), ((aS D (i + 1) * star (aS D (k - i + 1))).re -
-      (bS D (i + 1) * star (bS D (k - i + 1))).re) := by
-  set a := fun i => aS D (i + 1)
-  set b := fun i => bS D (i + 1)
+omit [Fintype Y] [DecidableEq Y] in
+/-- **The determinant coefficients of a sequence `realify2 (a_j, b_j)` explicitly**:
+`detCoeff (realify2 (a, b)) k = ∑_{i ≤ k} Re(a_i ā_{k−i} − b_i b̄_{k−i})`. -/
+@[tmio T, powerlib_foundation] theorem detCoeff_realify2 (a b : ℕ → ℂ) (k : ℕ) :
+    detCoeff (fun j => realify2 (a j) (b j)) k = ∑ i ∈ range (k + 1),
+      ((a i * star (a (k - i))).re - (b i * star (b (k - i))).re) := by
   set X : ℕ → ℝ := fun i => (b i).re * (a (k - i)).re + (b i).im * (a (k - i)).im -
     ((a i).re * (b (k - i)).re + (a i).im * (b (k - i)).im) with hX
   have hX0 : ∑ i ∈ range (k + 1), X i = 0 := by
@@ -126,13 +136,19 @@ omit [Fintype Y] [DecidableEq Y] in
       simp only [hX, show k + 1 - 1 - j = k - j by omega, show k - (k - j) = j by omega]
       ring
     linarith
-  rw [harmK, detCoeff, ← sub_eq_zero, ← Finset.sum_sub_distrib, ← hX0]
+  rw [detCoeff, ← sub_eq_zero, ← Finset.sum_sub_distrib, ← hX0]
   refine Finset.sum_congr rfl fun i _ => ?_
   simp only [realify2, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
     Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one, Complex.add_re,
     Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.star_def,
-    Complex.conj_re, Complex.conj_im, hX, a, b]
+    Complex.conj_re, Complex.conj_im, hX]
   ring
+
+/-- **`harmK` explicitly**: `harmK D k = ∑_{i ≤ k} Re(a_{i+1} ā_{k−i+1} − b_{i+1} b̄_{k−i+1})`. -/
+@[tmio T, powerlib_foundation] theorem harmK_eq (D : HData Y) (k : ℕ) :
+    harmK D k = ∑ i ∈ range (k + 1), ((aS D (i + 1) * star (aS D (k - i + 1))).re -
+      (bS D (i + 1) * star (bS D (k - i + 1))).re) :=
+  detCoeff_realify2 (fun i => aS D (i + 1)) (fun i => bS D (i + 1)) k
 
 /-- **The first harmonic decisive quantities are the named ones**: `harmK 0 = |a₁|² − |b₁|²`
 (the first-order boundary), `harmK 1 = 2 secondM`, `harmK 2 = thirdK`,
@@ -144,12 +160,15 @@ omit [Fintype Y] [DecidableEq Y] in
   obtain ⟨d0, d1, d2, d3⟩ := detCoeff_low (fun j => realify2 (aS D (j + 1)) (bS D (j + 1)))
   simp only [zero_add, Nat.reduceAdd] at d0 d1 d2 d3
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [harmK, d0, a1, b1, BlockThirdOrderClosedForm.det_realify2]
-  · rw [harmK, d1, a1, b1, a2, b2, BlockThirdOrderClosedForm.mixedDet_realify2, secondM]; ring
-  · rw [harmK, d2, a1, b1, a2, b2, a3, b3, BlockThirdOrderClosedForm.det_realify2,
-      BlockThirdOrderClosedForm.mixedDet_realify2, thirdK]
+  · rw [show harmK D 0 = _ from d0, a1, b1, BlockThirdOrderClosedForm.det_realify2]
+  · rw [show harmK D 1 = _ from d1, a1, b1, a2, b2, BlockThirdOrderClosedForm.mixedDet_realify2,
+      secondM]
     ring
-  · rw [harmK, d3, a1, b1, a2, b2, a3, b3, a4, b4, BlockThirdOrderClosedForm.mixedDet_realify2,
+  · rw [show harmK D 2 = _ from d2, a1, b1, a2, b2, a3, b3,
+      BlockThirdOrderClosedForm.det_realify2, BlockThirdOrderClosedForm.mixedDet_realify2, thirdK]
+    ring
+  · rw [show harmK D 3 = _ from d3, a1, b1, a2, b2, a3, b3, a4, b4,
+      BlockThirdOrderClosedForm.mixedDet_realify2,
       BlockThirdOrderClosedForm.mixedDet_realify2, BlockFourthOrderClosedForm.fourthK]
     ring
 
@@ -198,14 +217,14 @@ omit [Fintype Y] [DecidableEq Y] in
   · exact absurd (Finset.mem_range.mpr h2) h1
   · rfl
 
-@[tmio T, powerlib_foundation] private theorem analytic_gS (D : HData Y) (N : ℕ) (i j : Fin 2) :
-    AnalyticAt ℝ (fun ε => gS D N ε i j) 0 :=
-  analytic_polyM (fun l => realify2 (aS D (l + 1)) (bS D (l + 1))) N i j
+@[tmio T, powerlib_foundation] private theorem analytic_gG (G : GData Y) (N : ℕ) (i j : Fin 2) :
+    AnalyticAt ℝ (fun ε => G.gG N ε i j) 0 :=
+  analytic_polyM (fun l => realify2 (G.aG (l + 1)) (G.bG (l + 1))) N i j
 
-/-- The Taylor coefficients of `G̃(ε) = gS D N ε` are `G_{k+1}` for `k < N` and `0` beyond. -/
-@[tmio T, powerlib_foundation] theorem mtc_gS (D : HData Y) (N k : ℕ) :
-    mtc (gS D N) k = if k < N then realify2 (aS D (k + 1)) (bS D (k + 1)) else 0 :=
-  mtc_polyM (fun l => realify2 (aS D (l + 1)) (bS D (l + 1))) N k
+/-- The Taylor coefficients of `G̃(ε) = G.gG N ε` are `G_{k+1}` for `k < N` and `0` beyond. -/
+@[tmio T, powerlib_foundation] theorem mtc_gG (G : GData Y) (N k : ℕ) :
+    mtc (G.gG N) k = if k < N then realify2 (G.aG (k + 1)) (G.bG (k + 1)) else 0 :=
+  mtc_polyM (fun l => realify2 (G.aG (l + 1)) (G.bG (l + 1))) N k
 
 omit [Fintype Y] [DecidableEq Y] in
 @[tmio T, powerlib_foundation] private theorem analytic_pow {f : ℝ → Matrix (Fin 2) (Fin 2) ℝ}
@@ -255,25 +274,25 @@ and `H(ε) = hS N T g(ε) ε` (`I + εH = ypolyS N (εg) T`):
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [(hgtc i).2]
 
-/-- **The determinant of the harmonic exponent.** For `H(ε) = hS N T G̃(ε) ε` (`I + εH =
-ypolyS N (εG̃) T`) and `k < N`: `detCoeff H k = T² ∑_{i ≤ k} harmK i · q_{k−i}`, `q_j` the Taylor
-coefficients of `det QS N T G̃(ε) ε` (`q₀ = 1`, `tc_det_QS_zero`; `H = T G̃ Q`,
-`det H = T² det G̃ det Q`). -/
-@[tmio T, powerlib_foundation] theorem detCoeff_hS (D : HData Y) (T : ℝ) {N k : ℕ} (hk : k < N) :
-    detCoeff (mtc fun ε => hS N T (gS D N ε) ε) k =
+/-- **The determinant of the harmonic exponent.** For graded data `G`,
+`H(ε) = hS N T G̃(ε) ε` (`I + εH = ypolyS N (εG̃) T`, `G̃ = G.gG N`) and `k < N`:
+`detCoeff H k = T² ∑_{i ≤ k} harmG G i · q_{k−i}`, `q_j` the Taylor coefficients of
+`det QS N T G̃(ε) ε` (`q₀ = 1`, `tc_det_QS_zero`; `H = T G̃ Q`, `det H = T² det G̃ det Q`). -/
+@[tmio T, powerlib_foundation] theorem detCoeff_hS (G : GData Y) (T : ℝ) {N k : ℕ} (hk : k < N) :
+    detCoeff (mtc fun ε => hS N T (G.gG N ε) ε) k =
       T ^ 2 * ∑ i ∈ range (k + 1),
-        harmK D i * tc (fun ε => (QS N T (gS D N ε) ε).det) (k - i) := by
-  rw [detCoeff_hS_of_analytic (analytic_gS D N)]
+        harmG G i * tc (fun ε => (QS N T (G.gG N ε) ε).det) (k - i) := by
+  rw [detCoeff_hS_of_analytic (analytic_gG G N)]
   congr 1
   refine Finset.sum_congr rfl fun i hi => ?_
   have hi' := Finset.mem_range.mp hi
-  rw [harmK]
+  rw [harmG]
   congr 1
   refine detCoeff_congr fun j hj => ?_
-  simp [mtc_gS, show j < N by omega]
+  simp [mtc_gG, show j < N by omega]
 
-@[tmio T, powerlib_foundation] theorem tc_det_QS_zero (D : HData Y) (T : ℝ) {N : ℕ} (hN : 1 ≤ N) :
-    tc (fun ε => (QS N T (gS D N ε) ε).det) 0 = 1 := by
+@[tmio T, powerlib_foundation] theorem tc_det_QS_zero (G : GData Y) (T : ℝ) {N : ℕ} (hN : 1 ≤ N) :
+    tc (fun ε => (QS N T (G.gG N ε) ε).det) 0 = 1 := by
   rw [tc_zero, QS_zero hN, Matrix.det_one]
 
 omit [Fintype Y] [DecidableEq Y] in
@@ -309,7 +328,7 @@ form `F = BlockAveraging.Fzc s d ω T A_s A₁ B`, `E = e^{TA_s}`, the harmonic 
 coefficients of the frame family (`BlockAllOrders.frameCoeff`) and those of the harmonic exponent
 `H(ε) = hS N T G̃(ε) ε` (`I + εH = ypolyS N (εG̃) T`) have the same traces and `detCoeff` below
 `N` (`FourthOrderIdentification.coefficients_of_subspace` with the subbundle of order `N`,
-`BlockAllOrdersHarmonic.subXS_monodromy`). -/
+`GradedHarmonic.GData.subXG_monodromy` for `G̃ = (ofHData D).gG N`). -/
 @[tmio T, powerlib_foundation] theorem frame_eq_harmonic {s d ω : ℝ} (hω : 0 < ω)
     (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
     (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)
@@ -318,12 +337,14 @@ coefficients of the frame family (`BlockAllOrders.frameCoeff`) and those of the 
     (effCoeff (BlockAllOrders.frameCoeff (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
         (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω))) k).trace =
       (mtc (fun ε => hS N (2 * Real.pi / ω)
-        (gS (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) N ε) ε) k).trace ∧
+        ((ofHData (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))).gG N ε) ε)
+          k).trace ∧
     detCoeff (effCoeff (BlockAllOrders.frameCoeff
         (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B) (2 * Real.pi / ω)
         (BlockAveraging.expS As (2 * Real.pi / ω)))) k =
       detCoeff (mtc (fun ε => hS N (2 * Real.pi / ω)
-        (gS (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) N ε) ε)) k := by
+        ((ofHData (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))).gG N ε) ε))
+          k := by
   have hT : 0 < 2 * Real.pi / ω := by positivity
   obtain ⟨MF, -, hM⟩ := BlockAveraging.exists_bound_Fzc s d ω hT.le As A B
   set T := 2 * Real.pi / ω with hTdef
@@ -331,6 +352,7 @@ coefficients of the frame family (`BlockAllOrders.frameCoeff`) and those of the 
   set F := BlockAveraging.Fzc s d ω T As A B with hF
   set B' := B + fromBlocks (slowFlowMatrix s d 0) 0 0 0 with hB'
   set D := coreData ω As A B' with hD
+  set G := ofHData D with hG
   obtain ⟨hΨ, hmtc, hΨ0⟩ := BlockAllOrders.frame_family hM hT.le E
   have hφ : mtc (fun ε => fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • F t) T 0) =
       BlockAllOrders.frameCoeff F T E := funext hmtc
@@ -338,18 +360,24 @@ coefficients of the frame family (`BlockAllOrders.frameCoeff`) and those of the 
       Periodic.monodromy (BlockAveraging.fullN 0 0 ω As A B' 0 ε) T 0 := fun ε => by
     rw [BlockAveraging.fromBlocks_neg_one_mul,
       ← BlockAveraging.monodromy_fullB_frame s d hω As A B ε, BlockThirdOrderClosedForm.fullB_sd]
-  have hHa : ∀ i j, AnalyticAt ℝ (fun ε => hS N T (gS D N ε) ε i j) 0 :=
-    analytic_poly (analytic_gS D N) N _ _
-  obtain ⟨C, -, hsub⟩ := subXS_monodromy As A B' hω hρ N
-  obtain ⟨cX, -, hX0⟩ := subXS_zero As A B' (ω := ω) N
+  have hHa : ∀ i j, AnalyticAt ℝ (fun ε => hS N T (G.gG N ε) ε i j) 0 :=
+    analytic_poly (analytic_gG G N) N _ _
+  have hν : G.ν ≠ 0 := div_ne_zero hω.ne' two_ne_zero
+  have hνT : G.ν * T = Real.pi := by simp only [hG, hD, ofHData, coreData, hTdef]; field_simp
+  have h𝒜 : ∀ ε t, modU * (BlockAveraging.fullN 0 0 ω As A B' 0 ε t).map (algebraMap ℝ ℂ) *
+      modV = G.modM (N + 1) ε t := fun ε t =>
+    (BlockThirdOrderClosedForm.fullB_modal ω As A B' ε t).trans (modM_ofHData D N ε t).symm
+  obtain ⟨C, -, hsub⟩ := GData.subXG_monodromy hν
+    (BlockThirdOrderClosedForm.resolvent_of_spectralRadius hω hρ) hT hνT N N.le_succ h𝒜
+  obtain ⟨cX, -, hX0⟩ := G.subXG_zero N
   have hinv : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
-      ‖fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • F t) T 0 * subXS ω As A B' N ε 0 +
-        subXS ω As A B' N ε 0 * (1 + ε • hS N T (gS D N ε) ε)‖ ≤ C * ε ^ (N + 1) := by
+      ‖fromBlocks (-1) 0 0 E * Periodic.monodromy (fun t => ε • F t) T 0 * G.subXG N ε 0 +
+        G.subXG N ε 0 * (1 + ε • hS N T (G.gG N ε) ε)‖ ≤ C * ε ^ (N + 1) := by
     filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
     obtain ⟨hε0, hε1⟩ := hε
-    rw [hmono ε, ← ypolyS_smul, ← subGS_eq]
+    rw [hmono ε, ← ypolyS_smul, ← G.subGG_eq]
     exact hsub ε hε0 hε1.le
-  have hX : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ‖subXS ω As A B' N ε 0 -
+  have hX : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ‖G.subXG N ε 0 -
       Matrix.fromRows (1 : Matrix (Fin 2) (Fin 2) ℝ) 0‖ ≤ cX * ε := by
     filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
     exact hX0 ε hε.1.le hε.2.le
@@ -393,13 +421,14 @@ coefficients below `k` implies that of `harmK D i`, `i < k` (`detCoeff_hS`, `con
   have hT : 0 < 2 * Real.pi / ω := by positivity
   set T := 2 * Real.pi / ω with hTdef
   set D := coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0) with hD
-  set q := fun j => tc (fun ε => (QS (k + 1) T (gS D (k + 1) ε) ε).det) j with hq
-  have hq0 : q 0 = 1 := tc_det_QS_zero D T (by omega)
+  set q := fun j => tc (fun ε => (QS (k + 1) T ((ofHData D).gG (k + 1) ε) ε).det) j with hq
+  have hq0 : q 0 = 1 := tc_det_QS_zero (ofHData D) T (by omega)
   have hδ : ∀ j ≤ k, detCoeff (effCoeff (BlockAllOrders.frameCoeff
       (BlockAveraging.Fzc s d ω T As A B) T (BlockAveraging.expS As T))) j =
       T ^ 2 * ∑ i ∈ range (j + 1), harmK D i * q (j - i) := fun j hj => by
     rw [(frame_eq_harmonic hω As A B hρ (k + 1) (by omega : j < k + 1)).2,
-      detCoeff_hS D T (by omega : j < k + 1)]
+      detCoeff_hS (ofHData D) T (by omega : j < k + 1)]
+    rfl
   obtain ⟨hiff, hlast⟩ := conv_boundary (harmK D) q hq0 k
   have hT2 : T ^ 2 ≠ 0 := pow_ne_zero 2 hT.ne'
   refine ⟨⟨fun h i hi => ?_, fun h => hiff.mpr fun j hj => ?_⟩, fun h => ?_⟩
@@ -615,10 +644,12 @@ every core with `ρ(e^{TA_s}) < 1` and every `k`: `κₖ = BlockAllOrders.frameK
     BlockAllOrders.frameKappa (BlockAveraging.Fzc s d ω (2 * Real.pi / ω) As A B)
         (2 * Real.pi / ω) (BlockAveraging.expS As (2 * Real.pi / ω)) k =
       kappaCoeff (fun j => (mtc (fun ε => hS (k + 1) (2 * Real.pi / ω)
-          (gS (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) (k + 1) ε) ε)
+          ((ofHData (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))).gG (k + 1) ε)
+            ε)
             j).trace)
         (detCoeff (mtc (fun ε => hS (k + 1) (2 * Real.pi / ω)
-          (gS (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0)) (k + 1) ε) ε))) k :=
+          ((ofHData (coreData ω As A (B + fromBlocks (slowFlowMatrix s d 0) 0 0 0))).gG (k + 1) ε)
+            ε))) k :=
   kappaCoeff_congr k (fun j hj => (frame_eq_harmonic hω As A B hρ (k + 1) (by omega)).1)
     (fun j hj => (frame_eq_harmonic hω As A B hρ (k + 1) (by omega)).2)
 

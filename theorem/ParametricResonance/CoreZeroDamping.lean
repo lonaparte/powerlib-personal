@@ -444,7 +444,7 @@ and `‖S − E − ε S₁‖ ≤ Cε²` (`0 < ε ≤ 1`): `‖P + I + εT G₁
 
 /-! ## The squared modulus of the harmonic pair at every order -/
 
-open BlockAllOrdersHarmonic (ypolyS ypolyS' hasDerivAt_ypolyS ypolyS'_sub) in
+open GradedHarmonic (ypolyS ypolyS' hasDerivAt_ypolyS ypolyS'_sub) in
 /-- **Liouville's formula for the Taylor polynomial of `e^{TεG}`.** For a continuous
 `g : ℝ → Mat₂(ℝ)`, `T ≥ 0` and every `N` there is `K` with
 `|det ypolyS N (εg(ε)) T − e^{T tr(εg(ε))}| ≤ K εᴺ⁺¹` for `0 ≤ ε ≤ 1`
@@ -507,11 +507,12 @@ Jacobi's formula `Periodic.hasDerivAt_det` with `Ẏ = Y M − (tᴺ/N!) Mᴺ⁺
         mul_le_mul hb2 hmvt (abs_nonneg _) ((abs_nonneg _).trans hb2)
     _ = B2 * (B * T) * ε ^ (N + 1) := by ring
 
-open BlockAllOrdersHarmonic (aS bS gS hS ypolyS ypolyS_smul) in
+open BlockAllOrdersHarmonic (aS bS ofHData) in
+open GradedHarmonic (hS ypolyS ypolyS_smul) in
 open CriticalBranch (tc mtc detCoeff) in
 /-- **The squared modulus of the harmonic pair at every order.** For harmonic data `D`, `T ≥ 0`,
 `k ≥ 1` and `Re a₁ = … = Re a_k = 0`, the harmonic exponent `H(ε) = hS (k+1) T G̃(ε) ε`
-(`I + εH = ypolyS (k+1) (εG̃) T`, `BlockAllOrdersHarmonic.ypolyS_smul`) has
+(`I + εH = ypolyS (k+1) (εG̃) T`, `GradedHarmonic.ypolyS_smul`) has
 `τⱼ + δⱼ₋₁ = 0` for `1 ≤ j < k` and `τₖ + δₖ₋₁ = 2T Re a_{k+1}`, `τⱼ`, `δⱼ` the Taylor
 coefficients of `tr H` and `det H`: `det(I + εH) = 1 + ε(tr H + ε det H)` is
 `e^{εT tr G̃(ε)} + O(εᵏ⁺²) = 1 + 2T Re a_{k+1} εᵏ⁺¹ + O(εᵏ⁺²)` (`det_ypolyS_sub_exp`,
@@ -520,14 +521,14 @@ coefficients of `tr H` and `det H`: `det(I + εH) = 1 + ε(tr H + ε det H)` is
     (D : BlockThirdOrderClosedForm.HData Y) {T : ℝ} (hT : 0 ≤ T) {k : ℕ} (hk1 : 1 ≤ k)
     (hre : ∀ j, 1 ≤ j → j ≤ k → (aS D j).re = 0) :
     (∀ j, 1 ≤ j → j < k →
-      (mtc (fun ε => hS (k + 1) T (gS D (k + 1) ε) ε) j).trace +
-        detCoeff (mtc (fun ε => hS (k + 1) T (gS D (k + 1) ε) ε)) (j - 1) = 0) ∧
-    (mtc (fun ε => hS (k + 1) T (gS D (k + 1) ε) ε) k).trace +
-        detCoeff (mtc (fun ε => hS (k + 1) T (gS D (k + 1) ε) ε)) (k - 1) =
+      (mtc (fun ε => hS (k + 1) T ((ofHData D).gG (k + 1) ε) ε) j).trace +
+        detCoeff (mtc (fun ε => hS (k + 1) T ((ofHData D).gG (k + 1) ε) ε)) (j - 1) = 0) ∧
+    (mtc (fun ε => hS (k + 1) T ((ofHData D).gG (k + 1) ε) ε) k).trace +
+        detCoeff (mtc (fun ε => hS (k + 1) T ((ofHData D).gG (k + 1) ε) ε)) (k - 1) =
       2 * T * (aS D (k + 1)).re := by
   set N := k + 1 with hNdef
-  set H := fun ε => hS N T (gS D N ε) ε with hHdef
-  have hga : ∀ i j, AnalyticAt ℝ (fun ε => gS D N ε i j) 0 := fun i j =>
+  set H := fun ε => hS N T ((ofHData D).gG N ε) ε with hHdef
+  have hga : ∀ i j, AnalyticAt ℝ (fun ε => (ofHData D).gG N ε i j) 0 := fun i j =>
     AllOrdersIdentification.analytic_polyM (fun l => realify2 (aS D (l + 1)) (bS D (l + 1))) N i j
   have hHa : ∀ i j, AnalyticAt ℝ (fun ε => H ε i j) 0 :=
     AllOrdersIdentification.analytic_poly hga N _ _
@@ -541,16 +542,17 @@ coefficients of `tr H` and `det H`: `det(I + εH) = 1 + ε(tr H + ε det H)` is
       hτa (analyticAt_id.mul hδa), CriticalBranch.tc_id_mul hδa, (hcoef _).1, (hcoef _).2,
       Nat.add_sub_cancel]
   set c := 2 * T * (aS D (k + 1)).re with hc
-  have htrg : ∀ ε, (gS D N ε).trace = ε ^ k * (2 * (aS D (k + 1)).re) := by
+  have htrg : ∀ ε, ((ofHData D).gG N ε).trace = ε ^ k * (2 * (aS D (k + 1)).re) := by
     intro ε
-    rw [gS, Matrix.trace_sum, Finset.sum_range_succ, Finset.sum_eq_zero]
+    show (∑ l ∈ Finset.range N, ε ^ l • realify2 (aS D (l + 1)) (bS D (l + 1))).trace = _
+    rw [Matrix.trace_sum, Finset.sum_range_succ, Finset.sum_eq_zero]
     · rw [Matrix.trace_smul, BlockThirdOrderClosedForm.trace_realify2, smul_eq_mul, zero_add]
     · intro l hl
       have := Finset.mem_range.mp hl
       rw [Matrix.trace_smul, BlockThirdOrderClosedForm.trace_realify2,
         hre (l + 1) (by omega) (by omega)]
       simp
-  have hgc : Continuous (gS D N) := by
+  have hgc : Continuous ((ofHData D).gG N) := by
     show Continuous fun ε => ∑ l ∈ Finset.range N, ε ^ l • realify2 (aS D (l + 1)) (bS D (l + 1))
     exact continuous_finsetSum _ fun l _ => (continuous_pow l).smul continuous_const
   obtain ⟨K1, hK1⟩ := det_ypolyS_sub_exp hgc hT N
@@ -561,13 +563,13 @@ coefficients of `tr H` and `det H`: `det(I + εH) = 1 + ε(tr H + ε det H)` is
     have hεc : ε * (|c| + 1) ≤ 1 := by
       have := h1.le.trans (min_le_right _ _)
       rwa [le_div_iff₀ (by positivity)] at this
-    have hdet : (ypolyS N (ε • gS D N ε) T).det = 1 + ε * m ε := by
+    have hdet : (ypolyS N (ε • (ofHData D).gG N ε) T).det = 1 + ε * m ε := by
       rw [ypolyS_smul, Matrix.det_fin_two, hmdef, hHdef]
       simp only [Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply, smul_eq_mul,
         Matrix.trace_fin_two, Matrix.det_fin_two]
       simp only [Matrix.one_apply, Fin.isValue, one_ne_zero, zero_ne_one, ite_false]
       ring
-    have hx : T * (ε • gS D N ε).trace = c * ε ^ (k + 1) := by
+    have hx : T * (ε • (ofHData D).gG N ε).trace = c * ε ^ (k + 1) := by
       rw [Matrix.trace_smul, htrg, smul_eq_mul, hc]; ring
     have h1' := hK1 ε ⟨h0.le, hε1⟩
     rw [hdet, hx] at h1'

@@ -68,7 +68,7 @@ the limit of trigonometric approximations.
 at order `N + 1`: the frame family of `physSeries` (`SeriesAllOrders.series_frame_family`)
 against the real subbundle of order `N + 1` (`GradedHarmonic.GData.subXG_monodromy`) through
 `FourthOrderIdentification.coefficients_of_subspace`, with
-`AllOrdersIdentification.detCoeff_hS_of_analytic` for the harmonic exponent; infinitely many
+`AllOrdersIdentification.detCoeff_hS` for the harmonic exponent; infinitely many
 grades by `SeriesContinuity.physSeries_kappa_congr`, infinitely many harmonics by dominated
 convergence (`SeriesContinuity.tendsto_physSeries_kappa`).
 
@@ -110,8 +110,10 @@ this library; `CoupledThirdOrder.coupled_third_order`, `CoupledThirdOrder.modal_
 `SeriesAllOrders.series_frame_family`, `SeriesAllOrders.physical_series_all_orders`,
 `CriticalBranch.kappaCoeff_vanish_iff`, `CriticalBranch.kappaCoeff_eq_of_vanish`,
 `FourthOrderIdentification.coefficients_of_subspace`,
-`AllOrdersIdentification.detCoeff_hS_of_analytic`, `AllOrdersIdentification.mtc_polyM`,
-`AllOrdersIdentification.kappaCoeff_congr`, `CriticalBranch.detCoeff_low`,
+`AllOrdersIdentification.detCoeff_hS`, `AllOrdersIdentification.tc_det_QS_zero`,
+`AllOrdersIdentification.mtc_gG`, `AllOrdersIdentification.mtc_polyM`,
+`AllOrdersIdentification.harmG`, `AllOrdersIdentification.kappaCoeff_congr`,
+`CriticalBranch.detCoeff_low`,
 `BlockThirdOrderClosedForm.det_realify2`, `GradedHarmonic.GData.subXG_monodromy`,
 `GradedHarmonic.GData.subXG_zero`, `SeriesContinuity.physSeries_kappa_congr`,
 `SeriesContinuity.tendsto_physSeries_kappa`; Mathlib's `span_fourier_closure_eq_top`
@@ -148,12 +150,12 @@ open scoped Matrix.Norms.Operator
 open Transform (complexSymm)
 open CriticalBranch
 open BlockThirdOrderClosedForm (HData coreData realify2 modU modV c0)
-open BlockAllOrdersHarmonic (hR hS QS ypolyS_smul hS_eq_mul QS_zero)
+open BlockAllOrdersHarmonic (grade0)
 open GradedHarmonic
+open AllOrdersIdentification (harmG)
 open SeriesAllOrders
 open BlockAveraging (fullN Fzc physJ expS physLeft physRight)
-open CoupledThirdOrder (grade0 coupledDataN modal_coupledN physCoupledN norm_le_of_trig harmG
-  modalConj)
+open CoupledThirdOrder (coupledDataN modal_coupledN physCoupledN norm_le_of_trig modalConj)
 open Boundary (mixedDet)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
@@ -325,7 +327,7 @@ to order `N` (the common part of `coupled_kappa_eq_harmonic` and `coupled_kappa`
   have hνT : G.ν * (2 * Real.pi / ω) = Real.pi := by
     show ω / 2 * (2 * Real.pi / ω) = Real.pi
     field_simp
-  obtain ⟨Cm, -, hsub⟩ := GData.subXG_monodromy hν hres hT hνT (N + 1) h𝒜
+  obtain ⟨Cm, -, hsub⟩ := GData.subXG_monodromy hν hres hT hνT (N + 1) le_rfl h𝒜
   obtain ⟨cX, -, hX0⟩ := G.subXG_zero (N + 1)
   have hg : ∀ i j, AnalyticAt ℝ (fun ε => G.gG (N + 1) ε i j) 0 :=
     AllOrdersIdentification.analytic_polyM (fun l => realify2 (G.aG (l + 1)) (G.bG (l + 1)))
@@ -435,31 +437,15 @@ enter. -/
     (mtc (fun ε => hS (N + 1) (2 * Real.pi / ω) (G.gG (N + 1) ε) ε) j).trace with hτdef
   set δ : ℕ → ℝ := detCoeff (mtc (fun ε => hS (N + 1) (2 * Real.pi / ω) (G.gG (N + 1) ε) ε))
     with hδdef
-  have hg : ∀ i j, AnalyticAt ℝ (fun ε => G.gG (N + 1) ε i j) 0 :=
-    AllOrdersIdentification.analytic_polyM (fun l => realify2 (G.aG (l + 1)) (G.bG (l + 1)))
-      (N + 1)
   -- the harmonic exponent
   set q : ℕ → ℝ := fun j => tc (fun ε => (QS (N + 1) (2 * Real.pi / ω) (G.gG (N + 1) ε) ε).det) j
     with hq
-  have hmg : ∀ j, mtc (G.gG (N + 1)) j =
-      if j < N + 1 then realify2 (G.aG (j + 1)) (G.bG (j + 1)) else 0 := fun j =>
-    AllOrdersIdentification.mtc_polyM (fun l => realify2 (G.aG (l + 1)) (G.bG (l + 1))) (N + 1) j
   have hdet : ∀ j < N + 1, δ j =
-      (2 * Real.pi / ω) ^ 2 * ∑ i ∈ range (j + 1), harmG G i * q (j - i) := by
-    intro j hj
-    rw [hδdef, AllOrdersIdentification.detCoeff_hS_of_analytic hg]
-    congr 1
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hi' := Finset.mem_range.mp hi
-    congr 1
-    refine AllOrdersIdentification.detCoeff_congr fun l hl => ?_
-    rw [hmg l]
-    simp only [show l < N + 1 by omega, ite_true]
-  have hq0 : q 0 = 1 := by
-    simp only [hq, tc_zero]
-    rw [QS_zero (by omega), Matrix.det_one]
+      (2 * Real.pi / ω) ^ 2 * ∑ i ∈ range (j + 1), harmG G i * q (j - i) := fun j hj =>
+    AllOrdersIdentification.detCoeff_hS G _ hj
+  have hq0 : q 0 = 1 := AllOrdersIdentification.tc_det_QS_zero G _ (by omega)
   have hg0 : G.gG (N + 1) 0 = realify2 (G.aG 1) (G.bG 1) := by
-    have := hmg 0
+    have := AllOrdersIdentification.mtc_gG G (N + 1) 0
     rw [mtc_zero] at this
     simpa using this
   have hmH0 : mtc (fun ε => hS (N + 1) (2 * Real.pi / ω) (G.gG (N + 1) ε) ε) 0 =
@@ -1227,7 +1213,7 @@ private def polyQ (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) (Polynomial �
     have := Finset.mem_range.mp hi
     simp [show l - i ≠ 0 by omega]
 
-/-- The factorization `polyH = T g polyQ` (`BlockAllOrdersHarmonic.hS_eq_mul`). -/
+/-- The factorization `polyH = T g polyQ` (`GradedHarmonic.hS_eq_mul`). -/
 @[tmio T, powerlib_foundation] private theorem polyH_eq
     (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) :
     polyH N T g = Polynomial.C T • (g * polyQ N T g) := by
@@ -1239,7 +1225,7 @@ private def polyQ (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) (Polynomial �
     by ring, Polynomial.C_mul]
   ring
 
-/-- `det polyQ` has constant coefficient `1` (`BlockAllOrdersHarmonic.QS_zero`). -/
+/-- `det polyQ` has constant coefficient `1` (`GradedHarmonic.QS_zero`). -/
 @[tmio T, powerlib_foundation] private theorem polyQ_det_zero
     (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) (Polynomial ℝ)) :
     (polyQ N T g).det.coeff 0 = 1 := by

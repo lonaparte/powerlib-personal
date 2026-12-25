@@ -80,9 +80,9 @@ namespace powerlib.ParametricResonance.CoupledUnboundedLimits
 open Matrix Complex Set Filter Topology Finset
 open scoped Matrix.Norms.Operator
 open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj norm_modal_le)
-open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
-open CoupledThirdOrder (grade0 coupledDataN physCoupledN modalConj)
+open CoupledThirdOrder (coupledDataN physCoupledN modalConj)
+open BlockAllOrdersHarmonic (grade0)
 open CoupledSecondCoeffs (fourierHat integral_coeff fourierHat_tendsto continuous_solve)
 open CoupledUnboundedCoeffs (kx coeffs_uniform cG_uniform exists_weight_bound)
 

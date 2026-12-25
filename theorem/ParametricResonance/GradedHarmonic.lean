@@ -1,15 +1,19 @@
-import theorem.ParametricResonance.BlockAllOrdersHarmonic
+import theorem.ParametricResonance.BlockThirdOrderClosedForm
 
 /-! # Graded harmonic data: the harmonic recursion when every order of `ε` is modulated
 
-`theorem/ParametricResonance/BlockAllOrdersHarmonic.lean` builds the approximate critical Floquet
-subbundle of a block core whose modulation is first order in `ε`
-(`Λ + ε(C + A₊ e^{jωt} + A₋ e^{−jωt})`). A variational matrix along a forced orbit carries
-modulated terms at every order, `Λ + ∑_g ε^{g+1} M_g(t)`, and its first-order data may couple the
-stable block to the critical pair. This file builds the subbundle for such graded data, with
-every grade a trigonometric polynomial `M_g(t) = ∑_{|h| ≤ L} e^{j2hνt} K_{g,h}` in complex modal
-coordinates.
+A variational matrix along a forced orbit carries modulated terms at every order,
+`Λ + ∑_g ε^{g+1} M_g(t)`, and its first-order data may couple the stable block to the critical
+pair. This file builds the approximate critical Floquet subbundle of such graded data, with every
+grade a trigonometric polynomial `M_g(t) = ∑_{|h| ≤ L} e^{j2hνt} K_{g,h}` in complex modal
+coordinates. A block core whose modulation is first order in `ε`
+(`Λ + ε(C + A₊ e^{jωt} + A₋ e^{−jωt})`) is the case of one grade with `L = 1`
+(`BlockAllOrdersHarmonic.ofHData`, `theorem/ParametricResonance/BlockAllOrdersHarmonic.lean`).
 
+* Harmonic sums over `|m| ≤ R` (`hR`, `evR`, `evR_cj`, `hasDerivAt_evR_of_coeff`,
+  `evR_antiperiodic`), the Taylor polynomial `ypolyS N G t = ∑_{k ≤ N} tᵏGᵏ/k!` of `e^{tG}`
+  (`hasDerivAt_ypolyS`, `ypolyS'_sub`, `norm_ypolyS_le`) and `ypolyS N (εg) T = I + ε hS N T g ε`
+  with `hS = T g QS`, `QS(0) = I` (`ypolyS_smul`, `hS_eq_mul`, `QS_zero`).
 * The harmonic recursion for any grade actions `lin_g` (`driveL`, `aL`, `bL`, `rhsL`, `cL`; also
   used over all harmonics by `CoupledUnboundedLimits.IData`), and the graded recursion (`GData`,
   `GData.linG`, `GData.cG`, `GData.aG`, `GData.bG`, `GData.rhsG`): `c₀ = e_p` at `m = 1`, the
@@ -22,31 +26,39 @@ coordinates.
   `BlockThirdOrderClosedForm.HData` (`GData.base`).
 * Harmonic sums and the equations of each order (`modK`, `evR_linG`, `ode_G`, `ode_G_zero`).
 * The graded solution of order `N`, `Z = ∑_{k ≤ N} εᵏ Z_k`, `a(ε) = ∑ εᵏ a_k`, `b(ε) = ∑ εᵏ b_k`
-  (`zetaG`, `aEG`, `bEG`, `hasDerivAt_zetaG`) for the system `M(ε, t) = Λ + ∑_{g < N} ε^{g+1}
-  M_g(t)` (`modM`): its residual is
-  `−∑_{g < N} ∑_{N−g ≤ i ≤ N} ε^{g+1+i} M_g Z_i + ∑_{j ≤ N} ∑_{N+1−j ≤ i ≤ N} ε^{j+i}(a_j Z_i +
-  b_j Z̄_i)` (`residualG_eq`), of norm `≤ resConstG N · εᴺ⁺¹` (`norm_residualG_le`).
+  (`zetaG`, `aEG`, `bEG`, `hasDerivAt_zetaG`) for the system with `M ≥ N` grades
+  `modM M ε t = Λ + ∑_{g < M} ε^{g+1} M_g(t)`: its residual is
+  `−∑_{g < M} ∑_{N−g ≤ i ≤ N} ε^{g+1+i} M_g Z_i + ∑_{j ≤ N} ∑_{N+1−j ≤ i ≤ N} ε^{j+i}(a_j Z_i +
+  b_j Z̄_i)` (`residualG_eq`), of norm `≤ resConstG N M · εᴺ⁺¹` (`norm_residualG_le`).
 * The real subbundle of order `N` (`subXG`, `subGG = ε gG`, `subGG_eq`, `subXG_residual`) for
-  every real system `𝒜(ε, t)` whose complex modal form `modU 𝒜 modV` is `modM N ε t`
+  every real system `𝒜(ε, t)` whose complex modal form `modU 𝒜 modV` is `modM M ε t`, `M ≥ N`
   (`norm_of_modal`, `continuous_of_modal`): `‖Φ X(ε, 0) + X(ε, 0) ypolyS N G T‖ ≤ C εᴺ⁺¹`
   (`subXG_monodromy`, `ν T = π`) and `X(ε, 0) = [I; 0] + O(ε)` (`subXG_zero`).
 
 Scope.
 * Generic: graded harmonic data on `Fin 2 ⊕ Y` (`Y` finite), finitely many harmonics `|h| ≤ L`
-  per grade, every order `n`.
+  per grade, every order `n`; the system may carry more grades than the order (`M ≥ N`).
+* The construction is asymptotic at each order; the convergence of the harmonic series is not
+  claimed.
 * Generic mathematics; no model family.
 
-Source: the open item of `theorem/ParametricResonance/TwoStateThirdOrder.lean` (first-order
-data coupling the stable block to the pair), the wave-14 question of this library; the
-reduction of a linear periodic system to an invariant (Floquet) subbundle by a near-identity
-harmonic transformation (Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic
-Coefficients*; Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
-`BlockThirdOrderClosedForm.HData.solve_spec`, `BlockAllOrdersHarmonic.evR`,
-`BlockAllOrdersHarmonic.sum_hR_shift`, `BlockAllOrdersHarmonic.hasDerivAt_evR_of_coeff`,
-`BlockAllOrdersHarmonic.subXS_monodromy` (the template of `subXG_monodromy`),
-`BlockThirdOrderClosedForm.norm_sub_transition_le`, `LTI.norm_map_algebraMap`.
+Source: the open items of `theorem/ParametricResonance/BlockFourthOrderClosedForm.lean` (the
+harmonic recursion at fifth and higher order) and of
+`theorem/ParametricResonance/TwoStateThirdOrder.lean` (first-order data coupling the stable block
+to the pair), the wave-11 and wave-14 questions of this library; the reduction of a linear
+periodic system to an invariant (Floquet) subbundle by a near-identity harmonic transformation
+(Yakubovich–Starzhinskii, *Linear Differential Equations with Periodic Coefficients*;
+Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5); `BlockThirdOrderClosedForm.HData.solve_spec`,
+`BlockThirdOrderClosedForm.norm_sub_transition_le`, `LTI.norm_map_algebraMap`,
+`Finset.sum_range_diag_flip`, `Real.sum_le_exp_of_nonneg`.
 
 Results.
+* `hR`, `sum_hR_shift`, `evR`, `evR_add`, `evR_sub`, `evR_smul`, `evR_sum`, `evR_mulVec`,
+  `evR_cj`, `hasDerivAt_evR`, `hasDerivAt_evR_of_coeff`, `norm_evR_le`, `evR_antiperiodic`,
+  `continuous_evR` — harmonic sums.
+* `ypolyS`, `ypolyS'`, `hasDerivAt_ypolyS`, `ypolyS'_sub`, `ypolyS_comm`, `norm_ypolyS_le`,
+  `realify2_add'`, `realify2_ofReal_mul`, `realify2_sum`, `hS`, `QS`, `ypolyS_smul`,
+  `hS_eq_mul`, `QS_zero` — the Taylor polynomial of the exponent.
 * `driveL`, `aL`, `bL`, `rhsL`, `cL`, `driveL_congr`, `rhsL_congr`, `driveL_two`,
   `driveL_three`, `cL_zero`, `cL_succ` — the harmonic recursion for any grade actions.
 * `GData`, `GData.base`, `GData.linG`, `GData.cG`, `GData.aG`, `GData.bG`, `GData.rhsG`,
@@ -66,7 +78,8 @@ Results.
   order `N`.
 
 Corrections.
-None: an extension (graded modulation of the harmonic recursion of `BlockAllOrdersHarmonic`).
+None: an extension (every order, and graded modulation, of the harmonic recursion of
+`BlockThirdOrderClosedForm`).
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
@@ -79,7 +92,6 @@ open Matrix Complex Set Filter Topology Finset
 open scoped Matrix.Norms.Operator
 open Transform (complexSymm)
 open BlockThirdOrderClosedForm
-open BlockAllOrdersHarmonic
 
 /-- **Graded harmonic data**: half the pump frequency `ν`, the stable block `A_s`, a harmonic
 bound `L` and the coefficients `K g h` of `ε^{g+1} e^{j2hνt}` (`|h| ≤ L`) of the modulation in
@@ -95,6 +107,237 @@ structure GData (Y : Type*) where
   K : ℕ → ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
+
+/-! ## Harmonic sums over `|m| ≤ R` -/
+
+/-- The range `−R ≤ m ≤ R` of the harmonic sums. -/
+def hR (R : ℕ) : Finset ℤ := Finset.Icc (-(R : ℤ)) R
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- Shifting the index of a sum over `|m| ≤ R` whose terms vanish outside the range. -/
+@[tmio T, powerlib_foundation] theorem sum_hR_shift {V : Type*} [AddCommMonoid V] (R : ℕ)
+    (F : ℤ → V) (k : ℤ) (hF : ∀ m, F m ≠ 0 → m ∈ hR R ∧ m - k ∈ hR R) :
+    ∑ m ∈ hR R, F (m + k) = ∑ m ∈ hR R, F m := by
+  have h1 : ∑ᶠ m, F (m + k) = ∑ m ∈ hR R, F (m + k) := by
+    refine finsum_eq_sum_of_support_subset _ fun m hm => ?_
+    have := (hF (m + k) hm).2
+    simpa using this
+  have h2 : ∑ᶠ m, F (m + k) = ∑ᶠ m, F m := finsum_comp_equiv (Equiv.addRight k)
+  have h3 : ∑ᶠ m, F m = ∑ m ∈ hR R, F m :=
+    finsum_eq_sum_of_support_subset _ fun m hm => (hF m hm).1
+  rw [← h1, h2, h3]
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] private theorem sum_hR_neg {V : Type*} [AddCommMonoid V] (R : ℕ)
+    (F : ℤ → V) : ∑ m ∈ hR R, F (-m) = ∑ m ∈ hR R, F m := by
+  refine Finset.sum_nbij' (fun m => -m) (fun m => -m) ?_ ?_ ?_ ?_ ?_
+  · intro m hm; simp only [hR, Finset.mem_Icc] at hm ⊢; omega
+  · intro m hm; simp only [hR, Finset.mem_Icc] at hm ⊢; omega
+  · intro m _; simp
+  · intro m _; simp
+  · intro m _; rfl
+
+section Sums
+
+variable (D : HData Y)
+
+/-- The function of time with harmonic coefficients `c` over `|m| ≤ R`:
+`∑_{|m| ≤ R} e^{jmνt} c(m)`. -/
+def evR (R : ℕ) (c : ℤ → Fin 2 ⊕ Y → ℂ) (t : ℝ) : Fin 2 ⊕ Y → ℂ :=
+  ∑ m ∈ hR R, D.eh m t • c m
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] theorem evR_add (R : ℕ) (c c' : ℤ → Fin 2 ⊕ Y → ℂ) (t : ℝ) :
+    evR D R (c + c') t = evR D R c t + evR D R c' t := by
+  simp [evR, smul_add, Finset.sum_add_distrib]
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] theorem evR_sub (R : ℕ) (c c' : ℤ → Fin 2 ⊕ Y → ℂ) (t : ℝ) :
+    evR D R (c - c') t = evR D R c t - evR D R c' t := by
+  simp [evR, smul_sub, Finset.sum_sub_distrib]
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] theorem evR_smul (R : ℕ) (z : ℂ) (c : ℤ → Fin 2 ⊕ Y → ℂ)
+    (t : ℝ) : evR D R (z • c) t = z • evR D R c t := by
+  simp [evR, Finset.smul_sum, smul_comm z]
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] theorem evR_sum (R : ℕ) {ι : Type*} (s : Finset ι)
+    (f : ι → ℤ → Fin 2 ⊕ Y → ℂ) (t : ℝ) :
+    evR D R (∑ j ∈ s, f j) t = ∑ j ∈ s, evR D R (f j) t := by
+  simp only [evR, Finset.sum_apply, Finset.smul_sum]
+  exact Finset.sum_comm
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] theorem evR_mulVec (R : ℕ) (M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)
+    (c : ℤ → Fin 2 ⊕ Y → ℂ) (t : ℝ) :
+    evR D R (fun m => M *ᵥ c m) t = M *ᵥ evR D R c t := by
+  simp [evR, Matrix.mulVec_sum, Matrix.mulVec_smul]
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- **Conjugation of a harmonic sum** over `|m| ≤ R`. -/
+@[tmio T, powerlib_foundation] theorem evR_cj (R : ℕ) (c : ℤ → Fin 2 ⊕ Y → ℂ) (t : ℝ) :
+    evR D R (fun m => cj (c (-m))) t = cj (evR D R c t) := by
+  rw [evR, evR, cj_sum]
+  simp only [cj_smul, D.star_eh]
+  exact (sum_hR_neg R (fun m => D.eh m t • cj (c (-m)))).symm.trans (by simp)
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] theorem hasDerivAt_evR (R : ℕ) (c : ℤ → Fin 2 ⊕ Y → ℂ) (t : ℝ) :
+    HasDerivAt (evR D R c) (∑ m ∈ hR R, (I * (m : ℂ) * (D.ν : ℂ) * D.eh m t) • c m) t := by
+  have h := HasDerivAt.sum (u := hR R) (A := fun m t => D.eh m t • c m)
+    (A' := fun m => (I * (m : ℂ) * (D.ν : ℂ) * D.eh m t) • c m)
+    (fun m _ => (D.hasDerivAt_eh m t).smul_const (c m))
+  convert h using 1
+  funext t'; simp [evR]
+
+omit [DecidableEq Y] in
+/-- **The derivative of a harmonic sum** whose coefficients solve `(jmν − Λ) c_m = r_m`. -/
+@[tmio T, powerlib_foundation] theorem hasDerivAt_evR_of_coeff (R : ℕ)
+    {c r : ℤ → Fin 2 ⊕ Y → ℂ}
+    (h : ∀ m : ℤ, (I * (m : ℂ) * (D.ν : ℂ)) • c m - D.Λ *ᵥ c m = r m) (t : ℝ) :
+    HasDerivAt (evR D R c) (D.Λ *ᵥ evR D R c t + evR D R r t) t := by
+  convert hasDerivAt_evR D R c t using 1
+  rw [← evR_mulVec D, ← evR_add D, evR]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  simp only [Pi.add_apply]
+  rw [← h m, add_sub_cancel, smul_smul, mul_comm]
+
+omit [DecidableEq Y] in
+@[tmio T, powerlib_foundation] theorem norm_evR_le (R : ℕ) (c : ℤ → Fin 2 ⊕ Y → ℂ) (t : ℝ) :
+    ‖evR D R c t‖ ≤ ∑ m ∈ hR R, ‖c m‖ := by
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun m _ => ?_)
+  rw [norm_smul, D.norm_eh, one_mul]
+
+omit [DecidableEq Y] in
+/-- Odd harmonics are antiperiodic over `T = π/ν`. -/
+@[tmio T, powerlib_foundation] theorem evR_antiperiodic (R : ℕ) {c : ℤ → Fin 2 ⊕ Y → ℂ}
+    (hc : ∀ m, c m ≠ 0 → Odd m) {T : ℝ} (hT : D.ν * T = Real.pi) :
+    evR D R c T = -evR D R c 0 := by
+  rw [evR, evR, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  by_cases h : c m = 0
+  · simp [h]
+  · have hm := hc m h
+    have e0 : D.eh m 0 = 1 := by simp [HData.eh]
+    have eT : D.eh m T = -1 := by
+      rw [HData.eh, show I * (m : ℂ) * (D.ν : ℂ) * (T : ℂ) = (m : ℂ) * ((Real.pi : ℂ) * I) by
+        rw [← hT]; push_cast; ring, Complex.exp_int_mul, Complex.exp_pi_mul_I, hm.neg_one_zpow]
+    rw [e0, eT, neg_smul, one_smul]
+
+omit [Fintype Y] [DecidableEq Y] in
+@[tmio T, powerlib_foundation] theorem continuous_evR (R : ℕ) (c : ℤ → Fin 2 ⊕ Y → ℂ) :
+    Continuous (evR D R c) := by
+  have he : ∀ m : ℤ, Continuous (D.eh m) := fun m => by unfold HData.eh; fun_prop
+  exact continuous_finsetSum _ fun m _ => (he m).smul continuous_const
+
+end Sums
+
+/-! ## The Taylor polynomial of order `N` of the exponent -/
+
+/-- The Taylor polynomial `∑_{k ≤ N} tᵏ Gᵏ/k!` of `e^{tG}`. -/
+def ypolyS (N : ℕ) (G : Matrix (Fin 2) (Fin 2) ℝ) (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  ∑ k ∈ range (N + 1), (t ^ k / k.factorial) • G ^ k
+
+/-- Its derivative `∑_{k < N} tᵏ Gᵏ⁺¹/k!`. -/
+def ypolyS' (N : ℕ) (G : Matrix (Fin 2) (Fin 2) ℝ) (t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  ∑ k ∈ range N, (t ^ k / k.factorial) • G ^ (k + 1)
+
+@[tmio T, powerlib_foundation] theorem hasDerivAt_ypolyS (N : ℕ) (G : Matrix (Fin 2) (Fin 2) ℝ)
+    (t : ℝ) : HasDerivAt (ypolyS N G) (ypolyS' N G t) t := by
+  have e : ypolyS N G = fun t : ℝ => (1 : Matrix (Fin 2) (Fin 2) ℝ) +
+      ∑ k ∈ range N, (t ^ (k + 1) / ((k + 1).factorial : ℝ)) • G ^ (k + 1) := by
+    funext t'; rw [ypolyS, Finset.sum_range_succ', add_comm]; simp
+  rw [e]
+  have hs := HasDerivAt.fun_sum (u := range N)
+    (A := fun k (t : ℝ) => (t ^ (k + 1) / ((k + 1).factorial : ℝ)) • G ^ (k + 1))
+    (A' := fun k => (t ^ k / (k.factorial : ℝ)) • G ^ (k + 1)) (fun k _ => by
+      have h := ((hasDerivAt_pow (k + 1) t).div_const ((k + 1).factorial : ℝ)).smul_const
+        (G ^ (k + 1))
+      convert h using 2
+      rw [Nat.factorial_succ]; push_cast
+      field_simp)
+  exact ((hasDerivAt_const t (1 : Matrix (Fin 2) (Fin 2) ℝ)).add hs).congr_deriv
+    (by rw [ypolyS', zero_add])
+
+@[tmio T, powerlib_foundation] theorem ypolyS'_sub (N : ℕ) (G : Matrix (Fin 2) (Fin 2) ℝ)
+    (t : ℝ) : ypolyS' N G t - ypolyS N G t * G = -((t ^ N / N.factorial) • G ^ (N + 1)) := by
+  rw [ypolyS, ypolyS', Finset.sum_mul, Finset.sum_range_succ]
+  simp only [Matrix.smul_mul, ← pow_succ]
+  abel
+
+@[tmio T, powerlib_foundation] theorem ypolyS_comm (N : ℕ) (G : Matrix (Fin 2) (Fin 2) ℝ)
+    (t : ℝ) : G * ypolyS N G t = ypolyS N G t * G := by
+  rw [ypolyS, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Matrix.mul_smul, Matrix.smul_mul, ← pow_succ', pow_succ]
+
+@[tmio T, powerlib_foundation] theorem norm_ypolyS_le (N : ℕ) (G : Matrix (Fin 2) (Fin 2) ℝ)
+    {t : ℝ} (ht : 0 ≤ t) : ‖ypolyS N G t‖ ≤ Real.exp (t * ‖G‖) := by
+  refine (norm_sum_le _ _).trans ?_
+  refine le_trans ?_ (Real.sum_le_exp_of_nonneg (by positivity) (N + 1))
+  refine Finset.sum_le_sum fun k _ => ?_
+  rw [norm_smul, Real.norm_of_nonneg (by positivity), mul_pow]
+  have := norm_pow_le G k
+  calc t ^ k / k.factorial * ‖G ^ k‖ ≤ t ^ k / k.factorial * ‖G‖ ^ k :=
+        mul_le_mul_of_nonneg_left this (by positivity)
+    _ = t ^ k * ‖G‖ ^ k / k.factorial := by ring
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- `realify2` is additive. -/
+@[tmio T, powerlib_foundation] theorem realify2_add' (a b a' b' : ℂ) :
+    realify2 (a + a') (b + b') = realify2 a b + realify2 a' b' := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [realify2] <;> ring
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- `realify2` commutes with real scalars. -/
+@[tmio T, powerlib_foundation] theorem realify2_ofReal_mul (r : ℝ) (a b : ℂ) :
+    realify2 ((r : ℂ) * a) ((r : ℂ) * b) = r • realify2 a b := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [realify2] <;> ring
+
+omit [Fintype Y] [DecidableEq Y] in
+/-- `realify2` commutes with finite sums. -/
+@[tmio T, powerlib_foundation] theorem realify2_sum {ι : Type*} (s : Finset ι)
+    (f g : ι → ℂ) : realify2 (∑ i ∈ s, f i) (∑ i ∈ s, g i) = ∑ i ∈ s, realify2 (f i) (g i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => ext i j; fin_cases i <;> fin_cases j <;> simp [realify2]
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, Finset.sum_insert ha, realify2_add', ih]
+
+/-- The quotient `(ypolyS N (εg) T − I)/ε = ∑_{k < N} T^{k+1} εᵏ g^{k+1}/(k + 1)!`. -/
+def hS (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) ℝ) (ε : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  ∑ k ∈ range N, (T ^ (k + 1) / ((k + 1).factorial : ℝ)) • (ε ^ k • g ^ (k + 1))
+
+/-- The factor `∑_{k < N} Tᵏ εᵏ gᵏ/(k + 1)!` of `hS = T g QS`. -/
+def QS (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) ℝ) (ε : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  ∑ k ∈ range N, (T ^ k / ((k + 1).factorial : ℝ)) • (ε ^ k • g ^ k)
+
+/-- **The Taylor polynomial of `e^{TεG}`**: `ypolyS N (εg) T = I + ε hS N T g ε`. -/
+@[tmio T, powerlib_foundation] theorem ypolyS_smul (N : ℕ) (g : Matrix (Fin 2) (Fin 2) ℝ)
+    (T ε : ℝ) : ypolyS N (ε • g) T = 1 + ε • hS N T g ε := by
+  rw [ypolyS, Finset.sum_range_succ', hS, Finset.smul_sum, add_comm]
+  simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, one_smul]
+  congr 1
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [smul_pow, smul_comm ε, smul_smul ε, ← pow_succ']
+
+/-- **The factorization** `hS N T g ε = T • (g QS N T g ε)`. -/
+@[tmio T, powerlib_foundation] theorem hS_eq_mul (N : ℕ) (T : ℝ) (g : Matrix (Fin 2) (Fin 2) ℝ)
+    (ε : ℝ) : hS N T g ε = T • (g * QS N T g ε) := by
+  rw [hS, QS, Finset.mul_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [Matrix.mul_smul, Matrix.mul_smul, ← pow_succ', smul_smul, smul_smul, smul_smul]
+  congr 1
+  rw [pow_succ']
+  ring
+
+@[tmio T, powerlib_foundation] theorem QS_zero {N : ℕ} (hN : 1 ≤ N) (T : ℝ)
+    (g : Matrix (Fin 2) (Fin 2) ℝ) : QS N T g 0 = 1 := by
+  rw [QS, Finset.sum_eq_single 0]
+  · simp
+  · intro k _ hk; simp [zero_pow hk]
+  · intro h; exact absurd (Finset.mem_range.mpr (by omega)) h
 
 /-! ## The harmonic recursion for any grade actions -/
 
@@ -469,13 +712,14 @@ variable {G}
 
 variable (G)
 
-/-- **The residual of the graded solution of order `N` is of order `N + 1`**:
-`Z' − M(ε, t)Z + a(ε)Z + b(ε)Z̄ = −∑_{g < N} ∑_{N − g ≤ i ≤ N} ε^{g+1+i} M_g(t) Z_i +
+/-- **The residual of the graded solution of order `N` is of order `N + 1`**: for the system
+`Λ + ∑_{g < M} ε^{g+1} M_g(t)` (`modM M ε t`) with `M ≥ N` grades,
+`Z' − (modM M ε t)Z + a(ε)Z + b(ε)Z̄ = −∑_{g < M} ∑_{N − g ≤ i ≤ N} ε^{g+1+i} M_g(t) Z_i +
 ∑_{j ≤ N} ∑_{N + 1 − j ≤ i ≤ N} ε^{j+i} (a_j Z_i + b_j Z̄_i)`. -/
-@[tmio T, powerlib_foundation] theorem residualG_eq (N : ℕ) (ε t : ℝ) :
-    G.zetaG' N ε t - G.modM N ε t *ᵥ G.zetaG N ε t + G.aEG N ε • G.zetaG N ε t +
+@[tmio T, powerlib_foundation] theorem residualG_eq {N M : ℕ} (hNM : N ≤ M) (ε t : ℝ) :
+    G.zetaG' N ε t - G.modM M ε t *ᵥ G.zetaG N ε t + G.aEG N ε • G.zetaG N ε t +
         G.bEG N ε • cj (G.zetaG N ε t) =
-      -(∑ g ∈ range N, ∑ i ∈ range (N + 1) \ range (N - g),
+      -(∑ g ∈ range M, ∑ i ∈ range (N + 1) \ range (N - g),
           (ε : ℂ) ^ (g + 1 + i) • (G.modK g t *ᵥ G.ZG N i t)) +
         ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1) \ range (N + 1 - j),
           (ε : ℂ) ^ (j + i) • (G.aG j • G.ZG N i t + G.bG j • cj (G.ZG N i t)) := by
@@ -484,15 +728,15 @@ variable (G)
   set v : ℕ → ℕ → Fin 2 ⊕ Y → ℂ := fun g i => G.modK g t *ᵥ Z i with hv
   have hw0 : w 0 0 = 0 := by simp [hw, aG, bG, aL, bL]
   -- the linear part
-  have hlin : G.modM N ε t *ᵥ G.zetaG N ε t =
+  have hlin : G.modM M ε t *ᵥ G.zetaG N ε t =
       (G.base.Λ *ᵥ Z 0 + ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • (G.base.Λ *ᵥ Z (k + 1))) +
-        ∑ g ∈ range N, ∑ i ∈ range (N + 1), (ε : ℂ) ^ (g + 1 + i) • v g i := by
+        ∑ g ∈ range M, ∑ i ∈ range (N + 1), (ε : ℂ) ^ (g + 1 + i) • v g i := by
     have e1 : G.base.Λ *ᵥ G.zetaG N ε t =
         G.base.Λ *ᵥ Z 0 + ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • (G.base.Λ *ᵥ Z (k + 1)) := by
       rw [zetaG, Matrix.mulVec_sum, Finset.sum_range_succ', add_comm]
       simp [Matrix.mulVec_smul, hZ]
-    have e2 : (∑ g ∈ range N, (ε : ℂ) ^ (g + 1) • G.modK g t) *ᵥ G.zetaG N ε t =
-        ∑ g ∈ range N, ∑ i ∈ range (N + 1), (ε : ℂ) ^ (g + 1 + i) • v g i := by
+    have e2 : (∑ g ∈ range M, (ε : ℂ) ^ (g + 1) • G.modK g t) *ᵥ G.zetaG N ε t =
+        ∑ g ∈ range M, ∑ i ∈ range (N + 1), (ε : ℂ) ^ (g + 1 + i) • v g i := by
       rw [Matrix.sum_mulVec]
       refine Finset.sum_congr rfl fun g _ => ?_
       rw [zetaG, Matrix.mulVec_sum]
@@ -511,7 +755,7 @@ variable (G)
     congr 1 <;> ring_nf
   -- the convolutions in `zetaG'`
   have hconvM : ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ g ∈ range (k + 1), v g (k - g) =
-      ∑ g ∈ range N, ∑ i ∈ range (N - g), (ε : ℂ) ^ (g + 1 + i) • v g i := by
+      ∑ g ∈ range M, ∑ i ∈ range (N - g), (ε : ℂ) ^ (g + 1 + i) • v g i := by
     have h1 : ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ g ∈ range (k + 1), v g (k - g) =
         ∑ k ∈ range N, ∑ g ∈ range (k + 1), (ε : ℂ) ^ (g + 1 + (k - g)) • v g (k - g) := by
       refine Finset.sum_congr rfl fun k _ => ?_
@@ -520,6 +764,8 @@ variable (G)
       have := Finset.mem_range.mp hg
       rw [show g + 1 + (k - g) = k + 1 by omega]
     rw [h1, Finset.sum_range_diag_flip N fun g i => (ε : ℂ) ^ (g + 1 + i) • v g i]
+    refine Finset.sum_subset (Finset.range_mono hNM) fun g _ hg => ?_
+    rw [show N - g = 0 by have := Finset.mem_range.not.mp hg; omega, Finset.sum_range_zero]
   have hconv : ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ j ∈ range (k + 2), w j (k + 1 - j) =
       ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1 - j), (ε : ℂ) ^ (j + i) • w j i := by
     have h1 : ∑ k ∈ range N, (ε : ℂ) ^ (k + 1) • ∑ j ∈ range (k + 2), w j (k + 1 - j) =
@@ -539,9 +785,9 @@ variable (G)
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ => ?_
     exact (Finset.sum_sdiff (Finset.range_mono (Nat.sub_le _ _))).symm
-  have hsplitM : ∑ g ∈ range N, ∑ i ∈ range (N + 1), (ε : ℂ) ^ (g + 1 + i) • v g i =
-      ∑ g ∈ range N, ∑ i ∈ range (N + 1) \ range (N - g), (ε : ℂ) ^ (g + 1 + i) • v g i +
-        ∑ g ∈ range N, ∑ i ∈ range (N - g), (ε : ℂ) ^ (g + 1 + i) • v g i := by
+  have hsplitM : ∑ g ∈ range M, ∑ i ∈ range (N + 1), (ε : ℂ) ^ (g + 1 + i) • v g i =
+      ∑ g ∈ range M, ∑ i ∈ range (N + 1) \ range (N - g), (ε : ℂ) ^ (g + 1 + i) • v g i +
+        ∑ g ∈ range M, ∑ i ∈ range (N - g), (ε : ℂ) ^ (g + 1 + i) • v g i := by
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun g _ => ?_
     exact (Finset.sum_sdiff (Finset.range_mono (by omega))).symm
@@ -564,9 +810,9 @@ def nK (g : ℕ) : ℝ := ∑ h ∈ hR G.L, ‖G.K g h‖
 /-- `∑_{|m| ≤ 2LN+1} ‖c_i(m)‖`. -/
 def NZG (N i : ℕ) : ℝ := ∑ m ∈ hR (2 * G.L * N + 1), ‖G.cG i m‖
 
-/-- The constant of the residual bound of order `N`. -/
-def resConstG (N : ℕ) : ℝ :=
-  ∑ g ∈ range N, ∑ i ∈ range (N + 1), G.nK g * G.NZG N i +
+/-- The constant of the residual bound of order `N` for `M` grades. -/
+def resConstG (N M : ℕ) : ℝ :=
+  ∑ g ∈ range M, ∑ i ∈ range (N + 1) \ range (N - g), G.nK g * G.NZG N i +
     ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1), (‖G.aG j‖ + ‖G.bG j‖) * G.NZG N i
 
 @[tmio T, powerlib_foundation] theorem norm_modK_le (g : ℕ) (t : ℝ) :
@@ -580,8 +826,8 @@ def resConstG (N : ℕ) : ℝ :=
 @[tmio T, powerlib_foundation] theorem NZG_nonneg (N i : ℕ) : 0 ≤ G.NZG N i :=
   Finset.sum_nonneg fun _ _ => norm_nonneg _
 
-@[tmio T, powerlib_foundation] theorem resConstG_nonneg (N : ℕ) : 0 ≤ G.resConstG N := by
-  have h1 : 0 ≤ ∑ g ∈ range N, ∑ i ∈ range (N + 1), G.nK g * G.NZG N i :=
+@[tmio T, powerlib_foundation] theorem resConstG_nonneg (N M : ℕ) : 0 ≤ G.resConstG N M := by
+  have h1 : 0 ≤ ∑ g ∈ range M, ∑ i ∈ range (N + 1) \ range (N - g), G.nK g * G.NZG N i :=
     Finset.sum_nonneg fun g _ => Finset.sum_nonneg fun i _ =>
       mul_nonneg (G.nK_nonneg g) (G.NZG_nonneg N i)
   have h2 : 0 ≤ ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1), (‖G.aG j‖ + ‖G.bG j‖) * G.NZG N i :=
@@ -590,30 +836,28 @@ def resConstG (N : ℕ) : ℝ :=
   unfold resConstG
   positivity
 
-/-- **The residual bound of order `N`**:
-`‖Z' − M(ε, t)Z + a(ε)Z + b(ε)Z̄‖ ≤ resConstG N · εᴺ⁺¹` for `0 ≤ ε ≤ 1`. -/
-@[tmio T, powerlib_foundation] theorem norm_residualG_le (N : ℕ) {ε : ℝ} (hε : 0 ≤ ε)
-    (hε1 : ε ≤ 1) (t : ℝ) :
-    ‖G.zetaG' N ε t - G.modM N ε t *ᵥ G.zetaG N ε t + G.aEG N ε • G.zetaG N ε t +
-        G.bEG N ε • cj (G.zetaG N ε t)‖ ≤ G.resConstG N * ε ^ (N + 1) := by
-  rw [residualG_eq]
+/-- **The residual bound of order `N`** (`M ≥ N` grades):
+`‖Z' − (modM M ε t)Z + a(ε)Z + b(ε)Z̄‖ ≤ resConstG N M · εᴺ⁺¹` for `0 ≤ ε ≤ 1`. -/
+@[tmio T, powerlib_foundation] theorem norm_residualG_le {N M : ℕ} (hNM : N ≤ M) {ε : ℝ}
+    (hε : 0 ≤ ε) (hε1 : ε ≤ 1) (t : ℝ) :
+    ‖G.zetaG' N ε t - G.modM M ε t *ᵥ G.zetaG N ε t + G.aEG N ε • G.zetaG N ε t +
+        G.bEG N ε • cj (G.zetaG N ε t)‖ ≤ G.resConstG N M * ε ^ (N + 1) := by
+  rw [residualG_eq G hNM]
   have hZ : ∀ i, ‖G.ZG N i t‖ ≤ G.NZG N i := fun i => norm_evR_le G.base _ _ t
   refine (norm_add_le _ _).trans ?_
-  have t1 : ‖-(∑ g ∈ range N, ∑ i ∈ range (N + 1) \ range (N - g),
+  have t1 : ‖-(∑ g ∈ range M, ∑ i ∈ range (N + 1) \ range (N - g),
       (ε : ℂ) ^ (g + 1 + i) • (G.modK g t *ᵥ G.ZG N i t))‖ ≤
-      ε ^ (N + 1) * ∑ g ∈ range N, ∑ i ∈ range (N + 1), G.nK g * G.NZG N i := by
+      ε ^ (N + 1) * ∑ g ∈ range M, ∑ i ∈ range (N + 1) \ range (N - g),
+        G.nK g * G.NZG N i := by
     rw [norm_neg]
     refine (norm_sum_le _ _).trans ?_
     rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun g hg => ?_
+    refine Finset.sum_le_sum fun g _ => ?_
     refine (norm_sum_le _ _).trans ?_
     rw [Finset.mul_sum]
-    refine (Finset.sum_le_sum fun i hi => ?_).trans
-      (Finset.sum_le_sum_of_subset_of_nonneg Finset.sdiff_subset fun i _ _ => by
-        have := G.NZG_nonneg N i; have := G.nK_nonneg g; positivity)
+    refine Finset.sum_le_sum fun i hi => ?_
     have hi' : N + 1 ≤ g + 1 + i := by
       rw [Finset.mem_sdiff, Finset.mem_range, Finset.mem_range] at hi
-      have := Finset.mem_range.mp hg
       omega
     rw [norm_smul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hε]
     have hp : ε ^ (g + 1 + i) ≤ ε ^ (N + 1) := pow_le_pow_of_le_one hε hε1 hi'
@@ -646,10 +890,11 @@ def resConstG (N : ℕ) : ℝ :=
       exact add_le_add (mul_le_mul_of_nonneg_left (hZ i) (norm_nonneg _))
         (mul_le_mul_of_nonneg_left ((norm_cj_le _).trans (hZ i)) (norm_nonneg _))
     exact mul_le_mul hp hw (norm_nonneg _) (by positivity)
-  calc _ ≤ ε ^ (N + 1) * ∑ g ∈ range N, ∑ i ∈ range (N + 1), G.nK g * G.NZG N i +
+  calc _ ≤ ε ^ (N + 1) * ∑ g ∈ range M, ∑ i ∈ range (N + 1) \ range (N - g),
+          G.nK g * G.NZG N i +
         ε ^ (N + 1) * ∑ j ∈ range (N + 1), ∑ i ∈ range (N + 1),
           (‖G.aG j‖ + ‖G.bG j‖) * G.NZG N i := add_le_add t1 t2
-    _ = G.resConstG N * ε ^ (N + 1) := by rw [resConstG]; ring
+    _ = G.resConstG N M * ε ^ (N + 1) := by rw [resConstG]; ring
 
 /-- The bound of `‖a(ε)‖ + ‖b(ε)‖` per unit `ε` at order `N`. -/
 def abConstG (N : ℕ) : ℝ := ∑ k ∈ range (N + 1), (‖G.aG k‖ + ‖G.bG k‖)
@@ -735,17 +980,17 @@ variable {G}
     HasDerivAt (G.subXG N ε) (G.subXG' N ε t) t :=
   (realV.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_zetaG hν hres N ε t) :)
 
-/-- **The real residual of the subbundle of order `N`** for a real system matrix `M` whose
-complex modal form is `modM N ε t`. -/
-@[tmio T, powerlib_foundation] theorem subXG_residual {N : ℕ} {ε t : ℝ}
-    {M : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
-    (hM : modU * M.map (algebraMap ℝ ℂ) * modV = G.modM N ε t) :
-    G.subXG' N ε t - M * G.subXG N ε t + G.subXG N ε t * G.subGG N ε =
-      realify (modV *ᵥ (G.zetaG' N ε t - G.modM N ε t *ᵥ G.zetaG N ε t +
+/-- **The real residual of the subbundle of order `N`** for a real system matrix `A` whose
+complex modal form is `modM M ε t`. -/
+@[tmio T, powerlib_foundation] theorem subXG_residual {N M : ℕ} {ε t : ℝ}
+    {A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (hA : modU * A.map (algebraMap ℝ ℂ) * modV = G.modM M ε t) :
+    G.subXG' N ε t - A * G.subXG N ε t + G.subXG N ε t * G.subGG N ε =
+      realify (modV *ᵥ (G.zetaG' N ε t - G.modM M ε t *ᵥ G.zetaG N ε t +
         G.aEG N ε • G.zetaG N ε t + G.bEG N ε • cj (G.zetaG N ε t))) := by
-  have hF : M.map (algebraMap ℝ ℂ) * modV = modV * G.modM N ε t := by
-    rw [← hM, ← Matrix.mul_assoc, ← Matrix.mul_assoc, modV_mul_modU, Matrix.one_mul]
-  have h1 : M * G.subXG N ε t = realify (modV *ᵥ (G.modM N ε t *ᵥ G.zetaG N ε t)) := by
+  have hF : A.map (algebraMap ℝ ℂ) * modV = modV * G.modM M ε t := by
+    rw [← hA, ← Matrix.mul_assoc, ← Matrix.mul_assoc, modV_mul_modU, Matrix.one_mul]
+  have h1 : A * G.subXG N ε t = realify (modV *ᵥ (G.modM M ε t *ᵥ G.zetaG N ε t)) := by
     rw [subXG, ← realify_mulVec, Matrix.mulVec_mulVec, hF, ← Matrix.mulVec_mulVec]
   have h2 : G.subXG N ε t * G.subGG N ε = realify (modV *ᵥ
       (G.aEG N ε • G.zetaG N ε t + G.bEG N ε • cj (G.zetaG N ε t))) := by
@@ -798,15 +1043,15 @@ complex modal form is `modM N ε t`. -/
 
 set_option maxHeartbeats 1000000 in
 /-- **The subbundle of order `N` is invariant over one period up to `O(εᴺ⁺¹)`**: for a real
-system `𝒜(ε, t)` whose complex modal form is `modM N ε t` (`modU 𝒜 modV`), `ν T = π`,
-`X₀ = X(ε, 0)` and `G(ε)` (`subXG`, `subGG`), `‖Φ X₀ + X₀ ypolyS N G T‖ ≤ C εᴺ⁺¹` for
-`0 < ε ≤ 1`, `Φ` the monodromy of `𝒜(ε, ·)` (variation of constants along
+system `𝒜(ε, t)` whose complex modal form is `modM M ε t` (`modU 𝒜 modV`, `M ≥ N` grades),
+`ν T = π`, `X₀ = X(ε, 0)` and `G(ε)` (`subXG`, `subGG`), `‖Φ X₀ + X₀ ypolyS N G T‖ ≤ C εᴺ⁺¹`
+for `0 < ε ≤ 1`, `Φ` the monodromy of `𝒜(ε, ·)` (variation of constants along
 `X(ε, t) ypolyS N G t`). -/
 @[tmio T, powerlib_foundation] theorem subXG_monodromy (hν : G.ν ≠ 0)
     (hres : ∀ m : ℤ, Odd m → IsUnit ((I * (m : ℂ) * (G.ν : ℂ)) • (1 : Matrix Y Y ℂ) -
       G.As.map (algebraMap ℝ ℂ)).det) {T : ℝ} (hT : 0 < T) (hνT : G.ν * T = Real.pi) (N : ℕ)
-    {𝒜 : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
-    (h𝒜 : ∀ ε t, modU * (𝒜 ε t).map (algebraMap ℝ ℂ) * modV = G.modM N ε t) :
+    {M : ℕ} (hNM : N ≤ M) {𝒜 : ℝ → ℝ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ}
+    (h𝒜 : ∀ ε t, modU * (𝒜 ε t).map (algebraMap ℝ ℂ) * modV = G.modM M ε t) :
     ∃ C, 0 ≤ C ∧ ∀ ε, 0 < ε → ε ≤ 1 →
       ‖Periodic.monodromy (𝒜 ε) T 0 * G.subXG N ε 0 +
         G.subXG N ε 0 * ypolyS N (G.subGG N ε) T‖ ≤ C * ε ^ (N + 1) := by
@@ -819,12 +1064,12 @@ system `𝒜(ε, t)` whose complex modal form is `modM N ε t` (`modU 𝒜 modV`
     simp only [KG, abConstG]
     exact mul_nonneg zero_le_two (Finset.sum_nonneg fun k _ => by positivity)
   set KY := Real.exp (T * KG)
-  set Kρ := 2 * (KV * G.resConstG N)
-  set L := KV * (‖G.base.Λ‖ + ∑ g ∈ range N, G.nK g) *
+  set Kρ := 2 * (KV * G.resConstG N M)
+  set L := KV * (‖G.base.Λ‖ + ∑ g ∈ range M, G.nK g) *
     ‖(modU : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ)‖
   set K := Kρ * KY + T ^ N / N.factorial * (KX * KG ^ (N + 1))
   have hK : 0 ≤ K := by
-    have := G.resConstG_nonneg N
+    have := G.resConstG_nonneg N M
     positivity
   refine ⟨T * (‖(1 : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ)‖ * Real.exp (L * T)) * K,
     by positivity, fun ε hε hε1 => ?_⟩
@@ -874,7 +1119,7 @@ system `𝒜(ε, t)` whose complex modal form is `modM N ε t` (`modU 𝒜 modV`
     rw [e, ypolyS'_sub, subXG_residual (h𝒜 ε t)]
     have hr1 := (norm_realify_le _).trans (mul_le_mul_of_nonneg_left
       ((linfty_opNorm_mulVec modV _).trans (mul_le_mul_of_nonneg_left
-        (G.norm_residualG_le N hε.le hε1 t) (norm_nonneg _))) zero_le_two)
+        (G.norm_residualG_le hNM hε.le hε1 t) (norm_nonneg _))) zero_le_two)
     have hGN : ‖Gm ^ (N + 1)‖ ≤ (KG * ε) ^ (N + 1) :=
       (norm_pow_le Gm (N + 1)).trans (pow_le_pow_left₀ (norm_nonneg _) hGε _)
     refine (norm_add_le _ _).trans ?_
@@ -886,8 +1131,8 @@ system `𝒜(ε, t)` whose complex modal form is `modM N ε t` (`modU 𝒜 modV`
     have hXt := hX t
     have htN : t ^ N / N.factorial ≤ T ^ N / N.factorial :=
       div_le_div_of_nonneg_right (pow_le_pow_left₀ ht.1 ht.2 N) (by positivity)
-    have hKρ : 0 ≤ Kρ := by have := G.resConstG_nonneg N; positivity
-    have a1 : ‖realify (modV *ᵥ (G.zetaG' N ε t - G.modM N ε t *ᵥ G.zetaG N ε t +
+    have hKρ : 0 ≤ Kρ := by have := G.resConstG_nonneg N M; positivity
+    have a1 : ‖realify (modV *ᵥ (G.zetaG' N ε t - G.modM M ε t *ᵥ G.zetaG N ε t +
         G.aEG N ε • G.zetaG N ε t + G.bEG N ε • cj (G.zetaG N ε t)))‖ ≤
           Kρ * ε ^ (N + 1) := by
       simp only [Kρ]; linarith

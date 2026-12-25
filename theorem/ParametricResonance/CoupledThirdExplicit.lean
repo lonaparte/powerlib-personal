@@ -4,11 +4,11 @@ import theorem.ParametricResonance.CoupledKappaTruncation
 
 `GradedHarmonic.GData` defines the coefficients `a_j`, `b_j` of the critical exponent of a graded
 harmonic recursion through the harmonic coefficients `c_n(m)` (`GData.cG`), and
-`CoupledThirdOrder.harmG` the decisive quantities built from them. This file writes `a₁, …, b₃`
-as finite expressions in the grade matrices when grade `0` acts through the harmonics `|h| ≤ 1`
-(`K₀`, `K₊`, `K₋`) and grade `1` through `|h| ≤ 2` (`L₀`, `L_{±1}`, `L_{±2}`), as for a forced
-orbit (`CoupledThirdOrder.physCoupledN` of a trigonometric remainder of degree `2`): with
-`e = e_p` and `solve` the harmonic solve of `GData.base`,
+`AllOrdersIdentification.harmG` the decisive quantities built from them. This file writes
+`a₁, …, b₃` as finite expressions in the grade matrices when grade `0` acts through the
+harmonics `|h| ≤ 1` (`K₀`, `K₊`, `K₋`) and grade `1` through `|h| ≤ 2` (`L₀`, `L_{±1}`,
+`L_{±2}`), as for a forced orbit (`CoupledThirdOrder.physCoupledN` of a trigonometric remainder
+of degree `2`): with `e = e_p` and `solve` the harmonic solve of `GData.base`,
 * `C₃ = solve 3 (K₊e)`, `C₁ = solve 1 (K₀e)`, `C₋₁ = solve (−1) (K₋e)` are the harmonics of `c₁`
   (`c₁(m) = 0` otherwise), `a₁ = (K₀e)_p`, `b₁ = (K₋e)_q`;
 * `a₂ = (K₊C₋₁ + K₀C₁ + K₋C₃ + L₀e)_p`, `b₂ = (K₀C₋₁ + K₋C₁ + L₋₁e)_q`;
@@ -54,7 +54,7 @@ namespace powerlib.ParametricResonance.CoupledThirdExplicit
 open Matrix Complex Finset
 open BlockThirdOrderClosedForm (HData c0 cj cj_zero cj_single realify2)
 open GradedHarmonic
-open CoupledThirdOrder (harmG)
+open AllOrdersIdentification (harmG)
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 

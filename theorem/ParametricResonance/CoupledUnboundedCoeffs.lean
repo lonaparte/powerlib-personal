@@ -78,7 +78,6 @@ namespace powerlib.ParametricResonance.CoupledUnboundedCoeffs
 open Matrix Complex Set Filter Topology Finset
 open scoped Matrix.Norms.Operator
 open BlockThirdOrderClosedForm (HData c0 cj solveR solveR_sub)
-open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]

@@ -87,7 +87,7 @@ def harmData4 : GradedHarmonic.GData (Fin 1) :=
 /-- **`harmG harmData4 3` by pairs**: `mixedDet(G₁, G₄) + mixedDet(G₂, G₃)`,
 `G_j = realify2(a_j, b_j)` (`CoupledAllOrders.harmG_pairs`). -/
 @[tmio M, powerlib_domain] theorem harmData4_three :
-    CoupledThirdOrder.harmG m.harmData4 3 =
+    AllOrdersIdentification.harmG m.harmData4 3 =
       Boundary.mixedDet (BlockThirdOrderClosedForm.realify2 (m.harmData4.aG 1) (m.harmData4.bG 1))
           (BlockThirdOrderClosedForm.realify2 (m.harmData4.aG 4) (m.harmData4.bG 4)) +
         Boundary.mixedDet
@@ -117,7 +117,7 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
           (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
           4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) =
       36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2)
-    (hQ : m.thresholdQuad = 0) (hΔ₃ : CoupledThirdOrder.harmG m.harmData 2 = 0) :
+    (hQ : m.thresholdQuad = 0) (hΔ₃ : AllOrdersIdentification.harmG m.harmData 2 = 0) :
     ∃ R : ℕ → ℝ → Matrix (Fin 3) (Fin 3) ℝ, (∀ n, Continuous (R n)) ∧
       (∃ C r : ℝ, 0 ≤ r ∧ ∀ n t, ‖R n t‖ ≤ C * r ^ n) ∧
       (∀ c : ℝ, ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ,
@@ -132,12 +132,13 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
         ForcedOrbitThird.smB3 m.field m.point m.Vh (2 * m.ν) m.z m.y2 t) ∧
       R 2 = (fun t => smDx m.field m.point (m.y4 t) +
           ForcedOrbitFourth.smB4 m.field m.point m.Vh (2 * m.ν) m.z m.y2 m.y3 t) ∧
-        CoupledThirdOrder.harmG m.harmData4 0 = 0 ∧ CoupledThirdOrder.harmG m.harmData4 1 = 0 ∧
-        CoupledThirdOrder.harmG m.harmData4 2 = 0 ∧
-        m.kappa R 3 = -(2 * Real.pi / (2 * m.ν) * CoupledThirdOrder.harmG m.harmData4 3 /
+        AllOrdersIdentification.harmG m.harmData4 0 = 0 ∧
+        AllOrdersIdentification.harmG m.harmData4 1 = 0 ∧
+        AllOrdersIdentification.harmG m.harmData4 2 = 0 ∧
+        m.kappa R 3 = -(2 * Real.pi / (2 * m.ν) * AllOrdersIdentification.harmG m.harmData4 3 /
           (2 * (m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))))) ∧
         ∃ c, 0 ≤ c ∧
-          (0 < CoupledThirdOrder.harmG m.harmData4 3 →
+          (0 < AllOrdersIdentification.harmG m.harmData4 3 →
             ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
               (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
               (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -149,7 +150,7 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
                   (Ici s) →
                 ‖x s - y s‖ ≤ δ → ∀ t, s ≤ t →
                   ‖x t - y t‖ ≤ K * Real.exp (-(β * (t - s))) * ‖x s - y s‖) ∧
-          (CoupledThirdOrder.harmG m.harmData4 3 < 0 →
+          (AllOrdersIdentification.harmG m.harmData4 3 < 0 →
             ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∃ y : ℝ → Fin 3 → ℝ,
               (∀ t, y (t + 2 * Real.pi / (2 * m.ν)) = y t) ∧ (∀ t, ‖y t‖ ≤ c * ε) ∧
               (∀ t, HasDerivAt y (m.field (m.point.1 + y t,
@@ -181,7 +182,7 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
   -- the remainders as trigonometric polynomials of degree `4` in `2νt`
   have hm0 : ∀ w t, TwoToOne.modReal (0 : Matrix (Fin 3) (Fin 3) ℂ) w t = 0 :=
     fun w t => by ext i j; simp [TwoToOne.modReal, NormalForm.pumpRe]
-  have hRh : ∀ n < 3, ∀ t, (R n t).map (algebraMap ℝ ℂ) = ∑ h ∈ BlockAllOrdersHarmonic.hR 4,
+  have hRh : ∀ n < 3, ∀ t, (R n t).map (algebraMap ℝ ℂ) = ∑ h ∈ GradedHarmonic.hR 4,
       Complex.exp (I * (h : ℂ) * ((2 * m.ν : ℝ) : ℂ) * (t : ℂ)) • m.Rh4 n h := by
     intro n hn t
     interval_cases n
@@ -212,29 +213,29 @@ harmonic recursion `G = harmData4` of `A₂`, `A₃`, `A₄`: `harmG G 0 = harmG
   have hs0 : 0 < s := by positivity
   have hre1 : (m.harmData4.aG 1).re = -s := by
     rw [harmData4, ha1, hL, hR, hre, hsdef, neg_mul]
-  have hh0 : CoupledThirdOrder.harmG m.harmData4 0 = 0 := by
+  have hh0 : AllOrdersIdentification.harmG m.harmData4 0 = 0 := by
     rw [harmData4, hG0, hbd, sub_self]
   have han : (m.harmData4.aG 1).re ≠ 0 := by rw [hre1]; exact neg_ne_zero.2 hs0.ne'
   have hT0 : 2 * Real.pi / (2 * m.ν) ≠ 0 := by positivity
   -- `κₖ = T harmG G k/(2 Re a₁)` for `k = 1, 2, 3` (`CoupledAllOrders.coupled_kappa`)
-  have hk : ∀ k, 1 ≤ k → k ≤ 3 → (∀ i < k, CoupledThirdOrder.harmG m.harmData4 i = 0) →
-      m.kappa R k = 2 * Real.pi / (2 * m.ν) * CoupledThirdOrder.harmG m.harmData4 k /
+  have hk : ∀ k, 1 ≤ k → k ≤ 3 → (∀ i < k, AllOrdersIdentification.harmG m.harmData4 i = 0) →
+      m.kappa R k = 2 * Real.pi / (2 * m.ν) * AllOrdersIdentification.harmG m.harmData4 k /
         (2 * -s) := fun k hk1 hk3 hK => by
     rw [← hre1]
     exact (CoupledAllOrders.coupled_kappa hω2 hPQ hQP _ hA0 m.shiftMatrix
       (smA1 m.field m.point m.Vh m.z) hsr (by norm_num : 1 ≤ 4) hRc hRh hk1 hk3 han hK).2
-  have hzero : ∀ k, 1 ≤ k → k ≤ 3 → (∀ i < k, CoupledThirdOrder.harmG m.harmData4 i = 0) →
-      m.kappa R k = 0 → CoupledThirdOrder.harmG m.harmData4 k = 0 := fun k hk1 hk3 hK h0 => by
+  have hzero : ∀ k, 1 ≤ k → k ≤ 3 → (∀ i < k, AllOrdersIdentification.harmG m.harmData4 i = 0) →
+      m.kappa R k = 0 → AllOrdersIdentification.harmG m.harmData4 k = 0 := fun k hk1 hk3 hK h0 => by
     rw [hk k hk1 hk3 hK] at h0
     have h2 : (2 : ℝ) * -s ≠ 0 := mul_ne_zero two_ne_zero (neg_ne_zero.2 hs0.ne')
     rcases mul_eq_zero.1 ((div_eq_zero_iff.1 h0).resolve_right h2) with h | h
     · exact absurd h hT0
     · exact h
-  have hh1 : CoupledThirdOrder.harmG m.harmData4 1 = 0 :=
+  have hh1 : AllOrdersIdentification.harmG m.harmData4 1 = 0 :=
     hzero 1 le_rfl (by norm_num) (fun i hi => by interval_cases i; exact hh0) k1
-  have hh2 : CoupledThirdOrder.harmG m.harmData4 2 = 0 :=
+  have hh2 : AllOrdersIdentification.harmG m.harmData4 2 = 0 :=
     hzero 2 (by norm_num) (by norm_num) (fun i hi => by interval_cases i; exacts [hh0, hh1]) k2
-  have hk3 : m.kappa R 3 = -(2 * Real.pi / (2 * m.ν) * CoupledThirdOrder.harmG m.harmData4 3 /
+  have hk3 : m.kappa R 3 = -(2 * Real.pi / (2 * m.ν) * AllOrdersIdentification.harmG m.harmData4 3 /
       (2 * s)) := by
     rw [hk 3 (by norm_num) le_rfl (fun i hi => by interval_cases i; exacts [hh0, hh1, hh2])]
     rw [mul_neg, div_neg]

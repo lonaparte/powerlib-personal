@@ -49,7 +49,7 @@ open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (smA1)
 open powerlib.ParametricResonance.HopfThree (hopfLeft hopfRight hopfFieldLeft hopfFieldRight)
 open BlockThirdOrderClosedForm (cj)
-open CoupledThirdOrder (harmG)
+open AllOrdersIdentification (harmG)
 open HarmTwoChain
 
 namespace Loaded

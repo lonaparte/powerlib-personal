@@ -68,8 +68,8 @@ open powerlib.ParametricResonance
 open powerlib.ParametricResonance.ForcedOrbit (smA1)
 open powerlib.ParametricResonance.BlockAveraging (modalP modalQ basisP basisQ critP critQ)
 open BlockThirdOrderClosedForm (modU modV c0 cj)
-open CoupledThirdOrder (harmG)
-open BlockAllOrdersHarmonic (hR)
+open AllOrdersIdentification (harmG)
+open GradedHarmonic (hR)
 
 namespace Loaded
 
@@ -133,7 +133,7 @@ the columns `r, r̄, p`. -/
   intro c n
   simp only [GradedHarmonic.GData.linG, harmData, CoupledThirdOrder.physCoupledN,
     CoupledThirdOrder.coupledDataN, sum_hR_three]
-  simp [CoupledThirdOrder.grade0, BlockThirdOrderClosedForm.coreData, modalK,
+  simp [BlockAllOrdersHarmonic.grade0, BlockThirdOrderClosedForm.coreData, modalK,
     CoupledThirdOrder.modalConj, mapR_mul, Matrix.mul_smul, Matrix.smul_mul, conjR]
   abel
 

@@ -65,11 +65,11 @@ open Matrix Complex Finset
 open scoped Matrix.Norms.Operator
 open Transform (complexSymm)
 open BlockThirdOrderClosedForm (realify2 modU modV)
-open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 open SeriesAllOrders
 open BlockAveraging (expS physLeft physRight)
-open CoupledThirdOrder (norm_le_of_trig harmG ser2 physCoupledN)
+open CoupledThirdOrder (norm_le_of_trig ser2 physCoupledN)
+open AllOrdersIdentification (harmG)
 open RemainderThird (physThird)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]

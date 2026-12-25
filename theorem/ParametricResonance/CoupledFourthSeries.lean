@@ -59,9 +59,9 @@ namespace powerlib.ParametricResonance.CoupledFourthSeries
 open Matrix Complex Filter Topology Finset
 open scoped Matrix.Norms.Operator
 open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj c0_ne cj_zero norm_modal_le)
-open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
-open CoupledThirdOrder (grade0 physCoupledN)
+open CoupledThirdOrder (physCoupledN)
+open BlockAllOrdersHarmonic (grade0)
 open CoupledUnboundedLimits (IData physCoupledI)
 open CoupledUnboundedCoeffs (solve_decay)
 

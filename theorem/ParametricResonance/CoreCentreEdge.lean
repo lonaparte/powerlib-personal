@@ -1962,10 +1962,10 @@ attractive) (`det_branch_flat`: `δⱼ = T² harmK D j = 0`,
   have hτ : ∀ j, 1 ≤ j → j ≤ k → (CriticalBranch.effCoeff (CriticalBranch.mtc fun ε =>
       fromBlocks (-1) 0 0 (BlockAveraging.expS As T) *
         Periodic.monodromy (fun t => ε • F t) T 0) j).trace =
-      (CriticalBranch.mtc (fun ε => BlockAllOrdersHarmonic.hS (k + 1) T
-        (BlockAllOrdersHarmonic.gS D (k + 1) ε) ε) j).trace +
-        CriticalBranch.detCoeff (CriticalBranch.mtc (fun ε => BlockAllOrdersHarmonic.hS (k + 1) T
-          (BlockAllOrdersHarmonic.gS D (k + 1) ε) ε)) (j - 1) := fun j hj1 hjk => by
+      (CriticalBranch.mtc (fun ε => GradedHarmonic.hS (k + 1) T
+        ((BlockAllOrdersHarmonic.ofHData D).gG (k + 1) ε) ε) j).trace +
+        CriticalBranch.detCoeff (CriticalBranch.mtc (fun ε => GradedHarmonic.hS (k + 1) T
+          ((BlockAllOrdersHarmonic.ofHData D).gG (k + 1) ε) ε)) (j - 1) := fun j hj1 hjk => by
     have h := hδ (j - 1)
     rw [hφ, (hid (j - 1) (by omega)).2] at h
     rw [hφ, (hid j (by omega)).1, h, add_zero]

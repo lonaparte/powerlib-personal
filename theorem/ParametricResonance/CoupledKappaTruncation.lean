@@ -71,11 +71,11 @@ noncomputable section
 namespace powerlib.ParametricResonance.CoupledKappaTruncation
 
 open Matrix Complex Finset
-open CoupledThirdOrder (grade0 coupledDataN physCoupledN modalConj)
+open CoupledThirdOrder (coupledDataN physCoupledN modalConj)
+open BlockAllOrdersHarmonic (grade0)
 open BlockThirdOrderClosedForm (HData modU modV c0 cj cj_zero cj_single realify2 solveR)
-open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
-open CoupledThirdOrder (harmG)
+open AllOrdersIdentification (harmG)
 open CoupledAllOrders (harmG_pairs)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]

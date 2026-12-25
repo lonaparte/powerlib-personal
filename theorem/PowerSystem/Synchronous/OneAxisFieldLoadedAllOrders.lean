@@ -136,7 +136,7 @@ multiplier of the orbit (real eigenvector, no multiplier of modulus `> 1`)
               ForcedOrbitThird.smB3 m.field m.point m.Vh (2 * m.ν) m.z m.y2 t) /
           (2 * (m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))) *
             (2 * Real.pi / (2 * m.ν))))) ∧
-      m.kappa R 2 = -(2 * Real.pi / (2 * m.ν) * CoupledThirdOrder.harmG m.harmData 2 /
+      m.kappa R 2 = -(2 * Real.pi / (2 * m.ν) * AllOrdersIdentification.harmG m.harmData 2 /
           (2 * (m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))))) ∧
       ∃ c, 0 ≤ c ∧
         (∀ k, (∀ j < k, m.kappa R j = 0) →
@@ -215,7 +215,7 @@ multiplier of the orbit (real eigenvector, no multiplier of modulus `> 1`)
     rw [hR2] at k2
     rw [kappa, k2 hΔ, hden]
   -- `κ₂` in harmonic closed form (`third_order_response`, `delta3_harmonic`)
-  have hk2h : m.kappa R 2 = -(2 * Real.pi / (2 * m.ν) * CoupledThirdOrder.harmG m.harmData 2 /
+  have hk2h : m.kappa R 2 = -(2 * Real.pi / (2 * m.ν) * AllOrdersIdentification.harmG m.harmData 2 /
       (2 * (m.Dh / (4 * m.H) * ((m.sigma / m.tau + m.ν ^ 2) / (m.sigma ^ 2 + m.ν ^ 2))))) := by
     obtain ⟨h3p, h3d⟩ := m.third_order_response hH hT ha hq hd hν hHopf hσ
     rw [hk2 m.y3 h3p h3d,
@@ -253,7 +253,7 @@ of the orbit with no multiplier of modulus `> 1`. -/
           (1 / m.tau ^ 2 - m.sigma / m.tau - m.ν ^ 2)) ^ 2 +
           4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) =
       36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2)
-    (hQ : m.thresholdQuad = 0) (hΔ₃ : CoupledThirdOrder.harmG m.harmData 2 = 0) :
+    (hQ : m.thresholdQuad = 0) (hΔ₃ : AllOrdersIdentification.harmG m.harmData 2 = 0) :
     ∃ R : ℕ → ℝ → Matrix (Fin 3) (Fin 3) ℝ, (∀ n, Continuous (R n)) ∧
       (∃ C r : ℝ, 0 ≤ r ∧ ∀ n t, ‖R n t‖ ≤ C * r ^ n) ∧
       (∀ c : ℝ, ∀ᶠ ε in 𝓝 (0 : ℝ), ∀ y : ℝ → Fin 3 → ℝ,

@@ -1631,7 +1631,7 @@ system (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`): th
     (hC : ∀ i j, star (D.C i j) = D.C (swapPQ i) (swapPQ j))
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapPQ i) (swapPQ j)) :
     bS D 5 = closedB5 D.ν l D.C D.Ap D.Am := by
-  rw [show bS D 5 = D.lin (cS D 4) (-1) (Sum.inl 1) from rfl, (cS_low D).2.2.2.2.2.2.2.2.2.2.2]
+  rw [BlockAllOrdersHarmonic.bS_succ D 4, (cS_low D).2.2.2.2.2.2.2.2.2.2.2]
   simp only [HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c4_m1 hAs hC hP,
     c4_m3 hAs hC hP, c4_p1 hAs hC hP]
   simp [mulVec3]

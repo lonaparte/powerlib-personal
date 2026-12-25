@@ -115,15 +115,6 @@ private def v3 (p q y : ℂ) : Fin 2 ⊕ Fin 1 → ℂ := Sum.elim ![p, q] ![y]
   · fin_cases k
     simp [v3, HData.solve, solveR, res_one D hAs m, rs, dotProduct, mul_comm]
 
-@[tmio T, powerlib_foundation] private theorem aS_zero (D : HData (Fin 1)) : aS D 0 = 0 := rfl
-
-@[tmio T, powerlib_foundation] private theorem bS_zero (D : HData (Fin 1)) : bS D 0 = 0 := rfl
-
-@[tmio T, powerlib_foundation] private theorem aS_succ' (D : HData (Fin 1)) (n : ℕ) : aS D (n + 1) =
-    D.lin (cS D n) 1 ip := rfl
-
-@[tmio T, powerlib_foundation] private theorem bS_succ' (D : HData (Fin 1)) (n : ℕ) : bS D (n + 1) =
-    D.lin (cS D n) (-1) iq := rfl
 
 @[tmio T, powerlib_foundation] private theorem cS_zero_one (D : HData (Fin 1)) : cS D 0 1 = v3 1 0 0
     := by
@@ -560,7 +551,7 @@ set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_a1  :
     aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 =
       -(s : ℂ) := by
-  rw [aS_succ' _ 0]
+  rw [aS_succ _ 0]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -574,7 +565,7 @@ set_option maxRecDepth 20000 in
 @[tmio T, powerlib_foundation] private theorem sr_b1  :
     bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 =
       -((1 : ℂ) / 4) * I * (a : ℂ) := by
-  rw [bS_succ' _ 0]
+  rw [bS_succ _ 0]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -713,7 +704,7 @@ set_option maxRecDepth 20000 in
     aS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 =
       ((1 : ℂ) / 2) * ci ν * (s : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * (a : ℂ) ^ 2 - rs ν l (1)
       * (b : ℂ) * (ρ : ℂ) * (s : ℂ) := by
-  rw [aS_succ' _ 1]
+  rw [aS_succ _ 1]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -729,7 +720,7 @@ set_option maxRecDepth 20000 in
     bS (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 2 =
       -((1 : ℂ) / 4) * ci ν * I * (a : ℂ) * (s : ℂ) - ((1 : ℂ) / 4) * I * rs ν l (-1) * (a :
       ℂ) * (b : ℂ) * (ρ : ℂ) := by
-  rw [bS_succ' _ 1]
+  rw [bS_succ _ 1]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -965,7 +956,7 @@ set_option maxRecDepth 20000 in
       (3) * (b : ℂ) * (ρ : ℂ) * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * rs ν l (-1) * (b : ℂ)
       * (ρ : ℂ) * (a : ℂ) ^ 2 + ((1 : ℂ) / 64) * ci ν * rs ν l (1) * (b : ℂ) * (ρ : ℂ) * (a
       : ℂ) ^ 2 := by
-  rw [aS_succ' _ 2]
+  rw [aS_succ _ 2]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -989,7 +980,7 @@ set_option maxRecDepth 20000 in
       * (s : ℂ) * rs ν l (-1) ^ 2 - ((3 : ℂ) / 8) * ci ν * I * rs ν l (-1) * (a : ℂ) * (b :
       ℂ) * (ρ : ℂ) * (s : ℂ) - ((1 : ℂ) / 8) * ci ν * I * rs ν l (1) * (a : ℂ) * (b : ℂ) *
       (ρ : ℂ) * (s : ℂ) := by
-  rw [bS_succ' _ 2]
+  rw [bS_succ _ 2]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -1330,7 +1321,7 @@ set_option maxRecDepth 20000 in
       (-1) ^ 2 * (a : ℂ) ^ 2 + ((1 : ℂ) / 32) * ci ν * rs ν l (1) * rs ν l (-1) * (a : ℂ) ^
       2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 256) * rs ν l (3) * (b : ℂ) * (ρ : ℂ) * (s
       : ℂ) * ci ν ^ 2 * (a : ℂ) ^ 2 := by
-  rw [aS_succ' _ 3]
+  rw [aS_succ _ 3]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -1380,7 +1371,7 @@ set_option maxRecDepth 20000 in
       : ℂ) / 8) * ci ν * I * (a : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2
       - ((1 : ℂ) / 8) * ci ν * I * rs ν l (1) * rs ν l (-1) * (a : ℂ) * (s : ℂ) * (b : ℂ) ^
       2 * (ρ : ℂ) ^ 2 := by
-  rw [bS_succ' _ 3]
+  rw [bS_succ _ 3]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -1896,7 +1887,7 @@ set_option maxRecDepth 20000 in
       ℂ) ^ 2 + ((3 : ℂ) / 32) * ci ν * rs ν l (1) * (s : ℂ) * rs ν l (-1) ^ 2 * (a : ℂ) ^ 2
       * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 + ((3 : ℂ) / 32) * ci ν * rs ν l (-1) * (s : ℂ) * rs ν l
       (1) ^ 2 * (a : ℂ) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 := by
-  rw [aS_succ' _ 4]
+  rw [aS_succ _ 4]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,
@@ -2028,7 +2019,7 @@ set_option maxRecDepth 20000 in
       ℂ) ^ 3 - ((1 : ℂ) / 8) * ci ν * I * rs ν l (-1) * (a : ℂ) * (s : ℂ) * rs ν l (1) ^ 2 *
       (b : ℂ) ^ 3 * (ρ : ℂ) ^ 3 - ((1 : ℂ) / 8) * ci ν * I * rs ν l (-1) * (a : ℂ) * rs ν l
       (1) ^ 2 * (b : ℂ) ^ 2 * (ρ : ℂ) ^ 2 * (s : ℂ) ^ 2 := by
-  rw [bS_succ' _ 4]
+  rw [bS_succ _ 4]
   sr_simp [sr_C_pp, sr_C_pq, sr_C_py, sr_C_qp, sr_C_qq, sr_C_qy, sr_C_yp, sr_C_yq,
       sr_C_yy, sr_Ap_pp, sr_Ap_pq, sr_Ap_py, sr_Ap_qp, sr_Ap_qq, sr_Ap_qy, sr_Ap_yp, sr_Ap_yq,
       sr_Ap_yy, sr_Am_pp, sr_Am_pq, sr_Am_py, sr_Am_qp, sr_Am_qq, sr_Am_qy, sr_Am_yp, sr_Am_yq,

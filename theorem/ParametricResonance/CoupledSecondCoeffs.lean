@@ -81,9 +81,9 @@ namespace powerlib.ParametricResonance.CoupledSecondCoeffs
 open Matrix Complex Set Filter Topology Finset
 open scoped Matrix.Norms.Operator
 open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj norm_modal_le solveR)
-open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
-open CoupledThirdOrder (grade0 coupledDataN physCoupledN modalConj)
+open CoupledThirdOrder (coupledDataN physCoupledN modalConj)
+open BlockAllOrdersHarmonic (grade0)
 open CoupledAllOrders (aG_one_physCoupledN bG_one_physCoupledN)
 
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]

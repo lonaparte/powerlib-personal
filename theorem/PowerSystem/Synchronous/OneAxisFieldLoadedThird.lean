@@ -546,12 +546,13 @@ third-order response `y₃ = y3` (`third_order_response`) and the graded harmoni
           4 * m.ν ^ 2 * (m.D0 / (2 * m.H)) ^ 2 * (Real.cos m.δ0 / Real.sin m.δ0) ^ 2) =
       36 * m.ν ^ 6 * (4 * m.ν ^ 2 + m.sigma ^ 2) * (m.Dh / (2 * m.H)) ^ 2)
     (hQ : m.thresholdQuad = 0) :
-    CoupledThirdOrder.harmG m.harmData 0 = 0 ∧ CoupledThirdOrder.harmG m.harmData 1 = 0 ∧
+    AllOrdersIdentification.harmG m.harmData 0 = 0 ∧
+    AllOrdersIdentification.harmG m.harmData 1 = 0 ∧
     RemainderThird.physThird (modalP m.rightVec m.fieldRight) (modalQ m.leftVec m.fieldLeft)
         !![-m.sigma] (2 * m.ν) m.shiftMatrix (smA1 m.field m.point m.Vh m.z) m.R2
         (fun t => smDx m.field m.point (m.y3 t) +
           ForcedOrbitThird.smB3 m.field m.point m.Vh (2 * m.ν) m.z m.y2 t) =
-      (2 * Real.pi / (2 * m.ν)) ^ 2 * CoupledThirdOrder.harmG m.harmData 2 := by
+      (2 * Real.pi / (2 * m.ν)) ^ 2 * AllOrdersIdentification.harmG m.harmData 2 := by
   -- the modal data of the machine (`modal_data`)
   obtain ⟨hQP, hPQ, hA0, hsr, -, -⟩ :=
     m.modal_data hH hT ha hq hd hω hν hD0 hHopf hσ
@@ -581,20 +582,20 @@ third-order response `y₃ = y3` (`third_order_response`) and the graded harmoni
     rw [hR3e]
     exact ((continuous_const.add (TwoToOne.continuous_modReal _ _)).add
       (TwoToOne.continuous_modReal _ _)).add (TwoToOne.continuous_modReal _ _)
-  have hR2h : ∀ t, (m.R2 t).map (algebraMap ℝ ℂ) = ∑ h ∈ BlockAllOrdersHarmonic.hR 3,
+  have hR2h : ∀ t, (m.R2 t).map (algebraMap ℝ ℂ) = ∑ h ∈ GradedHarmonic.hR 3,
       Complex.exp (I * (h : ℂ) * ((2 * m.ν : ℝ) : ℂ) * (t : ℂ)) • m.Rh 0 h := fun t => by
     rw [hR2e, CoupledOrbitMixed.trig_three]
     rfl
   have hR3h : ∀ t, (smDx m.field m.point (m.y3 t) +
       ForcedOrbitThird.smB3 m.field m.point m.Vh (2 * m.ν) m.z m.y2 t).map (algebraMap ℝ ℂ) =
-      ∑ h ∈ BlockAllOrdersHarmonic.hR 3,
+      ∑ h ∈ GradedHarmonic.hR 3,
         Complex.exp (I * (h : ℂ) * ((2 * m.ν : ℝ) : ℂ) * (t : ℂ)) • m.Rh 1 h := fun t => by
     rw [congrFun hR3e t, CoupledOrbitMixed.trig_three]
     rfl
   obtain ⟨h0, hM, h3⟩ := CoupledOrbitMixed.orbit_mixed_harmonic hω2 hPQ hQP _ hA0 m.shiftMatrix
     (smA1 m.field m.point m.Vh m.z) hsr (by norm_num) hR2c hR3c hR2h hR3h hs hbd
   have hT0 : 2 * Real.pi / (2 * m.ν) ≠ 0 := by positivity
-  have h1 : CoupledThirdOrder.harmG m.harmData 1 = 0 := by
+  have h1 : AllOrdersIdentification.harmG m.harmData 1 = 0 := by
     rw [hΔ] at hM
     exact (mul_eq_zero.mp hM.symm).resolve_left hT0
   exact ⟨h0, h1, h3 h1⟩

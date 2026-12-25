@@ -314,10 +314,10 @@ the matrix resolvents `R(m) = (jmν − A_s)⁻¹`. -/
     (hP : ∀ i j, star (D.Ap i j) = D.Am (swapS i) (swapS j)) :
     aS D 6 = resA6 D.ν D.res 1 D.C D.Ap D.Am ∧ bS D 6 = resB6 D.ν D.res 1 D.C D.Ap D.Am := by
   refine ⟨?_, ?_⟩
-  · rw [show aS D 6 = D.lin (cS D 5) 1 (Sum.inl 0) from rfl, HData.lin]
+  · rw [BlockAllOrdersHarmonic.aS_succ D 5, HData.lin]
     simp only [Int.reduceSub, Int.reduceAdd]
     rw [c5_p1 D hC hP, c5_m1 D hC hP, c5_p3 D hC hP, resA6]
-  · rw [show bS D 6 = D.lin (cS D 5) (-1) (Sum.inl 1) from rfl, HData.lin]
+  · rw [BlockAllOrdersHarmonic.bS_succ D 5, HData.lin]
     simp only [Int.reduceSub, Int.reduceAdd]
     rw [c5_m1 D hC hP, c5_m3 D hC hP, c5_p1 D hC hP, resB6]
 

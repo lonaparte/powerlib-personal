@@ -28,7 +28,7 @@ The proof compares the frame family of `physSeries` (analytic,
 `SeriesAllOrders.series_frame_family`) with the real subbundle of order `3` of the graded
 recursion (`GData.subXG_monodromy`) through
 `FourthOrderIdentification.coefficients_of_subspace`, and uses
-`AllOrdersIdentification.detCoeff_hS_of_analytic` for the harmonic exponent.
+`AllOrdersIdentification.detCoeff_hS` for the harmonic exponent.
 
 Scope.
 * Generic: real modal coordinates `Q A₀c P = diag(complexSymm(0, ω/2), A_s)`, `ρ(e^{TA_s}) < 1`,
@@ -47,14 +47,16 @@ data that couple the stable block to the pair), the wave-14 question of this lib
 `SeriesAllOrders.physical_series_frame`, `SeriesAllOrders.physSeries_regular`,
 `SeriesAllOrders.series_frame_family`, `SeriesAllOrders.seriesKappa_low`,
 `CriticalBranch.kappaCoeff_low`, `FourthOrderIdentification.coefficients_of_subspace`,
-`AllOrdersIdentification.detCoeff_hS_of_analytic`, `AllOrdersIdentification.mtc_polyM`,
+`AllOrdersIdentification.detCoeff_hS`, `AllOrdersIdentification.tc_det_QS_zero`,
+`AllOrdersIdentification.mtc_gG`, `AllOrdersIdentification.harmG`,
 `GradedHarmonic.GData.subXG_monodromy`, `GradedHarmonic.GData.subXG_zero`,
+`BlockAllOrdersHarmonic.grade0`, `BlockAllOrdersHarmonic.modK_grade0`,
 `BlockThirdOrderClosedForm.fullB_modal`, `BlockThirdOrderClosedForm.resolvent_of_spectralRadius`.
 
 Results.
-* `grade0`, `coupledDataN`, `modK_coupled_zero`, `eh_coupled`, `modal_coupledN` — the graded
-  data of a block core with `N` remainder grades.
-* `ser2`, `tsum_ser2`, `norm_le_of_trig`, `modalConj`, `physCoupledN`, `harmG` — physical data.
+* `coupledDataN`, `eh_coupled`, `modal_coupledN` — the graded data of a block core with `N`
+  remainder grades (grade 0 `BlockAllOrdersHarmonic.grade0` of the core).
+* `ser2`, `tsum_ser2`, `norm_le_of_trig`, `modalConj`, `physCoupledN` — physical data.
 * `coupled_third_order` — `Δ₃` in harmonic closed form.
 
 Corrections.
@@ -74,8 +76,9 @@ open Transform (complexSymm)
 open Boundary (mixedDet)
 open CriticalBranch
 open BlockThirdOrderClosedForm (HData coreData realify2 modU modV)
-open BlockAllOrdersHarmonic (hR hS QS ypolyS_smul hS_eq_mul QS_zero)
+open BlockAllOrdersHarmonic (grade0 modK_grade0)
 open GradedHarmonic
+open AllOrdersIdentification (harmG)
 open SeriesAllOrders
 open BlockAveraging (fullN Fzc physJ expS)
 open RemainderThird (physThird frameThirdR)
@@ -83,11 +86,6 @@ open RemainderThird (physThird frameThirdR)
 variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
 
 /-! ## The graded data of a block core with remainders -/
-
-/-- The grade-0 coefficients of a block core: `C` at `h = 0`, `A₊` at `h = 1`, `A₋` at
-`h = −1`. -/
-def grade0 (D : HData Y) (h : ℤ) : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ :=
-  (if h = 0 then D.C else 0) + (if h = 1 then D.Ap else 0) + (if h = -1 then D.Am else 0)
 
 /-- **The graded data of `fullN 0 0 ω A_s A₁ B (∑_{n<N} εⁿ Sₙ) ε`**: grade 0 the core
 `coreData ω A_s A₁ B`, grade `n + 1` the modal harmonics `K n` of `Sₙ`. -/
@@ -106,24 +104,6 @@ def coupledDataN (ω : ℝ) (As : Matrix Y Y ℝ) (A : Matrix (Fin 2 ⊕ Y) (Fin
   congr 1
   push_cast
   ring
-
-/-- Grade 0 of the graded data is the modulation of the core. -/
-@[tmio T, powerlib_foundation] theorem modK_coupled_zero (ω : ℝ) (As : Matrix Y Y ℝ)
-    (A : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (B : Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℝ) {L : ℕ}
-    (hL : 1 ≤ L) (K : ℕ → ℤ → Matrix (Fin 2 ⊕ Y) (Fin 2 ⊕ Y) ℂ) (t : ℝ) :
-    (coupledDataN ω As A B L K).modK 0 t = (coreData ω As A B).modC t := by
-  have h0 : (0 : ℤ) ∈ hR L := by simp [hR]
-  have h1 : (1 : ℤ) ∈ hR L := by simp [hR]; omega
-  have h2 : (-1 : ℤ) ∈ hR L := by simp [hR]; omega
-  have e : ∀ h, (coupledDataN ω As A B L K).K 0 h = grade0 (coreData ω As A B) h :=
-    fun h => rfl
-  have hLL : (coupledDataN ω As A B L K).L = L := rfl
-  simp only [GData.modK, e, grade0, smul_add, Finset.sum_add_distrib, smul_ite, smul_zero,
-    Finset.sum_ite_eq', hLL, h0, h1, h2, ite_true, HData.modC]
-  have b : ∀ m : ℤ, (coupledDataN ω As A B L K).base.eh m t = (coreData ω As A B).eh m t :=
-    fun m => rfl
-  simp only [b]
-  simp [HData.eh]
 
 /-- **The modal form of a block core with `N` remainder grades**: if
 `modU Sₙ(t) modV = ∑_{|h| ≤ L} e^{jhωt} K n h` for `n < N`, then
@@ -155,7 +135,7 @@ of `coupledDataN` (`N = 2`: the remainder `S₂ + εS₃` of `coupled_third_orde
     refine Finset.sum_congr rfl fun h _ => ?_
     rw [hG, eh_coupled]
     rfl
-  have h0 : G.modK 0 t = (coreData ω As A B).modC t := modK_coupled_zero ω As A B hL K t
+  have h0 : G.modK 0 t = (coreData ω As A B).modC t := modK_grade0 rfl hL (fun _ => rfl) t
   have hΛ : G.base.Λ = (coreData ω As A B).Λ := rfl
   rw [hsplit, Matrix.mul_add, Matrix.add_mul, BlockThirdOrderClosedForm.fullB_modal,
     GData.modM, Finset.sum_range_succ', h0, hΛ, Matrix.mul_sum, Matrix.sum_mul]
@@ -206,11 +186,6 @@ def physCoupledN (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X �
     GData Y :=
   coupledDataN ω As (Q.map (algebraMap ℝ ℂ) * A1 * P.map (algebraMap ℝ ℂ)) (Q * A0' * P) L
     (fun n h => modalConj P Q (Rh n h))
-
-/-- The harmonic decisive quantities of graded data: the `εᵏ` coefficient of
-`det(∑ εʲ G_{j+1})`, `G_j = realify2 (a_j, b_j)`. -/
-def harmG (G : GData Y) (k : ℕ) : ℝ :=
-  detCoeff (fun j => realify2 (G.aG (j + 1)) (G.bG (j + 1))) k
 
 /-! ## `Δ₃` in harmonic closed form -/
 
@@ -346,7 +321,7 @@ the graded recursion `G = physCoupledN P Q A_s ω A₀' A₁ L (ser2 R̂₂ R̂�
   have hνT : G.ν * (2 * Real.pi / ω) = Real.pi := by
     show ω / 2 * (2 * Real.pi / ω) = Real.pi
     field_simp
-  obtain ⟨Cm, -, hsub⟩ := GData.subXG_monodromy hν hres hT hνT 3 h𝒜
+  obtain ⟨Cm, -, hsub⟩ := GData.subXG_monodromy hν hres hT hνT 3 le_rfl h𝒜
   obtain ⟨cX, -, hX0⟩ := G.subXG_zero 3
   have hg : ∀ i j, AnalyticAt ℝ (fun ε => G.gG 3 ε i j) 0 :=
     AllOrdersIdentification.analytic_polyM (fun l => realify2 (G.aG (l + 1)) (G.bG (l + 1))) 3
@@ -381,25 +356,12 @@ the graded recursion `G = physCoupledN P Q A_s ω A₀' A₁ L (ser2 R̂₂ R̂�
   -- the harmonic exponent
   set q : ℕ → ℝ := fun j => tc (fun ε => (QS 3 (2 * Real.pi / ω) (G.gG 3 ε) ε).det) j
     with hq
-  have hmg : ∀ j, mtc (G.gG 3) j =
-      if j < 3 then realify2 (G.aG (j + 1)) (G.bG (j + 1)) else 0 := fun j =>
-    AllOrdersIdentification.mtc_polyM (fun l => realify2 (G.aG (l + 1)) (G.bG (l + 1))) 3 j
   have hdet : ∀ k < 3, detCoeff (effCoeff φ) k =
-      (2 * Real.pi / ω) ^ 2 * ∑ i ∈ range (k + 1), harmG G i * q (k - i) := by
-    intro k hk
-    rw [(hcmp k hk).2, AllOrdersIdentification.detCoeff_hS_of_analytic hg]
-    congr 1
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hi' := Finset.mem_range.mp hi
-    congr 1
-    refine AllOrdersIdentification.detCoeff_congr fun j hj => ?_
-    rw [hmg j]
-    simp only [show j < 3 by omega, ite_true]
-  have hq0 : q 0 = 1 := by
-    simp only [hq, tc_zero]
-    rw [QS_zero (by norm_num), Matrix.det_one]
+      (2 * Real.pi / ω) ^ 2 * ∑ i ∈ range (k + 1), harmG G i * q (k - i) := fun k hk =>
+    (hcmp k hk).2.trans (AllOrdersIdentification.detCoeff_hS G _ hk)
+  have hq0 : q 0 = 1 := AllOrdersIdentification.tc_det_QS_zero G _ (by norm_num)
   have hg0 : G.gG 3 0 = realify2 (G.aG 1) (G.bG 1) := by
-    have := hmg 0
+    have := AllOrdersIdentification.mtc_gG G 3 0
     rw [mtc_zero] at this
     simpa using this
   have hmH0 : mtc (fun ε => hS 3 (2 * Real.pi / ω) (G.gG 3 ε) ε) 0 =

@@ -125,10 +125,10 @@ the matrix resolvents `R(m) = (jmν − A_s)⁻¹`. -/
     aS D 5 = resA5 D.ν D.res D.C D.Ap D.Am ∧ bS D 5 = resB5 D.ν D.res D.C D.Ap D.Am := by
   have e4 := (cS_low D).2.2.2.2.2.2.2.2.2.2.2
   refine ⟨?_, ?_⟩
-  · rw [show aS D 5 = D.lin (cS D 4) 1 (Sum.inl 0) from rfl, e4, HData.lin]
+  · rw [BlockAllOrdersHarmonic.aS_succ D 4, e4, HData.lin]
     simp only [Int.reduceSub, Int.reduceAdd]
     rw [c4_p1 D hC hP, c4_m1 D hC hP, c4_p3 D hC hP, resA5]
-  · rw [show bS D 5 = D.lin (cS D 4) (-1) (Sum.inl 1) from rfl, e4, HData.lin]
+  · rw [BlockAllOrdersHarmonic.bS_succ D 4, e4, HData.lin]
     simp only [Int.reduceSub, Int.reduceAdd]
     rw [c4_m1 D hC hP, c4_m3 D hC hP, c4_p1 D hC hP, resB5]
 
