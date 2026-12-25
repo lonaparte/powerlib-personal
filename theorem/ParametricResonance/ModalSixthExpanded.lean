@@ -50,10 +50,11 @@ Scope.
 Source: the wave-15 question of this library (`a₆`, `b₆` monomial by monomial, left open in
 `theorem/ParametricResonance/ModalSixthOrder.lean`, Scope); `ModalSixthOrder.resA6`,
 `ModalSixthOrder.resB6`, `ModalSixthOrder.coeffs6_resolvent_form`,
-`ModalSixthOrder.solveR_p1_ip`, `ModalSixthOrder.solveR_m1_iq`, `ModalThirdOrder.mulVec_inl_split`
-(`theorem/ParametricResonance/ModalSixthOrder.lean`,
-`theorem/ParametricResonance/ModalThirdOrder.lean`); Yakubovich–Starzhinskii, *Linear
-Differential Equations with Periodic Coefficients* (harmonic balance).
+`BlockThirdOrderClosedForm.solveR_p1_ip`, `BlockThirdOrderClosedForm.solveR_m1_iq`,
+`ModalThirdOrder.mulVec_inl_split` (`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`,
+`theorem/ParametricResonance/ModalSixthOrder.lean`,
+`theorem/ParametricResonance/ModalThirdOrder.lean`); Yakubovich–Starzhinskii, *Linear Differential
+Equations with Periodic Coefficients* (harmonic balance).
 
 Results.
 * `resA6_expanded`, `resB6_expanded` — `a₆`, `b₆` in resolvent form as expanded sums of path

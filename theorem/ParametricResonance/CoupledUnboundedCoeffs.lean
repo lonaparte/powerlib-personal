@@ -77,7 +77,7 @@ namespace powerlib.ParametricResonance.CoupledUnboundedCoeffs
 
 open Matrix Complex Set Filter Topology Finset
 open scoped Matrix.Norms.Operator
-open BlockThirdOrderClosedForm (HData c0 cj)
+open BlockThirdOrderClosedForm (HData c0 cj solveR solveR_sub)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 
@@ -228,17 +228,17 @@ many `m` where `jmν − A_s` might be singular Lean's inverse is used). -/
   rw [le_div_iff₀' hpos]
   rcases i with i | y
   · fin_cases i
-    · simp only [HData.solve, Sum.elim_inl]
+    · simp only [HData.solve, solveR, Sum.elim_inl]
       refine (hc _ 1 (Or.inl ⟨rfl, rfl⟩) _ (norm_le_pi_norm v _)).trans ?_
       gcongr
       linarith [(by positivity : (0 : ℝ) ≤ 4 / |D.ν|), div_le_div_of_nonneg_right
         (by norm_num : (3 : ℝ) ≤ 7) hνp.le]
-    · simp only [HData.solve, Sum.elim_inl]
+    · simp only [HData.solve, solveR, Sum.elim_inl]
       refine (hc _ (-1) (Or.inr ⟨rfl, rfl⟩) _ (norm_le_pi_norm v _)).trans ?_
       gcongr
       linarith [(by positivity : (0 : ℝ) ≤ 4 / |D.ν|), div_le_div_of_nonneg_right
         (by norm_num : (3 : ℝ) ≤ 7) hνp.le]
-  · simp only [HData.solve, Sum.elim_inr]
+  · simp only [HData.solve, solveR, Sum.elim_inr]
     refine (mul_le_mul_of_nonneg_left (norm_le_pi_norm _ y) hpos.le).trans (hy.trans ?_)
     gcongr
     linarith [div_le_div_of_nonneg_right (by norm_num : (4 : ℝ) ≤ 7) hνp.le]
@@ -314,16 +314,6 @@ omit [DecidableEq Y] in
   refine (Finset.sum_congr rfl fun h hh => ?_).trans (Finset.sum_subset hU fun h _ hh => ?_)
   · rw [kx, ite_eq_left hh]
   · rw [kx, ite_eq_right hh, Matrix.zero_mulVec]
-
-/-- The harmonic solve is linear. -/
-@[tmio T, powerlib_foundation] private theorem solve_sub (D : HData Y) (m : ℤ)
-    (v w : Fin 2 ⊕ Y → ℂ) :
-    D.solve m (v - w) = D.solve m v - D.solve m w := by
-  funext i
-  rcases i with i | y
-  · fin_cases i <;> simp [HData.solve, sub_div]
-  · simp only [HData.solve, Sum.elim_inr, Pi.sub_apply]
-    rw [← Pi.sub_apply, ← Matrix.mulVec_sub]; rfl
 
 omit [DecidableEq Y] in
 /-- A weighted bound `(1 + |m|)‖x‖ ≤ W` bounds `‖x‖`. -/
@@ -559,7 +549,8 @@ grades `g ≤ n` with square sums `∑_h ‖K_{g,h}‖² ≤ κ²` and differenc
     · rw [GData.cG_succ, hbase G' hGν' hGA']
       exact (hCs m _).trans ((mul_le_mul_of_nonneg_left (hrhs m).2.1 hCs0).trans
         (le_max_right _ _))
-    · rw [GData.cG_succ, GData.cG_succ, hbase G hGν hGA, hbase G' hGν' hGA', ← solve_sub]
+    · rw [GData.cG_succ, GData.cG_succ, hbase G hGν hGA, hbase G' hGν' hGA', HData.solve,
+        HData.solve, ← solveR_sub]
       refine (hCs m _).trans ((mul_le_mul_of_nonneg_left (hrhs m).2.2 hCs0).trans ?_)
       rw [← mul_assoc]
       exact mul_le_mul_of_nonneg_right (le_max_right _ _) hδ

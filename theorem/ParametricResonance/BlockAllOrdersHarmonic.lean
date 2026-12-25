@@ -186,11 +186,11 @@ def rhsS (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ :=
 
 @[tmio T, powerlib_foundation] private theorem cS_one_p (n : ℕ) :
     cS D (n + 1) 1 (Sum.inl 0) = 0 := by
-  rw [cS_succ]; simp [HData.solve]
+  rw [cS_succ]; simp [HData.solve, solveR]
 
 @[tmio T, powerlib_foundation] private theorem cS_neg_one_q (n : ℕ) :
     cS D (n + 1) (-1) (Sum.inl 1) = 0 := by
-  rw [cS_succ]; simp [HData.solve]
+  rw [cS_succ]; simp [HData.solve, solveR]
 
 /-- Solvability at `m = 1`: the `p`-component of the right-hand side vanishes. -/
 @[tmio T, powerlib_foundation] private theorem rhsS_p (n : ℕ) : rhsS D n 1 (Sum.inl 0) = 0 := by

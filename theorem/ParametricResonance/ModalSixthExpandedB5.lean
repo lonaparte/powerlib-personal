@@ -29,8 +29,9 @@ Source: the wave-15 question of this library (`b₆` as an expanded sum of path 
 `theorem/ParametricResonance/ModalSixthOrder.lean`, Scope); symbolic evaluation of the harmonic
 recursion with non-commuting path words (checked numerically outside the library against a direct
 recursion, `|Y| = 3`, random real harmonic data; proved here by `ring`);
-`ModalSixthOrder.resB6`, `ModalSixthOrder.solveR_p1`, `ModalThirdOrder.mulVec_elim`
-(`theorem/ParametricResonance/ModalSixthOrder.lean`,
+`ModalSixthOrder.resB6`, `BlockThirdOrderClosedForm.solveR_p1`, `ModalThirdOrder.mulVec_elim`
+(`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`,
+`theorem/ParametricResonance/ModalSixthOrder.lean`,
 `theorem/ParametricResonance/ModalSixthConjugates.lean`,
 `theorem/ParametricResonance/ModalThirdOrder.lean`).
 

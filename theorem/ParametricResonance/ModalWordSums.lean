@@ -3,7 +3,7 @@ import theorem.ParametricResonance.ModalSixthModes
 /-! # The harmonic solve at diagonal and Jordan resolvents
 
 From the sixth order on the harmonics of the recursion are computed with the solve
-`ModalSixthOrder.solveR` rather than written out as path words (`ModalSixthOrder`,
+`BlockThirdOrderClosedForm.solveR` rather than written out as path words (`ModalSixthOrder`,
 `ModalSixthModes`); the path words of every length through diagonal and Jordan resolvents are
 `ModalFourthOrder.pathW_modalRes_runWord` and `ModalFourthOrder.pathW_jordanRes_runWord`. This
 file gives the solve at diagonal and Jordan resolvents.
@@ -26,16 +26,16 @@ Scope.
 Source: the wave-14 question of this library (the sixth-order words as sums over the modes, left
 open in `theorem/ParametricResonance/ModalSixthModes.lean`, Scope);
 `ModalThirdOrder.modalRes`, `ModalThirdOrder.jordanRes`, `JordanStableBlock.jordanRes_apply`,
-`ModalSixthOrder.solveR` (`theorem/ParametricResonance/ModalThirdOrder.lean`,
+`BlockThirdOrderClosedForm.solveR` (`theorem/ParametricResonance/ModalThirdOrder.lean`,
 `theorem/ParametricResonance/JordanStableBlock.lean`,
-`theorem/ParametricResonance/ModalSixthOrder.lean`); the resolvent of a Jordan block (Kato,
-*Perturbation Theory for Linear Operators*, Ch. I §5.3).
+`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`); the resolvent of a Jordan block
+(Kato, *Perturbation Theory for Linear Operators*, Ch. I §5.3).
 
 Results.
 * `solveR_modalRes`, `solveR_jordanRes` — the solve at diagonal and Jordan resolvents.
 
 Corrections.
-None: an extension (the modal and Jordan forms of the solve of `ModalSixthOrder`).
+None: an extension (the modal and Jordan forms of the solve `solveR` used by `ModalSixthOrder`).
 
 Family and connection conclusions.
 None: static evidence on linear periodic systems (Floquet multipliers).
@@ -47,7 +47,7 @@ namespace powerlib.ParametricResonance.ModalWordSums
 open Matrix Complex Finset
 open ModalThirdOrder (modalRes jordanRes)
 open JordanStableBlock (jordanRes_apply)
-open ModalSixthOrder (solveR)
+open BlockThirdOrderClosedForm (solveR)
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 

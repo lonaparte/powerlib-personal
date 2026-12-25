@@ -776,7 +776,7 @@ section Closed
 
 variable {Y : Type*} [Fintype Y] [DecidableEq Y]
 
-open BlockThirdOrderClosedForm (HData coreData realify2 taylorN taylorN3 hr c0 cj)
+open BlockThirdOrderClosedForm (HData coreData realify2 taylorN taylorN3 hr c0 cj solveR)
 open ThirdOrderIdentification (subG₁ subG₂ subG₃)
 
 /-- **The first-order data in modal form**: `a₁ = C_pp`, `b₁ = (A₋)_qp` (the entries of the modal
@@ -806,9 +806,9 @@ matrices of `HData` at the critical eigenvector `p` and its conjugate `q`). -/
       rw [HData.c1_eq_zero D ⟨hm.1, hm.2.1, hm.2.2⟩]; rfl
   rw [subW₁, hsum, hsum]
   congr 1
-  · simp [HData.c1, HData.solve, HData.rhs1, HData.lin, c0, cj, HData.a1]
+  · simp [HData.c1, HData.solve, solveR, HData.rhs1, HData.lin, c0, cj, HData.a1]
     ring
-  · simp [HData.c1, HData.solve, HData.rhs1, HData.lin, c0, cj, HData.b1]
+  · simp [HData.c1, HData.solve, solveR, HData.rhs1, HData.lin, c0, cj, HData.b1]
     norm_num
 
 /-- **The commutator of two matrices of the form `realify2`.** `G r = a r + b r̄`,
@@ -895,7 +895,8 @@ end Closed
 
 section Example
 
-open BlockThirdOrderClosedForm (HData coreData realify2 taylorN taylorN3 hr c0 cj modU modV)
+open BlockThirdOrderClosedForm (HData coreData realify2 taylorN taylorN3 hr c0 cj modU modV
+  solveR)
 open ThirdOrderIdentification (subG₁ subG₂ subG₃)
 
 set_option maxHeartbeats 2000000 in
@@ -972,7 +973,8 @@ and
       ext (i | i)
       · fin_cases i <;> simp
       · simp [Matrix.mulVec, dotProduct]
-    simp [HData.b2, HData.lin, HData.c1, HData.solve, HData.rhs1, c0, HData.b1, hAp, hAm, h0]
+    simp [HData.b2, HData.lin, HData.c1, HData.solve, solveR, HData.rhs1, c0, HData.b1, hAp,
+      hAm, h0]
   have hG₂ : subG₂ D 0 0 = subG₂ D 1 1 := by
     simp [subG₂, realify2, hb2]
   have key := effective_matrices (s := 0) (d := 0) hω !![-1] 0 B hρ

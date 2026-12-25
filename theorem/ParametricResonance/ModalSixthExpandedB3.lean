@@ -33,8 +33,9 @@ recursion with non-commuting path words (checked numerically outside the library
 recursion, `|Y| = 3`, random real harmonic data; proved here by `ring`); `ModalSixthOrder.resB6`,
 the expansions of the `c₅(−1)` contributions shared with `a₆`, `ModalSixthExpandedShared4`, produced
 by a generator outside the library and checked exactly against the groups they replace,
-`ModalSixthOrder.solveR_p1`, `ModalThirdOrder.mulVec_elim`
-(`theorem/ParametricResonance/ModalSixthExpandedShared4.lean`,
+`BlockThirdOrderClosedForm.solveR_p1`, `ModalThirdOrder.mulVec_elim`
+(`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`,
+`theorem/ParametricResonance/ModalSixthExpandedShared4.lean`,
 `theorem/ParametricResonance/ModalSixthOrder.lean`,
 `theorem/ParametricResonance/ModalThirdOrder.lean`).
 

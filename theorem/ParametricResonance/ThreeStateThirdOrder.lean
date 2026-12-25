@@ -107,7 +107,7 @@ open BlockThirdOrderClosedForm
 @[tmio T, powerlib_foundation] theorem solve_inr (D : HData (Fin 1)) {l : ℝ} (hAs : D.As = !![l])
     (m : ℤ) (v : Fin 2 ⊕ Fin 1 → ℂ) :
     D.solve m v (Sum.inr 0) = v (Sum.inr 0) / (I * (m : ℂ) * (D.ν : ℂ) - l) := by
-  simp [HData.solve, res_one D hAs m, dotProduct, div_eq_mul_inv, mul_comm]
+  simp [HData.solve, solveR, res_one D hAs m, dotProduct, div_eq_mul_inv, mul_comm]
 
 @[tmio T, powerlib_foundation] theorem cj_inl0 (v : Fin 2 ⊕ Fin 1 → ℂ) :
     cj v (Sum.inl 0) = star (v (Sum.inl 1)) := rfl
@@ -199,13 +199,13 @@ variable {a d y b g l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν]
@@ -230,13 +230,13 @@ variable {a d y b g l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν]
@@ -261,13 +261,13 @@ variable {a d y b g l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν]
@@ -326,14 +326,14 @@ variable {a d y b g l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
           wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
@@ -361,14 +361,14 @@ variable {a d y b g l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
           wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
@@ -400,7 +400,7 @@ variable {a d y b g l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
@@ -408,7 +408,7 @@ variable {a d y b g l ν}
           wk_c2m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
@@ -437,7 +437,7 @@ variable {a d y b g l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
@@ -445,7 +445,7 @@ variable {a d y b g l ν}
           wk_c2m1 hν, wk_c2p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
@@ -627,13 +627,13 @@ variable {a s b ρ l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν]
@@ -659,13 +659,13 @@ variable {a s b ρ l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν]
@@ -691,13 +691,13 @@ variable {a s b ρ l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν]
@@ -757,14 +757,14 @@ variable {a s b ρ l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
           sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
@@ -794,14 +794,14 @@ variable {a s b ρ l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
           sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
@@ -833,7 +833,7 @@ variable {a s b ρ l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
@@ -841,7 +841,7 @@ variable {a s b ρ l ν}
           sr_c2m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
@@ -874,7 +874,7 @@ variable {a s b ρ l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
@@ -882,7 +882,7 @@ variable {a s b ρ l ν}
           sr_c2m1 hν, sr_c2p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
@@ -1063,13 +1063,13 @@ variable {a c x y b0 b1 g e l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν]
@@ -1094,13 +1094,13 @@ variable {a c x y b0 b1 g e l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν]
@@ -1125,13 +1125,13 @@ variable {a c x y b0 b1 g e l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c1, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν]
@@ -1192,14 +1192,14 @@ variable {a c x y b0 b1 g e l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
           cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
@@ -1228,14 +1228,14 @@ variable {a c x y b0 b1 g e l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
           cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
@@ -1266,7 +1266,7 @@ variable {a c x y b0 b1 g e l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
@@ -1274,7 +1274,7 @@ variable {a c x y b0 b1 g e l ν}
           cv_c2m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
@@ -1305,7 +1305,7 @@ variable {a c x y b0 b1 g e l ν}
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   funext i; rcases i with k | k
   · fin_cases k
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_zero]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_zero]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
@@ -1313,7 +1313,7 @@ variable {a c x y b0 b1 g e l ν}
           cv_c2m1 hν, cv_c2p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
           Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
-    · simp only [HData.c2, HData.solve, Sum.elim_inl, Matrix.cons_val_one]
+    · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),

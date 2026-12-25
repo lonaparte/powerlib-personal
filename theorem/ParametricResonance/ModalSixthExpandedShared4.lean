@@ -13,9 +13,9 @@ explicit polynomial in the critical entries `X_ab` (`X = C, A₊, A₋`), the cr
 the path words `u L₁ ⋯ L_k w` (`ModalThirdOrder.path1`, `pathSq`, `path2`, `ModalFourthOrder.pathW`)
 through at most five resolvents `R(m) = (jmν − A_s)⁻¹`:
 
-* the critical row `p` (the row `q` vanishes: `ModalSixthOrder.solveR_m1_iq`), without the factor
-  `(A₊)_pp` (in `a₆`) or `C_qp` (in `b₆`): `c5m1p4`, `c5m1p5`, `c5m1p6`, `c5m1p7`, `c5m1p8`,
-  `c5m1p9`, `c5m1p10`, `c5m1p11`;
+* the critical row `p` (the row `q` vanishes: `BlockThirdOrderClosedForm.solveR_m1_iq`), without
+  the factor `(A₊)_pp` (in `a₆`) or `C_qp` (in `b₆`): `c5m1p4`, `c5m1p5`, `c5m1p6`, `c5m1p7`,
+  `c5m1p8`, `c5m1p9`, `c5m1p10`, `c5m1p11`;
 * the stable rows dotted with a row vector `u` (path words are linear in their first vector;
   `u = rowS P 0` in `a₆`, `u = rowS C 1` in `b₆`): `c5m1s4`, `c5m1s5`, `c5m1s6`, `c5m1s7`, `c5m1s8`,
   `c5m1s9`, `c5m1s10`, `c5m1s11`;
@@ -44,9 +44,10 @@ outside the library from those expanded groups: it factors out the critical fact
 place of the row vector, and checks in exact rational arithmetic that the factor times the shared
 polynomial, or the shared polynomial at the row vector, reproduces the monomials of both groups;
 proved here by `ring`. `ModalSixthOrder.resC5p1`, `ModalSixthOrder.resC5m1`,
-`ModalSixthOrder.solveR_p1`, `ModalSixthOrder.solveR_m1`, `ModalThirdOrder.mulVec_elim`,
-`ModalThirdOrder.elim_smul`, `ModalSixthConjugates.cjS_resC4m1`, `cjS_resC4p1`
-(`theorem/ParametricResonance/ModalSixthOrder.lean`,
+`BlockThirdOrderClosedForm.solveR_p1`, `BlockThirdOrderClosedForm.solveR_m1`,
+`ModalThirdOrder.mulVec_elim`, `ModalThirdOrder.elim_smul`, `ModalSixthConjugates.cjS_resC4m1`,
+`cjS_resC4p1` (`theorem/ParametricResonance/BlockThirdOrderClosedForm.lean`,
+`theorem/ParametricResonance/ModalSixthOrder.lean`,
 `theorem/ParametricResonance/ModalThirdOrder.lean`,
 `theorem/ParametricResonance/ModalSixthConjugates.lean`).
 

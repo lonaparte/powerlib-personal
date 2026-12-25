@@ -9,8 +9,8 @@ R(−m)` entrywise, `conj C_ij = C_{σi σj}`, `conj (A₊)_ij = (A₋)_{σi σj
 atoms as the harmonics themselves (critical entries, `(jν)⁻¹`, path words);
 `ModalSixthExpanded` uses them, with the conjugates of `c₁`, `c₂`, `c₃`
 (`ModalThirdOrder.cj_resC1m1`, …, `ModalFourthOrder.cj_resC2m3`, …,
-`ModalFifthThirdHarmonics.cj_resC3m3`, …) and the solve by parts (`ModalSixthOrder.solveR_m3`,
-…), to expand `a₆`, `b₆`.
+`ModalFifthThirdHarmonics.cj_resC3m3`, …) and the solve by parts
+(`BlockThirdOrderClosedForm.solveR_m3`, …), to expand `a₆`, `b₆`.
 
 * `cjS_resC4m3`, `cjS_resC4m1`, `cjS_resC4p1`, `cjS_resC4p3`: `cjS 1 (c₄(m))` is
   `Sum.elim ![p, q] (R(−m) v)` with `p`, `q`, `v` explicit polynomials in the critical entries,

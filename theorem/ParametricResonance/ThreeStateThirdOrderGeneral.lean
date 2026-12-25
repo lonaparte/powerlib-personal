@@ -157,9 +157,9 @@ mode (every `m`, `ν`). -/
     D.solve m v = Sum.elim ![v ip * ((m : ℂ) - 1)⁻¹ * ci D.ν,
       v iq * ((m : ℂ) + 1)⁻¹ * ci D.ν] ![v iy * rs D.ν l m] := by
   funext i; rcases i with k | k
-  · fin_cases k <;> simp [HData.solve, ci, div_eq_mul_inv] <;> ring
+  · fin_cases k <;> simp [HData.solve, solveR, ci, div_eq_mul_inv] <;> ring
   · fin_cases k
-    simp [HData.solve, res_one D hAs m, rs, dotProduct, mul_comm]
+    simp [HData.solve, solveR, res_one D hAs m, rs, dotProduct, mul_comm]
 
 variable {D : HData (Fin 1)} {l : ℝ}
 

@@ -81,6 +81,9 @@ Results.
 * `HData`, `cj`, `c0`, `ci`, `star_ci`, `HData.lin`, `HData.res`, `HData.solve`, `HData.a1` …
   `HData.b3`, `HData.rhs1` … `HData.rhs3`, `HData.c1` … `HData.c3`, `HData.Λ` — the harmonic
   recursion.
+* `solveR`, `solveR_m3`, `solveR_m1`, `solveR_p1`, `solveR_p3`, `solveR_p1_ip`, `solveR_m1_iq`,
+  `solveR_add`, `solveR_sub` — the harmonic solve in terms of `ν` and the resolvents
+  (`HData.solve` is `solveR` at `(D.ν, D.res)`), by parts at `m = ±1, ±3`, additivity.
 * `HData.solve_spec`, `HData.coeff0` … `HData.coeff3`, `HData.c1_eq_zero`, `HData.c2_eq_zero`,
   `HData.c3_eq_zero` — the harmonic equations and supports; `HData.solve_one_p`,
   `HData.solve_neg_one_q`, `HData.solve_one_add`, `HData.solve_neg_one_add`, `HData.solve_zero`,
@@ -163,6 +166,84 @@ def ci (ν : ℝ) : ℂ := (I * (ν : ℂ))⁻¹
   simp only [ci, star_inv₀, star_mul', Complex.star_def, Complex.conj_I, Complex.conj_ofReal]
   rw [neg_mul, inv_neg]
 
+/-- **The harmonic solve** in terms of `ν` and the resolvents `R(m)`: the solution of
+`(jmν − Λ) c = v` with no component along the kernel, `p = v_p/(j(m − 1)ν)`,
+`q = v_q/(j(m + 1)ν)` (zero at `m = 1`, resp. `m = −1`), `y = R(m) v_y`. With `(D.ν, D.res)` it
+is `HData.solve`. -/
+def solveR (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (m : ℤ) (v : Fin 2 ⊕ Y → ℂ) : Fin 2 ⊕ Y → ℂ :=
+  Sum.elim ![v (Sum.inl 0) / (I * ((m : ℂ) - 1) * (ν : ℂ)),
+    v (Sum.inl 1) / (I * ((m : ℂ) + 1) * (ν : ℂ))] (R m *ᵥ fun y => v (Sum.inr y))
+
+omit [DecidableEq Y] in
+/-- The solve at `m = −3` by parts: `(−p (jν)⁻¹/4, −q (jν)⁻¹/2, R(−3) w)`. -/
+@[tmio T, powerlib_foundation] theorem solveR_m3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
+    (w : Y → ℂ) : solveR ν R (-3) (Sum.elim ![x, y] w) =
+      Sum.elim ![-(x * ci ν / 4), -(y * ci ν / 2)] (R (-3) *ᵥ w) := by
+  funext i; rcases i with k | k
+  · fin_cases k <;> simp only [solveR, ci, Sum.elim_inl, Fin.zero_eta, Fin.mk_one,
+      Matrix.cons_val_zero, Matrix.cons_val_one] <;> push_cast <;> ring
+  · rfl
+
+omit [DecidableEq Y] in
+/-- The solve at `m = −1` by parts: `(−p (jν)⁻¹/2, 0, R(−1) w)`. -/
+@[tmio T, powerlib_foundation] theorem solveR_m1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
+    (w : Y → ℂ) : solveR ν R (-1) (Sum.elim ![x, y] w) =
+      Sum.elim ![-(x * ci ν / 2), 0] (R (-1) *ᵥ w) := by
+  funext i; rcases i with k | k
+  · fin_cases k <;> simp only [solveR, ci, Sum.elim_inl, Fin.zero_eta, Fin.mk_one,
+      Matrix.cons_val_zero, Matrix.cons_val_one] <;> push_cast <;> ring
+  · rfl
+
+omit [DecidableEq Y] in
+/-- The solve at `m = 1` by parts: `(0, q (jν)⁻¹/2, R(1) w)`. -/
+@[tmio T, powerlib_foundation] theorem solveR_p1 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
+    (w : Y → ℂ) : solveR ν R 1 (Sum.elim ![x, y] w) =
+      Sum.elim ![0, y * ci ν / 2] (R 1 *ᵥ w) := by
+  funext i; rcases i with k | k
+  · fin_cases k <;> simp only [solveR, ci, Sum.elim_inl, Fin.zero_eta, Fin.mk_one,
+      Matrix.cons_val_zero, Matrix.cons_val_one] <;> push_cast <;> ring
+  · rfl
+
+omit [DecidableEq Y] in
+/-- The solve at `m = 3` by parts: `(p (jν)⁻¹/2, q (jν)⁻¹/4, R(3) w)`. -/
+@[tmio T, powerlib_foundation] theorem solveR_p3 (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (x y : ℂ)
+    (w : Y → ℂ) : solveR ν R 3 (Sum.elim ![x, y] w) =
+      Sum.elim ![x * ci ν / 2, y * ci ν / 4] (R 3 *ᵥ w) := by
+  funext i; rcases i with k | k
+  · fin_cases k <;> simp only [solveR, ci, Sum.elim_inl, Fin.zero_eta, Fin.mk_one,
+      Matrix.cons_val_zero, Matrix.cons_val_one] <;> push_cast <;> ring
+  · rfl
+
+omit [DecidableEq Y] in
+/-- The critical row `p` of the solve vanishes at `m = 1` (no component along the kernel). -/
+@[tmio T, powerlib_foundation] theorem solveR_p1_ip (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (v : Fin 2 ⊕ Y → ℂ) : solveR ν R 1 v (Sum.inl 0) = 0 := by
+  simp [solveR]
+
+omit [DecidableEq Y] in
+/-- The critical row `q` of the solve vanishes at `m = −1` (no component along the kernel). -/
+@[tmio T, powerlib_foundation] theorem solveR_m1_iq (ν : ℝ) (R : ℤ → Matrix Y Y ℂ)
+    (v : Fin 2 ⊕ Y → ℂ) : solveR ν R (-1) v (Sum.inl 1) = 0 := by
+  simp [solveR]
+
+omit [DecidableEq Y] in
+/-- The solve is additive. -/
+@[tmio T, powerlib_foundation] theorem solveR_add (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (m : ℤ)
+    (u v : Fin 2 ⊕ Y → ℂ) : solveR ν R m (u + v) = solveR ν R m u + solveR ν R m v := by
+  funext i; rcases i with k | y
+  · fin_cases k <;> simp [solveR, add_div]
+  · simp only [solveR, Sum.elim_inr, Pi.add_apply]
+    rw [← Pi.add_apply, ← Matrix.mulVec_add]; rfl
+
+omit [DecidableEq Y] in
+/-- The solve commutes with subtraction. -/
+@[tmio T, powerlib_foundation] theorem solveR_sub (ν : ℝ) (R : ℤ → Matrix Y Y ℂ) (m : ℤ)
+    (u v : Fin 2 ⊕ Y → ℂ) : solveR ν R m (u - v) = solveR ν R m u - solveR ν R m v := by
+  funext i; rcases i with k | y
+  · fin_cases k <;> simp [solveR, sub_div]
+  · simp only [solveR, Sum.elim_inr, Pi.sub_apply]
+    rw [← Pi.sub_apply, ← Matrix.mulVec_sub]; rfl
+
 namespace HData
 
 variable (D : HData Y)
@@ -177,11 +258,9 @@ def res (m : ℤ) : Matrix Y Y ℂ :=
   ((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) - D.As.map (algebraMap ℝ ℂ))⁻¹
 
 /-- The solution of the harmonic equation `(jmν − Λ) c = v` with no component along the kernel:
-`p = v_p/(j(m − 1)ν)`, `q = v_q/(j(m + 1)ν)` (zero at `m = 1`, resp. `m = −1`),
+`solveR` at `(D.ν, D.res)`, i.e. `p = v_p/(j(m − 1)ν)`, `q = v_q/(j(m + 1)ν)`,
 `y = (jmν − A_s)⁻¹ v_y`. -/
-def solve (m : ℤ) (v : Fin 2 ⊕ Y → ℂ) : Fin 2 ⊕ Y → ℂ :=
-  Sum.elim ![v (Sum.inl 0) / (I * ((m : ℂ) - 1) * (D.ν : ℂ)),
-    v (Sum.inl 1) / (I * ((m : ℂ) + 1) * (D.ν : ℂ))] (D.res m *ᵥ fun y => v (Sum.inr y))
+def solve (m : ℤ) (v : Fin 2 ⊕ Y → ℂ) : Fin 2 ⊕ Y → ℂ := solveR D.ν D.res m v
 
 /-- First-order shift `a₁` of the critical exponent. -/
 def a1 : ℂ := D.lin c0 1 (Sum.inl 0)
@@ -226,14 +305,14 @@ kernel (`v_p = 0` at `m = 1`, `v_q = 0` at `m = −1`) and `jmν − A_s` is inv
   funext i
   rcases i with k | y
   · fin_cases k
-    · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Λ, fromBlocks_mulVec, solve]
+    · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Λ, fromBlocks_mulVec, solve, solveR]
       simp
       by_cases hm : m = 1
       · subst hm; simp [h1 rfl]
       · have hm' : (m : ℂ) - 1 ≠ 0 := by
           rw [sub_ne_zero]; exact_mod_cast hm
         field_simp
-    · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Λ, fromBlocks_mulVec, solve]
+    · simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Λ, fromBlocks_mulVec, solve, solveR]
       simp
       by_cases hm : m = -1
       · subst hm; simp [h2 rfl]
@@ -247,7 +326,7 @@ kernel (`v_p = 0` at `m = 1`, `v_q = 0` at `m = −1`) and `jmν − A_s` is inv
         (((I * (m : ℂ) * (D.ν : ℂ)) • (1 : Matrix Y Y ℂ) - D.As.map (algebraMap ℝ ℂ)) *ᵥ
           (D.res m *ᵥ fun y => v (Sum.inr y))) y := by
       rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
-      simp [Λ, fromBlocks_mulVec, solve]
+      simp [Λ, fromBlocks_mulVec, solve, solveR]
     rw [e, Matrix.mulVec_mulVec, res, Matrix.mul_nonsing_inv _ hdet, Matrix.one_mulVec]
 
 end HData
@@ -286,35 +365,35 @@ variable (D : HData Y)
 
 /-- `solve 1 v` has no `p` component (the kernel direction at `m = 1`). -/
 @[tmio T, powerlib_foundation] theorem solve_one_p (v : Fin 2 ⊕ Y → ℂ) :
-    D.solve 1 v (Sum.inl 0) = 0 := by simp [solve]
+    D.solve 1 v (Sum.inl 0) = 0 := solveR_p1_ip D.ν D.res v
 
 /-- `solve (−1) v` has no `q` component (the kernel direction at `m = −1`). -/
 @[tmio T, powerlib_foundation] theorem solve_neg_one_q (v : Fin 2 ⊕ Y → ℂ) :
-    D.solve (-1) v (Sum.inl 1) = 0 := by simp [solve]
+    D.solve (-1) v (Sum.inl 1) = 0 := solveR_m1_iq D.ν D.res v
 
 /-- At `m = 1` the solve ignores the `p` direction (the kernel of `j·1·ν − Λ`). -/
 @[tmio T, powerlib_foundation] theorem solve_one_add (v : Fin 2 ⊕ Y → ℂ) (x : ℂ) :
     D.solve 1 (v + x • Pi.single (Sum.inl 0) 1) = D.solve 1 v := by
   funext i
   rcases i with k | y
-  · fin_cases k <;> simp [solve]
-  · simp [solve]
+  · fin_cases k <;> simp [solve, solveR]
+  · simp [solve, solveR]
 
 /-- At `m = −1` the solve ignores the `q` direction. -/
 @[tmio T, powerlib_foundation] theorem solve_neg_one_add (v : Fin 2 ⊕ Y → ℂ) (x : ℂ) :
     D.solve (-1) (v + x • Pi.single (Sum.inl 1) 1) = D.solve (-1) v := by
   funext i
   rcases i with k | y
-  · fin_cases k <;> simp [solve]
-  · simp [solve]
+  · fin_cases k <;> simp [solve, solveR]
+  · simp [solve, solveR]
 
 /-- `solve m 0 = 0`. -/
 @[tmio T, powerlib_foundation] theorem solve_zero (m : ℤ) :
     D.solve m (0 : Fin 2 ⊕ Y → ℂ) = 0 := by
   funext i; rcases i with k | y
-  · fin_cases k <;> simp [solve]
+  · fin_cases k <;> simp [solve, solveR]
   · have h : (fun _ : Y => (0 : ℂ)) = 0 := rfl
-    simp only [solve, Sum.elim_inr, Pi.zero_apply, h, Matrix.mulVec_zero]
+    simp only [solve, solveR, Sum.elim_inr, Pi.zero_apply, h, Matrix.mulVec_zero]
 
 /-! ### Solvability: the kernel components of the right-hand sides vanish -/
 

@@ -72,7 +72,7 @@ namespace powerlib.ParametricResonance.CoupledKappaTruncation
 
 open Matrix Complex Finset
 open CoupledThirdOrder (grade0 coupledDataN physCoupledN modalConj)
-open BlockThirdOrderClosedForm (HData modU modV c0 cj cj_zero cj_single realify2)
+open BlockThirdOrderClosedForm (HData modU modV c0 cj cj_zero cj_single realify2 solveR)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 open CoupledThirdOrder (harmG)
@@ -143,11 +143,11 @@ grade 1 act as `c ↦ K₊ c(m − 2H) + K₋ c(m + 2H)` with `K₊ e_p = 0`, `K
       funext i
       rcases i with i | i
       · fin_cases i
-        · simp [HData.solve, GData.base]
-        · simp only [HData.solve, GData.base, Sum.elim_inl, hd]
+        · simp [HData.solve, solveR, GData.base]
+        · simp only [HData.solve, solveR, GData.base, Sum.elim_inl, hd]
           simp
           ring_nf
-      · simp [HData.solve, GData.base, Matrix.mulVec, dotProduct]
+      · simp [HData.solve, solveR, GData.base, Matrix.mulVec, dotProduct]
     · rw [ite_eq_right hm1, c0e (m + 2 * H) (by omega)]
       by_cases hm2 : m - 2 * H = 1
       · rw [hm2, c01, hp]

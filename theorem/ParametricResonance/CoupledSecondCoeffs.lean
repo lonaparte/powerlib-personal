@@ -80,7 +80,7 @@ namespace powerlib.ParametricResonance.CoupledSecondCoeffs
 
 open Matrix Complex Set Filter Topology Finset
 open scoped Matrix.Norms.Operator
-open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj norm_modal_le)
+open BlockThirdOrderClosedForm (HData coreData modU modV c0 cj norm_modal_le solveR)
 open BlockAllOrdersHarmonic (hR)
 open GradedHarmonic
 open CoupledThirdOrder (grade0 coupledDataN physCoupledN modalConj)
@@ -361,7 +361,7 @@ harmonics `c_i` (`i ≤ n + 1`) and coefficients `a_j`, `b_j` (`j ≤ n + 1`) ag
 /-- The harmonic solve `HData.solve m` is continuous. -/
 @[tmio T, powerlib_foundation] theorem continuous_solve (D : HData Y) (m : ℤ) :
     Continuous (D.solve m) := by
-  unfold HData.solve
+  unfold HData.solve solveR
   refine continuous_pi fun i => ?_
   rcases i with i | i
   · fin_cases i

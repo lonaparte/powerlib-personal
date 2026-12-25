@@ -111,9 +111,9 @@ private def v3 (p q y : ℂ) : Fin 2 ⊕ Fin 1 → ℂ := Sum.elim ![p, q] ![y]
     D.solve m v = v3 (v ip * ((m : ℂ) - 1)⁻¹ * ci D.ν) (v iq * ((m : ℂ) + 1)⁻¹ * ci D.ν)
       (v iy * rs D.ν l m) := by
   funext i; rcases i with k | k
-  · fin_cases k <;> simp [v3, HData.solve, ci, div_eq_mul_inv] <;> ring
+  · fin_cases k <;> simp [v3, HData.solve, solveR, ci, div_eq_mul_inv] <;> ring
   · fin_cases k
-    simp [v3, HData.solve, res_one D hAs m, rs, dotProduct, mul_comm]
+    simp [v3, HData.solve, solveR, res_one D hAs m, rs, dotProduct, mul_comm]
 
 @[tmio T, powerlib_foundation] private theorem aS_zero (D : HData (Fin 1)) : aS D 0 = 0 := rfl
 

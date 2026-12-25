@@ -292,11 +292,11 @@ def rhsG (n : ℕ) (m : ℤ) : Fin 2 ⊕ Y → ℂ := rhsL G.linG G.cG n m
 
 @[tmio T, powerlib_foundation] private theorem cG_one_p (n : ℕ) :
     G.cG (n + 1) 1 (Sum.inl 0) = 0 := by
-  rw [cG_succ]; simp [HData.solve]
+  rw [cG_succ]; simp [HData.solve, solveR]
 
 @[tmio T, powerlib_foundation] private theorem cG_neg_one_q (n : ℕ) :
     G.cG (n + 1) (-1) (Sum.inl 1) = 0 := by
-  rw [cG_succ]; simp [HData.solve]
+  rw [cG_succ]; simp [HData.solve, solveR]
 
 /-- Solvability at `m = 1`: the `p`-component of the right-hand side vanishes. -/
 @[tmio T, powerlib_foundation] private theorem rhsG_p (n : ℕ) :

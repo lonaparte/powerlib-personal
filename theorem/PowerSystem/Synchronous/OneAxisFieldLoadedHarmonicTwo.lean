@@ -173,7 +173,8 @@ the columns `r, r̄, p`. -/
       GradedHarmonic.GData.base]
   funext i
   rcases i with i | i
-  · fin_cases i <;> simp [BlockThirdOrderClosedForm.HData.solve, hν]
+  · fin_cases i <;> simp [BlockThirdOrderClosedForm.HData.solve,
+      BlockThirdOrderClosedForm.solveR, hν]
   · obtain rfl : i = 0 := Subsingleton.elim _ _
     rw [ThreeStateThirdOrder.solve_inr _ (l := -m.sigma) rfl, hν]
     simp
