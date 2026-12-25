@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.ThreeStateFifthHarmonics
 import theorem.ParametricResonance.BlockAllOrdersHarmonic
 
@@ -1771,6 +1772,6 @@ system (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`): th
     c4_m1 hAs hC hP, c4_p3 hAs hC hP]
   simp [mulVec3]
   simp only [closedA5]
-  ring
+  qpoly_rfl
 
 end powerlib.ParametricResonance.ThreeStateFifthShift

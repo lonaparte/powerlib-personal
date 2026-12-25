@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.ModalFifthExpandedA
 
 /-! # Block cores at fifth order: the shift `a₅` as one sum of path words, like terms combined
@@ -3169,14 +3170,14 @@ equals `resA5m`, for all `ν`, `R`, `C`, `P`, `M`. -/
         (c ^ (4 : ℕ) * d₁ + c ^ (3 : ℕ) * d₂ + c ^ (2 : ℕ) * d₃ + c * d₄ + d₅) =
       c ^ (4 : ℕ) * (a₁ + b₁ + d₁) + c ^ (3 : ℕ) * (a₂ + b₂ + d₂) +
         c ^ (2 : ℕ) * (a₃ + b₃ + d₃) + c * (a₄ + b₄ + d₄) + (a₅ + b₅ + d₅) := by
-    intros; ring
+    intros; qpoly_rfl
   rw [resA5_expanded, resA5x, resA5m, key]
   refine congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg₂ (· + ·)
     (congrArg _ ?_) (congrArg _ ?_)) (congrArg _ ?_)) (congrArg _ ?_)) ?_
-  · ring
-  · ring
-  · ring
-  · ring
-  · ring
+  · qpoly_rfl
+  · qpoly_rfl
+  · qpoly_rfl
+  · qpoly_rfl
+  · qpoly_rfl
 
 end powerlib.ParametricResonance.ModalFifthMergedA

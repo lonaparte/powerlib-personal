@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.ModalSixthConjugates
 
 /-! # Block cores at sixth order: part 8 of the shift `a₆` as an expanded sum of path words
@@ -809,13 +810,13 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there).
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    qpoly_rfl
   · rw [resC4p3, elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -1674,13 +1675,13 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there),
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    qpoly_rfl
   · rw [cjS_resC4m3 ν R C P M hR hC hP, elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -2565,19 +2566,19 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there),
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    qpoly_rfl
   · rw [cjS_resC4m3 ν R C P M hR hC hP, elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    qpoly_rfl
   · rw [resC3p3, elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resA2, ci]
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -3660,37 +3661,37 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there),
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resA2, ci]
-    ring
+    qpoly_rfl
   · rw [resC3p3, elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resA2, ci]
-    ring
+    qpoly_rfl
   · rw [(cjS_one _).trans (cj_resC3m3 ν R C P M hR hC hP), elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resB2, ci]
-    ring
+    qpoly_rfl
   · rw [(cjS_one _).trans (cj_resC3m3 ν R C P M hR hC hP), elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resB2, ci]
-    ring
+    qpoly_rfl
   · rw [(cjS_one _).trans (cj_resC3m3 ν R C P M hR hC hP), elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resB2, ci]
-    ring
+    qpoly_rfl
   · rw [resC2p3, elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resA3, ci]
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -4550,31 +4551,31 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there),
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resA3, ci]
-    ring
+    qpoly_rfl
   · rw [resC2p3, elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resA3, ci]
-    ring
+    qpoly_rfl
   · rw [(cjS_one _).trans (cj_resC2m3 ν R C P M hR hP), elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resB3, ci]
-    ring
+    qpoly_rfl
   · rw [(cjS_one _).trans (cj_resC2m3 ν R C P M hR hP), elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resB3, ci]
-    ring
+    qpoly_rfl
   · rw [(cjS_one _).trans (cj_resC2m3 ν R C P M hR hP), elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resB3, ci]
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -5307,13 +5308,13 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there).
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resA4, ci]
-    ring
+    qpoly_rfl
   · rw [resC1p3, elim_smul, solveR_p3]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resA4, ci]
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -5750,6 +5751,6 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there).
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr, resA4, ci]
-    ring
+    qpoly_rfl
 
 end powerlib.ParametricResonance.ModalSixthExpandedA8

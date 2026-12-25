@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain13
 
 /-! # The loaded one-axis machine: the chain of `harmG G 2` (14)
@@ -324,7 +325,8 @@ open Complex
   have hiHc55_0 := iHc55 e s ν
   have hiHc56_0 := iHc56 e s ν
   simp only [qHR, qT1R, qH_1R, qT3R, qH_3R]
-  linear_combination k ^ (4:ℕ) * hiHc0_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k ^ (2:ℕ) * V ^ (2:ℕ) * hiHc1_0
+  linear_combination (norm := qpoly_rfl)
+    k ^ (4:ℕ) * hiHc0_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k ^ (2:ℕ) * V ^ (2:ℕ) * hiHc1_0
     + w ^ (2:ℕ) * c * β₂ * k ^ (2:ℕ) * V ^ (2:ℕ) * hiHc2_0
     + w ^ (3:ℕ) * c * α * β * k ^ (2:ℕ) * V ^ (2:ℕ) * hiHc3_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k ^ (2:ℕ) * V ^ (2:ℕ) * hiHc4_0
@@ -422,7 +424,8 @@ open Complex
     congrArg _ (by simp only [qHD, qH_3D]; poly_rfl)
   push_cast at hD3
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1:ℂ) * x_T1) * hD0 + ((45:ℂ) * ((fS4 s ν : ℝ) : ℂ) * ((fS9 s ν : ℝ) : ℂ) *
+  linear_combination (norm := qpoly_rfl)
+      ((1:ℂ) * x_T1) * hD0 + ((45:ℂ) * ((fS4 s ν : ℝ) : ℂ) * ((fS9 s ν : ℝ) : ℂ) *
       ((fS16 s ν : ℝ) : ℂ)) * h_T1 + ((1:ℂ) * x_H_1) * hD1 + ((2880:ℂ) * ((ν : ℝ) : ℂ) ^ (6:ℕ) *
       ((s : ℝ) : ℂ) ^ (2:ℕ) * ((fS4 s ν : ℝ) : ℂ) * ((fS9 s ν : ℝ) : ℂ) ^ (2:ℕ) * ((fS16 s ν : ℝ) :
       ℂ)) * h_H_1 + ((1:ℂ) * x_T3) * hD2 + ((2160:ℂ) * ((ν : ℝ) : ℂ) ^ (8:ℕ) * ((s : ℝ) : ℂ) *

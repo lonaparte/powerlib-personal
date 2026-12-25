@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.TwoStateKappaFour
 import theorem.ParametricResonance.TwoStateJacobianEighth
 import theorem.ParametricResonance.TwoStatePicardSeventh
@@ -109,7 +110,8 @@ set_option maxHeartbeats 8000000 in
       Finset.sum_range_succ, cexY1, cexY2, cexY3, cexY4, cexY5, cexY6, Matrix.mul_apply, fromBlocks,
       Fintype.sum_sum_type, Fin.sum_univ_two, cexFr5, -Real.sin_sq_add_cos_sq,
       -Real.cos_sq_add_sin_sq]
-  · linear_combination (((-244736 / 40425 : ℝ) * b ^ (2 : ℕ) * d + (-8167424 / 121275 : ℝ) * b * d ^
+  · linear_combination (norm := qpoly_rfl)
+      (((-244736 / 40425 : ℝ) * b ^ (2 : ℕ) * d + (-8167424 / 121275 : ℝ) * b * d ^
       (2 : ℕ) + (-20922368 / 121275 : ℝ) * d ^ (3 : ℕ) + (-752128 / 202125 : ℝ) * b * d +
       (-408696832 / 16372125 : ℝ) * d ^ (2 : ℕ) + (-768512 / 5011875 : ℝ) * d) * (Real.cos s ^ (11 :
       ℕ) * Real.sin s ^ (1 : ℕ)) + ((-1206272 / 231525 : ℝ) * b * d + (-56356864 / 2083725 : ℝ) * d
@@ -154,7 +156,8 @@ set_option maxHeartbeats 8000000 in
       (22221729025024 / 5956588378125 : ℝ)) * (Real.cos s ^ (2 : ℕ)) + ((-386056 / 1157625 : ℝ) * b
       * d + (26454016 / 10418625 : ℝ) * d ^ (2 : ℕ) + (-111591448 / 156279375 : ℝ) * d)) *
       Real.sin_sq_add_cos_sq s
-  · linear_combination (((165632 / 40425 : ℝ) * b ^ (2 : ℕ) * d + (5408768 / 121275 : ℝ) * b * d ^
+  · linear_combination (norm := qpoly_rfl)
+      (((165632 / 40425 : ℝ) * b ^ (2 : ℕ) * d + (5408768 / 121275 : ℝ) * b * d ^
       (2 : ℕ) + (13684736 / 121275 : ℝ) * d ^ (3 : ℕ) + (518656 / 202125 : ℝ) * b * d + (276496384 /
       16372125 : ℝ) * d ^ (2 : ℕ) + (26710016 / 245581875 : ℝ) * d) * (Real.cos s ^ (10 : ℕ) *
       Real.sin s ^ (2 : ℕ)) + ((-6592 / 13475 : ℝ) * b ^ (3 : ℕ) + (-158208 / 13475 : ℝ) * b ^ (2 :
@@ -222,7 +225,8 @@ set_option maxHeartbeats 8000000 in
       (2086778368 / 2341213875 : ℝ) * d ^ (2 : ℕ) + (-3416858609018 / 573597399375 : ℝ) * b +
       (-25156230658336 / 5162376594375 : ℝ) * d + (43154584263892 / 77435648915625 : ℝ))) *
       Real.sin_sq_add_cos_sq s
-  · linear_combination (((-244736 / 40425 : ℝ) * b ^ (2 : ℕ) * d + (-8167424 / 121275 : ℝ) * b * d ^
+  · linear_combination (norm := qpoly_rfl)
+      (((-244736 / 40425 : ℝ) * b ^ (2 : ℕ) * d + (-8167424 / 121275 : ℝ) * b * d ^
       (2 : ℕ) + (-20922368 / 121275 : ℝ) * d ^ (3 : ℕ) + (-752128 / 202125 : ℝ) * b * d +
       (-408696832 / 16372125 : ℝ) * d ^ (2 : ℕ) + (-768512 / 5011875 : ℝ) * d) * (Real.cos s ^ (12 :
       ℕ)) + ((-1206272 / 231525 : ℝ) * b * d + (-56356864 / 2083725 : ℝ) * d ^ (2 : ℕ) + (-71885824
@@ -249,7 +253,8 @@ set_option maxHeartbeats 8000000 in
       (-926656 / 121275 : ℝ) * b * d ^ (2 : ℕ) + (111616 / 40425 : ℝ) * d ^ (3 : ℕ) + (-53980736 /
       4244625 : ℝ) * b * d + (722328256 / 114604875 : ℝ) * d ^ (2 : ℕ) + (47844782576 / 1719073125 :
       ℝ) * d) * (Real.cos s ^ (2 : ℕ))) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((165632 / 40425 : ℝ) * b ^ (2 : ℕ) * d + (5408768 / 121275 : ℝ) * b * d ^
+  · linear_combination (norm := qpoly_rfl)
+      (((165632 / 40425 : ℝ) * b ^ (2 : ℕ) * d + (5408768 / 121275 : ℝ) * b * d ^
       (2 : ℕ) + (13684736 / 121275 : ℝ) * d ^ (3 : ℕ) + (518656 / 202125 : ℝ) * b * d + (276496384 /
       16372125 : ℝ) * d ^ (2 : ℕ) + (26710016 / 245581875 : ℝ) * d) * (Real.cos s ^ (11 : ℕ) *
       Real.sin s ^ (1 : ℕ)) + ((-331264 / 40425 : ℝ) * b ^ (2 : ℕ) * d + (-10817536 / 121275 : ℝ) *
@@ -297,7 +302,8 @@ set_option maxHeartbeats 8000000 in
       Finset.sum_range_succ, cexY1, cexY2, cexY3, cexY4, cexY5, cexY6, cexY7, Matrix.mul_apply,
       fromBlocks, Fintype.sum_sum_type, Fin.sum_univ_two, cexFr6, -Real.sin_sq_add_cos_sq,
       -Real.cos_sq_add_sin_sq]
-  · linear_combination (((179369984 / 40465425 : ℝ) * b ^ (2 : ℕ) * d + (22167752704 / 364188825 :
+  · linear_combination (norm := qpoly_rfl)
+      (((179369984 / 40465425 : ℝ) * b ^ (2 : ℕ) * d + (22167752704 / 364188825 :
       ℝ) * b * d ^ (2 : ℕ) + (13575077888 / 72837765 : ℝ) * d ^ (3 : ℕ) + (5139482624 / 5462832375 :
       ℝ) * b * d + (127729033216 / 16388497125 : ℝ) * d ^ (2 : ℕ) + (5855611904 / 245827456875 : ℝ)
       * d) * (Real.cos s ^ (13 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((406122496 / 140072625 : ℝ) * b ^ (2
@@ -382,7 +388,8 @@ set_option maxHeartbeats 8000000 in
       ℕ) * d + (387514112 / 84043575 : ℝ) * b * d ^ (2 : ℕ) + (-805067264 / 420217875 : ℝ) * d ^ (3
       : ℕ) + (173078772376 / 44122876875 : ℝ) * b * d + (-1695443469056 / 397105891875 : ℝ) * d ^ (2
       : ℕ) + (-52585772606896 / 5956588378125 : ℝ) * d)) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((-382478336 / 121396275 : ℝ) * b ^ (2 : ℕ) * d + (-15392129024 / 364188825
+  · linear_combination (norm := qpoly_rfl)
+      (((-382478336 / 121396275 : ℝ) * b ^ (2 : ℕ) * d + (-15392129024 / 364188825
       : ℝ) * b * d ^ (2 : ℕ) + (-46388707328 / 364188825 : ℝ) * d ^ (3 : ℕ) + (-247322624 /
       364188825 : ℝ) * b * d + (-270632869888 / 49165491375 : ℝ) * d ^ (2 : ℕ) + (-12980240384 /
       737482370625 : ℝ) * d) * (Real.cos s ^ (12 : ℕ) * Real.sin s ^ (2 : ℕ)) + ((56923136 /
@@ -490,7 +497,8 @@ set_option maxHeartbeats 8000000 in
       ℝ) * b * d + (128479952565248 / 82024428110625 : ℝ) * d ^ (2 : ℕ) + (120986267995016272 /
       25837694854846875 : ℝ) * b + (114834817194928448 / 232539253693621875 : ℝ) * d +
       (9200610140612458408 / 3488088805404328125 : ℝ))) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((179369984 / 40465425 : ℝ) * b ^ (2 : ℕ) * d + (22167752704 / 364188825 :
+  · linear_combination (norm := qpoly_rfl)
+      (((179369984 / 40465425 : ℝ) * b ^ (2 : ℕ) * d + (22167752704 / 364188825 :
       ℝ) * b * d ^ (2 : ℕ) + (13575077888 / 72837765 : ℝ) * d ^ (3 : ℕ) + (5139482624 / 5462832375 :
       ℝ) * b * d + (127729033216 / 16388497125 : ℝ) * d ^ (2 : ℕ) + (5855611904 / 245827456875 : ℝ)
       * d) * (Real.cos s ^ (14 : ℕ)) + ((406122496 / 140072625 : ℝ) * b ^ (2 : ℕ) * d + (13193887744
@@ -537,7 +545,8 @@ set_option maxHeartbeats 8000000 in
       (-16307438656 / 21244348125 : ℝ) * b * d + (24501912706048 / 1032475318875 : ℝ) * d ^ (2 : ℕ)
       + (343752282602224 / 77435648915625 : ℝ) * d) * (Real.cos s ^ (2 : ℕ))) *
       Real.sin_sq_add_cos_sq s
-  · linear_combination (((-382478336 / 121396275 : ℝ) * b ^ (2 : ℕ) * d + (-15392129024 / 364188825
+  · linear_combination (norm := qpoly_rfl)
+      (((-382478336 / 121396275 : ℝ) * b ^ (2 : ℕ) * d + (-15392129024 / 364188825
       : ℝ) * b * d ^ (2 : ℕ) + (-46388707328 / 364188825 : ℝ) * d ^ (3 : ℕ) + (-247322624 /
       364188825 : ℝ) * b * d + (-270632869888 / 49165491375 : ℝ) * d ^ (2 : ℕ) + (-12980240384 /
       737482370625 : ℝ) * d) * (Real.cos s ^ (13 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((191239168 /
@@ -623,29 +632,29 @@ set_option maxHeartbeats 4000000 in
   have t0 : τ 0 = -Real.pi := by
     simp only [hτ, f0, Matrix.trace_fin_two]
     simp
-    ring
+    qpoly_rfl
   have t1 : τ 1 = (1 / 2 : ℝ) * Real.pi ^ (2 : ℕ) := by
     simp only [hτ, f1, Matrix.trace_fin_two]
     simp
-    ring
+    qpoly_rfl
   have t2 : τ 2 = (-1 / 6 : ℝ) * Real.pi ^ (3 : ℕ) := by
     simp only [hτ, f2, Matrix.trace_fin_two]
     simp
-    ring
+    qpoly_rfl
   have t3 : τ 3 = (1 / 24 : ℝ) * Real.pi ^ (4 : ℕ) + (-9 / 16 : ℝ) * Real.pi ^ (2 : ℕ) * b ^ (2 : ℕ)
       + (3 / 2 : ℝ) * Real.pi ^ (2 : ℕ) * b * d + (-1 : ℝ) * Real.pi ^ (2 : ℕ) * d ^ (2 : ℕ) + (3 /
       20 : ℝ) * Real.pi ^ (2 : ℕ) * b + (-3 / 4 : ℝ) * Real.pi ^ (2 : ℕ) * d + (-5563 / 11520 : ℝ) *
       Real.pi ^ (2 : ℕ) := by
     simp only [hτ, f3, Matrix.trace_fin_two]
     simp
-    ring
+    qpoly_rfl
   have t4 : τ 4 = (-1 / 120 : ℝ) * Real.pi ^ (5 : ℕ) + (9 / 32 : ℝ) * Real.pi ^ (3 : ℕ) * b ^ (2 :
       ℕ) + (-3 / 4 : ℝ) * Real.pi ^ (3 : ℕ) * b * d + (1 / 2 : ℝ) * Real.pi ^ (3 : ℕ) * d ^ (2 : ℕ)
       + (-3 / 40 : ℝ) * Real.pi ^ (3 : ℕ) * b + (3 / 8 : ℝ) * Real.pi ^ (3 : ℕ) * d + (5563 / 23040
       : ℝ) * Real.pi ^ (3 : ℕ) := by
     simp only [hτ, f4, Matrix.trace_fin_two]
     simp
-    ring
+    qpoly_rfl
   have t5 : τ 5 = (1 / 720 : ℝ) * Real.pi ^ (6 : ℕ) + (-3 / 32 : ℝ) * Real.pi ^ (4 : ℕ) * b ^ (2 :
       ℕ) + (1 / 4 : ℝ) * Real.pi ^ (4 : ℕ) * b * d + (-1 / 6 : ℝ) * Real.pi ^ (4 : ℕ) * d ^ (2 : ℕ)
       + (1 / 40 : ℝ) * Real.pi ^ (4 : ℕ) * b + (-1 / 8 : ℝ) * Real.pi ^ (4 : ℕ) * d + (-5563 / 69120
@@ -657,23 +666,23 @@ set_option maxHeartbeats 4000000 in
       ℝ) * Real.pi ^ (2 : ℕ) := by
     simp only [hτ, f5, Matrix.trace_fin_two]
     simp
-    ring
+    qpoly_rfl
   have d1 : δ 1 = 0 := by
     simp only [hδ, detCoeff, Finset.sum_range_succ, Finset.sum_range_zero, f0, f1]
     simp
-    ring
+    qpoly_rfl
   have d2 : δ 2 = (9 / 16 : ℝ) * Real.pi ^ (2 : ℕ) * b ^ (2 : ℕ) + (-3 / 2 : ℝ) * Real.pi ^ (2 : ℕ)
       * b * d + (1 : ℝ) * Real.pi ^ (2 : ℕ) * d ^ (2 : ℕ) + (-3 / 20 : ℝ) * Real.pi ^ (2 : ℕ) * b +
       (3 / 4 : ℝ) * Real.pi ^ (2 : ℕ) * d + (5563 / 11520 : ℝ) * Real.pi ^ (2 : ℕ) := by
     simp only [hδ, detCoeff, Finset.sum_range_succ, Finset.sum_range_zero, f0, f1, f2]
     simp
-    ring
+    qpoly_rfl
   have d3 : δ 3 = (-9 / 32 : ℝ) * Real.pi ^ (3 : ℕ) * b ^ (2 : ℕ) + (3 / 4 : ℝ) * Real.pi ^ (3 : ℕ)
       * b * d + (-1 / 2 : ℝ) * Real.pi ^ (3 : ℕ) * d ^ (2 : ℕ) + (3 / 40 : ℝ) * Real.pi ^ (3 : ℕ) *
       b + (-3 / 8 : ℝ) * Real.pi ^ (3 : ℕ) * d + (-5563 / 23040 : ℝ) * Real.pi ^ (3 : ℕ) := by
     simp only [hδ, detCoeff, Finset.sum_range_succ, Finset.sum_range_zero, f0, f1, f2, f3]
     simp
-    ring
+    qpoly_rfl
   have d4 : δ 4 = (3 / 32 : ℝ) * Real.pi ^ (4 : ℕ) * b ^ (2 : ℕ) + (-1 / 4 : ℝ) * Real.pi ^ (4 : ℕ)
       * b * d + (1 / 6 : ℝ) * Real.pi ^ (4 : ℕ) * d ^ (2 : ℕ) + (-1 / 40 : ℝ) * Real.pi ^ (4 : ℕ) *
       b + (1 / 8 : ℝ) * Real.pi ^ (4 : ℕ) * d + (5563 / 69120 : ℝ) * Real.pi ^ (4 : ℕ) + (27 / 128 :
@@ -684,7 +693,7 @@ set_option maxHeartbeats 4000000 in
       : ℝ) * Real.pi ^ (2 : ℕ) * d + (-17258449 / 43008000 : ℝ) * Real.pi ^ (2 : ℕ) := by
     simp only [hδ, detCoeff, Finset.sum_range_succ, Finset.sum_range_zero, f0, f1, f2, f3, f4]
     simp
-    ring
+    qpoly_rfl
   have d5 : δ 5 = (-3 / 128 : ℝ) * Real.pi ^ (5 : ℕ) * b ^ (2 : ℕ) + (1 / 16 : ℝ) * Real.pi ^ (5 :
       ℕ) * b * d + (-1 / 24 : ℝ) * Real.pi ^ (5 : ℕ) * d ^ (2 : ℕ) + (1 / 160 : ℝ) * Real.pi ^ (5 :
       ℕ) * b + (-1 / 32 : ℝ) * Real.pi ^ (5 : ℕ) * d + (-5563 / 276480 : ℝ) * Real.pi ^ (5 : ℕ) +
@@ -696,7 +705,7 @@ set_option maxHeartbeats 4000000 in
       := by
     simp only [hδ, detCoeff, Finset.sum_range_succ, Finset.sum_range_zero, f0, f1, f2, f3, f4, f5]
     simp
-    ring
+    qpoly_rfl
   have d6 : δ 6 = (3 / 640 : ℝ) * Real.pi ^ (6 : ℕ) * b ^ (2 : ℕ) + (-1 / 80 : ℝ) * Real.pi ^ (6 :
       ℕ) * b * d + (1 / 120 : ℝ) * Real.pi ^ (6 : ℕ) * d ^ (2 : ℕ) + (-1 / 800 : ℝ) * Real.pi ^ (6 :
       ℕ) * b + (1 / 160 : ℝ) * Real.pi ^ (6 : ℕ) * d + (5563 / 1382400 : ℝ) * Real.pi ^ (6 : ℕ) +
@@ -722,26 +731,26 @@ set_option maxHeartbeats 4000000 in
     simp only [hδ, detCoeff, Finset.sum_range_succ, Finset.sum_range_zero, f0, f1, f2, f3, f4, f5,
       f6]
     simp
-    ring
+    qpoly_rfl
   have q1 : kappaCoeff τ δ 1 = 0 := by
     rw [k1, d1, t0]
     simp
   have q2 : kappaCoeff τ δ 2 = -Real.pi * (6480 * b ^ 2 - 17280 * b * d - 1728 * b +
       11520 * d ^ 2 + 8640 * d + 5563) / 11520 := by
     rw [k2, q1, d2, t0, t1, div_eq_iff hπ]
-    ring
+    qpoly_rfl
   have q3 : kappaCoeff τ δ 3 = 0 := by
     rw [k3, q1, q2, d3, t0, t1, t2, div_eq_iff hπ]
-    ring
+    qpoly_rfl
   have q4 : kappaCoeff τ δ 4 = Real.pi * cexQ4 b d / 4644864000 := by
     rw [k4, q1, q2, q3, d4, t0, t1, t2, t3, div_eq_iff hπ, cexQ4]
-    ring
+    qpoly_rfl
   have q5 : kappaCoeff τ δ 5 = Real.pi ^ 2 * (6480 * b ^ 2 - 17280 * b * d - 1728 * b +
       11520 * d ^ 2 + 8640 * d + 5563) ^ 2 / 265420800 := by
     rw [k5, q1, q2, q3, q4, d5, t0, t1, t2, t3, t4, div_eq_iff hπ, cexQ4]
-    ring
+    qpoly_rfl
   rw [k6, q1, q2, q3, q4, q5, d6, t0, t1, t2, t3, t4, t5, div_eq_iff hπ, cexQ4, cexQ6]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 8000000 in
 /-- The Picard coefficients `Z₆`, `Z₇` of the family on `[0, π]` are `cexW6`, `cexW7` on the
@@ -874,7 +883,7 @@ negative, and `h⁵(a₅ + a₆h + a₇h²) ≤ 0` (the quadratic has no real ro
       7199731800339071040000 * h ^ 4 - h ^ 5 * (25663672516608000000 * h ^ 2 -
       102636292709836800000 * h + 1454115931453532160000) - 2592487296000000000 * h ^ 8 := by
     unfold cexConicQ6
-    ring
+    qpoly_rfl
   rw [e]
   nlinarith [pow_nonneg hh 2, pow_nonneg hh 3, pow_nonneg hh 4, pow_nonneg hh 8]
 
@@ -895,7 +904,8 @@ negative, and `h⁵(a₅ + a₆h + a₇h²) ≤ 0` (the quadratic has no real ro
     · norm_num at h
   have hq : 341545248 * cexQ6 b d = cexConicQ6 (3 * b - 4 * d) := by
     unfold cexQ6 cexConicQ6
-    linear_combination (2624893387200000000 * b ^ 6 - 20999147097600000000 * b ^ 5 * d +
+    linear_combination (norm := qpoly_rfl)
+      (2624893387200000000 * b ^ 6 - 20999147097600000000 * b ^ 5 * d +
       69997156992000000000 * b ^ 4 * d ^ 2 - 124439390208000000000 * b ^ 3 * d ^ 3 +
       124439390208000000000 * b ^ 2 * d ^ 4 - 66367674777600000000 * b * d ^ 5 +
       14748372172800000000 * d ^ 6 + 961802205235200000 * b ^ 5 - 8978577124608000000 * b ^ 4 * d +

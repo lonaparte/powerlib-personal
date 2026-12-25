@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain08
 
 /-! # The loaded one-axis machine: the chain of `harmG G 2` (9)
@@ -405,7 +406,8 @@ open Complex
   have hiT1c96_0 := iT1c96 e s ν
   have hiT1c97_0 := iT1c97 e s ν
   simp only [qT1R, qa2I, qa2R]
-  linear_combination k ^ (4:ℕ) * hiT1c49_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k ^ (2:ℕ) * V ^ (2:ℕ) *
+  linear_combination (norm := qpoly_rfl)
+      k ^ (4:ℕ) * hiT1c49_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k ^ (2:ℕ) * V ^ (2:ℕ) *
       hiT1c50_0
     + w ^ (2:ℕ) * c * β₂ * k ^ (2:ℕ) * V ^ (2:ℕ) * hiT1c51_0
     + w ^ (3:ℕ) * c * α * β * k ^ (2:ℕ) * V ^ (2:ℕ) * hiT1c52_0
@@ -472,7 +474,8 @@ open Complex
     congrArg _ (by simp only [qT1D, qa2D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1:ℂ) * x_a2 * star x_a2) * hD0 + ((1:ℂ) * star x_a2 * ((qa2D w c e s ν :
+  linear_combination (norm := qpoly_rfl)
+      ((1:ℂ) * x_a2 * star x_a2) * hD0 + ((1:ℂ) * star x_a2 * ((qa2D w c e s ν :
       ℝ) : ℂ)) * h_a2 + ((1:ℂ) * (((qa2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) + ((qa2I w c e s
       ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * hs_a2 - hr - I * (((fS1 s ν : ℝ) : ℂ) * ((fS9 s ν :
       ℝ) : ℂ)) * hi + ((-1:ℂ) * 1 * ((qa2I w c e s

@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.ThreeStateFifthShift
 import theorem.ParametricResonance.AllOrdersIdentification
 
@@ -1636,7 +1637,7 @@ system (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`): th
     c4_m3 hAs hC hP, c4_p1 hAs hC hP]
   simp [mulVec3]
   simp only [closedB5]
-  ring
+  qpoly_rfl
 
 /-- **The fifth-order quantity of a real three-state core in closed form**:
 `harmK D 4 = closedFifthK D.ν l D.C D.Ap D.Am` (hypotheses of `b5_closed_form`). -/
@@ -1654,7 +1655,7 @@ system (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`): th
     g1, g2, g3, g4, g5, g6, g7, g8, closedFifthK, Complex.sq_norm, Complex.sq_norm]
   simp only [Complex.sub_re, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im,
     Complex.normSq_apply]
-  ring
+  qpoly_rfl
 
 end ClosedForm
 

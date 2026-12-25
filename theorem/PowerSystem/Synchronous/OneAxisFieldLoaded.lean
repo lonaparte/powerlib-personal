@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.PowerSystem.Synchronous.OneAxisFieldPumped
 import theorem.ParametricResonance.HopfThreeState
 import theorem.ParametricResonance.SmoothOrbitStability
@@ -232,7 +233,7 @@ def curvMat (δ E : ℝ) (h y : Fin 3 → ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
         ((M.Xq + M.Xe) * (M.Xd' + M.Xe))).const_mul 2)).mul_const (c.1 0)
     have h2 := ((hδ.cos.const_mul M.V).div_const (M.Xd' + M.Xe)).mul_const (c.1 2)
     convert ((h1.add h2).const_mul (1 / (2 * M.H))).neg using 1
-    simp only [zero_mul, add_zero]; field_simp; ring
+    simp only [zero_mul, add_zero]; field_simp; qpoly_rfl
   · exact hasDerivAt_const _ _
   · convert ((((hδ.cos.const_mul M.V).div_const (M.Xd' + M.Xe)).div_const
       (2 * M.H)).mul_const (c.1 0)).neg using 1
@@ -406,7 +407,7 @@ and field voltage `w`. -/
     simp [OneAxis.Machine.field, machine, base, OneAxis.Machine.torque,
       OneAxis.Machine.fieldEMF, OneAxis.Machine.currentD, OneAxis.Machine.currentQ, shiftMatrix,
       point, dotProduct, Fin.sum_univ_three]
-  ring
+  qpoly_rfl
 
 /-- The operating point is an equilibrium: the mechanical torque balances the air-gap torque,
 the field voltage balances the field EMF. -/
@@ -473,7 +474,7 @@ response `z₀` and the flux response `z₂` modulating `K₁`, `K₂`, `K₄` t
   obtain ⟨hβ, hγ⟩ := hHopf
   simp only [tau, sigma] at hβ hγ
   constructor
-  · rw [hβ]; field_simp; ring
+  · rw [hβ]; field_simp; qpoly_rfl
   · rw [show -(-m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0)) = 1 / (m.K3 * m.Td0) + m.D0 / (2 * m.H)
       by ring, ← hγ]
     field_simp
@@ -493,7 +494,7 @@ response `z₀` and the flux response `z₂` modulating `K₁`, `K₂`, `K₄` t
       -m.K2 / (2 * m.H) ≠ 0 := by
   obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' (m.K3_pos ha hd).ne' hHopf
   have hb : -m.D0 / (2 * m.H) = -m.sigma - -1 / (m.K3 * m.Td0) := by
-    simp only [sigma, tau]; ring
+    simp only [sigma, tau]; qpoly_rfl
   have hes : -1 / (m.K3 * m.Td0) + m.sigma ≠ 0 := by
     rw [show -1 / (m.K3 * m.Td0) + m.sigma = m.D0 / (2 * m.H) by simp only [sigma, tau]; ring]
     exact div_ne_zero hD0 (by positivity)
@@ -502,7 +503,7 @@ response `z₀` and the flux response `z₂` modulating `K₁`, `K₂`, `K₄` t
       (-m.sigma - -1 / (m.K3 * m.Td0)) * (-1 / (m.K3 * m.Td0)) - m.ν ^ 2 := by linarith
   have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
       -(-1 / (m.K3 * m.Td0) + m.sigma) * ((-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2) := by
-    linear_combination (-1 / (m.K3 * m.Td0)) * hA - h2
+    linear_combination (norm := qpoly_rfl) (-1 / (m.K3 * m.Td0)) * hA - h2
   refine ⟨hb, hA, hes, hD, fun hc0 => ?_⟩
   have he2 : (-1 / (m.K3 * m.Td0)) ^ 2 + m.ν ^ 2 ≠ 0 := by have := hν.ne'; positivity
   rw [hc0, mul_zero, zero_mul] at hD
@@ -523,7 +524,7 @@ response `z₀` and the flux response `z₂` modulating `K₁`, `K₂`, `K₄` t
   have hK : m.K3 ≠ 0 := (m.K3_pos ha hd).ne'
   obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hHopf
   have hs : -m.D0 / (2 * m.H) + -1 / (m.K3 * m.Td0) = -m.sigma := by
-    simp only [sigma, tau]; ring
+    simp only [sigma, tau]; qpoly_rfl
   have hb : -m.D0 / (2 * m.H) ≠ 0 := div_ne_zero (neg_ne_zero.2 hD0) (by positivity)
   rw [m.matX_point ha.ne' hq.ne' hH.ne' hT.ne', ← hs]
   exact HopfThree.hopf_eigen hω.ne' hν.ne' hb h1 h2
@@ -637,7 +638,7 @@ Jacobian). -/
   fin_cases i <;>
     simp [ForcedOrbitSecond.smK, shiftMatrix, dotProduct, Fin.sum_univ_three]
   all_goals field_simp
-  ring
+  qpoly_rfl
 
 /-- The constant part of the quadratic forcing: `smH0 = hZero z`. -/
 @[tmio M, powerlib_domain] theorem smH0_point (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
@@ -649,7 +650,7 @@ Jacobian). -/
   fin_cases i <;>
     simp [ForcedOrbitSecond.kapR, ForcedOrbitSecond.kapI, hZero, dotProduct,
       Fin.sum_univ_three] <;>
-    field_simp <;> ring
+    field_simp <;> qpoly_rfl
 
 /-- The second-harmonic amplitude of the quadratic forcing: `smH2c = hTwo z`. -/
 @[tmio M, powerlib_domain] theorem smH2c_point (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
@@ -663,7 +664,7 @@ Jacobian). -/
     simp [ForcedOrbitSecond.kapR, ForcedOrbitSecond.kapI, hTwo, Matrix.mulVec, dotProduct,
       Fin.sum_univ_three, Complex.div_re, Complex.div_im, sq, Complex.mul_re, Complex.mul_im,
       Complex.normSq] <;>
-    field_simp <;> ring
+    field_simp <;> qpoly_rfl
 
 /-- `p(jx) = (ν² − x²)(jx + σ) ≠ 0` for `x² ≠ ν²`. -/
 @[tmio M, powerlib_domain] theorem hopfChar_ne (hH : 0 < m.H) (hT : 0 < m.Td0)
@@ -675,10 +676,10 @@ Jacobian). -/
   obtain ⟨h1, h2⟩ := m.hopf_entries hH.ne' hT.ne' hK hHopf
   rw [HopfThree.hopfChar_eq h1 h2]
   have e1 : ((x : ℂ) * I) ^ 2 + (m.ν : ℂ) ^ 2 = ((m.ν ^ 2 - x ^ 2 : ℝ) : ℂ) := by
-    push_cast; ring_nf; rw [Complex.I_sq]; ring
+    push_cast; ring_nf; rw [Complex.I_sq]; qpoly_rfl
   have e2 : (x : ℂ) * I - (((-m.D0 / (2 * m.H) : ℝ) : ℂ) + ((-1 / (m.K3 * m.Td0) : ℝ) : ℂ)) =
       ((m.sigma : ℝ) : ℂ) + (x : ℂ) * I := by
-    simp only [sigma, tau]; push_cast; ring
+    simp only [sigma, tau]; push_cast; qpoly_rfl
   rw [e1, e2]
   refine mul_ne_zero (by exact_mod_cast sub_ne_zero.2 hx.symm) ?_
   intro h
@@ -761,7 +762,7 @@ is a `π/ν`-periodic solution of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂` (`harm_re
     (m.machine 0).toMatrix_fderiv2_jacX_inputField ha hq hH hT, hk1]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [OneAxis.Machine.curvMat, point, machine, K1δδ, K1δE, K4δδ] <;> field_simp <;> ring
+    simp [OneAxis.Machine.curvMat, point, machine, K1δδ, K1δE, K4δδ] <;> field_simp <;> qpoly_rfl
 
 /-- **The residual damping on the pair**: `λ₁ = u A₀' r = −(D̂/(2H))(jν + 1/τ)/(2(jν + σ))`. -/
 @[tmio M, powerlib_domain] theorem shift_eq (hω : m.ω₀ ≠ 0) (hν : m.ν ≠ 0) :
@@ -773,14 +774,14 @@ is a `π/ν`-periodic solution of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂` (`harm_re
   have e1 : m.leftVec ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ m.rightVec) =
       -((m.Dh / (2 * m.H) : ℝ) : ℂ) * (m.leftVec 1 * m.rightVec 1) := by
     simp [shiftMatrix, dotProduct, Matrix.mulVec, Fin.sum_univ_three]
-    ring
+    qpoly_rfl
   rw [e1, leftVec, rightVec, h]
   simp only [tau, sigma]
   push_cast
   have hne : (m.ν : ℂ) * I - (-(m.D0 : ℂ) / (2 * m.H) + -1 / (m.K3 * m.Td0)) =
       (m.ν : ℂ) * I + (1 / (m.K3 * m.Td0) + m.D0 / (2 * m.H)) := by ring
   rw [hne]
-  ring
+  qpoly_rfl
 
 /-- **The first-order damping and its modulus**: `Re λ₁ = −(D̂/(4H))(σ/τ + ν²)/(σ² + ν²)` and
 `|λ₁|² = (D̂/(4H))²(1/τ² + ν²)/(σ² + ν²)`; at no load (`σ = 1/τ`) `|λ₁| = |D̂|/(4H)`. -/
@@ -794,8 +795,8 @@ is a `π/ν`-periodic solution of `ẏ₂ = ∂ₓF(q₀) y₂ + h₂` (`harm_re
     SpecialFunctions.neg_ofReal_mul_div_parts (m.Dh / (2 * m.H)) (1 / m.tau) m.sigma m.ν hσ.ne'
   rw [m.shift_eq hω hν, h1, h2]
   constructor
-  · ring
-  · ring
+  · qpoly_rfl
+  · qpoly_rfl
 
 /-- The common hypotheses give the modal data of the instance. -/
 @[tmio M, powerlib_domain] theorem modal_data (hH : 0 < m.H) (hT : 0 < m.Td0)
@@ -866,10 +867,11 @@ def R2s : Matrix (Fin 3) (Fin 3) ℂ :=
     simp [R2, R2c, R2f, R2s, modReal, NormalForm.pumpRe, y2, harm, Complex.mul_re,
       Complex.mul_im, pow_two, hc, hs, -Complex.ofReal_div, -Complex.ofReal_neg,
       -Complex.ofReal_mul]
-  · linear_combination (-(m.K1δδ * (m.z 0).im ^ 2 + 2 * m.K1δE * (m.z 0).im * (m.z 2).im) /
+  · linear_combination (norm := qpoly_rfl)
+      (-(m.K1δδ * (m.z 0).im ^ 2 + 2 * m.K1δE * (m.z 0).im * (m.z 2).im) /
       (4 * m.H)) * hsc
-  · linear_combination (-(m.K1δE * (m.z 0).im ^ 2) / (4 * m.H)) * hsc
-  · linear_combination (-(m.K4δδ * (m.z 0).im ^ 2) / (2 * m.Td0)) * hsc
+  · linear_combination (norm := qpoly_rfl) (-(m.K1δE * (m.z 0).im ^ 2) / (4 * m.H)) * hsc
+  · linear_combination (norm := qpoly_rfl) (-(m.K4δδ * (m.z 0).im ^ 2) / (2 * m.Td0)) * hsc
 
 /-- `A₂ = D_x(∂ₓF)(q₀) y₂ + B₂` in closed form (`smDx_point`, `smB2_point`). -/
 @[tmio M, powerlib_domain] theorem R2_eq (ha : m.Xd' + m.Xe ≠ 0) (hq : m.Xq + m.Xe ≠ 0)
@@ -877,14 +879,14 @@ def R2s : Matrix (Fin 3) (Fin 3) ℂ :=
     smDx m.field m.point (m.y2 t) + smB2 m.field m.point m.Vh (2 * m.ν) m.z t = m.R2 t := by
   rw [m.smDx_point ha hq hH hT, m.smB2_point ha hq hH hT]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [R2] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [R2] <;> qpoly_rfl
 
 /-- The residual damping in a bilinear form: `v A₀' x = −(D̂/(2H)) v₁ x₁`. -/
 @[tmio M, powerlib_domain] theorem shift_dot (v x : Fin 3 → ℂ) :
     v ⬝ᵥ (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ x) =
       -((m.Dh / (2 * m.H) : ℝ) : ℂ) * (v 1 * x 1) := by
   simp [shiftMatrix, dotProduct, Matrix.mulVec, Fin.sum_univ_three]
-  ring
+  qpoly_rfl
 
 /-- **The decisive second-order quantity on the threshold in closed form.** With the modal
 vectors `u = leftVec`, `r = rightVec`, `p = fieldRight`, `ℓ = fieldLeft`, the pump matrix
@@ -1001,10 +1003,10 @@ def pumpPoly (w c e s ν α β γ : ℝ) : ℝ :=
     rw [hu, hA1, hr]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   rw [hg, Complex.sq_norm, Complex.normSq_add_mul_I, pumpPoly]
   field_simp
-  ring
+  qpoly_rfl
 /-- **The pump modulus in closed form.** At the Hopf point the pump `g = u A₁ r̄` has
 `|g|² = (V̂/T'_{d0})² ω₀² M / (36 ν⁶ (ν² + σ²)(4ν² + σ²))` with `M = pumpPoly` a quadratic form
 in the slopes `K₁δ/(2H)`, `K₁E/(2H)`, `K₄δ/T'_{d0}` with coefficients in `ω₀, K₂/(2H), 1/τ, σ, ν`.
@@ -1146,7 +1148,7 @@ rational terms, combined over one denominator. -/
     rw [hu, hA1, hr]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have hQ3 : star u ⬝ᵥ (A1 *ᵥ star r) = ((V*w*(-α*c*e*s*w + 2*α*c*ν^2*w + α*c*s^2*w - 2*β*e^3*s +
       6*β*e^2*ν^2 + β*e^2*s^2 + 10*β*e*ν^2*s + 3*β*e*s^3 - 6*β*ν^4 - 2*β*ν^2*s^2 +
       c^2*γ*s*w)/(6*ν^2*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((-V*w*(2*α*c*e*ν^2*w + α*c*e*s^2*w +
@@ -1156,7 +1158,7 @@ rational terms, combined over one denominator. -/
     rw [hu, hA1, hr]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have hQ2 : u ⬝ᵥ (A1 *ᵥ r) = ((-V*w*(-3*α*c*e*s*w + 2*α*c*ν^2*w - α*c*s^2*w - 6*β*e^3*s -
       2*β*e^2*ν^2 - 5*β*e^2*s^2 - 2*β*e*ν^2*s + β*e*s^3 - 6*β*ν^4 - 6*β*ν^2*s^2 +
       3*c^2*γ*s*w)/(6*ν^2*(ν^2 + s^2)*(4*ν^2 + s^2)) : ℝ) : ℂ) + ((V*w*(-2*α*c*e*ν^2*w + α*c*e*s^2*w
@@ -1166,7 +1168,7 @@ rational terms, combined over one denominator. -/
     rw [hu, hA1, hr]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have hg : u ⬝ᵥ (A1 *ᵥ star r) = ((-V*w*(-3*α*c*e^3*s*w - 2*α*c*e^2*ν^2*w + α*c*e^2*s^2*w -
       3*α*c*e*ν^2*s*w - 2*α*c*ν^4*w + α*c*ν^2*s^2*w - 6*β*e^5*s - 6*β*e^4*ν^2 - 3*β*e^4*s^2 +
       3*β*e^3*s^3 - 3*β*e^2*ν^2*s^2 + 6*β*e*ν^4*s + 3*β*e*ν^2*s^3 + 6*β*ν^6 + 3*c^2*e^2*γ*s*w +
@@ -1180,7 +1182,7 @@ rational terms, combined over one denominator. -/
     rw [hu, hA1, hr]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have huAp : u ⬝ᵥ (A1 *ᵥ fun i => (p i : ℂ)) = ((-V*w*(e + s)*(-3*α*c*e^2*s*w - 3*α*c*ν^2*s*w -
       6*β*e^4*s - 4*β*e^3*ν^2 - β*e^3*s^2 - 4*β*e^2*ν^2*s + 2*β*e^2*s^3 - 4*β*e*ν^4 - β*e*ν^2*s^2 +
       2*β*ν^4*s + 2*β*ν^2*s^3 + 3*c^2*e*γ*s*w + 2*c^2*γ*ν^2*w - c^2*γ*s^2*w)/(6*ν^2*(e^2 + ν^2)*(ν^2
@@ -1192,7 +1194,7 @@ rational terms, combined over one denominator. -/
     rw [hu, hA1, hp]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have hlAbr : (fun j => (l j : ℂ)) ⬝ᵥ (A1.map star *ᵥ r) = ((-V*w*(α*c*e^2*s*w + 2*α*c*e*ν^2*w +
       α*c*e*s^2*w + 2*α*c*ν^2*s*w + 2*β*e^4*s + 6*β*e^3*ν^2 + 4*β*e^3*s^2 + 8*β*e^2*ν^2*s +
       2*β*e^2*s^3 - 6*β*e*ν^4 + β*e*ν^2*s^2 - 6*β*ν^4*s - β*ν^2*s^3 - c^2*e*γ*s*w -
@@ -1203,7 +1205,7 @@ rational terms, combined over one denominator. -/
     rw [hl, hA1, hr]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have huAbp : u ⬝ᵥ (A1.map star *ᵥ fun i => (p i : ℂ)) = ((V*w*(e + s)*(-α*c*e^2*s*w - α*c*ν^2*s*w
       - 2*β*e^4*s + 4*β*e^3*ν^2 + β*e^3*s^2 + 4*β*e^2*ν^2*s + 2*β*e^2*s^3 + 4*β*e*ν^4 + β*e*ν^2*s^2
       + 6*β*ν^4*s + 2*β*ν^2*s^3 + c^2*e*γ*s*w + 2*c^2*γ*ν^2*w + c^2*γ*s^2*w)/(6*ν^2*(e^2 + ν^2)*(ν^2
@@ -1214,7 +1216,7 @@ rational terms, combined over one denominator. -/
     rw [hu, hA1, hp]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have hlAr : (fun j => (l j : ℂ)) ⬝ᵥ (A1 *ᵥ r) = ((-V*w*(α*c*e^2*s*w - 2*α*c*e*ν^2*w + α*c*e*s^2*w
       - 2*α*c*ν^2*s*w + 2*β*e^4*s + 2*β*e^3*ν^2 + 4*β*e^3*s^2 + 4*β*e^2*ν^2*s + 2*β*e^2*s^3 +
       6*β*e*ν^4 + 5*β*e*ν^2*s^2 + 6*β*ν^4*s + 3*β*ν^2*s^3 - c^2*e*γ*s*w + 2*c^2*γ*ν^2*w)/(3*ν^2*(e +
@@ -1224,7 +1226,7 @@ rational terms, combined over one denominator. -/
     rw [hl, hA1, hr]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have hlArb : (fun j => (l j : ℂ)) ⬝ᵥ (A1 *ᵥ star r) = ((-V*w*(α*c*e^2*s*w + 2*α*c*e*ν^2*w +
       α*c*e*s^2*w + 2*α*c*ν^2*s*w + 2*β*e^4*s + 6*β*e^3*ν^2 + 4*β*e^3*s^2 + 8*β*e^2*ν^2*s +
       2*β*e^2*s^3 - 6*β*e*ν^4 + β*e*ν^2*s^2 - 6*β*ν^4*s - β*ν^2*s^3 - c^2*e*γ*s*w -
@@ -1235,7 +1237,7 @@ rational terms, combined over one denominator. -/
     rw [hl, hA1, hr]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have huR2cr : u ⬝ᵥ (R2c.map (algebraMap ℝ ℂ) *ᵥ r) = ((-V^2*w^2*(α^2*c^2*e^2*w^2 + α^2*c^2*e*s*w^2
       + 4*α*β*c*e^4*w + 7*α*β*c*e^3*s*w - 4*α*β*c*e^2*ν^2*w + 3*α*β*c*e^2*s^2*w - 3*α*β*c*e*ν^2*s*w
       + α*β*c*ν^2*s^2*w - 2*α*c^3*e*γ*w^2 - α*c^3*γ*s*w^2 + α₂*c^2*e*ν^2*s*w + α₂*c^2*ν^2*s^2*w +
@@ -1256,7 +1258,7 @@ rational terms, combined over one denominator. -/
     rw [hu, hR2c, hr]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have huR2frb : u ⬝ᵥ (R2f *ᵥ star r) = ((V*k*w*(-8*α*c*e^4*ν^2*s*w + α*c*e^4*s^3*w +
       4*α*c*e^3*ν^4*w - 5*α*c*e^3*ν^2*s^2*w - 24*α*c*e^2*ν^4*s*w + 3*α*c*e^2*ν^2*s^3*w +
       4*α*c*e*ν^6*w - 5*α*c*e*ν^4*s^2*w - 16*α*c*ν^6*s*w + 2*α*c*ν^4*s^3*w - 16*β*e^6*ν^2*s +
@@ -1276,7 +1278,7 @@ rational terms, combined over one denominator. -/
     rw [hu, hR2f, hr]
     apply Complex.ext <;> simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, -Complex.ofReal_div,
       -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> ring
+      -Complex.ofReal_pow, -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have e1 : -(-((k : ℝ) : ℂ) * (u 1 * r 1)).im * ‖star u ⬝ᵥ (A1 *ᵥ r)‖ ^ 2 / (4 * (2 * ν)) =
       V^2*k*w^2*(e + s)*(α^2*c^2*e^2*w^2 + α^2*c^2*ν^2*w^2 + 4*α*β*c*e^4*w + 4*α*β*c*e^3*s*w -
       2*α*β*c*e^2*ν^2*w + 4*α*β*c*e*ν^2*s*w - 6*α*β*c*ν^4*w - 2*α*c^3*e*γ*w^2 + 4*β^2*e^6 +
@@ -1290,7 +1292,7 @@ rational terms, combined over one denominator. -/
     simp [-Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
         -Complex.ofReal_sub, -Complex.ofReal_pow, -Complex.ofReal_inv]
     field_simp
-    ring
+    qpoly_rfl
   have e2 : 2 / (2 * ν) * ((I * star (u ⬝ᵥ (A1 *ᵥ r) - star u ⬝ᵥ (A1 *ᵥ star r)) / 2 * ((u ⬝ᵥ (A1 *ᵥ
       star r)) / 2) * star (-((k : ℝ) : ℂ) * (u 1 * star (r 1)))).re + -(-((k : ℝ) : ℂ) * (u 1 * r
       1)).im * ‖-((k : ℝ) : ℂ) * (u 1 * star (r 1))‖ ^ 2) = -k*(V^2*α*β*c*e^4*s*w^3 -
@@ -1310,7 +1312,7 @@ rational terms, combined over one denominator. -/
     simp [-Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
         -Complex.ofReal_sub, -Complex.ofReal_pow, -Complex.ofReal_inv]
     field_simp
-    ring
+    qpoly_rfl
   have e3 : 2 * (-star (-((k : ℝ) : ℂ) * (u 1 * r 1)) * (-((k : ℝ) : ℂ) * (u 1 * (p 1 : ℂ)) * ((-s :
       ℝ) - ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * (-((k : ℝ) : ℂ) * ((l 1 : ℂ) * r 1)) + 1 / 4 * ((u ⬝ᵥ (A1
       *ᵥ fun i => (p i : ℂ))) * ((-s : ℝ) + ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * ((fun j => (l j : ℂ)) ⬝ᵥ
@@ -1349,7 +1351,7 @@ rational terms, combined over one denominator. -/
         -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
         -Complex.ofReal_pow, -Complex.ofReal_inv]
     field_simp
-    ring
+    qpoly_rfl
   have e4 : 2 * ((u ⬝ᵥ (A1 *ᵥ star r)) / 2 * star (1 / 2 * (-((k : ℝ) : ℂ) * (u 1 * (p 1 : ℂ)) *
       ((-s : ℝ) - ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * ((fun j => (l j : ℂ)) ⬝ᵥ (A1 *ᵥ star r))) + 1 / 2 *
       ((u ⬝ᵥ (A1 *ᵥ fun i => (p i : ℂ))) * ((-s : ℝ) + ((2 * ν / 2 : ℝ) : ℂ) * I)⁻¹ * (-((k : ℝ) :
@@ -1374,7 +1376,7 @@ rational terms, combined over one denominator. -/
         -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
         -Complex.ofReal_pow, -Complex.ofReal_inv]
     field_simp
-    ring
+    qpoly_rfl
   have e5 : 2 * (star (-((k : ℝ) : ℂ) * (u 1 * r 1)) * (u ⬝ᵥ (R2c.map (algebraMap ℝ ℂ) *ᵥ r))).re =
       V^2*k*w^2*(α*β*c*e^4*w + α*β*c*e^3*s*w + α*β*c*e^2*ν^2*w + α*β*c*e*ν^2*s*w - α*c^3*e*γ*w^2 +
       2*β^2*e^6 + 4*β^2*e^5*s - 4*β^2*e^4*ν^2 + 2*β^2*e^4*s^2 - 2*β^2*e^3*ν^2*s - 6*β^2*e^2*ν^4 +
@@ -1386,7 +1388,7 @@ rational terms, combined over one denominator. -/
     simp [-Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
         -Complex.ofReal_sub, -Complex.ofReal_pow, -Complex.ofReal_inv]
     field_simp
-    ring
+    qpoly_rfl
   have e6 : ((u ⬝ᵥ (A1 *ᵥ star r)) / 2 * star (u ⬝ᵥ (R2f *ᵥ star r))).re =
       -V^2*k*w^2*(2*α^2*c^2*e^3*w^2 + 2*α^2*c^2*e^2*s*w^2 + 2*α^2*c^2*e*ν^2*w^2 +
       2*α^2*c^2*ν^2*s*w^2 + 8*α*β*c*e^5*w + 16*α*β*c*e^4*s*w - 4*α*β*c*e^3*ν^2*w + 8*α*β*c*e^3*s^2*w
@@ -1401,10 +1403,10 @@ rational terms, combined over one denominator. -/
     simp [-Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
         -Complex.ofReal_sub, -Complex.ofReal_pow, -Complex.ofReal_inv]
     field_simp
-    ring
+    qpoly_rfl
   rw [e1, e2, e3, e4, e5, e6, thresholdPoly]
   field_simp
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- `thresholdMixed` as two real rational terms (`threshold_core` with the closed-form modal
@@ -1482,7 +1484,7 @@ data `HopfThree.hopf_closed`, `HopfThree.hopfRes_closed`). -/
     simp [hZero, hz', Complex.inv_re, Complex.normSq_apply, hK1δ, hK1E, hK4δ, ← Complex.ofReal_pow,
       -Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
         -Complex.ofReal_sub, -Complex.ofReal_inv]
-    field_simp; ring
+    field_simp; qpoly_rfl
   have hw02 : m.w0 2 = V^2*w*(α*c*e^3*w + α*c*e^2*s*w + α*c*e*ν^2*w + α*c*ν^2*s*w + 2*β*e^5 +
       4*β*e^4*s - 4*β*e^3*ν^2 + 2*β*e^3*s^2 - 2*β*e^2*ν^2*s - 6*β*e*ν^4 + 2*β*e*ν^2*s^2 - 6*β*ν^4*s
       - c^2*e^2*γ*w - c^2*e*γ*s*w - c^2*γ*ν^2*w)/(36*ν^6*s*(4*ν^2 + s^2)) := by
@@ -1490,7 +1492,7 @@ data `HopfThree.hopf_closed`, `HopfThree.hopfRes_closed`). -/
     simp [hZero, hz', Complex.inv_re, Complex.normSq_apply, hK1δ, hK1E, hK4δ, ← Complex.ofReal_pow,
       -Complex.ofReal_div, -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add,
         -Complex.ofReal_sub, -Complex.ofReal_inv]
-    field_simp; ring
+    field_simp; qpoly_rfl
   have hR2c : m.R2c = !![0, 0, 0; -V^2*w*(α^2*c^2*e*w^2 + 3*α*β*c*e^3*w + 3*α*β*c*e^2*s*w -
       5*α*β*c*e*ν^2*w + α*β*c*ν^2*s*w - α*c^3*γ*w^2 + α₂*c^2*ν^2*s*w + 2*β^2*e^5 + 4*β^2*e^4*s -
       4*β^2*e^3*ν^2 + 2*β^2*e^3*s^2 - 2*β^2*e^2*ν^2*s - 6*β^2*e*ν^4 + 2*β^2*e*ν^2*s^2 - 6*β^2*ν^4*s
@@ -1503,10 +1505,11 @@ data `HopfThree.hopf_closed`, `HopfThree.hopfRes_closed`). -/
       simp [R2c, hw00, hw02, hz', hK1δδ, hK1δE, hK4δδ, hK1δ, hK1E, hK4δ, -Complex.ofReal_div,
         -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
         -Complex.ofReal_inv] <;> field_simp <;>
-        ring
+        qpoly_rfl
   have hS : ((((2 * ν : ℝ) : ℂ) * I) ^ 2 + (ν : ℂ) ^ 2) * (((2 * ν : ℝ) : ℂ) * I + (s : ℂ)) =
       ((-3 * ν ^ 2 : ℝ) : ℂ) * ((s : ℂ) + ((2 * ν : ℝ) : ℂ) * I) := by
-    push_cast; linear_combination (8 * (ν : ℂ) ^ 3 * I + 4 * (ν : ℂ) ^ 2 * s) * Complex.I_sq
+    push_cast; linear_combination (norm := qpoly_rfl)
+        (8 * (ν : ℂ) ^ 3 * I + 4 * (ν : ℂ) ^ 2 * s) * Complex.I_sq
   have hv1 : (m.shiftMatrix.map (algebraMap ℝ ℂ) *ᵥ m.z) 0 = 0 := by
     simp [shiftMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
   have hw10 : m.w1 0 = ((4*V*c*k*w*(2*e*s - 4*ν^2 + s^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) : ℂ) +
@@ -1516,7 +1519,7 @@ data `HopfThree.hopf_closed`, `HopfThree.hopfRes_closed`). -/
       simp [shiftMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_three, hz', Complex.inv_re,
         Complex.inv_im, Complex.normSq_apply, hDh, ← hνd, -Complex.ofReal_div,
         -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-        -Complex.ofReal_inv] <;> field_simp <;> ring
+        -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have hw12 : m.w1 2 = ((8*V*k*s*(e + s)*(e^2 + ν^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) : ℂ) + ((2*V*k*(e
       + s)*(e^2 + ν^2)*(-2*ν + s)*(2*ν + s)/(9*ν^3*(4*ν^2 + s^2)^2) : ℝ) : ℂ) * I := by
     simp only [w1, res]; rw [hb, (hres _ _ hv1).2, hS]
@@ -1524,7 +1527,7 @@ data `HopfThree.hopf_closed`, `HopfThree.hopfRes_closed`). -/
       simp [shiftMatrix, Matrix.mulVec, dotProduct, Fin.sum_univ_three, hz', Complex.inv_re,
         Complex.inv_im, Complex.normSq_apply, hDh, ← hνd, -Complex.ofReal_div,
         -Complex.ofReal_neg, -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-        -Complex.ofReal_inv] <;> field_simp <;> ring
+        -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   have hR2f : m.R2f = !![0, 0, 0; ((-4*V*k*(2*α*c*e*s*w - 4*α*c*ν^2*w + α*c*s^2*w + 2*β*e^3*s +
       2*β*e^2*s^2 + 2*β*e*ν^2*s + 2*β*ν^2*s^2)/(9*ν^2*(4*ν^2 + s^2)^2) : ℝ) : ℂ) +
       ((-2*V*k*(-4*α*c*e*ν^2*w + α*c*e*s^2*w - 8*α*c*ν^2*s*w - 4*β*e^3*ν^2 + β*e^3*s^2 -
@@ -1536,7 +1539,7 @@ data `HopfThree.hopf_closed`, `HopfThree.hopfRes_closed`). -/
     ext i j; fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
       simp [R2f, hw10, hw12, hK1δ, hK1E, hK4δ, -Complex.ofReal_div, -Complex.ofReal_neg,
         -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_sub,
-        -Complex.ofReal_inv] <;> field_simp <;> ring
+        -Complex.ofReal_inv] <;> field_simp <;> qpoly_rfl
   exact threshold_core hω.ne' hc hν hσ hes hu' hr' hp' hl' hA1 hR2c hR2f
 
 /-- The numerator of the decisive quantity on the threshold (`thresholdMixed_eq`):
@@ -1592,7 +1595,7 @@ out. The denominator is positive, so for `D̂ > 0` the sign of `Φ` is the sign 
   refine ⟨?_, fun hthr => ?_⟩
   · rw [m.thresholdMixed_two hH hT ha hd hω hν hD0 hHopf hσ, thresholdNum]
     field_simp
-    ring
+    qpoly_rfl
   rw [norm_div, div_pow, m.pump_norm_sq hH hT ha hd hω hν hD0 hHopf hσ] at hthr
   have hH0 : m.H ≠ 0 := hH.ne'
   have key : (m.Vh / m.Td0) ^ 2 * m.ω₀ ^ 2 * pumpPoly m.ω₀ (-m.K2 / (2 * m.H)) (-1 / m.tau)
@@ -1603,9 +1606,10 @@ out. The denominator is positive, so for `D̂ > 0` the sign of `Φ` is the sign 
     rw [h4, div_div, div_eq_iff (by positivity)] at hthr
     rw [hthr]
     field_simp
-    ring
+    qpoly_rfl
   rw [thresholdNum, thresholdSign]
-  linear_combination -6 * m.sigma * (-1 / m.tau + m.sigma) * (m.ν ^ 2 - 3 * m.sigma ^ 2) *
+  linear_combination (norm := qpoly_rfl)
+      -6 * m.sigma * (-1 / m.tau + m.sigma) * (m.ν ^ 2 - 3 * m.sigma ^ 2) *
       (4 * m.ν ^ 2 + m.sigma ^ 2) * (9 * m.ν ^ 2 + m.sigma ^ 2) * key
 
 /-- The quadratic `Q` of the loaded threshold (`thresholdSign_eq`) in the pump slope
@@ -1665,11 +1669,11 @@ in particular `Q > 0` for every `x` when `(b² − 4ac) t² < 4aq` (e.g. `t = 0`
     unfold quadOne; positivity
   have hexp : machineQuad e s ν x t = quadXX s ν * x ^ 2 + quadXT e s ν * x * t +
       quadTT e s ν * t ^ 2 + quadOne s ν := by
-    simp only [machineQuad, quadXX, quadXT, quadTT, quadOne]; ring
+    simp only [machineQuad, quadXX, quadXT, quadTT, quadOne]; qpoly_rfl
   have hid : 4 * quadXX s ν * machineQuad e s ν x t = (2 * quadXX s ν * x + quadXT e s ν * t) ^ 2 -
       ((quadXT e s ν ^ 2 - 4 * quadXX s ν * quadTT e s ν) * t ^ 2 -
         4 * quadXX s ν * quadOne s ν) := by
-    rw [hexp]; ring
+    rw [hexp]; qpoly_rfl
   have h4 : 0 < 4 * quadXX s ν := by positivity
   refine ⟨ha, hq, hexp, hid, ?_, ?_, fun h => ?_⟩
   · constructor
@@ -1703,7 +1707,8 @@ set_option maxRecDepth 20000 in
       c ^ 2 * (e + s) * (e ^ 2 + ν ^ 2) * (ν ^ 2 + s ^ 2) ^ 2 * machineQuad e s ν (w * α) t := by
   rw [hβ, hγ, hβ₂, hγ₂]
   rw [pumpPoly, thresholdPoly, machineQuad]
-  linear_combination (-c^2*(ν^2 + s^2)^2*(-648*α*e^2*ν^2*s*t*w - 82*α*e^2*s^3*t*w -
+  linear_combination (norm := qpoly_rfl)
+      (-c^2*(ν^2 + s^2)^2*(-648*α*e^2*ν^2*s*t*w - 82*α*e^2*s^3*t*w -
       864*α*e*ν^4*t*w - 912*α*e*ν^2*s^2*t*w - 94*α*e*s^4*t*w - 144*α*ν^4*s*t*w - 36*α*ν^2*s^3*t*w -
       324*c*d*e*ν^2*s*t^2*w - 41*c*d*e*s^3*t^2*w - 864*c*d*ν^4*t^2*w - 588*c*d*ν^2*s^2*t^2*w -
       53*c*d*s^4*t^2*w + 1620*e^4*ν^2*s*t^2 + 205*e^4*s^3*t^2 + 3456*e^3*ν^4*t^2 +
@@ -1718,7 +1723,8 @@ hold: `M = c²(e² + ν²)((wα − 3t(e² + es − ν²))² + 4ν²(e + s)²t²
     pumpPoly w c e s ν α β γ = c ^ 2 * (e ^ 2 + ν ^ 2) *
       ((w * α - 3 * t * (e ^ 2 + e * s - ν ^ 2)) ^ 2 + 4 * ν ^ 2 * (e + s) ^ 2 * t ^ 2) := by
   rw [hβ, hγ, pumpPoly]
-  linear_combination (-c ^ 2 * t * (-2 * α * e * w - c * d * t * w + 5 * e ^ 3 * t +
+  linear_combination (norm := qpoly_rfl)
+    (-c ^ 2 * t * (-2 * α * e * w - c * d * t * w + 5 * e ^ 3 * t +
     5 * e ^ 2 * s * t - 3 * e * ν ^ 2 * t + 3 * ν ^ 2 * s * t)) * hD
 
 /-- The quadratic of the loaded threshold, `Q = machineQuad (−1/τ) σ ν (ω₀K₁δ/(2H)) (cot δ₀)`, in
@@ -1752,8 +1758,8 @@ so the threshold `|g/2|² = |λ₁|²` reads `(V̂/T'_{d0})² ω₀² (K₂/(2H)
   obtain ⟨-, -, -, hD', hc⟩ := m.hopf_reduced hH hT ha hd hν hD0 hHopf
   have hD : m.ω₀ * (-m.K2 / (2 * m.H)) * (-m.K4 / m.Td0) =
       -(-1 / m.tau + m.sigma) * ((-1 / m.tau) ^ 2 + m.ν ^ 2) := hD'
-  have hes : -1 / m.tau + m.sigma = m.D0 / (2 * m.H) := by simp only [sigma]; ring
-  have hK2 : m.K2 ≠ 0 := fun h0 => hc (by rw [h0]; ring)
+  have hes : -1 / m.tau + m.sigma = m.D0 / (2 * m.H) := by simp only [sigma]; qpoly_rfl
+  have hK2 : m.K2 ≠ 0 := fun h0 => hc (by rw [h0]; qpoly_rfl)
   have hs : Real.sin m.δ0 ≠ 0 := by
     intro h0; apply hK2; simp [K2, base, OneAxis.Machine.K₂, h0]
   have hV : m.V ≠ 0 := by
@@ -1778,9 +1784,9 @@ so the threshold `|g/2|² = |λ₁|²` reads `(V̂/T'_{d0})² ω₀² (K₂/(2H)
   refine ⟨hK2, ?_, ?_⟩
   · rw [thresholdSign, thresholdQuad, hcore, hes]
     have : (1 / m.tau ^ 2 + m.ν ^ 2) = ((-1 / m.tau) ^ 2 + m.ν ^ 2) := by ring
-    rw [this]; ring
+    rw [this]; qpoly_rfl
   · rw [hpump, hes]
-    ring
+    qpoly_rfl
 
 /-- The threshold in closed form: `|g/2|² − |λ₁|²` is the positive factor
 `(1/τ² + ν²)/(144 ν⁶ (ν² + σ²)(4ν² + σ²))` times
@@ -1809,7 +1815,7 @@ so the threshold `|g/2|² = |λ₁|²` reads `(V̂/T'_{d0})² ω₀² (K₂/(2H)
   have h1 : m.ν ^ 2 + m.sigma ^ 2 ≠ 0 := by positivity
   have h3 : m.sigma ^ 2 + m.ν ^ 2 ≠ 0 := by positivity
   field_simp
-  ring
+  qpoly_rfl
 
 /-- **The boundary data on the threshold.** At the Hopf point, for `D̂ > 0` on the threshold in
 closed form: `|g/2|² = |λ₁|²` (`threshold_gap`), and in the modal coordinates
@@ -2068,7 +2074,7 @@ orbit on the threshold is stable exactly when `Q < 0`. -/
     div_pos (mul_pos (mul_pos hk2 hc2) hc3) (by positivity)
   have hSF : m.thresholdSign = (m.K2 / (2 * m.H)) ^ 2 * (1 / m.tau ^ 2 + m.ν ^ 2) *
       (m.ν ^ 2 + m.sigma ^ 2) ^ 2 / (2 * m.H) * (m.D0 * m.thresholdQuad) := by
-    rw [hS]; ring
+    rw [hS]; qpoly_rfl
   rw [hNS hthr, hSF] at hN
   refine ⟨c, hc, fun hp => h1 (mul_pos hT2 ?_), fun hn => h2 (mul_neg_of_pos_of_neg hT2 ?_)⟩
   · rw [hN]; exact div_pos (mul_pos hk (mul_pos hV (mul_pos hF hp))) hden

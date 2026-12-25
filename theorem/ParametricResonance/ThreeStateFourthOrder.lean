@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.ThreeStateThirdOrderGeneral
 import theorem.ParametricResonance.AllOrdersIdentification
 
@@ -110,8 +111,8 @@ variable {D : HData (Fin 1)} {l : ℝ}
   simp only [z5, z7, z5']
   simp only [c1_three hAs]
   funext i; rcases i with k | k
-  · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
-  · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
+  · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> qpoly_rfl
+  · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; qpoly_rfl
 
 /-- The conjugate `cj c₂(−3)` for one real stable mode and real modal data. -/
 @[tmio T, powerlib_foundation] theorem cj_c2_m3 (hAs : D.As = !![l])
@@ -311,8 +312,8 @@ set_option maxHeartbeats 4000000 in
   simp only [c2_neg_three hAs hP, c2_neg_one hAs hC, y5, y7, z3]
   simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   funext i; rcases i with k | k
-  · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
-  · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
+  · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> qpoly_rfl
+  · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The third-order harmonic coefficient at `m = −1` for one real stable mode. -/
@@ -432,8 +433,8 @@ set_option maxHeartbeats 4000000 in
     y7, z3]
   simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   funext i; rcases i with k | k
-  · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
-  · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
+  · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> qpoly_rfl
+  · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The third-order harmonic coefficient at `m = 1` for one real stable mode. -/
@@ -573,8 +574,8 @@ set_option maxHeartbeats 4000000 in
   simp only [c2_neg_one hAs hC, c2_one hAs hP, c2_three hAs, c1_one hAs, y5, y7, z3]
   simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   funext i; rcases i with k | k
-  · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
-  · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
+  · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> qpoly_rfl
+  · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The third-order harmonic coefficient at `m = 3` for one real stable mode. -/
@@ -736,8 +737,8 @@ set_option maxHeartbeats 4000000 in
   simp only [c2_one hAs hP, c2_three hAs, c2_p5 hAs, c1_three hAs, y5, y7, z3]
   simp only [a2_poly hAs, b2_poly hAs, a3_poly hAs hC hP, b3_poly hAs hC hP]
   funext i; rcases i with k | k
-  · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> ring
-  · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; ring
+  · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq] <;> qpoly_rfl
+  · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq]; qpoly_rfl
 
 end Recursion
 
@@ -1138,12 +1139,12 @@ real system (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`
       c3_m1 hAs hC hP, c3_p3 hAs hC hP]
     simp [mulVec3]
     simp only [closedA4, ci]
-    ring
+    qpoly_rfl
   · simp only [b4, HData.lin, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, c3_m1 hAs hC hP,
       c3_m3 hAs hC hP, c3_p1 hAs hC hP]
     simp [mulVec3]
     simp only [closedB4, ci]
-    ring
+    qpoly_rfl
 
 /-- **The fourth-order quantity of a real three-state core in closed form**:
 `fourthK D = closedFourthK D.ν l D.C D.Ap D.Am` (hypotheses of `coeffs4_closed_form`). -/
@@ -1155,7 +1156,7 @@ real system (`conj C_ij = C_{σi σj}`, `conj P_ij = M_{σi σj}`, `σ = swapPQ`
   obtain ⟨h7, h8⟩ := coeffs4_closed_form hAs hC hP
   rw [fourthK, closedFourthK, h1, h2, h3, h4, h5, h6, h7, h8]
   simp only [Complex.sub_re, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im]
-  ring
+  qpoly_rfl
 
 end ClosedForm
 

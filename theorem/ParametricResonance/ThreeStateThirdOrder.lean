@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.BlockThirdOrderClosedForm
 
 /-! # Three-state cores at third order: the decisive quantity in closed form
@@ -173,7 +174,7 @@ variable {a d y b g l ν}
   simp only [HData.a1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulVec3,
       wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_b1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).b1 = ⟨0, (-(a / (4)))⟩ := by
@@ -186,7 +187,7 @@ variable {a d y b g l ν}
   simp only [HData.b1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulVec3,
       wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_c1m1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).c1 (-1) = Sum.elim ![⟨(-(a / (8 * ν))), 0⟩,
@@ -204,20 +205,20 @@ variable {a d y b g l ν}
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
         wk_b1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_c1p1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).c1 (1) = Sum.elim ![0, ⟨(d / (2 * ν)), (y / (4 *
@@ -235,20 +236,20 @@ variable {a d y b g l ν}
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
         wk_b1 hν, wk_c1m1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_c1p3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).c1 (3) = Sum.elim ![⟨(a / (8 * ν)), 0⟩, ⟨(-(a /
@@ -266,20 +267,20 @@ variable {a d y b g l ν}
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
         wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_a2 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).a2 = ⟨(b * g * ν / (2 * (l ^ 2 + ν ^ 2))),
@@ -297,7 +298,7 @@ variable {a d y b g l ν}
       wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide), wk_c1z (-3) (by decide),
       wk_c1z (5) (by decide)]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_b2 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).b2 = ⟨(a * y / (8 * ν)), (-(a * d / (4 * ν)))⟩ :=
@@ -313,7 +314,7 @@ variable {a d y b g l ν}
       wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide), wk_c1z (-3) (by decide),
       wk_c1z (5) (by decide)]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_c2m3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).c2 (-3) = Sum.elim ![⟨(3 * a ^ 2 / (256 *
@@ -332,14 +333,14 @@ variable {a d y b g l ν}
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
           wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
           wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -347,7 +348,7 @@ variable {a d y b g l ν}
         wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
         wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_c2m1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).c2 (-1) = Sum.elim ![⟨(-(a * d / (8 * ν ^ 2))),
@@ -367,14 +368,14 @@ variable {a d y b g l ν}
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
           wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
           wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
           wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -382,7 +383,7 @@ variable {a d y b g l ν}
         wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
         wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_c2p1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).c2 (1) = Sum.elim ![0, ⟨(-(((a ^ 2 * l ^ 2) +
@@ -407,7 +408,7 @@ variable {a d y b g l ν}
           wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν,
           wk_c2m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
@@ -415,7 +416,7 @@ variable {a d y b g l ν}
           wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν,
           wk_c2m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -423,7 +424,7 @@ variable {a d y b g l ν}
         wk_b1 hν, wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide),
         wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν, wk_c2m1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_c2p3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).c2 (3) = Sum.elim ![⟨(3 * a * d / (32 * ν ^ 2)),
@@ -444,7 +445,7 @@ variable {a d y b g l ν}
           wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν,
           wk_c2m1 hν, wk_c2p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, wk_C, wk_Ap, wk_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, wk_a1 hν,
@@ -452,7 +453,7 @@ variable {a d y b g l ν}
           wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν,
           wk_c2m1 hν, wk_c2p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -461,7 +462,7 @@ variable {a d y b g l ν}
         wk_c1z (-3) (by decide), wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν, wk_c2m1 hν,
         wk_c2p1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_c2z (m : ℤ)
     (h : m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5) : (coreData (2 *
@@ -485,7 +486,7 @@ variable {a d y b g l ν}
       wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide), wk_c1z (-3) (by decide),
       wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν, wk_c2m1 hν, wk_c2p1 hν, wk_c2p3 hν]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem wk_b3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (wkA a) (wkB d y b g)).b3 = ⟨(a * ((b * g * l ^ 2 * ν ^ 2) - (b * g *
@@ -505,7 +506,7 @@ variable {a d y b g l ν}
       wk_c1m1 hν, wk_c1p1 hν, wk_c1p3 hν, wk_c1z (-5) (by decide), wk_c1z (-3) (by decide),
       wk_c1z (5) (by decide), wk_a2 hν, wk_b2 hν, wk_c2m3 hν, wk_c2m1 hν, wk_c2p1 hν, wk_c2p3 hν]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 set_option maxHeartbeats 8000000 in
 /-- **The third-order quantity of the core `wk` in closed form.** -/
@@ -529,7 +530,7 @@ set_option maxHeartbeats 8000000 in
   rw [thirdK, wk_a1 hν, wk_a2 hν, wk_a3 hν, wk_b1 hν, wk_b2 hν, wk_b3 hν]
   simp only [Complex.sq_norm, Complex.normSq_mk]
   field_simp
-  ring
+  qpoly_rfl
 
 /-- **The second-order quantity of the core `wk` in closed form.** -/
 @[tmio T, powerlib_foundation] theorem wk_secondM (hν : 0 < ν) :
@@ -543,7 +544,7 @@ set_option maxHeartbeats 8000000 in
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   rw [secondM, wk_a1 hν, wk_a2 hν, wk_b1 hν, wk_b2 hν]
   field_simp
-  ring
+  qpoly_rfl
 
 end wk
 
@@ -601,7 +602,7 @@ variable {a s b ρ l ν}
   simp only [HData.a1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulVec3,
       sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_b1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).b1 = ⟨0, (-(a / (4)))⟩ := by
@@ -614,7 +615,7 @@ variable {a s b ρ l ν}
   simp only [HData.b1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulVec3,
       sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_c1m1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).c1 (-1) = Sum.elim ![⟨(-(a / (8 * ν))), 0⟩,
@@ -632,20 +633,20 @@ variable {a s b ρ l ν}
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
         sr_b1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_c1p1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).c1 (1) = Sum.elim ![0, ⟨0, (-(s / (2 *
@@ -664,20 +665,20 @@ variable {a s b ρ l ν}
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
         sr_b1 hν, sr_c1m1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_c1p3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).c1 (3) = Sum.elim ![⟨(a / (8 * ν)), 0⟩, ⟨(-(a /
@@ -696,20 +697,20 @@ variable {a s b ρ l ν}
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
         sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_a2 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).a2 = ⟨(b * l * ρ * s / ((l ^ 2 + ν ^ 2))),
@@ -726,7 +727,7 @@ variable {a s b ρ l ν}
       sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide), sr_c1z (-3) (by decide),
       sr_c1z (5) (by decide)]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_b2 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).b2 = ⟨(-(a * ((-(b * ν ^ 2 * ρ)) + (l ^ 2 * s) +
@@ -742,7 +743,7 @@ variable {a s b ρ l ν}
       sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide), sr_c1z (-3) (by decide),
       sr_c1z (5) (by decide)]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_c2m3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).c2 (-3) = Sum.elim ![⟨(3 * a ^ 2 / (256 *
@@ -763,14 +764,14 @@ variable {a s b ρ l ν}
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
           sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
           sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -778,7 +779,7 @@ variable {a s b ρ l ν}
         sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
         sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_c2m1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).c2 (-1) = Sum.elim ![⟨(a * b * l * ρ / (8 * ν *
@@ -800,14 +801,14 @@ variable {a s b ρ l ν}
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
           sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
           sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
           sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -815,7 +816,7 @@ variable {a s b ρ l ν}
         sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
         sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_c2p1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).c2 (1) = Sum.elim ![0, ⟨(-(((a ^ 2 * l ^ 2) +
@@ -840,7 +841,7 @@ variable {a s b ρ l ν}
           sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν,
           sr_c2m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
@@ -848,7 +849,7 @@ variable {a s b ρ l ν}
           sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν,
           sr_c2m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -856,7 +857,7 @@ variable {a s b ρ l ν}
         sr_b1 hν, sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide),
         sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν, sr_c2m1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_c2p3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).c2 (3) = Sum.elim ![⟨(-(a * b * l * ρ / (8 * ν *
@@ -881,7 +882,7 @@ variable {a s b ρ l ν}
           sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν,
           sr_c2m1 hν, sr_c2p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, sr_C, sr_Ap, sr_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, sr_a1 hν,
@@ -889,7 +890,7 @@ variable {a s b ρ l ν}
           sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν,
           sr_c2m1 hν, sr_c2p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -898,7 +899,7 @@ variable {a s b ρ l ν}
         sr_c1z (-3) (by decide), sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν, sr_c2m1 hν,
         sr_c2p1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_c2z (m : ℤ)
     (h : m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5) : (coreData (2 *
@@ -923,7 +924,7 @@ variable {a s b ρ l ν}
       sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide), sr_c1z (-3) (by decide),
       sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν, sr_c2m1 hν, sr_c2p1 hν, sr_c2p3 hν]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem sr_b3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)).b3 = ⟨(a * b * l * ρ * ((-(b * ν ^ 2 * ρ)) +
@@ -942,7 +943,7 @@ variable {a s b ρ l ν}
       sr_c1m1 hν, sr_c1p1 hν, sr_c1p3 hν, sr_c1z (-5) (by decide), sr_c1z (-3) (by decide),
       sr_c1z (5) (by decide), sr_a2 hν, sr_b2 hν, sr_c2m3 hν, sr_c2m1 hν, sr_c2p1 hν, sr_c2p3 hν]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 set_option maxHeartbeats 8000000 in
 /-- **The third-order quantity of the core `sr` in closed form.** -/
@@ -966,7 +967,7 @@ set_option maxHeartbeats 8000000 in
   rw [thirdK, sr_a1 hν, sr_a2 hν, sr_a3 hν, sr_b1 hν, sr_b2 hν, sr_b3 hν]
   simp only [Complex.sq_norm, Complex.normSq_mk]
   field_simp
-  ring
+  qpoly_rfl
 
 /-- **The second-order quantity of the core `sr` in closed form.** -/
 @[tmio T, powerlib_foundation] theorem sr_secondM (hν : 0 < ν) :
@@ -978,7 +979,7 @@ set_option maxHeartbeats 8000000 in
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   rw [secondM, sr_a1 hν, sr_a2 hν, sr_b1 hν, sr_b2 hν]
   field_simp
-  ring
+  qpoly_rfl
 
 end sr
 
@@ -1037,7 +1038,7 @@ variable {a c x y b0 b1 g e l ν}
   simp only [HData.a1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulVec3,
       cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_b1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).b1 = ⟨0, (-(a / (4)))⟩ := by
@@ -1050,7 +1051,7 @@ variable {a c x y b0 b1 g e l ν}
   simp only [HData.b1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mulVec3,
       cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_c1m1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).c1 (-1) = Sum.elim ![⟨(-(a / (8 * ν))),
@@ -1068,20 +1069,20 @@ variable {a c x y b0 b1 g e l ν}
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
         cv_b1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_c1p1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).c1 (1) = Sum.elim ![0, ⟨0, (-((x - y) /
@@ -1099,20 +1100,20 @@ variable {a c x y b0 b1 g e l ν}
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
         cv_b1 hν, cv_c1m1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_c1p3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).c1 (3) = Sum.elim ![⟨(a / (8 * ν)), 0⟩,
@@ -1130,20 +1131,20 @@ variable {a c x y b0 b1 g e l ν}
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c1, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c1, solve_inr _ hD _]
     simp only [HData.rhs1, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
         mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
         cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_a2 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).a2 = ⟨(-(g * ((b0 * l) - (b1 * ν)) / (2 *
@@ -1162,7 +1163,7 @@ variable {a c x y b0 b1 g e l ν}
       cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide), cv_c1z (-3) (by decide),
       cv_c1z (5) (by decide)]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_b2 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).b2 = ⟨(-(a * ((2 * c * g * ν ^ 2) +
@@ -1179,7 +1180,7 @@ variable {a c x y b0 b1 g e l ν}
       cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide), cv_c1z (-3) (by decide),
       cv_c1z (5) (by decide)]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_c2m3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).c2 (-3) = Sum.elim ![⟨(3 * a ^ 2 / (256 *
@@ -1198,14 +1199,14 @@ variable {a c x y b0 b1 g e l ν}
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
           cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
           cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -1213,7 +1214,7 @@ variable {a c x y b0 b1 g e l ν}
         cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
         cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_c2m1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).c2 (-1) = Sum.elim ![⟨(a * c * g * l /
@@ -1234,14 +1235,14 @@ variable {a c x y b0 b1 g e l ν}
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
           cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
           cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
           cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -1249,7 +1250,7 @@ variable {a c x y b0 b1 g e l ν}
         cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
         cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_c2p1 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).c2 (1) = Sum.elim ![0, ⟨(-(((a ^ 2 *
@@ -1273,7 +1274,7 @@ variable {a c x y b0 b1 g e l ν}
           cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν,
           cv_c2m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
@@ -1281,7 +1282,7 @@ variable {a c x y b0 b1 g e l ν}
           cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν,
           cv_c2m1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -1289,7 +1290,7 @@ variable {a c x y b0 b1 g e l ν}
         cv_b1 hν, cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide),
         cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν, cv_c2m1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_c2p3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).c2 (3) = Sum.elim ![⟨(-(a * c * g * l /
@@ -1312,7 +1313,7 @@ variable {a c x y b0 b1 g e l ν}
           cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν,
           cv_c2m1 hν, cv_c2p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
     · simp only [HData.c2, HData.solve, solveR, Sum.elim_inl, Matrix.cons_val_one]
       simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
           mulVec3, cv_C, cv_Ap, cv_Am, hν', Int.reduceAdd, Int.reduceSub, Int.reduceNeg, cv_a1 hν,
@@ -1320,7 +1321,7 @@ variable {a c x y b0 b1 g e l ν}
           cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν,
           cv_c2m1 hν, cv_c2p1 hν]
       apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+          Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
   · obtain rfl : k = 0 := Subsingleton.elim _ _
     rw [HData.c2, solve_inr _ hD _]
     simp only [HData.rhs2, HData.lin, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
@@ -1329,7 +1330,7 @@ variable {a c x y b0 b1 g e l ν}
         cv_c1z (-3) (by decide), cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν, cv_c2m1 hν,
         cv_c2p1 hν]
     apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+        Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_c2z (m : ℤ)
     (h : m ≠ -3 ∧ m ≠ -1 ∧ m ≠ 1 ∧ m ≠ 3 ∧ m ≠ 5) : (coreData (2 *
@@ -1360,7 +1361,7 @@ variable {a c x y b0 b1 g e l ν}
       cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide), cv_c1z (-3) (by decide),
       cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν, cv_c2m1 hν, cv_c2p1 hν, cv_c2p3 hν]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 @[tmio T, powerlib_foundation] private theorem cv_b3 (hν : 0 < ν) :
     (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)).b3 = ⟨(a * g * ((b0 * l ^ 3) + (3 * b0 *
@@ -1382,7 +1383,7 @@ variable {a c x y b0 b1 g e l ν}
       cv_c1m1 hν, cv_c1p1 hν, cv_c1p3 hν, cv_c1z (-5) (by decide), cv_c1z (-3) (by decide),
       cv_c1z (5) (by decide), cv_a2 hν, cv_b2 hν, cv_c2m3 hν, cv_c2m1 hν, cv_c2p1 hν, cv_c2p3 hν]
   apply Complex.ext <;> simp [c0, cj_inl0, cj_inl1, cj_inr, Complex.div_re, Complex.div_im,
-      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> ring
+      Complex.normSq_apply, -mul_eq_zero, -div_eq_zero_iff] <;> field_simp <;> qpoly_rfl
 
 set_option maxHeartbeats 8000000 in
 /-- **The third-order quantity of the core `cv` in closed form.** -/
@@ -1433,7 +1434,7 @@ set_option maxHeartbeats 8000000 in
   rw [thirdK, cv_a1 hν, cv_a2 hν, cv_a3 hν, cv_b1 hν, cv_b2 hν, cv_b3 hν]
   simp only [Complex.sq_norm, Complex.normSq_mk]
   field_simp
-  ring
+  qpoly_rfl
 
 /-- **The second-order quantity of the core `cv` in closed form.** -/
 @[tmio T, powerlib_foundation] theorem cv_secondM (hν : 0 < ν) :
@@ -1446,7 +1447,7 @@ set_option maxHeartbeats 8000000 in
     (by nlinarith [sq_nonneg l, mul_pos hν hν] : 0 < l ^ 2 + 9 * ν ^ 2).ne'
   rw [secondM, cv_a1 hν, cv_a2 hν, cv_b1 hν, cv_b2 hν]
   field_simp
-  ring
+  qpoly_rfl
 
 end cv
 
@@ -1566,7 +1567,8 @@ circle and `7s(l² + 9ν²) < 24bρν²` Floquet instability, for all small `ε 
       s ^ 3 * (7 * s * (l ^ 2 + 9 * ν ^ 2) - 24 * b * ρ * ν ^ 2) /
         (16 * ν ^ 2 * (l ^ 2 + 9 * ν ^ 2)) := by
     rw [hK, div_eq_div_iff (by positivity) (by positivity)]
-    linear_combination ((16 * ν ^ 2 * (l ^ 2 + (9 * ν ^ 2)) * ((15 * a ^ 2 * l ^ 6) + (165 * a ^ 2 *
+    linear_combination (norm := qpoly_rfl)
+        ((16 * ν ^ 2 * (l ^ 2 + (9 * ν ^ 2)) * ((15 * a ^ 2 * l ^ 6) + (165 * a ^ 2 *
         l ^ 4 * ν ^ 2) + (285 * a ^ 2 * l ^ 2 * ν ^ 4) + (135 * a ^ 2 * ν ^ 6) - (768 * b ^ 2 *
         l ^ 4 * ν ^ 2 * ρ ^ 2) - (6656 * b ^ 2 * l ^ 2 * ν ^ 4 * ρ ^ 2) + (2304 * b ^ 2 * ν ^ 6 *
         ρ ^ 2) - (1152 * b * l ^ 4 * ν ^ 2 * ρ * s) - (7424 * b * l ^ 2 * ν ^ 4 * ρ * s) + (1920 *
@@ -1578,7 +1580,7 @@ circle and `7s(l² + 9ν²) < 24bρν²` Floquet instability, for all small `ε 
   have h := core_third_order (by linarith : (0 : ℝ) < 2 * ν) !![l] (srA a ρ) (srB s b ρ)
     (rho_one hν hl) (by rw [ha1]; simp; linarith)
     (by rw [ha1, hb1]; apply norm_eq_of_sq; simp; nlinarith)
-    (by rw [hm, div_eq_zero_iff]; left; linear_combination (b * l * ρ) * h1)
+    (by rw [hm, div_eq_zero_iff]; left; linear_combination (norm := qpoly_rfl) (b * l * ρ) * h1)
   refine ⟨hKe, fun hp => h.1 ?_, fun hn => h.2 ?_⟩
   · rw [hKe]
     have : 0 < 7 * s * (l ^ 2 + 9 * ν ^ 2) - 24 * b * ρ * ν ^ 2 := by linarith
@@ -1659,7 +1661,7 @@ and `cvK < 0` Floquet instability, for all small `ε > 0`. -/
   have h := core_third_order (by linarith : (0 : ℝ) < 2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)
     (rho_one hν hl) (by rw [ha1]; simp; linarith)
     (by rw [ha1, hb1]; apply norm_eq_of_sq; simp; nlinarith)
-    (by rw [hm, div_eq_zero_iff]; left; linear_combination (-1 : ℝ) * h2)
+    (by rw [hm, div_eq_zero_iff]; left; linear_combination (norm := qpoly_rfl) (-1 : ℝ) * h2)
   have hK' : thirdK (coreData (2 * ν) !![l] (cvA a c) (cvB x y b0 b1 g e)) =
       cvK a c x y b0 b1 g e l ν := by
     rw [cvK]; exact hK

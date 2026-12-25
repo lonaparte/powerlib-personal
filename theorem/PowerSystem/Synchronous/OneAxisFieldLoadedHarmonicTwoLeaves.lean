@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedThirdClosed
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwo
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain14
@@ -95,13 +96,13 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qu1D, qu1R, qu1I, pu1i0, pu1r0, fS1]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qu1D, qu1R, qu1I, pu1i0, pu1r0, fS1]
     field_simp
-    ring
+    qpoly_rfl
 
 /-- The leaf `u2` of the chain of `harmG harmData 2` in closed form (`HopfThree.hopf_closed`). -/
 @[tmio M, powerlib_domain] theorem leaf_u2 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) (hν : ν ≠ 0)
@@ -116,7 +117,7 @@ set_option maxHeartbeats 4000000 in
   rw [hu]
   apply Complex.ext <;>
     simp [qu2D, qu2R, qu2I, pu2i0, pu2r0, fEN, fS1, -Complex.ofReal_div, -Complex.ofReal_neg,
-      -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_pow] <;> field_simp <;> ring
+      -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_pow] <;> field_simp <;> qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The leaf `l1` of the chain of `harmG harmData 2` in closed form. -/
@@ -137,7 +138,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, ql1D, ql1R, ql1I, pl1r0, fS1]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -157,7 +158,7 @@ set_option maxHeartbeats 4000000 in
     simp [ql2D, ql2R, ql2I, pl1r0, fES, fS1, -Complex.ofReal_div, -Complex.ofReal_neg,
       -Complex.ofReal_mul, -Complex.ofReal_add, -Complex.ofReal_pow]
   field_simp
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The leaf `r0` of the chain of `harmG harmData 2` in closed form. -/
@@ -228,7 +229,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qr2D, qr2R, qr2I, pr2r0]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -254,7 +255,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qp0D, qp0R, qp0I, pp0r0]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -280,7 +281,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qp1D, qp1R, qp1I, pp1r0]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -306,7 +307,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qp2D, qp2R, qp2I, pr2r0]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -477,7 +478,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qw00D, qw00R, qw00I, pl1r0, pr0r0, pw00r0, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -502,7 +503,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qw02D, qw02R, qw02I, pr2r0, pw02r0, pw02r2, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -578,14 +579,14 @@ set_option maxHeartbeats 4000000 in
       add_zero, zero_add, zero_sub, qw20D, qw20R, qw20I, pw20i0, pw20i1, pw20i2, pw20r0, pw20r1,
       pw20r2, fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qw20D, qw20R, qw20I, pw20i0, pw20i1, pw20i2, pw20r0, pw20r1,
       pw20r2, fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The leaf `w22` of the chain of `harmG harmData 2` in closed form. -/
@@ -607,14 +608,14 @@ set_option maxHeartbeats 4000000 in
       add_zero, zero_add, zero_sub, qw22D, qw22R, qw22I, pw22i0, pw22i1, pw22i2, pw22r0, pw22r1,
       pw22r2, fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qw22D, qw22R, qw22I, pw22i0, pw22i1, pw22i2, pw22r0, pw22r1,
       pw22r2, fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The leaf `v00` of the chain of `harmG harmData 2` in closed form. -/
@@ -635,7 +636,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qv00D, qv00R, qv00I, pv00r0, pv00r1, pv00r2, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -660,7 +661,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qv02D, qv02R, qv02I, pv02r0, pv02r1, pv02r2, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -687,7 +688,7 @@ set_option maxHeartbeats 4000000 in
       pv10i5, pv10i6, pv10i7, pv10i8, pv10i9, pv10r0, pv10r1, pv10r2, pv10r3, pv10r4, pv10r5,
       pv10r6, pv10r7, pv10r8, pv10r9, fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -695,7 +696,7 @@ set_option maxHeartbeats 4000000 in
       pv10i5, pv10i6, pv10i7, pv10i8, pv10i9, pv10r0, pv10r1, pv10r2, pv10r3, pv10r4, pv10r5,
       pv10r6, pv10r7, pv10r8, pv10r9, fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The leaf `v12` of the chain of `harmG harmData 2` in closed form. -/
@@ -718,7 +719,7 @@ set_option maxHeartbeats 4000000 in
       pv12i5, pv12i6, pv12i7, pv12i8, pv12i9, pv12r0, pv12r1, pv12r2, pv12r3, pv12r4, pv12r5,
       pv12r6, pv12r7, pv12r8, pv12r9, fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -726,7 +727,7 @@ set_option maxHeartbeats 4000000 in
       pv12i5, pv12i6, pv12i7, pv12i8, pv12i9, pv12r0, pv12r1, pv12r2, pv12r3, pv12r4, pv12r5,
       pv12r6, pv12r7, pv12r8, pv12r9, fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The leaf `kc0` of the chain of `harmG harmData 2` in closed form. -/
@@ -747,7 +748,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qkc0D, qkc0R, qkc0I, pv00r2, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
@@ -825,7 +826,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qq0D, qq0R, qq0I, pu1i0, pz0i0, fS4]
     field_simp
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The leaf `q1` of the chain of `harmG harmData 2` in closed form. -/
@@ -851,7 +852,7 @@ set_option maxHeartbeats 4000000 in
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qq1D, qq1R, qq1I, pq1i0, pq1r0, fS4]
     field_simp
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The leaf `q2` of the chain of `harmG harmData 2` in closed form. -/
@@ -873,14 +874,14 @@ set_option maxHeartbeats 4000000 in
       add_zero, zero_add, zero_sub, qq2D, qq2R, qq2I, pq2i0, pq2i1, pq2i2, pq2r0, pq2r1, pq2r2,
       fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qq2D, qq2R, qq2I, pq2i0, pq2i1, pq2i2, pq2r0, pq2r1, pq2r2,
       fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The leaf `q3` of the chain of `harmG harmData 2` in closed form. -/
@@ -902,14 +903,14 @@ set_option maxHeartbeats 4000000 in
       add_zero, zero_add, zero_sub, qq3D, qq3R, qq3I, pq3i0, pq3i1, pq3i2, pq3r0, pq3r1, pq3r2,
       fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qq3D, qq3R, qq3I, pq3i0, pq3i1, pq3i2, pq3r0, pq3r1, pq3r2,
       fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- The leaf `q4` of the chain of `harmG harmData 2` in closed form. -/
@@ -931,14 +932,14 @@ set_option maxHeartbeats 4000000 in
       add_zero, zero_add, zero_sub, qq4D, qq4R, qq4I, pq4i0, pq4i1, pq4i2, pq4r0, pq4r1, pq4r2,
       fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
   · simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
       Complex.ofReal_im, Complex.I_re, Complex.I_im, Complex.sub_re, Complex.sub_im, Complex.neg_re,
       Complex.neg_im, Complex.re_ofNat, Complex.im_ofNat, mul_zero, zero_mul, mul_one, sub_zero,
       add_zero, zero_add, zero_sub, qq4D, qq4R, qq4I, pq4i0, pq4i1, pq4i2, pq4r0, pq4r1, pq4r2,
       fS16, fS4]
     field_simp
-    ring
+    qpoly_rfl
 
 end HarmTwoChain
 

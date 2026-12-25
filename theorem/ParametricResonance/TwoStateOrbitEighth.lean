@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.TwoStateOrbitSixth
 
 /-! # The two-state family: the forced responses of orders seven and eight
@@ -477,7 +478,8 @@ set_option maxHeartbeats 4000000 in
       25837694854846875 : ℝ) * b + (-52357448621888672 / 46507850738724375 : ℝ) * d +
       (-4600305070306229204 / 3488088805404328125 : ℝ)))).congr_deriv ?_
   simp [cexY7, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((2736497152 / 4734454725 : ℝ) * b ^ (2 : ℕ) + (80839899136 / 7890757875 : ℝ)
+  linear_combination (norm := qpoly_rfl)
+    (((2736497152 / 4734454725 : ℝ) * b ^ (2 : ℕ) + (80839899136 / 7890757875 : ℝ)
     * b * d + (2571537268736 / 71016820875 : ℝ) * d ^ (2 : ℕ) + (96876348928 / 1065252313125 : ℝ) *
     b + (9992156186624 / 9587270818125 : ℝ) * d + (202184194048 / 143809062271875 : ℝ)) * Real.cos t
     ^ (10 : ℕ) + ((-1368248576 / 1157311155 : ℝ) * b ^ (2 : ℕ) + (-40419949568 / 1928851925 : ℝ) * b
@@ -583,7 +585,8 @@ set_option maxHeartbeats 16000000 in
       (2630997986283690944 / 3488088805404328125 : ℝ)))).congr_deriv ?_
   simp [cexY1, cexY2, cexY3, cexY4, cexY5, cexY6, cexY7, -Real.sin_sq_add_cos_sq,
     -Real.cos_sq_add_sin_sq]
-  linear_combination (((17408 / 28875 : ℝ) * b ^ (3 : ℕ) + (1159168 / 202125 : ℝ) * b ^ (2 : ℕ) * d
+  linear_combination (norm := qpoly_rfl)
+    (((17408 / 28875 : ℝ) * b ^ (3 : ℕ) + (1159168 / 202125 : ℝ) * b ^ (2 : ℕ) * d
     + (15622144 / 1819125 : ℝ) * b * d ^ (2 : ℕ) + (-622592 / 33075 : ℝ) * d ^ (3 : ℕ) + (698504192
     / 1300674375 : ℝ) * b ^ (2 : ℕ) + (40674804224 / 11706069375 : ℝ) * b * d + (15473127424 /
     35118208125 : ℝ) * d ^ (2 : ℕ) + (7215380992 / 175591040625 : ℝ) * b + (21134685184 /
@@ -748,7 +751,8 @@ set_option maxHeartbeats 4000000 in
       178070421604696355109375 : ℝ) * d + (949500393760837235222707 / 2671056324070445326640625 :
       ℝ)))).congr_deriv ?_
   simp [cexY8, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((-1978030592 / 9104720625 : ℝ) * b ^ (3 : ℕ) + (-7912122368 / 1300674375 : ℝ)
+  linear_combination (norm := qpoly_rfl)
+    (((-1978030592 / 9104720625 : ℝ) * b ^ (3 : ℕ) + (-7912122368 / 1300674375 : ℝ)
     * b ^ (2 : ℕ) * d + (-280841445376 / 6303268125 : ℝ) * b * d ^ (2 : ℕ) + (-28246114304 /
     297972675 : ℝ) * d ^ (3 : ℕ) + (-5598876432896 / 27341476036875 : ℝ) * b ^ (2 : ℕ) +
     (-3433667244443648 / 738219852995625 : ℝ) * b * d + (-44718809197625344 / 2214659558986875 : ℝ)
@@ -926,7 +930,8 @@ set_option maxHeartbeats 16000000 in
       ℝ)))).congr_deriv ?_
   simp [cexY1, cexY2, cexY3, cexY4, cexY5, cexY6, cexY7, cexY8, -Real.sin_sq_add_cos_sq,
     -Real.cos_sq_add_sin_sq]
-  linear_combination (((-102797312 / 229304075 : ℝ) * b ^ (3 : ℕ) + (-1143606272 / 210585375 : ℝ) *
+  linear_combination (norm := qpoly_rfl)
+    (((-102797312 / 229304075 : ℝ) * b ^ (3 : ℕ) + (-1143606272 / 210585375 : ℝ) *
     b ^ (2 : ℕ) * d + (-384364060672 / 30956050125 : ℝ) * b * d ^ (2 : ℕ) + (425743794176 /
     30956050125 : ℝ) * d ^ (3 : ℕ) + (-1932023865344 / 14085002806875 : ℝ) * b ^ (2 : ℕ) +
     (-9718427262976 / 8451001684125 : ℝ) * b * d + (-264146389184512 / 380295075785625 : ℝ) * d ^ (2
@@ -1035,6 +1040,6 @@ even degree `i + j`. -/
 @[tmio T, powerlib_foundation] theorem cex_periodic_eighth (b d t : ℝ) :
     cexY7 b d (t + Real.pi) = cexY7 b d t ∧ cexY8 b d (t + Real.pi) = cexY8 b d t := by
   refine ⟨?_, ?_⟩ <;> funext i <;> fin_cases i <;>
-    simp [cexY7, cexY8, Real.cos_add_pi, Real.sin_add_pi] <;> ring
+    simp [cexY7, cexY8, Real.cos_add_pi, Real.sin_add_pi] <;> qpoly_rfl
 
 end powerlib.ParametricResonance.TwoStateOrbitEighth

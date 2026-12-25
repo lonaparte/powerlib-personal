@@ -1,5 +1,6 @@
 import dependencies.Mathlib
 import theorem.Attributes
+import theorem.Dynamics.QPolyIdentity
 
 /-! # The two-state family: the Picard coefficients of the frame monodromy to order five
 
@@ -933,7 +934,7 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       ((Real.hasDerivAt_sin t).pow (1 : ℕ))).const_mul ((1 / 2 : ℝ)))).add (((Real.hasDerivAt_cos
       t).pow (2 : ℕ)).const_mul ((-1 : ℝ)))).congr_deriv ?_
   simp [cexFr0, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((-1 / 2 : ℝ))) * Real.sin_sq_add_cos_sq t
+  linear_combination (norm := qpoly_rfl) (((-1 / 2 : ℝ))) * Real.sin_sq_add_cos_sq t
 
 @[tmio T, powerlib_foundation] private theorem cexW1_d01 (t : ℝ) :
     HasDerivAt (fun t => cexW1 t 0 1) ((cexFr0 t) 0 1) t := by
@@ -943,7 +944,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       ((3 / 2 : ℝ)))).add (((Real.hasDerivAt_cos t).pow (2 : ℕ)).const_mul ((1 / 2 : ℝ)))).add
       (hasDerivAt_const t ((-1 / 2 : ℝ)))).congr_deriv ?_
   simp [cexFr0, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((3 : ℝ)) * (Real.cos t ^ (2 : ℕ)) + ((-3 / 2 : ℝ))) * Real.sin_sq_add_cos_sq
+  linear_combination (norm := qpoly_rfl)
+    (((3 : ℝ)) * (Real.cos t ^ (2 : ℕ)) + ((-3 / 2 : ℝ))) * Real.sin_sq_add_cos_sq
     t
 
 @[tmio T, powerlib_foundation] private theorem cexW1_d10 (t : ℝ) :
@@ -954,7 +956,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       ((-1 / 2 : ℝ)))).add (((Real.hasDerivAt_cos t).pow (2 : ℕ)).const_mul ((1 / 2 : ℝ)))).add
       (hasDerivAt_const t ((-1 / 2 : ℝ)))).congr_deriv ?_
   simp [cexFr0, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((3 : ℝ)) * (Real.cos t ^ (2 : ℕ)) + ((1 / 2 : ℝ))) * Real.sin_sq_add_cos_sq t
+  linear_combination (norm := qpoly_rfl)
+      (((3 : ℝ)) * (Real.cos t ^ (2 : ℕ)) + ((1 / 2 : ℝ))) * Real.sin_sq_add_cos_sq t
 
 @[tmio T, powerlib_foundation] private theorem cexW1_d11 (t : ℝ) :
     HasDerivAt (fun t => cexW1 t 1 1) ((cexFr0 t) 1 1) t := by
@@ -963,7 +966,7 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       ((Real.hasDerivAt_sin t).pow (1 : ℕ))).const_mul ((-1 / 2 : ℝ)))).add (((Real.hasDerivAt_cos
       t).pow (2 : ℕ)).const_mul ((1 : ℝ)))).congr_deriv ?_
   simp [cexFr0, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((1 / 2 : ℝ))) * Real.sin_sq_add_cos_sq t
+  linear_combination (norm := qpoly_rfl) (((1 / 2 : ℝ))) * Real.sin_sq_add_cos_sq t
 
 @[tmio T, powerlib_foundation] private theorem cexW2_d00 (b d t : ℝ) :
     HasDerivAt (fun t => cexW2 b d t 0 0) ((cexFr0 t * cexW1 t + cexFr1 b d t) 0 0) t := by
@@ -983,7 +986,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       (hasDerivAt_const t ((1 / 2 : ℝ) * b + (-2 / 3 : ℝ) * d + (-19 / 360 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexW1, -Real.sin_sq_add_cos_sq,
     -Real.cos_sq_add_sin_sq]
-  linear_combination (((-3 / 2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 : ℝ)) * (t ^ (1 :
+  linear_combination (norm := qpoly_rfl)
+    (((-3 / 2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 : ℝ)) * (t ^ (1 :
     ℕ)) + ((1 : ℝ)) * (Real.cos t ^ (4 : ℕ)) + ((-1 / 4 : ℝ)) * (Real.cos t ^ (2 : ℕ)) + ((1 / 6 :
     ℝ))) * Real.sin_sq_add_cos_sq t
 
@@ -1006,7 +1010,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       ℕ)).const_mul ((19 / 12 : ℝ)))).add (hasDerivAt_const t ((-2 / 3 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexW1, -Real.sin_sq_add_cos_sq,
     -Real.cos_sq_add_sin_sq]
-  linear_combination (((-3 / 2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 : ℝ)) * (t ^ (1 :
+  linear_combination (norm := qpoly_rfl)
+    (((-3 / 2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 : ℝ)) * (t ^ (1 :
     ℕ)) + ((-4 : ℝ)) * (Real.cos t ^ (6 : ℕ)) + ((-10 : ℝ) * b + (-80 / 3 : ℝ) * d + (53 / 9 : ℝ)) *
     (Real.cos t ^ (4 : ℕ)) + ((21 / 2 : ℝ) * b + (22 : ℝ) * d + (-289 / 120 : ℝ)) * (Real.cos t ^ (2
     : ℕ)) + ((-9 / 4 : ℝ) * b + (-1 : ℝ) * d + (149 / 240 : ℝ))) * Real.sin_sq_add_cos_sq t
@@ -1030,7 +1035,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       ℝ)))).add (hasDerivAt_const t ((2 / 3 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexW1, -Real.sin_sq_add_cos_sq,
     -Real.cos_sq_add_sin_sq]
-  linear_combination (((-3 / 2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 2 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((-3 / 2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 2 : ℝ)) * (t ^
     (1 : ℕ)) + ((4 : ℝ)) * (Real.cos t ^ (6 : ℕ)) + ((-10 : ℝ) * b + (-80 / 3 : ℝ) * d + (-19 / 9 :
     ℝ)) * (Real.cos t ^ (4 : ℕ)) + ((3 / 2 : ℝ) * b + (10 : ℝ) * d + (113 / 120 : ℝ)) * (Real.cos t
     ^ (2 : ℕ)) + ((-3 / 4 : ℝ) * b + (1 : ℝ) * d + (5 / 16 : ℝ))) * Real.sin_sq_add_cos_sq t
@@ -1053,7 +1059,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       : ℝ) * b + (2 / 3 : ℝ) * d + (109 / 360 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexW1, -Real.sin_sq_add_cos_sq,
     -Real.cos_sq_add_sin_sq]
-  linear_combination (((-3 / 2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 2 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((-3 / 2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 2 : ℝ)) * (t ^
     (1 : ℕ)) + ((1 : ℝ)) * (Real.cos t ^ (4 : ℕ)) + ((-9 / 4 : ℝ)) * (Real.cos t ^ (2 : ℕ)) + ((1 /
     3 : ℝ))) * Real.sin_sq_add_cos_sq t
 
@@ -1092,7 +1099,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       : ℝ) * d + (767 / 3150 : ℝ)))).add (hasDerivAt_const t ((-14 / 15 : ℝ) * d))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexW1, cexW2,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((3 / 4 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 2 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((3 / 4 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 2 : ℝ)) * (t ^
     (2 : ℕ)) + ((2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((5 : ℝ) * b + (40 / 3 : ℝ) * d +
     (-31 / 9 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-3 : ℝ) * b + (-14 : ℝ) * d + (-43 /
     120 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((2 : ℝ) * d + (19 / 120 : ℝ)) * (t ^ (1 :
@@ -1138,7 +1146,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       * b + (-10 / 9 : ℝ) * d + (127 / 3600 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexW1, cexW2,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((3 / 4 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 2 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((3 / 4 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 2 : ℝ)) * (t ^
     (2 : ℕ)) + ((2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((5 : ℝ) * b + (40 / 3 : ℝ) * d +
     (-31 / 9 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-21 / 4 : ℝ) * b + (-11 : ℝ) * d +
     (-101 / 240 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((3 / 2 : ℝ) * b + (1 / 5 : ℝ)) * (t
@@ -1185,7 +1194,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       + (127 / 3600 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexW1, cexW2,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((3 / 4 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 4 : ℝ)) * (t ^ (2
+  linear_combination (norm := qpoly_rfl)
+    (((3 / 4 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 4 : ℝ)) * (t ^ (2
     : ℕ)) + ((-2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((5 : ℝ) * b + (40 / 3 : ℝ) * d + (5
     / 9 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-3 / 4 : ℝ) * b + (-5 : ℝ) * d + (577 / 240
     : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((3 / 4 : ℝ) * b + (-1 : ℝ) * d + (-5 / 16 : ℝ))
@@ -1230,7 +1240,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       (-7933 / 12600 : ℝ)))).add (hasDerivAt_const t ((-14 / 15 : ℝ) * d))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexW1, cexW2,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((3 / 4 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 4 : ℝ)) * (t ^ (2
+  linear_combination (norm := qpoly_rfl)
+    (((3 / 4 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 4 : ℝ)) * (t ^ (2
     : ℕ)) + ((-2 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((5 : ℝ) * b + (40 / 3 : ℝ) * d + (5
     / 9 : ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-3 : ℝ) * b + (-2 : ℝ) * d + (281 / 120 :
     ℝ)) * (t ^ (1 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 3 : ℝ)) * (t ^ (1 : ℕ)) + ((-4 : ℝ) * b +
@@ -1307,7 +1318,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       38102400 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexW1, cexW2, cexW3,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((-1 / 4 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 6 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((-1 / 4 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 6 : ℝ)) * (t ^
     (3 : ℕ)) + ((-1 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((-5 / 2 : ℝ) * b + (-20 / 3 : ℝ)
     * d + (31 / 18 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((3 / 2 : ℝ) * b + (7 : ℝ) * d +
     (43 / 240 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 : ℝ) * d + (-19 / 240 : ℝ)) * (t ^
@@ -1394,7 +1406,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexW1, cexW2, cexW3,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((-1 / 4 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 6 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((-1 / 4 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 6 : ℝ)) * (t ^
     (3 : ℕ)) + ((-1 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((-5 / 2 : ℝ) * b + (-20 / 3 : ℝ)
     * d + (31 / 18 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((21 / 8 : ℝ) * b + (11 / 2 : ℝ) *
     d + (101 / 480 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-3 / 4 : ℝ) * b + (-1 / 10 : ℝ))
@@ -1484,7 +1497,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       ℝ) * d + (-1028689 / 1984500 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexW1, cexW2, cexW3,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((-1 / 4 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 12 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((-1 / 4 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 12 : ℝ)) * (t ^
     (3 : ℕ)) + ((1 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((-5 / 2 : ℝ) * b + (-20 / 3 : ℝ)
     * d + (-5 / 18 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((3 / 8 : ℝ) * b + (5 / 2 : ℝ) * d
     + (-577 / 480 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-3 / 8 : ℝ) * b + (1 / 2 : ℝ) * d
@@ -1575,7 +1589,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexW1, cexW2, cexW3,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((-1 / 4 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 12 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((-1 / 4 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 12 : ℝ)) * (t ^
     (3 : ℕ)) + ((1 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((-5 / 2 : ℝ) * b + (-20 / 3 : ℝ)
     * d + (-5 / 18 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((3 / 2 : ℝ) * b + (1 : ℝ) * d +
     (-281 / 240 : ℝ)) * (t ^ (2 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 6 : ℝ)) * (t ^ (2 : ℕ)) + ((10
@@ -1711,7 +1726,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       d))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexFr4, cexW1, cexW2, cexW3, cexW4,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((1 / 16 : ℝ)) * (t ^ (4 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 24 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((1 / 16 : ℝ)) * (t ^ (4 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 24 : ℝ)) * (t ^
     (4 : ℕ)) + ((1 / 3 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((5 / 6 : ℝ) * b + (20 / 9 :
     ℝ) * d + (-31 / 54 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-1 / 2 : ℝ) * b + (-7 / 3 :
     ℝ) * d + (-43 / 720 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 3 : ℝ) * d + (19 / 720
@@ -1874,7 +1890,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       625117500 : ℝ) * d + (-65018596967 / 120022560000 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexFr4, cexW1, cexW2, cexW3, cexW4,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((1 / 16 : ℝ)) * (t ^ (4 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 24 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((1 / 16 : ℝ)) * (t ^ (4 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 24 : ℝ)) * (t ^
     (4 : ℕ)) + ((1 / 3 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((5 / 6 : ℝ) * b + (20 / 9 :
     ℝ) * d + (-31 / 54 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-7 / 8 : ℝ) * b + (-11 / 6 :
     ℝ) * d + (-101 / 1440 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 4 : ℝ) * b + (1 / 30
@@ -2038,7 +2055,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       + (-65018596967 / 120022560000 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexFr4, cexW1, cexW2, cexW3, cexW4,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((1 / 16 : ℝ)) * (t ^ (4 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 48 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((1 / 16 : ℝ)) * (t ^ (4 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 48 : ℝ)) * (t ^
     (4 : ℕ)) + ((-1 / 3 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((5 / 6 : ℝ) * b + (20 / 9 :
     ℝ) * d + (5 / 54 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-1 / 8 : ℝ) * b + (-5 / 6 : ℝ)
     * d + (577 / 1440 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 8 : ℝ) * b + (-1 / 6 : ℝ)
@@ -2196,7 +2214,8 @@ def cexW5 (b d t : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
       (339463 / 396900 : ℝ) * d))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexFr4, cexW1, cexW2, cexW3, cexW4,
     -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((1 / 16 : ℝ)) * (t ^ (4 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 48 : ℝ)) * (t ^
+  linear_combination (norm := qpoly_rfl)
+    (((1 / 16 : ℝ)) * (t ^ (4 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 48 : ℝ)) * (t ^
     (4 : ℕ)) + ((-1 / 3 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((5 / 6 : ℝ) * b + (20 / 9 :
     ℝ) * d + (5 / 54 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-1 / 2 : ℝ) * b + (-1 / 3 : ℝ)
     * d + (281 / 720 : ℝ)) * (t ^ (3 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 18 : ℝ)) * (t ^ (3 : ℕ))
@@ -2256,11 +2275,11 @@ set_option maxHeartbeats 4000000 in
 @[tmio T, powerlib_foundation] theorem cex_picard_zero (b d : ℝ) :
     cexW1 0 = 0 ∧ cexW2 b d 0 = 0 ∧ cexW3 b d 0 = 0 ∧ cexW4 b d 0 = 0 ∧ cexW5 b d 0 = 0 := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW1] <;> ring
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW2] <;> ring
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW3] <;> ring
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW4] <;> ring
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW5] <;> ring
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW1] <;> qpoly_rfl
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW2] <;> qpoly_rfl
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW3] <;> qpoly_rfl
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW4] <;> qpoly_rfl
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW5] <;> qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 /-- **The Picard coefficients at `t = π`** (`cos π = −1`, `sin π = 0`). -/
@@ -2336,10 +2355,10 @@ set_option maxHeartbeats 4000000 in
       * Real.pi * d ^ (2 : ℕ) + (-4452017 / 5644800 : ℝ) * Real.pi * b + (2630591 / 4233600 : ℝ) *
       Real.pi * d + (-144997591 / 254016000 : ℝ) * Real.pi] := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW1] <;> ring
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW2] <;> ring
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW3] <;> ring
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW4] <;> ring
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW5] <;> ring
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW1] <;> qpoly_rfl
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW2] <;> qpoly_rfl
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW3] <;> qpoly_rfl
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW4] <;> qpoly_rfl
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW5] <;> qpoly_rfl
 
 end powerlib.ParametricResonance.TwoStatePicardFifth

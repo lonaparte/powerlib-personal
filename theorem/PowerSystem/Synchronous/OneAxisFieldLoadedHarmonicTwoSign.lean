@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoClosed
 
 /-! # The loaded one-axis machine: positivity certificates for the sign of `harmG G 2`
@@ -2395,7 +2396,7 @@ terms and monomials with positive coefficients. -/
           (4:ℕ) + (5041056667071860089985122304 / 759375) * s ^ (2:ℕ) * u ^ (4:ℕ) * ν ^ (28:ℕ) * T ^
           (3:ℕ) + (1012589508113418861953 / 121) * s ^ (2:ℕ) * u ^ (4:ℕ) * ν ^ (28:ℕ) * T ^ (2:ℕ) +
           (31849202411215547648 / 11025) * s ^ (2:ℕ) * u ^ (4:ℕ) * ν ^ (28:ℕ)) := by
-    unfold pStarPart0; ring
+    unfold pStarPart0; qpoly_rfl
   rw [h]
   clear h
   refine add_pos_of_nonneg_of_pos ?_ (by positivity)
@@ -3220,7 +3221,7 @@ terms and monomials with positive coefficients. -/
           1802252171196191834112 * s ^ (7:ℕ) * u * ν ^ (26:ℕ) * T ^ (7:ℕ) +
           (68943143181324081889804288 / 2197) * s ^ (3:ℕ) * u ^ (3:ℕ) * ν ^ (28:ℕ) * T ^ (7:ℕ)) :=
           by
-    unfold pStarPart1; ring
+    unfold pStarPart1; qpoly_rfl
   rw [h]
   clear h
   refine add_nonneg ?_ (by positivity)
@@ -3253,7 +3254,7 @@ terms and monomials with positive coefficients. -/
           (18849915295583938688 / 33) * s ^ (7:ℕ) * u * ν ^ (26:ℕ) * T + (11646527340876959359680 /
           121) * s ^ (6:ℕ) * u ^ (2:ℕ) * ν ^ (26:ℕ) * T ^ (2:ℕ) + (37457653784481375601712562176 /
           759375) * s ^ (3:ℕ) * u ^ (5:ℕ) * ν ^ (26:ℕ) * T ^ (5:ℕ)) := by
-    unfold pStarPart2; ring
+    unfold pStarPart2; qpoly_rfl
   rw [h]
   clear h
   refine add_nonneg ?_ (by positivity)
@@ -3276,7 +3277,7 @@ terms and monomials with positive coefficients. -/
       (138332952 * s ^ (28:ℕ) * u ^ (2:ℕ) * ν ^ (4:ℕ) + (4989716361 / 16) * s ^ (27:ℕ) * u ^ (3:ℕ) *
           ν ^ (4:ℕ) * T + (4846853699429605 / 4096) * s ^ (25:ℕ) * u ^ (5:ℕ) * ν ^ (4:ℕ) * T ^
           (3:ℕ)) := by
-    unfold pStarPart3; ring
+    unfold pStarPart3; qpoly_rfl
   rw [h]
   clear h
   refine add_nonneg ?_ (by positivity)
@@ -3295,7 +3296,7 @@ terms and monomials with positive coefficients. -/
       (20050000053215069184 * s ^ (8:ℕ) * ν ^ (26:ℕ) * T ^ (2:ℕ) + (39994477413348250368 / 7) * s ^
           (7:ℕ) * u * ν ^ (26:ℕ) * T ^ (2:ℕ) + (12882398775204819099379968 / 16807) * s ^ (3:ℕ) * u
           ^ (5:ℕ) * ν ^ (26:ℕ) * T ^ (2:ℕ)) := by
-    unfold pStarPart4; ring
+    unfold pStarPart4; qpoly_rfl
   rw [h]
   clear h
   refine add_nonneg ?_ (by positivity)
@@ -3907,7 +3908,7 @@ set_option maxHeartbeats 4000000 in
           (4:ℕ) * ν ^ (20:ℕ) * T ^ (3:ℕ) + 752295975321600 * s * u ^ (5:ℕ) * ν ^ (20:ℕ) * T ^ (2:ℕ)
           + 7222041363087360 * u ^ (6:ℕ) * ν ^ (20:ℕ) * T ^ (4:ℕ) + 4353286043860992 * u ^ (6:ℕ) * ν
           ^ (20:ℕ) * T ^ (3:ℕ)) := by
-    unfold mSum discQ; ring
+    unfold mSum discQ; qpoly_rfl
   rw [h]
   exact add_pos_of_nonneg_of_pos (mul_nonneg (by positivity) hd) (by positivity)
 

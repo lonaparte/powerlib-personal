@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.TwoStatePicardFifth
 import theorem.ParametricResonance.TwoStateReversible
 import theorem.ParametricResonance.TwoStateJacobianEighth
@@ -122,10 +123,11 @@ set_option maxHeartbeats 4000000 in
       NormalForm.pumpRe, cexA1c, cexA0', slowFlowMatrix, Real.cos_two_mul, Matrix.mul_apply,
       fromBlocks, Fintype.sum_sum_type, Fin.sum_univ_two, cexFr0, -Real.sin_sq_add_cos_sq,
       -Real.cos_sq_add_sin_sq]
-  · linear_combination (((-1 : ℝ))) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((4 : ℝ)) * (Real.cos s ^ (2 : ℕ)) + ((-2 : ℝ))) * Real.sin_sq_add_cos_sq s
-  · ring
-  · ring
+  · linear_combination (norm := qpoly_rfl) (((-1 : ℝ))) * Real.sin_sq_add_cos_sq s
+  · linear_combination (norm := qpoly_rfl)
+      (((4 : ℝ)) * (Real.cos s ^ (2 : ℕ)) + ((-2 : ℝ))) * Real.sin_sq_add_cos_sq s
+  · qpoly_rfl
+  · qpoly_rfl
 
 set_option maxHeartbeats 4000000 in
 @[tmio T, powerlib_foundation] private theorem fr1_eq (b d : ℝ) {R : ℕ → ℝ → Matrix X₂ X₂ ℝ}
@@ -140,16 +142,20 @@ set_option maxHeartbeats 4000000 in
     simp [BlockAveraging.Psi, BlockAveraging.PsiInv, h2, Transform.rot, cexS, cexYk,
       Finset.sum_range_succ, cexY1, cexY2, Matrix.mul_apply, fromBlocks, Fintype.sum_sum_type,
       Fin.sum_univ_two, cexFr1, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  · linear_combination (((-32 : ℝ) * d) * (Real.cos s ^ (3 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((8 : ℝ) *
+  · linear_combination (norm := qpoly_rfl)
+      (((-32 : ℝ) * d) * (Real.cos s ^ (3 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((8 : ℝ) *
       d) * (Real.cos s ^ (1 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((8 / 3 : ℝ)) * (Real.cos s ^ (2 : ℕ))) *
       Real.sin_sq_add_cos_sq s
-  · linear_combination (((16 : ℝ) * d) * (Real.cos s ^ (2 : ℕ) * Real.sin s ^ (2 : ℕ)) + ((-12 : ℝ)
+  · linear_combination (norm := qpoly_rfl)
+      (((16 : ℝ) * d) * (Real.cos s ^ (2 : ℕ) * Real.sin s ^ (2 : ℕ)) + ((-12 : ℝ)
       * b + (-32 : ℝ) * d + (-8 / 15 : ℝ)) * (Real.cos s ^ (4 : ℕ)) + ((-8 / 3 : ℝ)) * (Real.cos s ^
       (1 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((12 : ℝ) * b + (24 : ℝ) * d + (8 / 15 : ℝ)) * (Real.cos s ^
       (2 : ℕ)) + ((-3 : ℝ) * b + (14 / 15 : ℝ))) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((-32 : ℝ) * d) * (Real.cos s ^ (4 : ℕ)) + ((8 : ℝ) * d) * (Real.cos s ^ (2
+  · linear_combination (norm := qpoly_rfl)
+      (((-32 : ℝ) * d) * (Real.cos s ^ (4 : ℕ)) + ((8 : ℝ) * d) * (Real.cos s ^ (2
       : ℕ))) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((16 : ℝ) * d) * (Real.cos s ^ (3 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((-8 / 3 :
+  · linear_combination (norm := qpoly_rfl)
+      (((16 : ℝ) * d) * (Real.cos s ^ (3 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((-8 / 3 :
       ℝ)) * (Real.cos s ^ (2 : ℕ))) * Real.sin_sq_add_cos_sq s
 
 set_option maxHeartbeats 4000000 in
@@ -166,13 +172,15 @@ set_option maxHeartbeats 4000000 in
       Finset.sum_range_succ, cexY1, cexY2, cexY3, Matrix.mul_apply, fromBlocks,
       Fintype.sum_sum_type, Fin.sum_univ_two, cexFr2, -Real.sin_sq_add_cos_sq,
       -Real.cos_sq_add_sin_sq]
-  · linear_combination (((224 / 15 : ℝ) * d) * (Real.cos s ^ (5 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((32
+  · linear_combination (norm := qpoly_rfl)
+      (((224 / 15 : ℝ) * d) * (Real.cos s ^ (5 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((32
       / 3 : ℝ) * d) * (Real.cos s ^ (2 : ℕ) * Real.sin s ^ (2 : ℕ)) + ((-32 / 3 : ℝ) * d) *
       (Real.cos s ^ (3 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((-16 : ℝ) * b + (-128 / 3 : ℝ) * d + (-64 /
       75 : ℝ)) * (Real.cos s ^ (4 : ℕ)) + ((-8 / 3 : ℝ) * d) * (Real.cos s ^ (1 : ℕ) * Real.sin s ^
       (1 : ℕ)) + ((8 : ℝ) * b + (32 : ℝ) * d + (32 / 75 : ℝ)) * (Real.cos s ^ (2 : ℕ)) + ((-8 / 3 :
       ℝ) * d)) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((-128 / 15 : ℝ) * d) * (Real.cos s ^ (4 : ℕ) * Real.sin s ^ (2 : ℕ)) +
+  · linear_combination (norm := qpoly_rfl)
+      (((-128 / 15 : ℝ) * d) * (Real.cos s ^ (4 : ℕ) * Real.sin s ^ (2 : ℕ)) +
       ((128 / 35 : ℝ) * b + (352 / 21 : ℝ) * d + (32 / 525 : ℝ)) * (Real.cos s ^ (6 : ℕ)) + ((64 /
       15 : ℝ) * d) * (Real.cos s ^ (2 : ℕ) * Real.sin s ^ (2 : ℕ)) + ((16 : ℝ) * b + (32 : ℝ) * d +
       (64 / 75 : ℝ)) * (Real.cos s ^ (3 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((-192 / 35 : ℝ) * b + (-768
@@ -180,10 +188,12 @@ set_option maxHeartbeats 4000000 in
       + (-32 / 75 : ℝ)) * (Real.cos s ^ (1 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((-96 / 35 : ℝ) * b + (136
       / 105 : ℝ) * d + (-1592 / 525 : ℝ)) * (Real.cos s ^ (2 : ℕ)) + ((16 / 7 : ℝ) * b + (64 / 105 :
       ℝ) * d + (268 / 175 : ℝ))) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((224 / 15 : ℝ) * d) * (Real.cos s ^ (6 : ℕ)) + ((32 / 3 : ℝ) * d) *
+  · linear_combination (norm := qpoly_rfl)
+      (((224 / 15 : ℝ) * d) * (Real.cos s ^ (6 : ℕ)) + ((32 / 3 : ℝ) * d) *
       (Real.cos s ^ (3 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((-32 / 3 : ℝ) * d) * (Real.cos s ^ (4 : ℕ)) +
       ((-8 / 3 : ℝ) * d) * (Real.cos s ^ (2 : ℕ))) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((-128 / 15 : ℝ) * d) * (Real.cos s ^ (5 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((64
+  · linear_combination (norm := qpoly_rfl)
+      (((-128 / 15 : ℝ) * d) * (Real.cos s ^ (5 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((64
       / 15 : ℝ) * d) * (Real.cos s ^ (3 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((16 : ℝ) * b + (32 : ℝ) * d
       + (64 / 75 : ℝ)) * (Real.cos s ^ (4 : ℕ)) + ((-8 : ℝ) * b + (-32 / 3 : ℝ) * d + (-32 / 75 :
       ℝ)) * (Real.cos s ^ (2 : ℕ))) * Real.sin_sq_add_cos_sq s
@@ -202,7 +212,8 @@ set_option maxHeartbeats 4000000 in
       Finset.sum_range_succ, cexY1, cexY2, cexY3, cexY4, Matrix.mul_apply, fromBlocks,
       Fintype.sum_sum_type, Fin.sum_univ_two, cexFr3, -Real.sin_sq_add_cos_sq,
       -Real.cos_sq_add_sin_sq]
-  · linear_combination (((-128 / 7 : ℝ) * b * d + (-512 / 7 : ℝ) * d ^ (2 : ℕ) + (-2176 / 525 : ℝ) *
+  · linear_combination (norm := qpoly_rfl)
+      (((-128 / 7 : ℝ) * b * d + (-512 / 7 : ℝ) * d ^ (2 : ℕ) + (-2176 / 525 : ℝ) *
       d) * (Real.cos s ^ (7 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((-1408 / 225 : ℝ) * d) * (Real.cos s ^
       (4 : ℕ) * Real.sin s ^ (2 : ℕ)) + ((768 / 35 : ℝ) * b * d + (3072 / 35 : ℝ) * d ^ (2 : ℕ) +
       (7744 / 1575 : ℝ) * d) * (Real.cos s ^ (5 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((30304 / 3675 : ℝ) *
@@ -214,7 +225,8 @@ set_option maxHeartbeats 4000000 in
       ℝ) * d) * (Real.cos s ^ (1 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((-1144 / 1225 : ℝ) * b + (17008 /
       2205 : ℝ) * d + (-473632 / 165375 : ℝ)) * (Real.cos s ^ (2 : ℕ)) + ((184 / 225 : ℝ) * d)) *
       Real.sin_sq_add_cos_sq s
-  · linear_combination (((384 / 35 : ℝ) * b * d + (1536 / 35 : ℝ) * d ^ (2 : ℕ) + (4096 / 1575 : ℝ)
+  · linear_combination (norm := qpoly_rfl)
+      (((384 / 35 : ℝ) * b * d + (1536 / 35 : ℝ) * d ^ (2 : ℕ) + (4096 / 1575 : ℝ)
       * d) * (Real.cos s ^ (6 : ℕ) * Real.sin s ^ (2 : ℕ)) + ((-96 / 35 : ℝ) * b ^ (2 : ℕ) + (-1024
       / 35 : ℝ) * b * d + (-512 / 7 : ℝ) * d ^ (2 : ℕ) + (-2608 / 3675 : ℝ) * b + (-163328 / 33075 :
       ℝ) * d + (-608 / 99225 : ℝ)) * (Real.cos s ^ (8 : ℕ)) + ((-384 / 35 : ℝ) * b * d + (-1536 / 35
@@ -233,14 +245,16 @@ set_option maxHeartbeats 4000000 in
       33075 : ℝ) * d + (-652592 / 496125 : ℝ)) * (Real.cos s ^ (2 : ℕ)) + ((-54 / 35 : ℝ) * b ^ (2 :
       ℕ) + (64 / 35 : ℝ) * b * d + (747 / 245 : ℝ) * b + (102128 / 33075 : ℝ) * d + (-209966 /
       496125 : ℝ))) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((-128 / 7 : ℝ) * b * d + (-512 / 7 : ℝ) * d ^ (2 : ℕ) + (-2176 / 525 : ℝ) *
+  · linear_combination (norm := qpoly_rfl)
+      (((-128 / 7 : ℝ) * b * d + (-512 / 7 : ℝ) * d ^ (2 : ℕ) + (-2176 / 525 : ℝ) *
       d) * (Real.cos s ^ (8 : ℕ)) + ((-1408 / 225 : ℝ) * d) * (Real.cos s ^ (5 : ℕ) * Real.sin s ^
       (1 : ℕ)) + ((768 / 35 : ℝ) * b * d + (3072 / 35 : ℝ) * d ^ (2 : ℕ) + (7744 / 1575 : ℝ) * d) *
       (Real.cos s ^ (6 : ℕ)) + ((704 / 225 : ℝ) * d) * (Real.cos s ^ (3 : ℕ) * Real.sin s ^ (1 : ℕ))
       + ((-160 / 7 : ℝ) * b * d + (-128 / 21 : ℝ) * d ^ (2 : ℕ) + (16 / 3 : ℝ) * b + (87712 / 1575 :
       ℝ) * d) * (Real.cos s ^ (4 : ℕ)) + ((32 / 7 : ℝ) * b * d + (-64 / 21 : ℝ) * d ^ (2 : ℕ) +
       (-8528 / 525 : ℝ) * d) * (Real.cos s ^ (2 : ℕ))) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((384 / 35 : ℝ) * b * d + (1536 / 35 : ℝ) * d ^ (2 : ℕ) + (4096 / 1575 : ℝ)
+  · linear_combination (norm := qpoly_rfl)
+      (((384 / 35 : ℝ) * b * d + (1536 / 35 : ℝ) * d ^ (2 : ℕ) + (4096 / 1575 : ℝ)
       * d) * (Real.cos s ^ (7 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((-384 / 35 : ℝ) * b * d + (-1536 / 35
       : ℝ) * d ^ (2 : ℕ) + (-4096 / 1575 : ℝ) * d) * (Real.cos s ^ (5 : ℕ) * Real.sin s ^ (1 : ℕ)) +
       ((-30304 / 3675 : ℝ) * b + (-36224 / 1225 : ℝ) * d + (-8192 / 55125 : ℝ)) * (Real.cos s ^ (6 :
@@ -264,7 +278,8 @@ set_option maxHeartbeats 4000000 in
       Finset.sum_range_succ, cexY1, cexY2, cexY3, cexY4, cexY5, Matrix.mul_apply, fromBlocks,
       Fintype.sum_sum_type, Fin.sum_univ_two, cexFr4, -Real.sin_sq_add_cos_sq,
       -Real.cos_sq_add_sin_sq]
-  · linear_combination (((40192 / 3675 : ℝ) * b * d + (1912832 / 33075 : ℝ) * d ^ (2 : ℕ) + (432256
+  · linear_combination (norm := qpoly_rfl)
+      (((40192 / 3675 : ℝ) * b * d + (1912832 / 33075 : ℝ) * d ^ (2 : ℕ) + (432256
       / 496125 : ℝ) * d) * (Real.cos s ^ (9 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((9344 / 1225 : ℝ) * b *
       d + (37376 / 1225 : ℝ) * d ^ (2 : ℕ) + (36608 / 18375 : ℝ) * d) * (Real.cos s ^ (6 : ℕ) *
       Real.sin s ^ (2 : ℕ)) + ((-67328 / 3675 : ℝ) * b * d + (-3212288 / 33075 : ℝ) * d ^ (2 : ℕ) +
@@ -288,7 +303,8 @@ set_option maxHeartbeats 4000000 in
       / 525 : ℝ) * d ^ (2 : ℕ) + (-18025904 / 1157625 : ℝ) * b + (-629184256 / 10418625 : ℝ) * d +
       (-134408768 / 156279375 : ℝ)) * (Real.cos s ^ (2 : ℕ)) + ((-8104 / 3675 : ℝ) * b * d + (6784 /
       3675 : ℝ) * d ^ (2 : ℕ) + (168848 / 33075 : ℝ) * d)) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((-8704 / 1225 : ℝ) * b * d + (-1226752 / 33075 : ℝ) * d ^ (2 : ℕ) +
+  · linear_combination (norm := qpoly_rfl)
+      (((-8704 / 1225 : ℝ) * b * d + (-1226752 / 33075 : ℝ) * d ^ (2 : ℕ) +
       (-290816 / 496125 : ℝ) * d) * (Real.cos s ^ (8 : ℕ) * Real.sin s ^ (2 : ℕ)) + ((48704 / 40425
       : ℝ) * b ^ (2 : ℕ) + (2170624 / 121275 : ℝ) * b * d + (21793792 / 363825 : ℝ) * d ^ (2 : ℕ) +
       (198784 / 1819125 : ℝ) * b + (17584768 / 16372125 : ℝ) * d + (28288 / 49116375 : ℝ)) *
@@ -321,7 +337,8 @@ set_option maxHeartbeats 4000000 in
       ^ (2 : ℕ) + (163904 / 40425 : ℝ) * b * d + (-62464 / 121275 : ℝ) * d ^ (2 : ℕ) + (-7387868 /
       2546775 : ℝ) * b + (-56836448 / 114604875 : ℝ) * d + (-3110983948 / 1719073125 : ℝ))) *
       Real.sin_sq_add_cos_sq s
-  · linear_combination (((40192 / 3675 : ℝ) * b * d + (1912832 / 33075 : ℝ) * d ^ (2 : ℕ) + (432256
+  · linear_combination (norm := qpoly_rfl)
+      (((40192 / 3675 : ℝ) * b * d + (1912832 / 33075 : ℝ) * d ^ (2 : ℕ) + (432256
       / 496125 : ℝ) * d) * (Real.cos s ^ (10 : ℕ)) + ((9344 / 1225 : ℝ) * b * d + (37376 / 1225 : ℝ)
       * d ^ (2 : ℕ) + (36608 / 18375 : ℝ) * d) * (Real.cos s ^ (7 : ℕ) * Real.sin s ^ (1 : ℕ)) +
       ((-67328 / 3675 : ℝ) * b * d + (-3212288 / 33075 : ℝ) * d ^ (2 : ℕ) + (-719104 / 496125 : ℝ) *
@@ -333,7 +350,8 @@ set_option maxHeartbeats 4000000 in
       : ℝ) * b * d + (314624 / 11025 : ℝ) * d ^ (2 : ℕ) + (128 / 75 : ℝ) * b + (6843712 / 165375 :
       ℝ) * d) * (Real.cos s ^ (4 : ℕ)) + ((2192 / 1225 : ℝ) * b * d + (-258304 / 33075 : ℝ) * d ^ (2
       : ℕ) + (-30872 / 496125 : ℝ) * d) * (Real.cos s ^ (2 : ℕ))) * Real.sin_sq_add_cos_sq s
-  · linear_combination (((-8704 / 1225 : ℝ) * b * d + (-1226752 / 33075 : ℝ) * d ^ (2 : ℕ) +
+  · linear_combination (norm := qpoly_rfl)
+      (((-8704 / 1225 : ℝ) * b * d + (-1226752 / 33075 : ℝ) * d ^ (2 : ℕ) +
       (-290816 / 496125 : ℝ) * d) * (Real.cos s ^ (9 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((13056 / 1225 :
       ℝ) * b * d + (613376 / 11025 : ℝ) * d ^ (2 : ℕ) + (145408 / 165375 : ℝ) * d) * (Real.cos s ^
       (7 : ℕ) * Real.sin s ^ (1 : ℕ)) + ((9536 / 1225 : ℝ) * b ^ (2 : ℕ) + (85632 / 1225 : ℝ) * b *
@@ -495,12 +513,12 @@ recursion of `CriticalBranch.kappaCoeff` on `Zₘ₊₁(π)` (`TwoStatePicardFif
   obtain ⟨k1, k2, k3, k4, -, -⟩ := CriticalBranch.kappaCoeff_unfold_six τ δ
   have hτ0 : τ 0 = -Real.pi := by
     simp [hτ, f0, Matrix.trace_fin_two]
-    ring
+    qpoly_rfl
   rw [k4, k3, k2, k1, hτ0]
   simp only [hτ, hδ, detCoeff, Finset.sum_range_succ, Finset.sum_range_zero, f1, f2, f3, f4, f0]
   simp [Matrix.trace_fin_two, cexQ4]
   field_simp
-  ring
+  qpoly_rfl
 
 /-- **The conic `Δ₃ = 0` decided at fourth order.** On the conic `cexDelta3 b d = 0` the sign of
 `Q(b, d) = cexQ4 b d` decides the small forced `π`-periodic orbits: `κ₀ = ⋯ = κ₃ = 0`
@@ -581,7 +599,7 @@ has no real root. -/
   have key : cexConicQ (6 / 5 + t) - cexConicQ (6 / 5 + s) = 5443200000 * (t ^ 5 - s ^ 5) +
       45409248000 * (t ^ 4 - s ^ 4) + 88721827200 * (t ^ 3 - s ^ 3) +
       234519749280 * (t ^ 2 - s ^ 2) + 1339268227140 * (t - s) := by
-    unfold cexConicQ; ring
+    unfold cexConicQ; qpoly_rfl
   linarith
 
 /-- **The sign of `κ₄` on the conic.** On the conic `cexDelta3 b d = 0`, with `u = 3b − 4d`,
@@ -628,7 +646,8 @@ has no real root. -/
     · norm_num at h
   have hq : 726 * cexQ4 b d = cexConicQ (3 * b - 4 * d) := by
     unfold cexQ4 cexConicQ
-    linear_combination (-204120000 * b ^ 3 + 816480000 * b ^ 2 * d - 378464400 * b ^ 2 -
+    linear_combination (norm := qpoly_rfl)
+      (-204120000 * b ^ 3 + 816480000 * b ^ 2 * d - 378464400 * b ^ 2 -
       1088640000 * b * d ^ 2 + 1208822400 * b * d + 264275100 * b + 483840000 * d ^ 3 -
       938937600 * d ^ 2 - 251085840 * d + 343866001) * hP
   refine ⟨hq, ?_, ?_, ?_⟩

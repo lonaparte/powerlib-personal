@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain12
 
 /-! # The loaded one-axis machine: the chain of `harmG G 2` (13)
@@ -224,7 +225,7 @@ open Complex
   have hiT4c92_0 := iT4c92 e s ν
   have hiT4c93_0 := iT4c93 e s ν
   simp only [qT4R, qb1I, qb1R, qb3I, qb3R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k ^ (2:ℕ) * V ^ (2:ℕ) * hiT4c47_0
+  linear_combination (norm := qpoly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k ^ (2:ℕ) * V ^ (2:ℕ) * hiT4c47_0
     + w ^ (3:ℕ) * c * α * β * k ^ (2:ℕ) * V ^ (2:ℕ) * hiT4c48_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k ^ (2:ℕ) * V ^ (2:ℕ) * hiT4c49_0
     + w ^ (4:ℕ) * β ^ (4:ℕ) * V ^ (4:ℕ) * hiT4c50_0
@@ -299,7 +300,8 @@ open Complex
     congrArg _ (by simp only [qT4D, qb1D, qb3D]; poly_rfl)
   push_cast at hD1
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1:ℂ) * x_b1 * star x_b3) * hD0 + ((1:ℂ) * star x_b3 * ((qb3D w c e s ν :
+  linear_combination (norm := qpoly_rfl)
+      ((1:ℂ) * x_b1 * star x_b3) * hD0 + ((1:ℂ) * star x_b3 * ((qb3D w c e s ν :
       ℝ) : ℂ)) * h_b1 + ((1:ℂ) * (((qb1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) + ((qb1I w c e s
       ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * hs_b3 + ((1:ℂ) * star x_b1 * x_b3) * hD1 + ((1:ℂ) *
       x_b3 * ((qb3D w c e s ν : ℝ) : ℂ)) * hs_b1 + ((1:ℂ) * (((qb1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k
@@ -347,7 +349,7 @@ def qH_1D (_w _c _e s ν : ℝ) : ℝ := 5184 * ν ^ (8:ℕ) * (fS1 s ν) ^ (5:�
     congrArg _ (by simp only [qH_1D, qT2D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((-1:ℂ) * x_T2) * hD0 + ((-1:ℂ)) * h_T2 - hr - I * hi
+  linear_combination (norm := qpoly_rfl) ((-1:ℂ) * x_T2) * hD0 + ((-1:ℂ)) * h_T2 - hr - I * hi
 /-- Real part of the numerator of `H_3`. -/
 def qH_3R (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℝ :=
   -(pT4r0 e s ν * w ^ (2:ℕ) * β ^ (2:ℕ) * k ^ (2:ℕ) * V ^ (2:ℕ))
@@ -408,7 +410,7 @@ def qH_3D (_w _c _e s ν : ℝ) : ℝ := 7464960 * ν ^ (14:ℕ) * s * (fS1 s ν
     qH_3R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       -(qT4R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V) := by
   simp only [qH_3R, qT4R]
-  ring
+  qpoly_rfl
 /-- The imaginary part of the step `H_3`. -/
 @[tmio M, powerlib_domain] private theorem aHu3i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qH_3I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -429,7 +431,7 @@ def qH_3D (_w _c _e s ν : ℝ) : ℝ := 7464960 * ν ^ (14:ℕ) * s * (fS1 s ν
     congrArg _ (by simp only [qH_3D, qT4D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((-1:ℂ) * x_T4) * hD0 + ((-1:ℂ)) * h_T4 - hr - I * hi
+  linear_combination (norm := qpoly_rfl) ((-1:ℂ) * x_T4) * hD0 + ((-1:ℂ)) * h_T4 - hr - I * hi
 /-- A coefficient polynomial of the closed form of `harmG harmData 2`. -/
 def pHr0 (e s ν : ℝ) : ℝ :=
   233280 * e ^ (4:ℕ) * s ^ (20:ℕ) * ν ^ (12:ℕ) + 23561280 * e ^ (4:ℕ) * s ^ (18:ℕ) * ν ^ (14:ℕ)

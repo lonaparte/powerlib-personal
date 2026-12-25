@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.ModalFifthOrder
 
 /-! # Block cores at fifth order: the shift `a₅` as an expanded sum of path words
@@ -3319,18 +3320,18 @@ projection of the fourth-order harmonics) equals `resA5x`, for all `ν`, `R`, `C
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil]
-    ring
+    qpoly_rfl
   · rw [resC4m1, mulVec_elim]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil]
-    ring
+    qpoly_rfl
   · rw [resC4p3, mulVec_elim]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil]
-    ring
+    qpoly_rfl
 
 end powerlib.ParametricResonance.ModalFifthExpandedA

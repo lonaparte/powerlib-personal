@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.AllOrdersIdentification
 import theorem.ParametricResonance.ThreeStateFourthOrder
 
@@ -111,7 +112,7 @@ private def v3 (p q y : ℂ) : Fin 2 ⊕ Fin 1 → ℂ := Sum.elim ![p, q] ![y]
     D.solve m v = v3 (v ip * ((m : ℂ) - 1)⁻¹ * ci D.ν) (v iq * ((m : ℂ) + 1)⁻¹ * ci D.ν)
       (v iy * rs D.ν l m) := by
   funext i; rcases i with k | k
-  · fin_cases k <;> simp [v3, HData.solve, solveR, ci, div_eq_mul_inv] <;> ring
+  · fin_cases k <;> simp [v3, HData.solve, solveR, ci, div_eq_mul_inv] <;> qpoly_rfl
   · fin_cases k
     simp [v3, HData.solve, solveR, res_one D hAs m, rs, dotProduct, mul_comm]
 
@@ -2454,7 +2455,7 @@ set_option maxRecDepth 20000 in
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceAdd,
     Nat.reduceSub, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im,
     sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
@@ -2465,7 +2466,7 @@ set_option maxRecDepth 20000 in
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceAdd,
     Nat.reduceSub, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im,
     sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re, sr_a2_im, sr_b2_re, sr_b2_im]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
@@ -2484,7 +2485,7 @@ set_option maxRecDepth 20000 in
     Nat.reduceSub, Complex.mul_re, Complex.star_def, Complex.conj_re, Complex.conj_im,
     sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re, sr_a2_im, sr_b2_re, sr_b2_im,
     sr_a3_re, sr_a3_im, sr_b3_re, sr_b3_im]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
@@ -2515,7 +2516,7 @@ set_option maxRecDepth 20000 in
     sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re, sr_a2_im, sr_b2_re, sr_b2_im,
     sr_a3_re, sr_a3_im, sr_b3_re, sr_b3_im, sr_a4_re, sr_a4_im, sr_b4_re,
     sr_b4_im]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 20000 in
@@ -2607,7 +2608,7 @@ set_option maxRecDepth 20000 in
     sr_a1_re, sr_a1_im, sr_b1_re, sr_b1_im, sr_a2_re, sr_a2_im, sr_b2_re, sr_b2_im,
     sr_a3_re, sr_a3_im, sr_b3_re, sr_b3_im, sr_a4_re, sr_a4_im, sr_b4_re,
     sr_b4_im, sr_a5_re, sr_a5_im, sr_b5_re, sr_b5_im]
-  ring
+  qpoly_rfl
 
 /-! ## The decisive quantities on the boundaries -/
 
@@ -2633,7 +2634,7 @@ set_option maxHeartbeats 16000000 in
 set_option maxHeartbeats 16000000 in
 @[tmio T, powerlib_foundation] private theorem sr_H1_zero (h1 : a ^ 2 = 16 * s ^ 2) :
     harmK (coreData (2 * ν) !![l] (srA a ρ) (srB s b ρ)) 1 = 0 := by
-  rw [sr_P1, h1]; ring
+  rw [sr_P1, h1]; qpoly_rfl
 
 set_option maxHeartbeats 16000000 in
 @[tmio T, powerlib_foundation] private theorem sr_H2_zero (hν : 0 < ν) (h1 : a ^ 2 = 16 * s ^ 2)
@@ -2644,7 +2645,7 @@ set_option maxHeartbeats 16000000 in
   have hd3 : l ^ 2 + 9 * ν ^ 2 ≠ 0 := by positivity
   rw [sr_P2]
   have hs' := sr_damping hν h2
-  rcases sr_branch h1 with h | h <;> subst h <;> subst hs' <;> field_simp <;> ring
+  rcases sr_branch h1 with h | h <;> subst h <;> subst hs' <;> field_simp <;> qpoly_rfl
 
 set_option maxHeartbeats 16000000 in
 /-- **The fourth-order quantity of the same-row core on its first-order boundary.** For
@@ -2663,7 +2664,7 @@ where the third-order verdict is silent, so is the fourth-order one. -/
   have hd3 : l ^ 2 + 9 * ν ^ 2 ≠ 0 := by positivity
   have hd5 : l ^ 2 + 25 * ν ^ 2 ≠ 0 := by positivity
   rw [sr_P3]
-  rcases sr_branch h1 with h | h <;> subst h <;> field_simp <;> ring
+  rcases sr_branch h1 with h | h <;> subst h <;> field_simp <;> qpoly_rfl
 
 set_option maxHeartbeats 16000000 in
 @[tmio T, powerlib_foundation] private theorem sr_H3_zero (hν : 0 < ν) (h1 : a ^ 2 = 16 * s ^ 2)
@@ -2685,7 +2686,7 @@ set_option maxHeartbeats 16000000 in
   have hd5 : l ^ 2 + 25 * ν ^ 2 ≠ 0 := by positivity
   rw [sr_P4]
   have hs' := sr_damping hν h2
-  rcases sr_branch h1 with h | h <;> subst h <;> subst hs' <;> field_simp <;> ring
+  rcases sr_branch h1 with h | h <;> subst h <;> subst hs' <;> field_simp <;> qpoly_rfl
 
 /-- **The same-row core on its doubly degenerate set: unstable at fifth order.** For `ν > 0`,
 `l < 0`, `s > 0` on the first-order boundary `a² = 16s²` with `7s(l² + 9ν²) = 24bρν²` (where
@@ -2733,7 +2734,7 @@ is Floquet unstable (`AllOrdersIdentification.core_all_orders_harmonic`, `sr_har
   refine ⟨k0, ?_, by positivity, hv ?_⟩
   · rw [k4]
     field_simp
-    ring
+    qpoly_rfl
   · rw [h4]
     exact div_neg_of_neg_of_pos (by nlinarith) (by positivity)
 

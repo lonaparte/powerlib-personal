@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoChain04
 
 /-! # The loaded one-axis machine: the chain of `harmG G 2` (5)
@@ -88,7 +89,7 @@ open Complex
   have himb31u0c28_0 := imb31u0c28 e s ν
   have himb31u0c29_0 := imb31u0c29 e s ν
   simp only [qX1I, qX1R, qmb31_0R, qxDm30I, qxDm30R]
-  linear_combination w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * himb31u0c15_0
+  linear_combination (norm := qpoly_rfl) w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * himb31u0c15_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * himb31u0c16_0
     + w ^ (4:ℕ) * c * α * β ^ (2:ℕ) * V ^ (3:ℕ) * himb31u0c17_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * β * α₂ * V ^ (3:ℕ) * himb31u0c18_0
@@ -124,7 +125,7 @@ open Complex
   have himb31u0c13_0 := imb31u0c13 e s ν
   have himb31u0c14_0 := imb31u0c14 e s ν
   simp only [qX1I, qX1R, qmb31_0I, qxDm30I, qxDm30R]
-  linear_combination w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * himb31u0c0_0
+  linear_combination (norm := qpoly_rfl) w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * himb31u0c0_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * himb31u0c1_0
     + w ^ (4:ℕ) * c * α * β ^ (2:ℕ) * V ^ (3:ℕ) * himb31u0c2_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * β * α₂ * V ^ (3:ℕ) * himb31u0c3_0
@@ -158,7 +159,8 @@ open Complex
     congrArg _ (by simp only [qX1D, qmb31_0D, qxDm30D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1/2:ℂ) * x_X1 * x_xDm30) * hD0 + ((1:ℂ) * x_xDm30 * ((qxDm30D w c e s ν :
+  linear_combination (norm := qpoly_rfl)
+      ((1/2:ℂ) * x_X1 * x_xDm30) * hD0 + ((1:ℂ) * x_xDm30 * ((qxDm30D w c e s ν :
       ℝ) : ℂ)) * h_X1 + ((1:ℂ) * (((qX1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) + ((qX1I w c e s
       ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_xDm30 - hr - I * hi + ((1:ℂ) * ((qX1I w c e s ν α
       β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qxDm30I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -694,7 +696,8 @@ def qmb31_1D (_w _c _e s ν : ℝ) : ℝ := 207360 * ν ^ (10:ℕ) * (fS1 s ν) 
     congrArg _ (by simp only [qY1D, qmb31_1D, qxDm32D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1/2:ℂ) * x_Y1 * x_xDm32) * hD0 + ((1:ℂ) * x_xDm32 * ((qxDm32D w c e s ν :
+  linear_combination (norm := qpoly_rfl)
+      ((1/2:ℂ) * x_Y1 * x_xDm32) * hD0 + ((1:ℂ) * x_xDm32 * ((qxDm32D w c e s ν :
       ℝ) : ℂ)) * h_Y1 + ((1:ℂ) * (((qY1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) + ((qY1I w c e s
       ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_xDm32 - hr - I * hi + ((1:ℂ) * ((qY1I w c e s ν α
       β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qxDm32I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -736,7 +739,8 @@ def qmb31_2D (_w _c _e s ν : ℝ) : ℝ := 144 * ν ^ (4:ℕ) * (fS1 s ν) ^ (4
     congrArg _ (by simp only [qmb31_2D, qxDm11D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((-1:ℂ) * (k : ℂ) * x_xDm11) * hD0 + ((-1:ℂ) * (k : ℂ)) * h_xDm11 - hr - I * hi
+  linear_combination (norm := qpoly_rfl)
+      ((-1:ℂ) * (k : ℂ) * x_xDm11) * hD0 + ((-1:ℂ) * (k : ℂ)) * h_xDm11 - hr - I * hi
 /-- A coefficient polynomial of the closed form of `harmG harmData 2`. -/
 def pmb31u3i0 (e s ν : ℝ) : ℝ :=
   144 * e ^ (5:ℕ) * s ^ (11:ℕ) * ν ^ (7:ℕ) + 3600 * e ^ (5:ℕ) * s ^ (9:ℕ) * ν ^ (9:ℕ)
@@ -1526,7 +1530,8 @@ def qmb31_3D (_w _c _e s ν : ℝ) : ℝ := 6912 * ν ^ (10:ℕ) * s * (fS1 s ν
   have himb31u3c32_0 := imb31u3c32 e s ν
   have himb31u3c33_0 := imb31u3c33 e s ν
   simp only [qX1I, qX1R, qmb31_3R, qxD10I, qxD10R]
-  linear_combination w * β * k ^ (2:ℕ) * V * himb31u3c17_0 + w ^ (2:ℕ) * c * α * k ^ (2:ℕ) * V *
+  linear_combination (norm := qpoly_rfl)
+      w * β * k ^ (2:ℕ) * V * himb31u3c17_0 + w ^ (2:ℕ) * c * α * k ^ (2:ℕ) * V *
       himb31u3c18_0
     + w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * himb31u3c19_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * himb31u3c20_0
@@ -1566,7 +1571,8 @@ def qmb31_3D (_w _c _e s ν : ℝ) : ℝ := 6912 * ν ^ (10:ℕ) * s * (fS1 s ν
   have himb31u3c15_0 := imb31u3c15 e s ν
   have himb31u3c16_0 := imb31u3c16 e s ν
   simp only [qX1I, qX1R, qmb31_3I, qxD10I, qxD10R]
-  linear_combination w * β * k ^ (2:ℕ) * V * himb31u3c0_0 + w ^ (2:ℕ) * c * α * k ^ (2:ℕ) * V *
+  linear_combination (norm := qpoly_rfl)
+      w * β * k ^ (2:ℕ) * V * himb31u3c0_0 + w ^ (2:ℕ) * c * α * k ^ (2:ℕ) * V *
       himb31u3c1_0
     + w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * himb31u3c2_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * himb31u3c3_0
@@ -1601,7 +1607,8 @@ def qmb31_3D (_w _c _e s ν : ℝ) : ℝ := 6912 * ν ^ (10:ℕ) * s * (fS1 s ν
     congrArg _ (by simp only [qX1D, qmb31_3D, qxD10D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1/2:ℂ) * star x_X1 * x_xD10) * hD0 + ((1:ℂ) * x_xD10 * ((qxD10D w c e s ν :
+  linear_combination (norm := qpoly_rfl)
+      ((1/2:ℂ) * star x_X1 * x_xD10) * hD0 + ((1:ℂ) * x_xD10 * ((qxD10D w c e s ν :
       ℝ) : ℂ)) * hs_X1 + ((1:ℂ) * (((qX1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) - ((qX1I w c e
       s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_xD10 - hr - I * hi + ((-1:ℂ) * ((qX1I w c e s ν
       α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qxD10I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -2202,7 +2209,8 @@ def qmb31_4D (_w _c _e s ν : ℝ) : ℝ := 6912 * ν ^ (10:ℕ) * s * (fS1 s ν
     congrArg _ (by simp only [qY1D, qmb31_4D, qxD12D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1/2:ℂ) * star x_Y1 * x_xD12) * hD0 + ((1:ℂ) * x_xD12 * ((qxD12D w c e s ν :
+  linear_combination (norm := qpoly_rfl)
+      ((1/2:ℂ) * star x_Y1 * x_xD12) * hD0 + ((1:ℂ) * x_xD12 * ((qxD12D w c e s ν :
       ℝ) : ℂ)) * hs_Y1 + ((1:ℂ) * (((qY1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) - ((qY1I w c e
       s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_xD12 - hr - I * hi + ((-1:ℂ) * ((qY1I w c e s ν
       α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qxD12I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -2721,7 +2729,8 @@ def qmb31_5D (_w _c _e s ν : ℝ) : ℝ := 864 * ν ^ (10:ℕ) * s * (fS1 s ν)
     congrArg _ (by simp only [qXcD, qmb31_5D, qxCm10D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1:ℂ) * x_Xc * x_xCm10) * hD0 + ((1:ℂ) * x_xCm10 * ((qxCm10D w c e s ν : ℝ) :
+  linear_combination (norm := qpoly_rfl)
+      ((1:ℂ) * x_Xc * x_xCm10) * hD0 + ((1:ℂ) * x_xCm10 * ((qxCm10D w c e s ν : ℝ) :
       ℂ)) * h_Xc + ((1:ℂ) * (((qXcR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) + ((qXcI w c e s ν α
       β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_xCm10 - hr - I * hi + ((1:ℂ) * ((qXcI w c e s ν α β γ
       α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qxCm10I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -3063,7 +3072,8 @@ def qmb31_6D (_w _c _e s ν : ℝ) : ℝ := 864 * ν ^ (10:ℕ) * s * (fS1 s ν)
     congrArg _ (by simp only [qYcD, qmb31_6D, qxCm12D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1:ℂ) * x_Yc * x_xCm12) * hD0 + ((1:ℂ) * x_xCm12 * ((qxCm12D w c e s ν : ℝ) :
+  linear_combination (norm := qpoly_rfl)
+      ((1:ℂ) * x_Yc * x_xCm12) * hD0 + ((1:ℂ) * x_xCm12 * ((qxCm12D w c e s ν : ℝ) :
       ℂ)) * h_Yc + ((1:ℂ) * (((qYcR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) + ((qYcI w c e s ν α
       β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_xCm12 - hr - I * hi + ((1:ℂ) * ((qYcI w c e s ν α β γ
       α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qxCm12I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -3172,7 +3182,8 @@ def qmb31_7D (_w _c _e s ν : ℝ) : ℝ := 36 * ν ^ (4:ℕ) * (fS1 s ν) ^ (2:
     congrArg _ (by simp only [qXfD, qmb31_7D, qxC10D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1/2:ℂ) * star x_Xf * x_xC10) * hD0 + ((1:ℂ) * x_xC10 * ((qxC10D w c e s ν :
+  linear_combination (norm := qpoly_rfl)
+      ((1/2:ℂ) * star x_Xf * x_xC10) * hD0 + ((1:ℂ) * x_xC10 * ((qxC10D w c e s ν :
       ℝ) : ℂ)) * hs_Xf + ((1:ℂ) * (((qXfR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) - ((qXfI w c e
       s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_xC10 - hr - I * hi + ((-1:ℂ) * ((qXfI w c e s ν
       α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qxC10I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -3253,7 +3264,8 @@ def qmb31_8D (_w _c _e s ν : ℝ) : ℝ := 36 * ν ^ (4:ℕ) * (fS1 s ν) ^ (2:
     congrArg _ (by simp only [qYfD, qmb31_8D, qxC12D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1/2:ℂ) * star x_Yf * x_xC12) * hD0 + ((1:ℂ) * x_xC12 * ((qxC12D w c e s ν :
+  linear_combination (norm := qpoly_rfl)
+      ((1/2:ℂ) * star x_Yf * x_xC12) * hD0 + ((1:ℂ) * x_xC12 * ((qxC12D w c e s ν :
       ℝ) : ℂ)) * hs_Yf + ((1:ℂ) * (((qYfR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) - ((qYfI w c e
       s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_xC12 - hr - I * hi + ((-1:ℂ) * ((qYfI w c e s ν
       α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qxC12I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -3790,7 +3802,8 @@ def qmb31_9D (_w _c _e s ν : ℝ) : ℝ := 51840 * ν ^ (10:ℕ) * (fS4 s ν) ^
     congrArg _ (by simp only [qXsD, qmb31_9D, qxC30D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1/2:ℂ) * star x_Xs * x_xC30) * hD0 + ((1:ℂ) * x_xC30 * ((qxC30D w c e s ν :
+  linear_combination (norm := qpoly_rfl)
+      ((1/2:ℂ) * star x_Xs * x_xC30) * hD0 + ((1:ℂ) * x_xC30 * ((qxC30D w c e s ν :
       ℝ) : ℂ)) * hs_Xs + ((1:ℂ) * (((qXsR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) - ((qXsI w c e
       s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_xC30 - hr - I * hi + ((-1:ℂ) * ((qXsI w c e s ν
       α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qxC30I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -4162,7 +4175,8 @@ def qmb31_10D (_w _c _e s ν : ℝ) : ℝ := 51840 * ν ^ (10:ℕ) * (fS4 s ν) 
     congrArg _ (by simp only [qYsD, qmb31_10D, qxC32D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1/2:ℂ) * star x_Ys * x_xC32) * hD0 + ((1:ℂ) * x_xC32 * ((qxC32D w c e s ν :
+  linear_combination (norm := qpoly_rfl)
+      ((1/2:ℂ) * star x_Ys * x_xC32) * hD0 + ((1:ℂ) * x_xC32 * ((qxC32D w c e s ν :
       ℝ) : ℂ)) * hs_Ys + ((1:ℂ) * (((qYsR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) - ((qYsI w c e
       s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_xC32 - hr - I * hi + ((-1:ℂ) * ((qYsI w c e s ν
       α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qxC32I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -4812,7 +4826,8 @@ def qmb31_11D (_w _c _e s ν : ℝ) : ℝ := 19440 * ν ^ (10:ℕ) * s * (fS4 s 
   have himb31u11c40_0 := imb31u11c40 e s ν
   have himb31u11c41_0 := imb31u11c41 e s ν
   simp only [qX3fI, qX3fR, qmb31_11R, qr0I, qr0R]
-  linear_combination w * β * k ^ (2:ℕ) * V * himb31u11c21_0 + w ^ (2:ℕ) * c * α * k ^ (2:ℕ) * V *
+  linear_combination (norm := qpoly_rfl)
+      w * β * k ^ (2:ℕ) * V * himb31u11c21_0 + w ^ (2:ℕ) * c * α * k ^ (2:ℕ) * V *
       himb31u11c22_0
     + w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * himb31u11c23_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * himb31u11c24_0
@@ -4860,7 +4875,8 @@ def qmb31_11D (_w _c _e s ν : ℝ) : ℝ := 19440 * ν ^ (10:ℕ) * s * (fS4 s 
   have himb31u11c19_0 := imb31u11c19 e s ν
   have himb31u11c20_0 := imb31u11c20 e s ν
   simp only [qX3fI, qX3fR, qmb31_11I, qr0I, qr0R]
-  linear_combination w * β * k ^ (2:ℕ) * V * himb31u11c0_0 + w ^ (2:ℕ) * c * α * k ^ (2:ℕ) * V *
+  linear_combination (norm := qpoly_rfl)
+      w * β * k ^ (2:ℕ) * V * himb31u11c0_0 + w ^ (2:ℕ) * c * α * k ^ (2:ℕ) * V *
       himb31u11c1_0
     + w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * himb31u11c2_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * himb31u11c3_0
@@ -4899,7 +4915,8 @@ def qmb31_11D (_w _c _e s ν : ℝ) : ℝ := 19440 * ν ^ (10:ℕ) * s * (fS4 s 
     congrArg _ (by simp only [qX3fD, qmb31_11D, qr0D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1/2:ℂ) * star x_X3f * x_r0) * hD0 + ((1:ℂ) * x_r0 * ((qr0D w c e s ν : ℝ) :
+  linear_combination (norm := qpoly_rfl)
+      ((1/2:ℂ) * star x_X3f * x_r0) * hD0 + ((1:ℂ) * x_r0 * ((qr0D w c e s ν : ℝ) :
       ℂ)) * hs_X3f + ((1:ℂ) * (((qX3fR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) - ((qX3fI w c e s
       ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_r0 - hr - I * hi + ((-1:ℂ) * ((qX3fI w c e s ν α
       β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qr0I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *
@@ -5339,7 +5356,7 @@ def qmb31_12D (_w _c _e s ν : ℝ) : ℝ := 19440 * ν ^ (10:ℕ) * s * (fS4 s 
   have himb31u12c24_0 := imb31u12c24 e s ν
   have himb31u12c25_0 := imb31u12c25 e s ν
   simp only [qY3fI, qY3fR, qmb31_12R, qr2I, qr2R]
-  linear_combination w * β * k ^ (2:ℕ) * V * c * himb31u12c13_0
+  linear_combination (norm := qpoly_rfl) w * β * k ^ (2:ℕ) * V * c * himb31u12c13_0
     + w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * c * himb31u12c14_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * c * himb31u12c15_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * V ^ (3:ℕ) * c * himb31u12c16_0
@@ -5371,7 +5388,7 @@ def qmb31_12D (_w _c _e s ν : ℝ) : ℝ := 19440 * ν ^ (10:ℕ) * s * (fS4 s 
   have himb31u12c11_0 := imb31u12c11 e s ν
   have himb31u12c12_0 := imb31u12c12 e s ν
   simp only [qY3fI, qY3fR, qmb31_12I, qr2I, qr2R]
-  linear_combination w * β * k ^ (2:ℕ) * V * c * himb31u12c0_0
+  linear_combination (norm := qpoly_rfl) w * β * k ^ (2:ℕ) * V * c * himb31u12c0_0
     + w ^ (3:ℕ) * β ^ (3:ℕ) * V ^ (3:ℕ) * c * himb31u12c1_0
     + w ^ (3:ℕ) * c * β * β₂ * V ^ (3:ℕ) * c * himb31u12c2_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * V ^ (3:ℕ) * c * himb31u12c3_0
@@ -5404,7 +5421,8 @@ def qmb31_12D (_w _c _e s ν : ℝ) : ℝ := 19440 * ν ^ (10:ℕ) * s * (fS4 s 
     congrArg _ (by simp only [qY3fD, qmb31_12D, qr2D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
-  linear_combination ((1/2:ℂ) * star x_Y3f * x_r2) * hD0 + ((1:ℂ) * x_r2 * ((qr2D w c e s ν : ℝ) :
+  linear_combination (norm := qpoly_rfl)
+      ((1/2:ℂ) * star x_Y3f * x_r2) * hD0 + ((1:ℂ) * x_r2 * ((qr2D w c e s ν : ℝ) :
       ℂ)) * hs_Y3f + ((1:ℂ) * (((qY3fR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) - ((qY3fI w c e s
       ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * I)) * h_r2 - hr - I * hi + ((-1:ℂ) * ((qY3fI w c e s ν α
       β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * ((qr2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) : ℂ) * 1) *

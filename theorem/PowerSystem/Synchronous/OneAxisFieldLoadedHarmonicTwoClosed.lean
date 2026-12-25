@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoLeaves
 
 /-! # The loaded one-axis machine: `harmG G 2` in closed form
@@ -69,7 +70,7 @@ private def modalPhys (c : Fin 2 ⊕ Fin 1 → ℂ) : Fin 3 → ℂ :=
     Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_three, Fin.sum_univ_one,
     Sum.elim_inl, Sum.elim_inr, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
     Pi.star_apply]
-  ring
+  qpoly_rfl
 
 /-- A row against a sparse vector. -/
 @[tmio M, powerlib_domain] private theorem dot3 (r : Fin 3 → ℂ) (y1 y2 : ℂ) :
@@ -1267,7 +1268,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-      ring
+      qpoly_rfl
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
   have hMPb : ∀ x : Fin 3 → ℂ, ((1 / 2 : ℂ) • (smA1 m.field m.point m.Vh m.z).map star) *ᵥ x = ![0,
@@ -1281,7 +1282,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-      ring
+      qpoly_rfl
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
   have hML0 : ∀ x : Fin 3 → ℂ, (m.R2c.map (algebraMap ℝ ℂ)) *ᵥ x = ![0, X_Xc * x 0 + X_Yc * x 2,
@@ -1295,10 +1296,10 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-      ring
+      qpoly_rfl
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-      ring
+      qpoly_rfl
   have hML1 : ∀ x : Fin 3 → ℂ, ((1 / 2 : ℂ) • m.R2f) *ᵥ x = ![0, (1 / 2 : ℂ) * X_Xf * x 0 + (1 / 2 :
       ℂ) * X_Yf * x 2, (1 / 2 : ℂ) * X_Zf * x 0] := by
     intro x
@@ -1334,10 +1335,10 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-      ring
+      qpoly_rfl
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-      ring
+      qpoly_rfl
   have hMR3c : ∀ x : Fin 3 → ℂ, (m.R3c.map (algebraMap ℝ ℂ)) *ᵥ x = ![0, X_X3c * x 0 + X_Y3c * x 2,
       X_Z3c * x 0] := by
     intro x
@@ -1349,10 +1350,10 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-      ring
+      qpoly_rfl
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-      ring
+      qpoly_rfl
   have hMR3f : ∀ x : Fin 3 → ℂ, ((1 / 2 : ℂ) • m.R3f.map star) *ᵥ x = ![0, (1 / 2 : ℂ) * star X_X3f
       * x 0 + (1 / 2 : ℂ) * star X_Y3f * x 2, (1 / 2 : ℂ) * star X_Z3f * x 0] := by
     intro x
@@ -1364,19 +1365,19 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-      ring
+      qpoly_rfl
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, map_div₀, map_ofNat,
         -mul_eq_mul_right_iff, -mul_eq_mul_left_iff]
-      ring
+      qpoly_rfl
   have he1p : e1 (Sum.inl 0) = 1 := by simp [e1]
   have he1q : e1 (Sum.inl 1) = 0 := by simp [e1]
   have he1y : e1 (Sum.inr 0) = 0 := by simp [e1]
   have hPe0 : m.modalPhys e1 0 = (hopfRight w (-(e + s) * (e ^ 2 + ν ^ 2) / (w * c)) e ν 0) := by
-    simp only [modalPhys, he1p, he1q, he1y, hrv]; ring
+    simp only [modalPhys, he1p, he1q, he1y, hrv]; qpoly_rfl
   have hPe1 : m.modalPhys e1 1 = (hopfRight w (-(e + s) * (e ^ 2 + ν ^ 2) / (w * c)) e ν 1) := by
-    simp only [modalPhys, he1p, he1q, he1y, hrv]; ring
+    simp only [modalPhys, he1p, he1q, he1y, hrv]; qpoly_rfl
   have hPe2 : m.modalPhys e1 2 = (hopfRight w (-(e + s) * (e ^ 2 + ν ^ 2) / (w * c)) e ν 2) := by
-    simp only [modalPhys, he1p, he1q, he1y, hrv]; ring
+    simp only [modalPhys, he1p, he1q, he1y, hrv]; qpoly_rfl
   have ha1v : a1 = X_a1 := by
     simp only [a1]
     simp only [K0, Kp, Km, L0, L1, Lm1, Lm2, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
@@ -1385,7 +1386,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         Matrix.cons_val_one, Matrix.head_cons, Pi.star_apply, huv, hlv, hMSh, hMP, hMPb, hML0, hML1,
         hMLm1, hMLm2, hMR3c, hMR3f, hPe0, hPe1, hPe2]
     simp only [hX_a1]
-    ring
+    qpoly_rfl
   have hb1v : b1 = X_b1 := by
     simp only [b1]
     simp only [K0, Kp, Km, L0, L1, Lm1, Lm2, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
@@ -1394,7 +1395,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         Matrix.cons_val_one, Matrix.head_cons, Pi.star_apply, huv, hlv, hMSh, hMP, hMPb, hML0, hML1,
         hMLm1, hMLm2, hMR3c, hMR3f, hPe0, hPe1, hPe2, ha1v]
     simp only [hX_b1, hX_b1_0, hX_mKm1, hX_mKm1_0, hX_mKm1_1, hX_b1_1, hX_mKm2]
-    ring
+    qpoly_rfl
   have hC1p : C1 (Sum.inl 0) = 0 := by
     simp only [C1, S]; exact m.harmData.base.solve_one_p _
   have hC1q : C1 (Sum.inl 1) = X_C1q := by
@@ -1406,7 +1407,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         Matrix.cons_val_one, Matrix.head_cons, Pi.star_apply, huv, hlv, hMSh, hMP, hMPb, hML0, hML1,
         hMLm1, hMLm2, hMR3c, hMR3f, hPe0, hPe1, hPe2, ha1v, hb1v, hC1p]
     simp only [hX_C1q, hX_K0eq]
-    ring
+    qpoly_rfl
   have hC1y : C1 (Sum.inr 0) = X_C1y := by
     simp only [C1, S]
     rw [m.solve_y 1 _ 1 ν s hνv hsv (by norm_num)]
@@ -1416,19 +1417,19 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         Matrix.cons_val_one, Matrix.head_cons, Pi.star_apply, huv, hlv, hMSh, hMP, hMPb, hML0, hML1,
         hMLm1, hMLm2, hMR3c, hMR3f, hPe0, hPe1, hPe2, ha1v, hb1v, hC1p, hC1q]
     simp only [hX_C1y, hX_K0ey]
-    ring
+    qpoly_rfl
   have hPC10 : m.modalPhys C1 0 = X_xC10 := by
     simp only [modalPhys, hC1p, hC1q, hC1y, hrv, hpv]
     simp only [hX_xC10, hX_xC10_0, hX_xC10_1]
-    ring
+    qpoly_rfl
   have hPC11 : m.modalPhys C1 1 = X_xC11 := by
     simp only [modalPhys, hC1p, hC1q, hC1y, hrv, hpv]
     simp only [hX_xC11, hX_xC11_0, hX_xC11_1]
-    ring
+    qpoly_rfl
   have hPC12 : m.modalPhys C1 2 = X_xC12 := by
     simp only [modalPhys, hC1p, hC1q, hC1y, hrv, hpv]
     simp only [hX_xC12, hX_xC12_0, hX_xC12_1]
-    ring
+    qpoly_rfl
   have hCm1p : Cm1 (Sum.inl 0) = X_Cm1p := by
     simp only [Cm1, S]
     rw [m.solve_p (-1) _ (-2) ν hνv (by norm_num)]
@@ -1439,7 +1440,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hMLm1, hMLm2, hMR3c, hMR3f, hPe0, hPe1, hPe2, ha1v, hb1v, hC1p, hC1q, hC1y, hPC10, hPC11,
         hPC12]
     simp only [hX_Cm1p, hX_Kmep, hX_Kmep_0, hX_mKm1, hX_mKm1_0, hX_mKm1_1, hX_Kmep_1, hX_mKm2]
-    ring
+    qpoly_rfl
   have hCm1q : Cm1 (Sum.inl 1) = 0 := by
     simp only [Cm1, S]; exact m.harmData.base.solve_neg_one_q _
   have hCm1y : Cm1 (Sum.inr 0) = X_Cm1y := by
@@ -1452,19 +1453,19 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hMLm1, hMLm2, hMR3c, hMR3f, hPe0, hPe1, hPe2, ha1v, hb1v, hC1p, hC1q, hC1y, hPC10, hPC11,
         hPC12, hCm1p, hCm1q]
     simp only [hX_Cm1y, hX_Kmey, hX_Kmey_0, hX_mKm1, hX_mKm1_0, hX_mKm1_1, hX_Kmey_1, hX_mKm2]
-    ring
+    qpoly_rfl
   have hPCm10 : m.modalPhys Cm1 0 = X_xCm10 := by
     simp only [modalPhys, hCm1p, hCm1q, hCm1y, hrv, hpv]
     simp only [hX_xCm10, hX_xCm10_0, hX_xCm10_1]
-    ring
+    qpoly_rfl
   have hPCm11 : m.modalPhys Cm1 1 = X_xCm11 := by
     simp only [modalPhys, hCm1p, hCm1q, hCm1y, hrv, hpv]
     simp only [hX_xCm11, hX_xCm11_0, hX_xCm11_1]
-    ring
+    qpoly_rfl
   have hPCm12 : m.modalPhys Cm1 2 = X_xCm12 := by
     simp only [modalPhys, hCm1p, hCm1q, hCm1y, hrv, hpv]
     simp only [hX_xCm12, hX_xCm12_0, hX_xCm12_1]
-    ring
+    qpoly_rfl
   have hC3p : C3 (Sum.inl 0) = X_C3p := by
     simp only [C3, S]
     rw [m.solve_p 3 _ 2 ν hνv (by norm_num)]
@@ -1475,7 +1476,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hMLm1, hMLm2, hMR3c, hMR3f, hPe0, hPe1, hPe2, ha1v, hb1v, hC1p, hC1q, hC1y, hPC10, hPC11,
         hPC12, hCm1p, hCm1q, hCm1y, hPCm10, hPCm11, hPCm12]
     simp only [hX_C3p, hX_Kpep, hX_Kpep_0, hX_mKp1, hX_mKp1_0, hX_mKp1_1, hX_Kpep_1, hX_mKp2]
-    ring
+    qpoly_rfl
   have hC3q : C3 (Sum.inl 1) = X_C3q := by
     simp only [C3, S]
     rw [m.solve_q 3 _ 4 ν hνv (by norm_num)]
@@ -1486,7 +1487,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hMLm1, hMLm2, hMR3c, hMR3f, hPe0, hPe1, hPe2, ha1v, hb1v, hC1p, hC1q, hC1y, hPC10, hPC11,
         hPC12, hCm1p, hCm1q, hCm1y, hPCm10, hPCm11, hPCm12, hC3p]
     simp only [hX_C3q, hX_Kpeq, hX_Kpeq_0, hX_mKp1, hX_mKp1_0, hX_mKp1_1, hX_Kpeq_1, hX_mKp2]
-    ring
+    qpoly_rfl
   have hC3y : C3 (Sum.inr 0) = X_C3y := by
     simp only [C3, S]
     rw [m.solve_y 3 _ 3 ν s hνv hsv (by norm_num)]
@@ -1497,19 +1498,19 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hMLm1, hMLm2, hMR3c, hMR3f, hPe0, hPe1, hPe2, ha1v, hb1v, hC1p, hC1q, hC1y, hPC10, hPC11,
         hPC12, hCm1p, hCm1q, hCm1y, hPCm10, hPCm11, hPCm12, hC3p, hC3q]
     simp only [hX_C3y, hX_Kpey, hX_Kpey_0, hX_mKp1, hX_mKp1_0, hX_mKp1_1, hX_Kpey_1, hX_mKp2]
-    ring
+    qpoly_rfl
   have hPC30 : m.modalPhys C3 0 = X_xC30 := by
     simp only [modalPhys, hC3p, hC3q, hC3y, hrv, hpv]
     simp only [hX_xC30, hX_xC30_0, hX_xC30_1, hX_xC30_2]
-    ring
+    qpoly_rfl
   have hPC31 : m.modalPhys C3 1 = X_xC31 := by
     simp only [modalPhys, hC3p, hC3q, hC3y, hrv, hpv]
     simp only [hX_xC31, hX_xC31_0, hX_xC31_1, hX_xC31_2]
-    ring
+    qpoly_rfl
   have hPC32 : m.modalPhys C3 2 = X_xC32 := by
     simp only [modalPhys, hC3p, hC3q, hC3y, hrv, hpv]
     simp only [hX_xC32, hX_xC32_0, hX_xC32_1, hX_xC32_2]
-    ring
+    qpoly_rfl
   have ha2v : a2 = X_a2 := by
     simp only [a2]
     simp only [K0, Kp, Km, L0, L1, Lm1, Lm2, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
@@ -1520,7 +1521,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hPC12, hCm1p, hCm1q, hCm1y, hPCm10, hPCm11, hPCm12, hC3p, hC3q, hC3y, hPC30, hPC31, hPC32]
     simp only [hX_a2, hX_a2_0, hX_ma21, hX_ma21_0, hX_ma21_1, hX_ma21_2, hX_ma21_3, hX_ma21_4,
         hX_ma21_5, hX_ma21_6, hX_a2_1, hX_ma22, hX_ma22_0, hX_ma22_1, hX_ma22_2]
-    ring
+    qpoly_rfl
   have hb2v : b2 = X_b2 := by
     simp only [b2]
     simp only [K0, Kp, Km, L0, L1, Lm1, Lm2, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
@@ -1532,7 +1533,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         ha2v]
     simp only [hX_b2, hX_b2_0, hX_mb21, hX_mb21_0, hX_mb21_1, hX_mb21_2, hX_mb21_3, hX_mb21_4,
         hX_b2_1, hX_mb22, hX_mb22_0, hX_mb22_1]
-    ring
+    qpoly_rfl
   have hD1p : D1 (Sum.inl 0) = 0 := by
     simp only [D1, S]; exact m.harmData.base.solve_one_p _
   have hD1q : D1 (Sum.inl 1) = X_D1q := by
@@ -1548,7 +1549,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
     simp only [hX_D1q, hX_D1qn, hX_D1qn_0, hX_ma21, hX_ma21_0, hX_ma21_1, hX_ma21_2, hX_ma21_3,
         hX_ma21_4, hX_ma21_5, hX_ma21_6, hX_D1qn_1, hX_ma22, hX_ma22_0, hX_ma22_1, hX_ma22_2,
         hX_D1qn_2, hX_D1qn_3]
-    ring
+    qpoly_rfl
   have hD1y : D1 (Sum.inr 0) = X_D1y := by
     simp only [D1, S]
     rw [m.solve_y 1 _ 1 ν s hνv hsv (by norm_num)]
@@ -1562,19 +1563,19 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
     simp only [hX_D1y, hX_D1yn, hX_D1yn_0, hX_ma21, hX_ma21_0, hX_ma21_1, hX_ma21_2, hX_ma21_3,
         hX_ma21_4, hX_ma21_5, hX_ma21_6, hX_D1yn_1, hX_ma22, hX_ma22_0, hX_ma22_1, hX_ma22_2,
         hX_D1yn_2, hX_D1yn_3]
-    ring
+    qpoly_rfl
   have hPD10 : m.modalPhys D1 0 = X_xD10 := by
     simp only [modalPhys, hD1p, hD1q, hD1y, hrv, hpv]
     simp only [hX_xD10, hX_xD10_0, hX_xD10_1]
-    ring
+    qpoly_rfl
   have hPD11 : m.modalPhys D1 1 = X_xD11 := by
     simp only [modalPhys, hD1p, hD1q, hD1y, hrv, hpv]
     simp only [hX_xD11, hX_xD11_0, hX_xD11_1]
-    ring
+    qpoly_rfl
   have hPD12 : m.modalPhys D1 2 = X_xD12 := by
     simp only [modalPhys, hD1p, hD1q, hD1y, hrv, hpv]
     simp only [hX_xD12, hX_xD12_0, hX_xD12_1]
-    ring
+    qpoly_rfl
   have hDm1p : Dm1 (Sum.inl 0) = X_Dm1p := by
     simp only [Dm1, S]
     rw [m.solve_p (-1) _ (-2) ν hνv (by norm_num)]
@@ -1587,7 +1588,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         ha2v, hb2v, hD1p, hD1q, hD1y, hPD10, hPD11, hPD12]
     simp only [hX_Dm1p, hX_Dm1pn, hX_Dm1pn_0, hX_mb21, hX_mb21_0, hX_mb21_1, hX_mb21_2, hX_mb21_3,
         hX_mb21_4, hX_Dm1pn_1, hX_mb22, hX_mb22_0, hX_mb22_1, hX_Dm1pn_2, hX_Dm1pn_3]
-    ring
+    qpoly_rfl
   have hDm1q : Dm1 (Sum.inl 1) = 0 := by
     simp only [Dm1, S]; exact m.harmData.base.solve_neg_one_q _
   have hDm1y : Dm1 (Sum.inr 0) = X_Dm1y := by
@@ -1602,19 +1603,19 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         ha2v, hb2v, hD1p, hD1q, hD1y, hPD10, hPD11, hPD12, hDm1p, hDm1q]
     simp only [hX_Dm1y, hX_Dm1yn, hX_Dm1yn_0, hX_mb21, hX_mb21_0, hX_mb21_1, hX_mb21_2, hX_mb21_3,
         hX_mb21_4, hX_Dm1yn_1, hX_mb22, hX_mb22_0, hX_mb22_1, hX_Dm1yn_2, hX_Dm1yn_3]
-    ring
+    qpoly_rfl
   have hPDm10 : m.modalPhys Dm1 0 = X_xDm10 := by
     simp only [modalPhys, hDm1p, hDm1q, hDm1y, hrv, hpv]
     simp only [hX_xDm10, hX_xDm10_0, hX_xDm10_1]
-    ring
+    qpoly_rfl
   have hPDm11 : m.modalPhys Dm1 1 = X_xDm11 := by
     simp only [modalPhys, hDm1p, hDm1q, hDm1y, hrv, hpv]
     simp only [hX_xDm11, hX_xDm11_0, hX_xDm11_1]
-    ring
+    qpoly_rfl
   have hPDm12 : m.modalPhys Dm1 2 = X_xDm12 := by
     simp only [modalPhys, hDm1p, hDm1q, hDm1y, hrv, hpv]
     simp only [hX_xDm12, hX_xDm12_0, hX_xDm12_1]
-    ring
+    qpoly_rfl
   have hD3p : D3 (Sum.inl 0) = X_D3p := by
     simp only [D3, S]
     rw [m.solve_p 3 _ 2 ν hνv (by norm_num)]
@@ -1628,7 +1629,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hPDm12]
     simp only [hX_D3p, hX_D3pn, hX_D3pn_0, hX_md31, hX_md31_0, hX_md31_1, hX_md31_2, hX_md31_3,
         hX_md31_4, hX_D3pn_1, hX_md32, hX_md32_0, hX_md32_1, hX_D3pn_2]
-    ring
+    qpoly_rfl
   have hD3q : D3 (Sum.inl 1) = X_D3q := by
     simp only [D3, S]
     rw [m.solve_q 3 _ 4 ν hνv (by norm_num)]
@@ -1642,7 +1643,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hPDm12, hD3p]
     simp only [hX_D3q, hX_D3qn, hX_D3qn_0, hX_md31, hX_md31_0, hX_md31_1, hX_md31_2, hX_md31_3,
         hX_md31_4, hX_D3qn_1, hX_md32, hX_md32_0, hX_md32_1, hX_D3qn_2]
-    ring
+    qpoly_rfl
   have hD3y : D3 (Sum.inr 0) = X_D3y := by
     simp only [D3, S]
     rw [m.solve_y 3 _ 3 ν s hνv hsv (by norm_num)]
@@ -1656,15 +1657,15 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hPDm12, hD3p, hD3q]
     simp only [hX_D3y, hX_D3yn, hX_D3yn_0, hX_md31, hX_md31_0, hX_md31_1, hX_md31_2, hX_md31_3,
         hX_md31_4, hX_D3yn_1, hX_md32, hX_md32_0, hX_md32_1, hX_D3yn_2]
-    ring
+    qpoly_rfl
   have hPD30 : m.modalPhys D3 0 = X_xD30 := by
     simp only [modalPhys, hD3p, hD3q, hD3y, hrv, hpv]
     simp only [hX_xD30, hX_xD30_0, hX_xD30_1, hX_xD30_2]
-    ring
+    qpoly_rfl
   have hPD32 : m.modalPhys D3 2 = X_xD32 := by
     simp only [modalPhys, hD3p, hD3q, hD3y, hrv, hpv]
     simp only [hX_xD32, hX_xD32_0, hX_xD32_1, hX_xD32_2]
-    ring
+    qpoly_rfl
   have hDm3p : Dm3 (Sum.inl 0) = X_Dm3p := by
     simp only [Dm3, S]
     rw [m.solve_p (-3) _ (-4) ν hνv (by norm_num)]
@@ -1678,7 +1679,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hPDm12, hD3p, hD3q, hD3y, hPD30, hPD32]
     simp only [hX_Dm3p, hX_Dm3pn, hX_Dm3pn_0, hX_mdm31, hX_mdm31_0, hX_mdm31_1, hX_mdm31_2,
         hX_mdm31_3, hX_Dm3pn_1, hX_mdm32, hX_mdm32_0, hX_mdm32_1, hX_Dm3pn_2]
-    ring
+    qpoly_rfl
   have hDm3q : Dm3 (Sum.inl 1) = X_Dm3q := by
     simp only [Dm3, S]
     rw [m.solve_q (-3) _ (-2) ν hνv (by norm_num)]
@@ -1692,7 +1693,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hPDm12, hD3p, hD3q, hD3y, hPD30, hPD32, hDm3p]
     simp only [hX_Dm3q, hX_Dm3qn, hX_Dm3qn_0, hX_mdm31, hX_mdm31_0, hX_mdm31_1, hX_mdm31_2,
         hX_mdm31_3, hX_Dm3qn_1, hX_mdm32, hX_mdm32_0, hX_mdm32_1, hX_Dm3qn_2]
-    ring
+    qpoly_rfl
   have hDm3y : Dm3 (Sum.inr 0) = X_Dm3y := by
     simp only [Dm3, S]
     rw [m.solve_y (-3) _ (-3) ν s hνv hsv (by norm_num)]
@@ -1706,15 +1707,15 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
         hPDm12, hD3p, hD3q, hD3y, hPD30, hPD32, hDm3p, hDm3q]
     simp only [hX_Dm3y, hX_Dm3yn, hX_Dm3yn_0, hX_mdm31, hX_mdm31_0, hX_mdm31_1, hX_mdm31_2,
         hX_mdm31_3, hX_Dm3yn_1, hX_mdm32, hX_mdm32_0, hX_mdm32_1, hX_Dm3yn_2]
-    ring
+    qpoly_rfl
   have hPDm30 : m.modalPhys Dm3 0 = X_xDm30 := by
     simp only [modalPhys, hDm3p, hDm3q, hDm3y, hrv, hpv]
     simp only [hX_xDm30, hX_xDm30_0, hX_xDm30_1, hX_xDm30_2]
-    ring
+    qpoly_rfl
   have hPDm32 : m.modalPhys Dm3 2 = X_xDm32 := by
     simp only [modalPhys, hDm3p, hDm3q, hDm3y, hrv, hpv]
     simp only [hX_xDm32, hX_xDm32_0, hX_xDm32_1, hX_xDm32_2]
-    ring
+    qpoly_rfl
   have ha3v : a3 = X_a3 := by
     simp only [a3]
     simp only [K0, Kp, Km, L0, L1, Lm1, Lm2, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
@@ -1728,7 +1729,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
     simp only [hX_a3, hX_a3_0, hX_ma31, hX_ma31_0, hX_ma31_1, hX_ma31_2, hX_ma31_3, hX_ma31_4,
         hX_ma31_5, hX_ma31_6, hX_ma31_7, hX_ma31_8, hX_ma31_9, hX_ma31_10, hX_ma31_11, hX_ma31_12,
         hX_a3_1, hX_ma32, hX_ma32_0, hX_ma32_1, hX_ma32_2, hX_ma32_3, hX_ma32_4, hX_ma32_5]
-    ring
+    qpoly_rfl
   have hb3v : b3 = X_b3 := by
     simp only [b3]
     simp only [K0, Kp, Km, L0, L1, Lm1, Lm2, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
@@ -1742,7 +1743,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
     simp only [hX_b3, hX_b3_0, hX_mb31, hX_mb31_0, hX_mb31_1, hX_mb31_2, hX_mb31_3, hX_mb31_4,
         hX_mb31_5, hX_mb31_6, hX_mb31_7, hX_mb31_8, hX_mb31_9, hX_mb31_10, hX_mb31_11, hX_mb31_12,
         hX_b3_1, hX_mb32, hX_mb32_0, hX_mb32_1, hX_mb32_2, hX_mb32_3, hX_mb32_4, hX_mb32_5]
-    ring
+    qpoly_rfl
   rw [ha1v, hb1v, ha2v, hb2v, ha3v, hb3v]
   have hD : qHD w c e s ν ≠ 0 := by
     have := fS1_ne s hν0; have := fS4_ne s hν0; have := fS9_ne s hν0
@@ -1756,7 +1757,7 @@ in the reduced variables of `response_closed` and the curvatures of `R3f_closed`
   rw [Complex.ofReal_re] at hre
   rw [← hre, hX_H, hX_H_1, hX_H_3, hX_T1, hX_T2, hX_T3, hX_T4]
   simp [Complex.sq_norm, Complex.normSq_apply]
-  ring
+  qpoly_rfl
 
 end Loaded
 

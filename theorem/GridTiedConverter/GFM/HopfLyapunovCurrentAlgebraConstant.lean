@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.GridTiedConverter.GFM.HopfLyapunovCurrentAlgebraBase
 
 /-! # Sub- and supercritical Hopf points of the VSM on a line, part `AlgebraConstant`
@@ -95,7 +96,7 @@ open powerlib.NormalForm.LyapunovCoefficient
       bautinFormQ d σ w κ + κ * σ * (κ * σ + 2 * (d + σ) * ω ^ 2) * bautinCorr d σ w κ) := by
   rw [h2]
   unfold projZ bautinFormQ bautinCorr
-  linear_combination (norm := ring_nf) (-1152 * a ^ (4:ℕ) *
+  linear_combination (norm := qpoly_rfl) (-1152 * a ^ (4:ℕ) *
       d ^ (8:ℕ) * σ ^ (2:ℕ) * w ^ (4:ℕ) * ω ^ (10:ℕ) + 1152 * a ^ (4:ℕ) * d ^ (8:ℕ) * σ ^ (2:ℕ) *
       w ^ (2:ℕ) * ω ^ (12:ℕ) + 2880 * a ^ (4:ℕ) * d ^ (7:ℕ) * σ ^ (5:ℕ) * w ^ (2:ℕ) * ω ^ (10:ℕ) -
       1440 * a ^ (4:ℕ) * d ^ (7:ℕ) * σ ^ (5:ℕ) * w ^ (2:ℕ) * ω ^ (8:ℕ) * κ - 12672 * a ^ (4:ℕ) *

@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.ThreeStateFourthOrder
 
 /-! # The general three-state core: the fourth-order harmonics in closed form
@@ -116,10 +117,10 @@ set_option maxHeartbeats 16000000 in
   funext i; rcases i with k | k
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
-      Sum.map_inr, id_eq, r0, r1] <;> ring
+      Sum.map_inr, id_eq, r0, r1] <;> qpoly_rfl
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
-      Sum.map_inr, id_eq, r0, r1]; ring
+      Sum.map_inr, id_eq, r0, r1]; qpoly_rfl
 
 set_option maxHeartbeats 16000000 in
 @[tmio T, powerlib_foundation] private theorem c3_p5 (hAs : D.As = !![l])
@@ -193,10 +194,10 @@ set_option maxHeartbeats 16000000 in
   funext i; rcases i with k | k
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
-      Sum.map_inr, id_eq, r0, r1] <;> ring
+      Sum.map_inr, id_eq, r0, r1] <;> qpoly_rfl
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
-      Sum.map_inr, id_eq, r0, r1]; ring
+      Sum.map_inr, id_eq, r0, r1]; qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -784,10 +785,10 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
   funext i; rcases i with k | k
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
-      Sum.map_inr, id_eq, r0, r1] <;> ring
+      Sum.map_inr, id_eq, r0, r1] <;> qpoly_rfl
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
-      Sum.map_inr, id_eq, r0, r1]; ring
+      Sum.map_inr, id_eq, r0, r1]; qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -1351,10 +1352,10 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
       Sum.map_inr, id_eq, r0, r1]
-    ring
+    qpoly_rfl
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
-      Sum.map_inr, id_eq, r0, r1]; ring
+      Sum.map_inr, id_eq, r0, r1]; qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -2029,10 +2030,10 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
       Sum.map_inr, id_eq, r0, r1]
-    ring
+    qpoly_rfl
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
-      Sum.map_inr, id_eq, r0, r1]; ring
+      Sum.map_inr, id_eq, r0, r1]; qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -2813,10 +2814,10 @@ mode and real modal data, grouped by the products of the inverse frequencies `(j
   funext i; rcases i with k | k
   · fin_cases k <;> simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
-      Sum.map_inr, id_eq, r0, r1] <;> ring
+      Sum.map_inr, id_eq, r0, r1] <;> qpoly_rfl
   · fin_cases k; simp [mulVec3, c0, cj, a1_eq, b1_eq, star_mul', star_div₀, star_ci, star_rs,
       star_ofNat, star_neg, star_pow, swapPQ, hC, hP, star_Am hP, hC', hP', hM', Sum.map_inl,
-      Sum.map_inr, id_eq, r0, r1]; ring
+      Sum.map_inr, id_eq, r0, r1]; qpoly_rfl
 
 end Recursion
 

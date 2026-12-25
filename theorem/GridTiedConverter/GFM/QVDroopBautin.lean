@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.GridTiedConverter.GFM.QVDroopHopf
 import theorem.Dynamics.CenterReductionBautin
 import theorem.Dynamics.CenterManifoldChart
@@ -212,7 +213,7 @@ variable {μ : ℝ}
 @[tmio M, powerlib_domain] theorem bpath_zsq (hμ : 0 < μ) :
     (bpath μ).q.zsq = 80 * μ ^ 2 / (2 + 5 * μ) ^ 2 := by
   have h : (2 + 5 * μ) ≠ 0 := by positivity
-  simp only [zsq, bpath]; field_simp; ring
+  simp only [zsq, bpath]; field_simp; qpoly_rfl
 
 /-- **The Jacobian data are fixed along the path**: `P_δ = 1/2`, `n_q P_E = 2/5`, `Q_δ = −1`,
 `K = 6/5`. Static evidence on the model. -/
@@ -223,7 +224,7 @@ variable {μ : ℝ}
   have hμ0 : μ ≠ 0 := hμ.ne'
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
     simp only [Pδ, PE, Qδ, QE, gain, bpath_zsq hμ, Real.sin_zero, Real.cos_zero] <;>
-    simp only [bpath] <;> field_simp <;> ring
+    simp only [bpath] <;> field_simp <;> qpoly_rfl
 
 
 /-- The selected point is balanced (`P = P_ref`, `Q = Q_f*`). Static evidence on the model. -/
@@ -232,7 +233,7 @@ variable {μ : ℝ}
   have h : (2 + 5 * μ) ≠ 0 := by positivity
   have hμ0 : μ ≠ 0 := hμ.ne'
   refine ⟨?_, ?_⟩ <;> simp only [P_eq, Q_eq, bpath_zsq hμ, Real.sin_zero, Real.cos_zero] <;>
-    simp only [bpath] <;> field_simp <;> ring
+    simp only [bpath] <;> field_simp <;> qpoly_rfl
 
 /-- The Jacobian along the path. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem bpath_jacobian (hμ : 0 < μ) :
@@ -1395,7 +1396,7 @@ model. -/
 /-- The linear part `lin2 = −y₀ − y₁` of `Q_f` is `O(‖y‖)`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem lin2_isBigO :
     (fun y : State 2 => lin2 y) =O[𝓝 0] fun y => ‖y‖ ^ 1 :=
-  (isBigO_linear_two (-1) (-1)).congr_left fun y => by simp only [lin2]; ring
+  (isBigO_linear_two (-1) (-1)).congr_left fun y => by simp only [lin2]; qpoly_rfl
 
 section Pieces
 
@@ -1458,7 +1459,7 @@ model. -/
     cosLow (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) (pv (aL4 μ) y) = pv (low2L μ) y := by
   simp only [cosLow, lin0, pv, aL2, aL3, aL4, low2L, low2L4, low2L5, poly3_cons, poly3_nil,
     List.cons_append, List.nil_append]
-  ring
+  qpoly_rfl
 
 /-- The weight-five truncation of `sin x₀ − x₀` in the monomials of `y`. Static evidence on the
 model. -/
@@ -1466,7 +1467,7 @@ model. -/
     sinLow (lin0 y) (pv (aL2 μ) y) (pv (aL3 μ) y) = pv (low3L μ) y := by
   simp only [sinLow, lin0, pv, aL2, aL3, low3L, low3L4, low3L5, poly3_cons, poly3_nil,
     List.cons_append, List.nil_append]
-  ring
+  qpoly_rfl
 
 /-- The weight-five truncation of `(cos x₀ − 1) x₂` in the monomials of `y`. Static evidence on
 the model. -/
@@ -1475,7 +1476,7 @@ the model. -/
       pv (lowCL μ) y := by
   simp only [cosMulLow, lin0, lin2, pv, aL2, aL3, cL2, cL3, lowCL, lowCL4, lowCL5, poly3_cons,
     poly3_nil, List.cons_append, List.nil_append]
-  ring
+  qpoly_rfl
 
 /-- The weight-five truncation of `sin x₀ · x₂` in the monomials of `y`. Static evidence on the
 model. -/
@@ -1484,14 +1485,14 @@ model. -/
       (pv (cL3 μ) y) (pv (cL4 μ) y) = pv (lowSL μ) y := by
   simp only [sinMulLow, lin0, lin2, pv, aL2, aL3, aL4, cL2, cL3, cL4, lowSL, lowSL4, lowSL5,
     poly3_cons, poly3_nil, List.cons_append, List.nil_append]
-  ring
+  qpoly_rfl
 
 /-- The weight-five truncation of `x₂²` in the monomials of `y`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem lowQ_eq (μ : ℝ) (y : State 2) :
     sqLow (lin2 y) (pv (cL2 μ) y) (pv (cL3 μ) y) (pv (cL4 μ) y) = pv (lowQL μ) y := by
   simp only [sqLow, lin2, pv, cL2, cL3, cL4, lowQL, lowQL4, lowQL5, poly3_cons, poly3_nil,
     List.cons_append, List.nil_append]
-  ring
+  qpoly_rfl
 
 /-- **`cos x₀ − 1` on the manifold minus its weight-five truncation is `O(‖y‖⁶)`**
 (`Dynamics.cos_sub_cosLow_isBigO`). Static evidence on the model. -/
@@ -1549,7 +1550,7 @@ def F2low (μ : ℝ) (y : State 2) : ℝ :=
     ((fC_sub_low μ).const_mul_left μ)).sub ((fS_sub_low μ).const_mul_left (μ / 2))
   refine (h.const_mul_left (-(122 / 85))).congr_left fun y => ?_
   simp only [F1v, F1low]
-  ring
+  qpoly_rfl
 
 /-- `F₂ − F₂ˡᵒʷ = O(‖y‖⁶)`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem F2_sub_low (μ : ℝ) :
@@ -1559,7 +1560,7 @@ def F2low (μ : ℝ) (y : State 2) : ℝ :=
     (((fC_sub_low μ).const_mul_left (μ / 2)).add ((fS_sub_low μ).const_mul_left μ))
   refine h.congr_left fun y => ?_
   simp only [F2v, F2low]
-  ring
+  qpoly_rfl
 
 /-- The jet of the first chart coordinate. -/
 def cF (μ : ℝ) : List (ℝ × ℕ × ℕ × ℕ) := cF2 μ ++ cF3 μ ++ cF4 μ ++ cF5 μ
@@ -1574,7 +1575,7 @@ the model. -/
   simp only [F1low, F2low, pv, cF, cF2, cF3, cF4, cF5, low2L, low2L4, low2L5, low3L, low3L4,
     low3L5, lowCL, lowCL4, lowCL5, lowSL, lowSL4, lowSL5, lowQL, lowQL4, lowQL5, poly3_cons,
     poly3_nil, List.cons_append, List.nil_append]
-  ring
+  qpoly_rfl
 
 /-- The jet of the second chart coordinate from the truncated nonlinearities. Static evidence on
 the model. -/
@@ -1583,7 +1584,7 @@ the model. -/
   simp only [F1low, F2low, pv, cG, cG2, cG3, cG4, cG5, low2L, low2L4, low2L5, low3L, low3L4,
     low3L5, lowCL, lowCL4, lowCL5, lowSL, lowSL4, lowSL5, lowQL, lowQL4, lowQL5, poly3_cons,
     poly3_nil, List.cons_append, List.nil_append]
-  ring
+  qpoly_rfl
 
 /-- **The first chart coordinate has the jet `cF`**: `G₀ − cF = O(‖y‖⁶)`. Static evidence on the
 model. -/
@@ -1592,7 +1593,7 @@ model. -/
   refine (((F1_sub_low μ).const_mul_left (3145 / 44218)).sub
     ((F2_sub_low μ).const_mul_left (1626 / 22109))).congr_left fun y => ?_
   rw [(G_eq hμ y).1, cF_eq]
-  ring
+  qpoly_rfl
 
 /-- **The second chart coordinate has the jet `cG`**: `G₁ − cG = O(‖y‖⁶)`. Static evidence on the
 model. -/
@@ -1601,7 +1602,7 @@ model. -/
   refine (((F1_sub_low μ).const_mul_left (-17595 / 44218)).sub
     ((F2_sub_low μ).const_mul_left (2854 / 22109))).congr_left fun y => ?_
   rw [(G_eq hμ y).2, cG_eq]
-  ring
+  qpoly_rfl
 
 /-- The tails of the jet: `G − J₃ = O(‖y‖⁴)` and `G − J₄ = O(‖y‖⁵)` in both coordinates
 (`Degenerate.isBigO_sub_poly3_trunc`). Static evidence on the model. -/
@@ -1637,7 +1638,7 @@ def F1low4 (μ : ℝ) (y : State 2) : ℝ :=
       (-(122 / 85)))
   refine ((isBigO_norm_pow_of_le (F1_sub_low μ) (by norm_num)).add h5).congr_left fun y => ?_
   simp only [F1low, F1low4, low2L, low3L, lowCL, lowSL, lowQL, pv, poly3_append]
-  ring
+  qpoly_rfl
 
 /-- The `w`-component of the invariance defect over `y`. -/
 def dcomp (μ : ℝ) (y : State 2) : ℝ :=
@@ -1653,7 +1654,7 @@ def dcomp (μ : ℝ) (y : State 2) : ℝ :=
   simp only [dpoly3_cons, dpoly3_nil, poly3_cons, poly3_nil, hL, hL2, hL3, hL4, cF2, cF3, cF4,
     cG2, cG3, cG4, F1low4, lowQL4, low2L4, low3L4, lowCL4, lowSL4, highD, pv, List.cons_append,
     List.nil_append]
-  ring
+  qpoly_rfl
 
 /-- **The invariance defect at a chart point** is `d(y) w`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem defect_eq (hμ : 0 < μ) (y : State 2) :
@@ -1970,28 +1971,28 @@ def jet (μ : ℝ) : Jet5 where
     * μ + 27460 / 66327 * μ ^ 2) := by
   simp only [PlanarFocus.Jet.c30]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `c21` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_c21 (μ : ℝ) : (jet μ).c21 1 = (74294 / 110545 - 961 / 22109 *
     μ + 3070 / 22109 * μ ^ 2) := by
   simp only [PlanarFocus.Jet.c21]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `c12` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_c12 (μ : ℝ) : (jet μ).c12 1 = (448 / 22109 + 8147 / 22109 * μ
     + 11200 / 22109 * μ ^ 2) := by
   simp only [PlanarFocus.Jet.c12]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `c03` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_c03 (μ : ℝ) : (jet μ).c03 1 = (99922 / 331635 - 53857 / 66327
     * μ - 13190 / 66327 * μ ^ 2) := by
   simp only [PlanarFocus.Jet.c03]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `d40` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_d40 (μ : ℝ) : (jet μ).d40 1 = (-35129594201449 /
@@ -1999,7 +2000,7 @@ def jet (μ : ℝ) : Jet5 where
     188327402145 / 823152471604 * μ ^ 3 - 3187655745075 / 21401964261704 * μ ^ 4) := by
   simp only [PlanarFocus.Jet.d40]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `d31` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_d31 (μ : ℝ) : (jet μ).d31 1 = (50526344733689 /
@@ -2007,7 +2008,7 @@ def jet (μ : ℝ) : Jet5 where
     2 - 7081879495945 / 85607857046816 * μ ^ 3 - 94133850075 / 411576235802 * μ ^ 4) := by
   simp only [PlanarFocus.Jet.d31]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `d22` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_d22 (μ : ℝ) : (jet μ).d22 1 = (48227827985473 /
@@ -2015,7 +2016,7 @@ def jet (μ : ℝ) : Jet5 where
     35588728549495 / 42803928523408 * μ ^ 3 - 7180992417275 / 21401964261704 * μ ^ 4) := by
   simp only [PlanarFocus.Jet.d22]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `d13` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_d13 (μ : ℝ) : (jet μ).d13 1 = (-6533458794751 /
@@ -2023,7 +2024,7 @@ def jet (μ : ℝ) : Jet5 where
     29325637738975 / 85607857046816 * μ ^ 3 - 4301997369625 / 10700982130852 * μ ^ 4) := by
   simp only [PlanarFocus.Jet.d13]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `l1` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_l1 (μ : ℝ) : (jet μ).l1 1 = (405175969 / 6050127850 -
@@ -2031,7 +2032,7 @@ def jet (μ : ℝ) : Jet5 where
     114029875 / 484010228 * μ ^ 4) := by
   simp only [PlanarFocus.Jet.l1]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `r50` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r50 (μ : ℝ) : (jet μ).r50 1 = (4805556650086653013046110607 /
@@ -2043,7 +2044,7 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r50]
   rw [jv_c30, jv_c21, jv_d40, jv_d31]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `r41` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r41 (μ : ℝ) : (jet μ).r41 1 = (-77529060215994058850546467771
@@ -2057,7 +2058,7 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r41]
   rw [jv_c30, jv_c21, jv_c12, jv_d40, jv_d31, jv_d22]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `r32` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r32 (μ : ℝ) : (jet μ).r32 1 = (-53378739025330915483274307209
@@ -2070,7 +2071,7 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r32]
   rw [jv_c30, jv_c21, jv_c12, jv_c03, jv_d40, jv_d31, jv_d22, jv_d13]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `r23` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r23 (μ : ℝ) : (jet μ).r23 1 = (-2963903756163903674371385197 /
@@ -2083,7 +2084,7 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r23]
   rw [jv_c30, jv_c21, jv_c12, jv_c03, jv_d31, jv_d22, jv_d13]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `r14` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r14 (μ : ℝ) : (jet μ).r14 1 = (7443434868512875450179988769 /
@@ -2095,7 +2096,7 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r14]
   rw [jv_c21, jv_c12, jv_c03, jv_d22, jv_d13]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `r05` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r05 (μ : ℝ) : (jet μ).r05 1 = (402396681892951581168668519 /
@@ -2108,7 +2109,7 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r05]
   rw [jv_c12, jv_c03, jv_d13]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `e50` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_e50 (μ : ℝ) : (jet μ).e50 1 = (-52782754694177314418966965141
@@ -2121,7 +2122,7 @@ def jet (μ : ℝ) : Jet5 where
     2483276760367915359157456224 * μ ^ 6) := by
   simp only [PlanarFocus.Jet5.e50]
   rw [jv_r41, jv_r23, jv_r05]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `e41` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_e41 (μ : ℝ) : (jet μ).e41 1 = (-4805556650086653013046110607 /
@@ -2132,7 +2133,7 @@ def jet (μ : ℝ) : Jet5 where
     * μ ^ 5 - 26843334040443151051077125 / 3311035680490553812209941632 * μ ^ 6) := by
   simp only [PlanarFocus.Jet5.e41]
   rw [jv_r50]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `e32` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_e32 (μ : ℝ) : (jet μ).e32 1 = (-3915824102863049442899427799 /
@@ -2143,7 +2144,7 @@ def jet (μ : ℝ) : Jet5 where
     * μ ^ 5 + 2092482232560906772049014375 / 2483276760367915359157456224 * μ ^ 6) := by
   simp only [PlanarFocus.Jet5.e32]
   rw [jv_r23, jv_r05]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `e23` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_e23 (μ : ℝ) : (jet μ).e23 1 = (14934285824637691378905422353 /
@@ -2155,7 +2156,7 @@ def jet (μ : ℝ) : Jet5 where
     * μ ^ 6) := by
   simp only [PlanarFocus.Jet5.e23]
   rw [jv_r50, jv_r32]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `e14` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_e14 (μ : ℝ) : (jet μ).e14 1 = (402396681892951581168668519 /
@@ -2167,7 +2168,7 @@ def jet (μ : ℝ) : Jet5 where
     μ ^ 6) := by
   simp only [PlanarFocus.Jet5.e14]
   rw [jv_r05]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `e05` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_e05 (μ : ℝ) : (jet μ).e05 1 = (7538267043736756407270878399 /
@@ -2179,7 +2180,7 @@ def jet (μ : ℝ) : Jet5 where
     9933107041471661436629824896 * μ ^ 6) := by
   simp only [PlanarFocus.Jet5.e05]
   rw [jv_r50, jv_r32, jv_r14]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `r60` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r60 (μ : ℝ) : (jet μ).r60 1 =
@@ -2198,7 +2199,7 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r60]
   rw [jv_c30, jv_c21, jv_d40, jv_d31, jv_e50, jv_e41]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `r42` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r42 (μ : ℝ) : (jet μ).r42 1 =
@@ -2218,7 +2219,7 @@ def jet (μ : ℝ) : Jet5 where
   rw [jv_c30, jv_c21, jv_c12, jv_c03, jv_d40, jv_d31, jv_d22, jv_d13, jv_e50, jv_e41, jv_e32,
     jv_e23]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `r24` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r24 (μ : ℝ) : (jet μ).r24 1 =
@@ -2237,7 +2238,7 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r24]
   rw [jv_c30, jv_c21, jv_c12, jv_c03, jv_d31, jv_d22, jv_d13, jv_e32, jv_e23, jv_e14, jv_e05]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `r06` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_r06 (μ : ℝ) : (jet μ).r06 1 =
@@ -2256,7 +2257,7 @@ def jet (μ : ℝ) : Jet5 where
   simp only [PlanarFocus.Jet5.r06]
   rw [jv_c12, jv_c03, jv_d13, jv_e14, jv_e05]
   simp only [jet]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `k6` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_k6 (μ : ℝ) : (jet μ).k6 1 = (-56505351333715821271317529568059
@@ -2271,7 +2272,7 @@ def jet (μ : ℝ) : Jet5 where
     26529580680931508684825415448034304 * μ ^ 8) := by
   simp only [PlanarFocus.Jet5.k6]
   rw [jv_r60, jv_r42, jv_r24, jv_r06]
-  ring
+  qpoly_rfl
 
 /-- The Lyapunov chain of the jet: `l2` at `ω = 1`. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jv_l2 (μ : ℝ) : (jet μ).l2 1 = (-56505351333715821271317529568059
@@ -2286,7 +2287,7 @@ def jet (μ : ℝ) : Jet5 where
     13264790340465754342412707724017152 * μ ^ 8) := by
   simp only [PlanarFocus.Jet5.l2]
   rw [jv_k6]
-  ring
+  qpoly_rfl
 
 /-! ## The Bautin point of the path -/
 
@@ -2299,7 +2300,7 @@ def bautinQuartic (μ : ℝ) : ℝ :=
 /-- `l₁(J) = −𝔔(μ)/96802045600` along the path. Static evidence on the model. -/
 @[tmio M, powerlib_domain] theorem jet_l1 (μ : ℝ) :
     (jet μ).l1 1 = -bautinQuartic μ / 96802045600 := by
-  rw [jv_l1, bautinQuartic]; ring
+  rw [jv_l1, bautinQuartic]; qpoly_rfl
 
 /-- The integer numerator of `l₂(J)` (coefficients from the constant term up). -/
 def l2Num : List ℤ := [-1323581349640959397459341812602214016,
@@ -2316,7 +2317,7 @@ model. -/
   rw [jv_l2]
   simp only [l2Num, zeval]
   push_cast
-  ring
+  qpoly_rfl
 
 /-- **`l₂ > 0` on `[11/100, 12/100)`** (a Möbius sign certificate, `decide +kernel`). Static
 evidence on the model. -/
@@ -2378,7 +2379,7 @@ on the model. -/
     show (bpath μ).q.ωq = 1 from rfl, show (bpath μ).q.M = 85 / 122 from rfl,
     show (bpath μ).q.D = 10 / 61 from rfl, show (bpath μ).q.nq = μ from rfl, div_one]
   simp only [hopfNum, hopfNum1, hopfNum2, hopfNum3, bautinQuartic]
-  ring
+  qpoly_rfl
 
 end Bautin
 

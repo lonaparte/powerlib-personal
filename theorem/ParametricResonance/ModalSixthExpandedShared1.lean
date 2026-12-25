@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.ModalSixthOrder
 
 /-! # Block cores at sixth order: the c₅(1) contributions shared by `a₆` and `b₆`, part 1
@@ -1133,7 +1134,7 @@ omit [DecidableEq Y] in
     Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg, dotProduct_add,
     dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1, pathSq, path2, pathW,
     List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -2359,7 +2360,7 @@ is `u ⬝ᵥ (solveR ν R 1 t)_Y` for the term `t = C *ᵥ resC4p1 ν R C P M` o
     Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg, dotProduct_add,
     dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1, pathSq, path2, pathW,
     List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -3301,7 +3302,7 @@ omit [DecidableEq Y] in
     Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg, dotProduct_add,
     dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1, pathSq, path2, pathW,
     List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -4389,7 +4390,7 @@ is `u ⬝ᵥ (solveR ν R 1 t)_Y` for the term `t = P *ᵥ resC4m1 ν R C P M` o
     Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg, dotProduct_add,
     dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1, pathSq, path2, pathW,
     List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -5578,7 +5579,7 @@ omit [DecidableEq Y] in
     Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg, dotProduct_add,
     dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1, pathSq, path2, pathW,
     List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -6924,6 +6925,6 @@ is `u ⬝ᵥ (solveR ν R 1 t)_Y` for the term `t = M *ᵥ resC4p3 ν R C P M` o
     Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg, dotProduct_add,
     dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1, pathSq, path2, pathW,
     List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-  ring
+  qpoly_rfl
 
 end powerlib.ParametricResonance.ModalSixthExpandedShared1

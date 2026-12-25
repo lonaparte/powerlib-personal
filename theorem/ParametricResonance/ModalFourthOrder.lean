@@ -1,3 +1,4 @@
+import theorem.Dynamics.QPolyIdentity
 import theorem.ParametricResonance.ModalThirdOrder
 import theorem.ParametricResonance.FourthOrderIdentification
 import theorem.ParametricResonance.AllOrdersIdentification
@@ -1263,11 +1264,11 @@ real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hP, hM, swap_ip, swap_iq, star_path1 hR hP hP, star_path1 hR hP hM,
       star_path1 hR hM hP,
-      star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+      star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> qpoly_rfl
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hP, hM, swap_ip, swap_iq, star_path1 hR hP hP, star_path1 hR hP hM,
       star_path1 hR hM hP,
-      star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+      star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> qpoly_rfl
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -1314,7 +1315,7 @@ real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star
       star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
       star_path1 hR hC hM,
       star_path1 hR hP hC, star_path1 hR hP hP, star_path1 hR hP hM, star_path1 hR hM hC,
-      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> qpoly_rfl
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -1362,7 +1363,7 @@ real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star
       star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
       star_path1 hR hC hM,
       star_path1 hR hP hC, star_path1 hR hP hP, star_path1 hR hP hM, star_path1 hR hM hC,
-      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> qpoly_rfl
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
       star_path1 hR hC hM,
@@ -1418,12 +1419,12 @@ real data and any family of resolvents with `conj R(m) = R(−m)` (`res_map_star
       star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
       star_path1 hR hC hM,
       star_path1 hR hP hC, star_path1 hR hP hP, star_path1 hR hP hM, star_path1 hR hM hC,
-      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> qpoly_rfl
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, hC, hP, hM, swap_ip, swap_iq, star_path1 hR hC hC, star_path1 hR hC hP,
       star_path1 hR hC hM,
       star_path1 hR hP hC, star_path1 hR hP hP, star_path1 hR hP hM, star_path1 hR hM hC,
-      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> ring
+      star_path1 hR hM hP, star_path1 hR hM hM, r0, r1, Int.reduceNeg, neg_neg] <;> qpoly_rfl
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -1616,7 +1617,7 @@ set_option maxHeartbeats 8000000 in
     Matrix.head_cons, Pi.add_apply, Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul,
     Matrix.mulVec_neg, dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg,
     smul_eq_mul, resA4, path1, pathSq, path2, pathW, List.foldr_cons, List.foldr_nil]
-  ring
+  qpoly_rfl
 
 set_option maxHeartbeats 8000000 in
 @[tmio T, powerlib_foundation] private theorem b4_eq
@@ -1630,7 +1631,7 @@ set_option maxHeartbeats 8000000 in
     Matrix.head_cons, Pi.add_apply, Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul,
     Matrix.mulVec_neg, dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg,
     smul_eq_mul, resB4, path1, pathSq, path2, pathW, List.foldr_cons, List.foldr_nil]
-  ring
+  qpoly_rfl
 
 end Recursion
 
