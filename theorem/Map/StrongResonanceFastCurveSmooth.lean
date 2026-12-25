@@ -55,7 +55,10 @@ Scope.
   is needed: in `resonance14_fast_curve_no_slope` (`F`, `U` of class `C¹`, remainder `0`, all
   hypotheses of the first part hold) `φ r = −r sin log r` is `C¹` on `(0, ε)` but `φ'` has no
   limit at `0⁺`, so `φ` has no `C¹` extension to `[0, ε)`.
-* Not proved: `Cᵏ` regularity of `φ` for `k ≥ 2`.
+* `Cⁿ` regularity in the rectified class: `theorem/Map/StrongResonanceFastCurveHigher.lean`;
+  `C²` up to `0` for a general remainder (`F` of class `C⁶`):
+  `theorem/Map/StrongResonanceFastCurveGeneralC2.lean`. Not proved: `Cᵏ`, `k ≥ 3`, for a general
+  remainder.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: wave-16 brief J2, items 1 (`C¹` on `(0, r₁)` by the derivative cocycle) and 2 (the
