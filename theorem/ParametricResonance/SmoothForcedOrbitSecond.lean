@@ -35,7 +35,7 @@ On the boundary `|λ₁| = |g/2|`, `Re λ₁ < 0`: `Δ > 0` gives all Floquet mu
 circle and a locally exponentially stable nonlinear orbit, `Δ < 0` Floquet instability and an
 unstable nonlinear orbit, for all small `ε > 0` (`smooth_orbit_boundary_floquet`,
 `smooth_orbit_boundary`). The estimates are the second-order Taylor bound
-`ForcedOrbit.taylor_two` along lines (no symmetry of the second derivative is used) and the
+`ForcedOrbit.exists_taylor_ball` along lines (no symmetry of the second derivative is used) and the
 quadratic remainder of the field around the orbit (`smooth_orbit_L0`).
 
 Model boundary.
@@ -92,7 +92,7 @@ open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
 open ForcedOrbit (jacX matX matX_mulVec smDx smM1 smMwV smB smN smJ smJV smDu smA1 smooth_estimates
   smooth_link harm norm_prod_zero continuous_toMatrix exists_minv_of_modal exists_lipschitz_ball
-  quad_remainder taylor_two smN_rhs)
+  quad_remainder exists_taylor_ball smN_rhs)
 open BlockAveraging (expS physJ physLeft physRight)
 open TwoToOne (modReal)
 open Transform (complexSymm)
@@ -147,17 +147,15 @@ second-order Taylor bound of a `C³` field. -/
     ∃ r L, 0 < r ∧ 0 ≤ L ∧ ∀ ε t, ‖ε • smK z Vh ω t‖ ≤ r →
       ‖smN F q0 Vh ω A0' ε t (ε • harm z ω t) - ε ^ 2 • smH2 F q0 Vh ω A0' z t‖ ≤
         L * ‖ε • smK z Vh ω t‖ ^ 3 := by
-  obtain ⟨r1, L1, hr1, hL1, hd1, -⟩ := exists_lipschitz_ball (hF.of_le (by norm_num))
-  have hF1 : ContDiffAt ℝ 2 (fderiv ℝ F) q0 := hF.fderiv_right (m := 2) (by norm_num)
-  obtain ⟨r2, L2, hr2, hL2, hd2, hl2⟩ := exists_lipschitz_ball hF1
-  refine ⟨min r1 r2, L2, lt_min hr1 hr2, hL2, fun ε t hk => ?_⟩
-  have hsub1 : closedBall q0 (min r1 r2) ⊆ closedBall q0 r1 :=
-    closedBall_subset_closedBall (min_le_left _ _)
-  have hsub2 : closedBall q0 (min r1 r2) ⊆ closedBall q0 r2 :=
-    closedBall_subset_closedBall (min_le_right _ _)
-  have ht := taylor_two hL2 (fun q hq => hd1 q (hsub1 hq)) (fun q hq => hd2 q (hsub2 hq))
-    (fun q hq => hl2 q (hsub2 hq) q0 (mem_closedBall_self hr2.le)) hk
+  obtain ⟨r, L, hr, hL, hT⟩ := exists_taylor_ball (d := 2) hF
+  refine ⟨r, L, hr, hL, fun ε t hk => ?_⟩
   set D2 := fderiv ℝ (fderiv ℝ F) q0 with hD2
+  have ht : ‖F (q0 + ε • smK z Vh ω t) - F q0 - fderiv ℝ F q0 (ε • smK z Vh ω t) -
+      (1 / 2 : ℝ) • D2 (ε • smK z Vh ω t) (ε • smK z Vh ω t)‖ ≤ L * ‖ε • smK z Vh ω t‖ ^ 3 := by
+    convert hT _ hk using 2
+    simp [Finset.sum_range_succ, iteratedFDeriv_succ_apply_right, Fin.init, Nat.factorial,
+      hD2]
+    abel
   have hq : q0 + ε • smK z Vh ω t =
       ((q0.1 + ε • harm z ω t, q0.2 + ε * (Vh * Real.cos (ω * t))) : (X → ℝ) × ℝ) := by
     ext <;> simp [smK]
@@ -188,18 +186,16 @@ field: `J_ε(t, ε y₁) − A − ε(D_x y₁ + D_u) − ε² B₂` is the seco
         L * ‖ε • smK z Vh ω t‖ ^ 3 := by
   have hJ3 : ContDiffAt ℝ 3 (jacX F) q0 :=
     (hF.fderiv_right (m := 3) (by norm_num)).clm_comp contDiffAt_const
-  obtain ⟨r1, L1, hr1, hL1, hd1, -⟩ := exists_lipschitz_ball (hJ3.of_le (by norm_num))
-  have hJ1 : ContDiffAt ℝ 2 (fderiv ℝ (jacX F)) q0 := hJ3.fderiv_right (m := 2) (by norm_num)
-  obtain ⟨r2, L2, hr2, hL2, hd2, hl2⟩ := exists_lipschitz_ball hJ1
-  refine ⟨min r1 r2, L2, lt_min hr1 hr2, hL2, fun ε t hk => ?_⟩
-  have hsub1 : closedBall q0 (min r1 r2) ⊆ closedBall q0 r1 :=
-    closedBall_subset_closedBall (min_le_left _ _)
-  have hsub2 : closedBall q0 (min r1 r2) ⊆ closedBall q0 r2 :=
-    closedBall_subset_closedBall (min_le_right _ _)
-  have ht := taylor_two hL2 (fun q hq => hd1 q (hsub1 hq)) (fun q hq => hd2 q (hsub2 hq))
-    (fun q hq => hl2 q (hsub2 hq) q0 (mem_closedBall_self hr2.le)) hk
+  obtain ⟨r, L, hr, hL, hT⟩ := exists_taylor_ball (d := 2) hJ3
+  refine ⟨r, L, hr, hL, fun ε t hk => ?_⟩
   set D1 := fderiv ℝ (jacX F) q0 with hD1
   set D2 := fderiv ℝ (fderiv ℝ (jacX F)) q0 with hD2
+  have ht : ‖jacX F (q0 + ε • smK z Vh ω t) - jacX F q0 - D1 (ε • smK z Vh ω t) -
+      (1 / 2 : ℝ) • D2 (ε • smK z Vh ω t) (ε • smK z Vh ω t)‖ ≤ L * ‖ε • smK z Vh ω t‖ ^ 3 := by
+    convert hT _ hk using 2
+    simp [Finset.sum_range_succ, iteratedFDeriv_succ_apply_right, Fin.init, Nat.factorial,
+      hD1, hD2]
+    abel
   have hq : q0 + ε • smK z Vh ω t =
       ((q0.1 + ε • harm z ω t, q0.2 + ε * (Vh * Real.cos (ω * t))) : (X → ℝ) × ℝ) := by
     ext <;> simp [smK]

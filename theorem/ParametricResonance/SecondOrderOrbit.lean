@@ -72,7 +72,7 @@ Results.
 * Harmonics up to the second: `twoHarmFreq`, `twoHarmCoef`, `map_twoHarm`, `sum_twoHarmFreq`.
 * Taylor expansion to second order: `cubic_remainder_of_ball` (a map with a Lipschitz second
   derivative on a ball agrees with its quadratic Taylor polynomial up to `K‖h‖³`, `K` from the
-  radii and the Lipschitz constant; `ForcedOrbit.taylor_two` on the smaller ball),
+  radii and the Lipschitz constant; `ForcedOrbit.taylor_lip` on the smaller ball),
   `cubic_remainder` (its case of a `C³` map), `norm_taylor2_rest_le`, `taylor2_split`,
   `bilin_cos_sin`.
 * The forced orbit to second order: `orbitH2`, `continuous_orbitH2`, `orbitH2_periodic`,
@@ -363,10 +363,11 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddComm
 /-- **The cubic Taylor remainder from ball data.** If `G` is differentiable on the ball of
 radius `R₀` about `q₀` and `DG` has there, on the ball of radius `R₁`, a `K₁`-Lipschitz derivative,
 then `G` agrees with `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K₁‖h‖³` for `‖h‖ ≤ min R₀ R₁`
-(`taylor_two` on the ball of radius `min R₀ R₁`). The constant depends on `G` only through `R₀`,
-`R₁`, `K₁`. -/
+(`taylor_lip` at order `2` on the ball of radius `min R₀ R₁`, the iterated derivatives being the
+nested ones up to linear isometries). The constant depends on `G` only through `R₀`, `R₁`,
+`K₁`. -/
 @[tmio T, powerlib_foundation] theorem cubic_remainder_of_ball {G : P → V} {q0 : P}
-    {R0 R1 K1 : ℝ} (hd0 : ∀ q ∈ closedBall q0 R0, HasFDerivAt G (fderiv ℝ G q) q) (hK1 : 0 ≤ K1)
+    {R0 R1 K1 : ℝ} (hd0 : ∀ q ∈ closedBall q0 R0, HasFDerivAt G (fderiv ℝ G q) q)
     (hd1 : ∀ q ∈ closedBall q0 R1, HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) q) q)
     (hl1 : ∀ q ∈ closedBall q0 R1, ∀ q' ∈ closedBall q0 R1,
       ‖fderiv ℝ (fderiv ℝ G) q - fderiv ℝ (fderiv ℝ G) q'‖ ≤ K1 * ‖q - q'‖) (h : P)
@@ -377,8 +378,25 @@ then `G` agrees with `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K₁‖h�
     closedBall_subset_closedBall (min_le_left _ _)
   have h1 : closedBall q0 (min R0 R1) ⊆ closedBall q0 R1 :=
     closedBall_subset_closedBall (min_le_right _ _)
-  exact taylor_two hK1 (fun q hq => hd0 q (h0 hq)) (fun q hq => hd1 q (h1 hq))
-    (fun q hq => hl1 q (h1 hq) q0 (h1 (mem_closedBall_self ((norm_nonneg h).trans hh)))) hh
+  have ht := taylor_lip (G := G) (q0 := q0) (r := min R0 R1) (L := K1) (d := 2)
+    (fun k hk q hq => by
+      interval_cases k
+      · exact (continuousMultilinearCurryFin0 ℝ P V).symm.differentiableAt.comp q
+          (hd0 q (h0 hq)).differentiableAt
+      · have e : iteratedFDeriv ℝ 1 G = (continuousMultilinearCurryRightEquiv' ℝ 0 P V).symm ∘
+            iteratedFDeriv ℝ 0 (fderiv ℝ G) := funext fun _ => iteratedFDeriv_succ_eq_comp_right
+        rw [e, iteratedFDeriv_zero_eq_comp]
+        exact (continuousMultilinearCurryRightEquiv' ℝ 0 P V).symm.differentiableAt.comp q
+          ((continuousMultilinearCurryFin0 ℝ P (P →L[ℝ] V)).symm.differentiableAt.comp q
+          (hd1 q (h1 hq)).differentiableAt))
+    (fun q hq => by
+      simp only [iteratedFDeriv_succ_eq_comp_right, iteratedFDeriv_zero_eq_comp,
+        Function.comp_apply, ← dist_eq_norm, LinearIsometryEquiv.dist_map]
+      rw [dist_eq_norm, dist_eq_norm]
+      exact hl1 q (h1 hq) q0 (h1 (mem_closedBall_self ((norm_nonneg h).trans hh)))) hh
+  convert ht using 2
+  simp [Finset.sum_range_succ, iteratedFDeriv_succ_apply_right, Fin.init, Nat.factorial]
+  abel
 
 /-- **The cubic Taylor remainder.** A map that is `C³` at `q₀` agrees with its second-order
 Taylor polynomial `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K‖h‖³` for `‖h‖ ≤ r`. -/
@@ -390,7 +408,7 @@ Taylor polynomial `G(q₀) + DG(q₀)h + ½D²G(q₀)[h, h]` up to `K‖h‖³` 
   obtain ⟨R1, K1, hR1, hK1, hd1, hl1⟩ :=
     exists_lipschitz_ball (hG.fderiv_right (m := 2) (by norm_num))
   obtain ⟨R0, K0, hR0, -, hd0, -⟩ := exists_lipschitz_ball (hG.of_le (by norm_num))
-  exact ⟨min R0 R1, K1, lt_min hR0 hR1, hK1, cubic_remainder_of_ball hd0 hK1 hd1 hl1⟩
+  exact ⟨min R0 R1, K1, lt_min hR0 hR1, hK1, cubic_remainder_of_ball hd0 hd1 hl1⟩
 
 /-- The cubic Taylor defect at `u + e` plus the cross terms `½(D²G[u, e] + D²G[e, u + e])` is
 at most `K p_h³ + K_B (p_u p_e + p_e p_h)` when `‖u + e‖ ≤ p_h ≤ r`, `‖u‖ ≤ p_u`, `‖e‖ ≤ p_e`. -/
@@ -707,7 +725,7 @@ Then the constants `c`, `C`, `ε₁` of `orbit_second` are the same for every `p
   · intro y hyper hyb hyd t
     exact orbit_second_point (hF0 p hp) hd hdp (hL p hp) (hR p hp) (hCL p hp) (hypp p hp)
       (hyp p hp) (hbp' p hp) ha ha' (le_max_right _ _) hc hC1 (hest p hp).1
-      (fun h hh => cubic_remainder_of_ball (hd1 p hp) hL3 (hd3 p hp) (hl3 p hp) h hh)
+      (fun h hh => cubic_remainder_of_ball (hd1 p hp) (hd3 p hp) (hl3 p hp) h hh)
       hL3 ((hB2 p hp).trans (le_max_left _ _)) ((hMA p hp).trans (le_max_left _ _)) hcρ
       (hmain p hp ε hε0 (hε.trans (min_le_left _ _))).2.2 hε0 (hε.trans (min_le_left _ _))
       hε10 (hε.trans (min_le_right _ _)) y hyper hyb hyd t
@@ -931,7 +949,7 @@ of `orbit_jacobian_second` are the same for every `p ∈ S`. -/
       (pow_le_pow_of_le_one hε0.le hε1 (by norm_num)) hC2
     rw [hC1]
     nlinarith
-  exact smJV_sub_orbitN2 (fun h hh => cubic_remainder_of_ball (hd2 p hp) hL4 (hd4 p hp)
+  exact smJV_sub_orbitN2 (fun h hh => cubic_remainder_of_ball (hd2 p hp) (hd4 p hp)
     (hl4 p hp) h hh) hL4 (fun h => ((fderiv ℝ (jacX (F p)) (q0 p)).le_opNorm h).trans
       (mul_le_mul_of_nonneg_right ((hDB p hp).trans (le_max_left _ _)) (norm_nonneg _)))
     (le_max_right _ _) (fun h k => ((fderiv ℝ (fderiv ℝ (jacX (F p))) (q0 p)).le_opNorm₂ h k).trans

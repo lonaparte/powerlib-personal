@@ -20,7 +20,7 @@ machine data:
 * the fourth derivative of the field at the operating point (`fderiv4_point`):
   `D⁴F(q₀)[h, h, h, h] = (0, −(K₁δδδ h₀⁴ − 4K₁E h₀³h₂)/(2H), K₄δ h₀⁴/T'_{d0})`; the field has a
   constant input direction, so its derivatives are those of `∂ₓF`
-  (`ForcedOrbitFourth.fderiv4_of_input_const`);
+  (`PolynomialField.iteratedFDeriv_of_input_const`);
 * the fourth-order forcing (`smH4_point`): with `k = Re{z e^{jωt}}`, `y = y₂(t)`, `u = y₃(t)`,
   `h₄ = (0, −(K₁δδδ k₀⁴ − 4K₁E k₀³k₂)/(48H) − ((K₁δδ k₀² + 2K₁δE k₀k₂) y₀ + K₁δE k₀² y₂)/(4H)
   − ((K₁δ k₀ + K₁E k₂) u₀ + K₁E k₀ u₂)/(2H) − (K₁δ y₀² + 2K₁E y₀y₂)/(4H) − D̂ u₁/(2H),
@@ -43,8 +43,8 @@ Scope.
 Source: the third-order data `Loaded.fderiv3_point`, `Loaded.smH3_point`, `Loaded.smB3_point`
 of `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedThird.lean` (the former open item: `κₖ` for
 `k ≥ 3` not in closed form); `ForcedOrbitFourth.smH4`, `ForcedOrbitFourth.smB4`,
-`ForcedOrbitFourth.fderiv3_of_input_const`, `ForcedOrbitFourth.fderiv4_of_input_const`,
-`PolynomialField.fderiv_line`, `OneAxis.Machine.curvMat`, `OneAxis.Machine.curv3Mat`,
+`PolynomialField.iteratedFDeriv_of_input_const`, `PolynomialField.fderiv_line`,
+`OneAxis.Machine.curvMat`, `OneAxis.Machine.curv3Mat`,
 `OneAxis.Machine.toMatrix_fderiv2_jacX_inputField`,
 `OneAxis.Machine.toMatrix_fderiv3_jacX_inputField`, `Loaded.fderiv2_point`, `Loaded.smDx_point`;
 P. Kundur, *Power System Stability and Control* (1994) §12.3.
@@ -181,16 +181,20 @@ vector. -/
 
 /-- **The fourth derivative of the field at the loaded operating point**:
 `D⁴F(q₀)[h, h, h, h] = (0, −(K₁δδδ h₀⁴ − 4K₁E h₀³h₂)/(2H), K₄δ h₀⁴/T'_{d0})`
-(`ForcedOrbitFourth.fderiv4_of_input_const`,
+(`PolynomialField.iteratedFDeriv_of_input_const`,
 `OneAxis.Machine.toMatrix_fderiv3_jacX_inputField`). -/
 @[tmio M, powerlib_domain] theorem fderiv4_point (ha : m.Xd' + m.Xe ≠ 0)
     (hq : m.Xq + m.Xe ≠ 0) (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) (h : (Fin 3 → ℝ) × ℝ) :
     fderiv ℝ (fderiv ℝ (fderiv ℝ (fderiv ℝ m.field))) m.point h h h h =
       ![0, -((m.K1δδδ * h.1 0 ^ 4 - 4 * m.K1E * h.1 0 ^ 3 * h.1 2) / (2 * m.H)),
         m.K4δ * h.1 0 ^ 4 / m.Td0] := by
-  rw [ForcedOrbitFourth.fderiv4_of_input_const ((m.machine 0).contDiff_inputField ha hq)
-      ((m.machine 0).fderivW_inputField ha hq),
-    (m.jac_apply ha hq hH hT h h h h.1).2]
+  have h4 : fderiv ℝ (fderiv ℝ (fderiv ℝ (fderiv ℝ m.field))) m.point h h h h =
+      fderiv ℝ (fderiv ℝ (fderiv ℝ (jacX m.field))) m.point h h h h.1 := by
+    simpa [iteratedFDeriv_succ_apply_right, Fin.init] using
+      PolynomialField.iteratedFDeriv_of_input_const (n := 2) (q := m.point)
+        ((m.machine 0).contDiff_inputField ha hq (n := 4)).contDiffAt
+        ((m.machine 0).fderivW_inputField ha hq) ![h, h, h] h
+  rw [h4, (m.jac_apply ha hq hH hT h h h h.1).2]
   funext i
   fin_cases i
   · simp [OneAxis.Machine.curv3Mat, machine, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
@@ -224,8 +228,19 @@ K₄δ k₀⁴/(24T'_{d0}) − K₄δδ k₀² y₀/(2T'_{d0}) − K₄δ k₀ u
           m.K4δ * harm z ω t 0 * y₃ t 0 / m.Td0 - m.K4δ * y₂ t 0 ^ 2 / (2 * m.Td0)] := by
   have hF := (m.machine 0).contDiff_inputField ha hq (n := 5)
   have hb := (m.machine 0).fderivW_inputField ha hq
-  rw [ForcedOrbitFourth.smH4, ForcedOrbitFourth.fderiv4_of_input_const hF hb,
-    ForcedOrbitFourth.fderiv3_of_input_const hF hb, m.fderiv2_point ha hq hH hT,
+  have h4 : ∀ a b' d c : (Fin 3 → ℝ) × ℝ,
+      fderiv ℝ (fderiv ℝ (fderiv ℝ (fderiv ℝ m.field))) m.point a b' d c =
+        fderiv ℝ (fderiv ℝ (fderiv ℝ (jacX m.field))) m.point a b' d c.1 := fun a b' d c => by
+    simpa [iteratedFDeriv_succ_apply_right, Fin.init] using
+      PolynomialField.iteratedFDeriv_of_input_const (n := 2) (q := m.point)
+        (hF.of_le (by norm_num)).contDiffAt hb ![a, b', d] c
+  have h3 : ∀ a b' c : (Fin 3 → ℝ) × ℝ,
+      fderiv ℝ (fderiv ℝ (fderiv ℝ m.field)) m.point a b' c =
+        fderiv ℝ (fderiv ℝ (jacX m.field)) m.point a b' c.1 := fun a b' c => by
+    simpa [iteratedFDeriv_succ_apply_right, Fin.init] using
+      PolynomialField.iteratedFDeriv_of_input_const (n := 1) (q := m.point)
+        (hF.of_le (by norm_num)).contDiffAt hb ![a, b'] c
+  rw [ForcedOrbitFourth.smH4, h4, h3, m.fderiv2_point ha hq hH hT,
     m.fderiv2_point ha hq hH hT, (m.jac_apply ha hq hH hT _ _ _ _).2,
     (m.jac_apply ha hq hH hT _ _ (0, 0) _).1, m.smDx_point ha hq hH hT,
     m.smDx_point ha hq hH hT]

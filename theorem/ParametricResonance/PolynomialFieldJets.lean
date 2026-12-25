@@ -20,10 +20,12 @@ all of them for the polynomial field `F(x, w) = A x + Q(x, x) + C(x, x, x) + w e
   `D_w(∂ₓF) = 0`, `h₂ = Q(y₁, y₁) + A₀' y₁`, `B₂ = C(y₁, y₁, ·) + C(y₁, ·, y₁) + C(·, y₁, y₁)`,
   `h₃ = C(y₁, y₁, y₁) + Q(y₁, y₂) + Q(y₂, y₁) + A₀' y₂`, `B₃ = symC C y₁ y₂ ·`
   (`y₁ = Re{z e^{jωt}}` the first-order forced response, `y₂` the second-order one).
-For any field whose input direction `∂_wF` is the same at every point, the second derivatives
-reduce to `D_x(∂ₓF)` and `D_w(∂ₓF)`: `D²F(q₀)[a, c] = (D_x(∂ₓF)(q₀) a_x + a_w D_w(∂ₓF)(q₀)) c_x`
-(`fderiv2_of_input_const`), and with `D_w(∂ₓF) = 0` the matrix of `D²(∂ₓF)(q₀)[h, h]` is the
-derivative of `s ↦ D_x(∂ₓF)(q₀ + s h) h_x` at `0` (`toMatrix_fderiv2_jacX_of_line`).
+For any field whose input direction `∂_wF` is the same at every point, the derivatives of order
+`≥ 2` reduce to those of `∂ₓF`: `D^{n+2}F(q)[v, c] = D^{n+1}(∂ₓF)(q)[v] c_x`
+(`iteratedFDeriv_of_input_const`; at `n = 0` with `ForcedOrbit.toMatrix_fderiv_jacX`,
+`D²F(q₀)[a, c] = (D_x(∂ₓF)(q₀) a_x + a_w D_w(∂ₓF)(q₀)) c_x`), and with `D_w(∂ₓF) = 0` the matrix
+of `D²(∂ₓF)(q₀)[h, h]` is the derivative of `s ↦ D_x(∂ₓF)(q₀ + s h) h_x` at `0`
+(`toMatrix_fderiv2_jacX_of_line`).
 The derivatives are identified along lines (`fderiv_line`: `Λ(G'(q)h)` is the derivative of
 `s ↦ Λ(G(q + s h))` at `0` for every continuous linear `Λ`), one order at a time from the closed
 form of the previous one at every point.
@@ -47,8 +49,9 @@ Results.
 * `fderiv_line` — derivatives along lines, after a continuous linear map;
   `fderiv_of_affine_line` — the second and third derivatives along a line on which the map is
   affine vanish.
-* `fderiv2_of_input_const`, `toMatrix_fderiv2_jacX_of_line` — the second derivatives of fields
-  with a constant input direction (from `ForcedOrbit.toMatrix_fderiv_jacX`).
+* `iteratedFDeriv_of_input_const` — the derivatives of every order of fields with a constant
+  input direction through those of `∂ₓF`; `toMatrix_fderiv2_jacX_of_line` — the second
+  derivative of `∂ₓF` along a line (from `ForcedOrbit.toMatrix_fderiv_jacX`).
 * `fderiv_polyField`, `fderiv2_polyField`, `fderiv3_polyField`, `fderiv4_polyField` — the
   derivatives of `F` at every point; `fderiv_jacX_polyField`, `fderiv2_jacX_polyField`,
   `fderiv3_jacX_polyField` — those of `∂ₓF`.
@@ -130,30 +133,40 @@ section InputConst
 
 variable {X : Type*} [Fintype X] [DecidableEq X]
 
-/-- **The second derivative of a field with a constant input direction.** If `∂_wF(q) = b` at
-every point and `F` is `C²` at `q₀`, then
-`D²F(q₀)[a, c] = (D_x(∂ₓF)(q₀) a_x + a_w D_w(∂ₓF)(q₀)) c_x`. -/
-@[tmio T, powerlib_foundation] theorem fderiv2_of_input_const {F : (X → ℝ) × ℝ → X → ℝ}
-    {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 2 F q0) {b : X → ℝ}
-    (hb : ∀ q, fderiv ℝ F q (0, 1) = b) (a c : (X → ℝ) × ℝ) :
-    fderiv ℝ (fderiv ℝ F) q0 a c = (smDx F q0 a.1 + a.2 • smM1 F q0) *ᵥ c.1 := by
-  have hF1 : DifferentiableAt ℝ (fderiv ℝ F) q0 :=
-    (hF.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  have hJ : DifferentiableAt ℝ (jacX F) q0 :=
-    ((hF.fderiv_right (m := 1) (by norm_num)).clm_comp contDiffAt_const).differentiableAt
-      (by norm_num)
-  have e : (fun q => fderiv ℝ F q c) = fun q => jacX F q c.1 + c.2 • b := by
-    funext q
-    have ec : c = (c.1, 0) + c.2 • ((0 : X → ℝ), (1 : ℝ)) := by ext <;> simp
+omit [DecidableEq X] in
+/-- **The derivatives of a field with a constant input direction, any order.** If `∂_wF(q) = b`
+at every point and `F` is `C^{n+2}` at `q`, then
+`D^{n+1}(DF)(q)[v] c = D^{n+1}(∂ₓF)(q)[v] c_x`: the derivative of order `n + 2` of `F` in the
+directions `v, c` is that of order `n + 1` of `∂ₓF` in the directions `v`, applied to `c_x`
+(`DF(q) c = ∂ₓF(q) c_x + c_w b` at every point; `ContinuousLinearMap.iteratedFDeriv_comp_left`).
+With `iteratedFDeriv_succ_apply_right` it reads, at `n = 0, 1, 2`,
+`D²F(q)[a, c] = D(∂ₓF)(q)[a] c_x`, `D³F(q)[a, b', c] = D²(∂ₓF)(q)[a, b'] c_x`,
+`D⁴F(q)[a, b', d, c] = D³(∂ₓF)(q)[a, b', d] c_x`. -/
+@[tmio T, powerlib_foundation] theorem iteratedFDeriv_of_input_const {F : (X → ℝ) × ℝ → X → ℝ}
+    {q : (X → ℝ) × ℝ} {n : ℕ} (hF : ContDiffAt ℝ (n + 2) F q) {b : X → ℝ}
+    (hb : ∀ q, fderiv ℝ F q (0, 1) = b) (v : Fin (n + 1) → (X → ℝ) × ℝ) (c : (X → ℝ) × ℝ) :
+    iteratedFDeriv ℝ (n + 1) (fderiv ℝ F) q v c =
+      iteratedFDeriv ℝ (n + 1) (jacX F) q v c.1 := by
+  set Φ : ((X → ℝ) →L[ℝ] (X → ℝ)) →L[ℝ] ((X → ℝ) × ℝ →L[ℝ] (X → ℝ)) :=
+    (ContinuousLinearMap.compL ℝ ((X → ℝ) × ℝ) (X → ℝ) (X → ℝ)).flip
+      (ContinuousLinearMap.fst ℝ (X → ℝ) ℝ) with hΦ
+  have e : fderiv ℝ F = fun q' => Φ (jacX F q') +
+      (ContinuousLinearMap.snd ℝ (X → ℝ) ℝ).smulRight b := by
+    funext q'
+    refine ContinuousLinearMap.ext fun c' => ?_
+    have ec : c' = (c'.1, 0) + c'.2 • ((0 : X → ℝ), (1 : ℝ)) := by ext <;> simp
     conv_lhs => rw [ec]
     rw [map_add, map_smul, hb]
     rfl
-  have h1 := hF1.hasFDerivAt.clm_apply (hasFDerivAt_const c q0)
-  have h2 := (hJ.hasFDerivAt.clm_apply (hasFDerivAt_const c.1 q0)).add_const (c.2 • b)
-  rw [e] at h1
-  have h3 := congrArg (fun L => L a) (h1.unique h2)
-  simp only [ContinuousLinearMap.comp_zero, ContinuousLinearMap.flip_apply, zero_add] at h3
-  rw [h3, ← toMatrix_fderiv_jacX, LinearMap.toMatrix'_mulVec]
+  have hJ : ContDiffAt ℝ (n + 1) (jacX F) q :=
+    (hF.fderiv_right (m := n + 1) le_rfl).clm_comp contDiffAt_const
+  have e2 : iteratedFDeriv ℝ (n + 1) (fderiv ℝ F) q =
+      iteratedFDeriv ℝ (n + 1) (Φ ∘ jacX F) q := by
+    rw [iteratedFDeriv_succ_eq_comp_right, iteratedFDeriv_succ_eq_comp_right, e]
+    congr 3
+    funext y
+    exact fderiv_add_const _
+  rw [e2, Φ.iteratedFDeriv_comp_left hJ le_rfl]
   rfl
 
 /-- **The second derivative of `∂ₓF` along a line.** If `F` is `C³`, `D_w(∂ₓF) = 0` at every

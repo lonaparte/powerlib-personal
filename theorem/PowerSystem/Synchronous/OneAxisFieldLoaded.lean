@@ -135,7 +135,7 @@ swing pair through the forced response)"); `HopfThree.hopf_eigen`, `HopfThree.ho
 `ForcedOrbitSecond.smooth_orbit_boundary`, `ForcedOrbitSecond.second_response_harmonic`,
 `ForcedOrbitThird.smooth_orbit_boundary_third`, `ForcedOrbitThird.third_response`,
 `OrbitMixedClosedForm.orbitMixed_harmonic`, `OrbitMixedClosedForm.blockMixed_one`,
-`HopfThree.hopf_res`, `PolynomialField.fderiv2_of_input_const`,
+`HopfThree.hopf_res`, `PolynomialField.iteratedFDeriv_of_input_const`,
 `PolynomialField.toMatrix_fderiv2_jacX_of_line`; P. Kundur, *Power System Stability and Control*
 (1994) §12.3; F. P. deMello, C. Concordia, IEEE Trans. PAS-88 (1969).
 
@@ -613,9 +613,15 @@ Jacobian). -/
 @[tmio M, powerlib_domain] theorem fderiv2_point (ha : m.Xd' + m.Xe ≠ 0)
     (hq : m.Xq + m.Xe ≠ 0) (hH : m.H ≠ 0) (hT : m.Td0 ≠ 0) (a c : (Fin 3 → ℝ) × ℝ) :
     fderiv ℝ (fderiv ℝ m.field) m.point a c = smDx m.field m.point a.1 *ᵥ c.1 := by
-  rw [PolynomialField.fderiv2_of_input_const
+  have h := PolynomialField.iteratedFDeriv_of_input_const (n := 0) (q := m.point)
     (((m.machine 0).contDiff_inputField ha hq (n := 2)).contDiffAt)
-    ((m.machine 0).fderivW_inputField ha hq) a c, m.smM1_point ha hq hH hT, smul_zero, add_zero]
+    ((m.machine 0).fderivW_inputField ha hq) ![a] c
+  have e := congrArg (· *ᵥ c.1) (ForcedOrbit.toMatrix_fderiv_jacX m.field m.point a)
+  simp only [iteratedFDeriv_succ_apply_right, iteratedFDeriv_zero_apply, Fin.last_zero,
+    Matrix.cons_val_zero] at h
+  simp only [LinearMap.toMatrix'_mulVec, ContinuousLinearMap.coe_coe,
+    m.smM1_point ha hq hH hT, smul_zero, add_zero] at e
+  exact h.trans e
 
 /-- **The second-order forcing at the loaded operating point** in closed form: with
 `k = Re{z e^{jωt}}`, `h₂ = ½ D²F(q₀)[k, k] + A₀' k =

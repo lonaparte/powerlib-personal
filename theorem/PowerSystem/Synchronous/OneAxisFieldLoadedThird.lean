@@ -15,7 +15,7 @@ every piece in closed form in the machine data:
   `K₁δδ = ∂²K₁/∂δ²`, `K₁δE = ∂²K₁/∂δ∂E'_q`, `K₄δδ = ∂²K₄/∂δ²` of `OneAxisFieldLoaded` are the only
   third-order data of the field (it is affine in `E'_q` and in `w`, and `K₁` is affine in `E'_q`);
   it is the derivative along the line `q₀ + s h` of `D²F(q₀ + s h)[h, h]`
-  (`PolynomialField.fderiv_line`, `PolynomialField.fderiv2_of_input_const`,
+  (`PolynomialField.fderiv_line`, `PolynomialField.iteratedFDeriv_of_input_const`,
   `OneAxis.Machine.smDx_inputField`);
 * the third-order forcing (`smH3_point`): for every first-order response `z`, every frequency `ω`
   and every second-order orbit `y₂`, with `k = Re{z e^{jωt}}` and `y = y₂(t)`,
@@ -56,7 +56,7 @@ Scope.
 
 Source: the open item of `theorem/PowerSystem/Synchronous/OneAxisFieldLoaded.lean` (Model
 boundary: "Not covered: `Δ₃` … in closed form"); `ForcedOrbitThird.smH3`, `ForcedOrbitThird.smB3`,
-`PolynomialField.fderiv_line`, `PolynomialField.fderiv2_of_input_const`,
+`PolynomialField.fderiv_line`, `PolynomialField.iteratedFDeriv_of_input_const`,
 `OneAxis.Machine.smDx_inputField`, `OneAxis.Machine.smM1_inputField`,
 `OneAxis.Machine.fderivW_inputField`, `OneAxis.Machine.toMatrix_fderiv2_jacX_inputField`,
 `OneAxis.Machine.toMatrix_fderiv3_jacX_inputField`, `Loaded.fderiv2_point`, `HopfThree.hopf_res`,
@@ -203,9 +203,15 @@ variable (m : Loaded)
       -((m.Xd - m.Xd') * m.V * Real.cos (m.δ0 + s * h.1 0) / a * h.1 0 ^ 2 / m.Td0)] with hg
   -- the second derivative along the line
   have hline : ∀ s : ℝ, fderiv ℝ (fderiv ℝ m.field) (m.point + s • h) h h = g s := fun s => by
-    rw [PolynomialField.fderiv2_of_input_const (hF.of_le (by norm_num)).contDiffAt
-      ((m.machine 0).fderivW_inputField ha hq) h h, (m.machine 0).smM1_inputField ha hq hH hT,
-      smul_zero, add_zero, (m.machine 0).smDx_inputField ha hq hH hT]
+    have h2 := PolynomialField.iteratedFDeriv_of_input_const (n := 0) (q := m.point + s • h)
+      (hF.of_le (by norm_num)).contDiffAt ((m.machine 0).fderivW_inputField ha hq) ![h] h
+    have e := congrArg (· *ᵥ h.1)
+      (ForcedOrbit.toMatrix_fderiv_jacX m.field (m.point + s • h) h)
+    simp only [iteratedFDeriv_succ_apply_right, iteratedFDeriv_zero_apply, Fin.last_zero,
+      Matrix.cons_val_zero] at h2
+    simp only [LinearMap.toMatrix'_mulVec, ContinuousLinearMap.coe_coe] at e
+    rw [h2, e, (m.machine 0).smM1_inputField ha hq hH hT, smul_zero, add_zero,
+      (m.machine 0).smDx_inputField ha hq hH hT]
     funext i
     fin_cases i <;>
       simp [OneAxis.Machine.dxMat, machine, hg, Matrix.mulVec, dotProduct, Fin.sum_univ_three,

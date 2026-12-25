@@ -25,9 +25,9 @@ second-order state response `k₂(t) = (y₂(t), 0)`:
 On `|λ₁| = |g/2|`, `Re λ₁ < 0`, `Δ = 0`: `Δ₃ > 0` gives all Floquet multipliers inside the unit
 circle and a locally exponentially stable nonlinear orbit, `Δ₃ < 0` Floquet instability and an
 unstable nonlinear orbit, for all small `ε > 0` (`smooth_orbit_boundary_third_floquet`,
-`smooth_orbit_boundary_third`). The estimates are the split Taylor bound `taylor_split` (no
-symmetry of the derivatives is used: `D²F(q₀)[k, k₂]` is the derivative of `F'` in the direction
-`k` applied to `k₂`).
+`smooth_orbit_boundary_third`). The estimates are the split Taylor bound
+`ForcedOrbit.exists_split_ball` at the orders `m = 1`, `N = 3` (no symmetry of the derivatives is
+used: `D²F(q₀)[k, k₂]` is the derivative of `F'` in the direction `k` applied to `k₂`).
 
 Model boundary.
 * `F : ℝ^X × ℝ → ℝ^X` (finite `X`, sup norms), `ContDiffAt ℝ 5 F q₀` (`C⁴` for the orbit
@@ -52,12 +52,9 @@ Source: the open item of `theorem/ParametricResonance/ForcedOrbitCriticalMultipl
 boundary: "`Δ = 0` is not decided (it needs the next order)"); third-order perturbation of a
 forced periodic orbit (Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 5);
 `ForcedOrbitThird.orbit_boundary_third`, `ForcedOrbitSecond.smooth_orbit_L0`,
-`ForcedOrbit.taylor_two`, `ForcedOrbit.quad_remainder`,
-`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le'`.
+`ForcedOrbit.exists_split_ball`.
 
 Results.
-* `taylor_three` — `‖G(q₀ + h) − G(q₀) − G'h − ½G''hh − ⅙G'''hhh‖ ≤ L‖h‖⁴`;
-  `taylor_split` — the expansion of `G(q₀ + h₁ + h₂)` to the orders `‖h₁‖⁴`, `‖h₁‖²‖h₂‖`, `‖h₂‖²`.
 * `smH3`, `smB3`, `continuous_smH3`, `smH3_periodic`, `continuous_smB3` — the third-order data;
   `third_response` — existence, uniqueness and Green-function form of `y₃`.
 * `smooth_h3_bound`, `smooth_B3_bound` — the third-order estimates of the nonlinearity and of the
@@ -81,161 +78,14 @@ set_option maxSynthPendingDepth 3
 open Complex Matrix Set Filter Topology Metric
 open scoped Matrix.Norms.Operator
 open ForcedOrbit (jacX matX matX_mulVec smDx smM1 smMwV smB smN smJ smJV smDu smA1 smooth_estimates
-  smooth_link harm norm_prod_zero continuous_toMatrix exists_minv_of_modal exists_lipschitz_ball
-  quad_remainder taylor_two smN_rhs)
+  smooth_link harm norm_prod_zero continuous_toMatrix exists_minv_of_modal exists_split_ball
+  smN_rhs)
 open ForcedOrbitSecond (smK smH2 smB2 smooth_h2_bound smooth_jac_lip continuous_smK
   smK_periodic smK_smul continuous_smH2 continuous_smB2 smH2_periodic orbitMixed smooth_orbit_L0)
 open BlockAveraging (expS physJ physLeft physRight)
 open TwoToOne (modReal)
 open RemainderThird (physThird)
 open Transform (complexSymm)
-
-/-! ## Third-order Taylor bounds -/
-
-section Taylor
-
-variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup V]
-  [NormedSpace ℝ V]
-
-/-- **Third-order Taylor bound.** If `G`, `G'`, `G''` are differentiable on the ball
-`‖q − q₀‖ ≤ r` and `G'''` is Lipschitz at `q₀` (`‖G'''(q) − G'''(q₀)‖ ≤ L ‖q − q₀‖`), then
-`‖G(q₀ + h) − G(q₀) − G'(q₀) h − ½ G''(q₀) h h − ⅙ G'''(q₀) h h h‖ ≤ L ‖h‖⁴` for `‖h‖ ≤ r` (mean
-value inequality for `s ↦ G(q₀ + s h) − s G'h − (s²/2) G''hh − (s³/6) G'''hhh`, whose derivative is
-bounded by `ForcedOrbit.taylor_two` for `G'`). -/
-@[tmio T, powerlib_foundation] theorem taylor_three {G : P → V} {q0 : P} {r L : ℝ} (hL0 : 0 ≤ L)
-    (hd : ∀ q ∈ closedBall q0 r, HasFDerivAt G (fderiv ℝ G q) q)
-    (hd2 : ∀ q ∈ closedBall q0 r, HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) q) q)
-    (hd3 : ∀ q ∈ closedBall q0 r, HasFDerivAt (fderiv ℝ (fderiv ℝ G))
-      (fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q) q)
-    (hL : ∀ q ∈ closedBall q0 r, ‖fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q -
-      fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q0‖ ≤ L * ‖q - q0‖)
-    {h : P} (hh : ‖h‖ ≤ r) :
-    ‖G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h h -
-      (1 / 6 : ℝ) • fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q0 h h h‖ ≤ L * ‖h‖ ^ 4 := by
-  set D2 := fderiv ℝ (fderiv ℝ G) q0 with hD2
-  set D3 := fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q0 with hD3
-  set g : ℝ → V := fun s => G (q0 + s • h) - s • fderiv ℝ G q0 h - (s ^ 2 / 2) • D2 h h -
-    (s ^ 3 / 6) • D3 h h h with hg
-  set g' : ℝ → V := fun s => fderiv ℝ G (q0 + s • h) h - fderiv ℝ G q0 h - s • D2 h h -
-    (s ^ 2 / 2) • D3 h h h with hg'
-  have hsn : ∀ s ∈ Icc (0 : ℝ) 1, ‖s • h‖ ≤ ‖h‖ := fun s hs => by
-    rw [norm_smul, Real.norm_of_nonneg hs.1]
-    exact mul_le_of_le_one_left (norm_nonneg _) hs.2
-  have hmem : ∀ s ∈ Icc (0 : ℝ) 1, q0 + s • h ∈ closedBall q0 r := fun s hs => by
-    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left]
-    exact (hsn s hs).trans hh
-  have hder : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivWithinAt g (g' s) (Icc 0 1) s := by
-    intro s hs
-    have hline : HasDerivAt (fun s : ℝ => q0 + s • h) h s := by
-      simpa using ((hasDerivAt_id s).smul_const h).const_add q0
-    have h1 := (hd _ (hmem s hs)).comp_hasDerivAt s hline
-    have h2 : HasDerivAt (fun s : ℝ => s • fderiv ℝ G q0 h) (fderiv ℝ G q0 h) s := by
-      simpa using (hasDerivAt_id s).smul_const (fderiv ℝ G q0 h)
-    have h3 : HasDerivAt (fun s : ℝ => (s ^ 2 / 2) • D2 h h) (s • D2 h h) s := by
-      have := ((hasDerivAt_pow 2 s).div_const 2).smul_const (D2 h h)
-      convert this using 1
-      rw [show ((2 : ℕ) : ℝ) * s ^ (2 - 1) / 2 = s by norm_num]
-    have h4 : HasDerivAt (fun s : ℝ => (s ^ 3 / 6) • D3 h h h) ((s ^ 2 / 2) • D3 h h h) s := by
-      have := ((hasDerivAt_pow 3 s).div_const 6).smul_const (D3 h h h)
-      convert this using 2
-      norm_num
-      ring
-    exact (((h1.sub h2).sub h3).sub h4).hasDerivWithinAt
-  have hbound : ∀ s ∈ Ico (0 : ℝ) 1, ‖g' s‖ ≤ L * ‖h‖ ^ 4 := by
-    intro s hs
-    have hs' : s ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self hs
-    have hm : ‖s • h‖ ≤ r := (hsn s hs').trans hh
-    have ht := taylor_two (G := fderiv ℝ G) (q0 := q0) (r := r) (L := L) hL0 hd2 hd3 hL hm
-    have e : g' s = (fderiv ℝ G (q0 + s • h) - fderiv ℝ G q0 - D2 (s • h) -
-        (1 / 2 : ℝ) • D3 (s • h) (s • h)) h := by
-      simp only [hg', map_smul, _root_.sub_apply, _root_.smul_apply,
-        smul_smul]
-      congr 1
-      congr 1
-      ring
-    rw [e]
-    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-    have h0 := norm_nonneg h
-    calc _ ≤ L * ‖s • h‖ ^ 3 * ‖h‖ := mul_le_mul_of_nonneg_right ht h0
-      _ ≤ L * ‖h‖ ^ 3 * ‖h‖ := by
-          have := hsn s hs'
-          gcongr
-      _ = L * ‖h‖ ^ 4 := by ring
-  have hmv := norm_image_sub_le_of_norm_deriv_le_segment_01' hder hbound
-  have e : g 1 - g 0 = G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • D2 h h -
-      (1 / 6 : ℝ) • D3 h h h := by
-    simp only [hg, one_smul, zero_smul, add_zero, one_pow, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow, zero_div, sub_zero]
-    abel
-  rw [← e]
-  exact hmv
-
-/-- **The split Taylor bound.** Under the hypotheses of `taylor_three` and a Lipschitz derivative
-on the ball (`‖G'(q) − G'(q')‖ ≤ L₁ ‖q − q'‖`), with `G''` Lipschitz at `q₀` (constant `L₂`) and
-`G'''` Lipschitz at `q₀` (constant `L₃`): for `‖h₁‖ + ‖h₂‖ ≤ r`,
-`‖G(q₀ + h₁ + h₂) − G(q₀) − G'(h₁ + h₂) − ½G''h₁h₁ − ⅙G'''h₁h₁h₁ − G''h₁h₂‖ ≤
-L₁‖h₂‖² + L₂‖h₁‖²‖h₂‖ + L₃‖h₁‖⁴` (the quadratic remainder around `q₀ + h₁` in the direction `h₂`,
-the first-order remainder of `G'` at `q₀` in the direction `h₁`, and `taylor_three`). -/
-@[tmio T, powerlib_foundation] theorem taylor_split {G : P → V} {q0 : P} {r L₁ L₂ L₃ : ℝ}
-    (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂) (hL₃ : 0 ≤ L₃)
-    (hd : ∀ q ∈ closedBall q0 r, HasFDerivAt G (fderiv ℝ G q) q)
-    (hl : ∀ q ∈ closedBall q0 r, ∀ q' ∈ closedBall q0 r,
-      ‖fderiv ℝ G q - fderiv ℝ G q'‖ ≤ L₁ * ‖q - q'‖)
-    (hd2 : ∀ q ∈ closedBall q0 r, HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) q) q)
-    (hl2 : ∀ q ∈ closedBall q0 r,
-      ‖fderiv ℝ (fderiv ℝ G) q - fderiv ℝ (fderiv ℝ G) q0‖ ≤ L₂ * ‖q - q0‖)
-    (hd3 : ∀ q ∈ closedBall q0 r, HasFDerivAt (fderiv ℝ (fderiv ℝ G))
-      (fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q) q)
-    (hl3 : ∀ q ∈ closedBall q0 r, ‖fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q -
-      fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q0‖ ≤ L₃ * ‖q - q0‖)
-    {h₁ h₂ : P} (hh : ‖h₁‖ + ‖h₂‖ ≤ r) :
-    ‖G (q0 + h₁ + h₂) - G q0 - fderiv ℝ G q0 (h₁ + h₂) -
-        (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h₁ h₁ -
-        (1 / 6 : ℝ) • fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q0 h₁ h₁ h₁ -
-        fderiv ℝ (fderiv ℝ G) q0 h₁ h₂‖ ≤
-      L₁ * ‖h₂‖ ^ 2 + L₂ * ‖h₁‖ ^ 2 * ‖h₂‖ + L₃ * ‖h₁‖ ^ 4 := by
-  have h10 := norm_nonneg h₁
-  have h20 := norm_nonneg h₂
-  have hsub : closedBall (q0 + h₁) ‖h₂‖ ⊆ closedBall q0 r := by
-    intro q hq
-    rw [mem_closedBall, dist_eq_norm] at hq ⊢
-    have : ‖q - q0‖ ≤ ‖q - (q0 + h₁)‖ + ‖h₁‖ := by
-      have := norm_add_le (q - (q0 + h₁)) h₁
-      rwa [show q - (q0 + h₁) + h₁ = q - q0 by abel] at this
-    linarith
-  have ha := quad_remainder hL₁ hd hl hsub
-  have hm : ‖h₁‖ ≤ r := by linarith
-  have hb := (convex_closedBall q0 ‖h₁‖).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-    (fun q hq => (hd2 q (closedBall_subset_closedBall hm hq)).hasFDerivWithinAt)
-    (fun q hq => (hl2 q (closedBall_subset_closedBall hm hq)).trans
-      (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hq) hL₂))
-    (mem_closedBall_self (by positivity))
-    (by rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left] : q0 + h₁ ∈ _)
-  rw [add_sub_cancel_left] at hb
-  have hb' : ‖(fderiv ℝ G (q0 + h₁) - fderiv ℝ G q0 - fderiv ℝ (fderiv ℝ G) q0 h₁) h₂‖ ≤
-      L₂ * ‖h₁‖ ^ 2 * ‖h₂‖ := by
-    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-    calc _ ≤ L₂ * ‖h₁‖ * ‖h₁‖ * ‖h₂‖ := mul_le_mul_of_nonneg_right hb h20
-      _ = L₂ * ‖h₁‖ ^ 2 * ‖h₂‖ := by ring
-  have hc := taylor_three hL₃ hd hd2 hd3 hl3 hm
-  have e : G (q0 + h₁ + h₂) - G q0 - fderiv ℝ G q0 (h₁ + h₂) -
-        (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h₁ h₁ -
-        (1 / 6 : ℝ) • fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q0 h₁ h₁ h₁ -
-        fderiv ℝ (fderiv ℝ G) q0 h₁ h₂ =
-      (G (q0 + h₁ + h₂) - G (q0 + h₁) - fderiv ℝ G (q0 + h₁) h₂) +
-        (fderiv ℝ G (q0 + h₁) - fderiv ℝ G q0 - fderiv ℝ (fderiv ℝ G) q0 h₁) h₂ +
-        (G (q0 + h₁) - G q0 - fderiv ℝ G q0 h₁ - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h₁ h₁ -
-          (1 / 6 : ℝ) • fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q0 h₁ h₁ h₁) := by
-    simp only [_root_.sub_apply, map_add]
-    abel
-  rw [e]
-  calc _ ≤ ‖G (q0 + h₁ + h₂) - G (q0 + h₁) - fderiv ℝ G (q0 + h₁) h₂‖ +
-        ‖(fderiv ℝ G (q0 + h₁) - fderiv ℝ G q0 - fderiv ℝ (fderiv ℝ G) q0 h₁) h₂‖ +
-        ‖G (q0 + h₁) - G q0 - fderiv ℝ G q0 h₁ - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h₁ h₁ -
-          (1 / 6 : ℝ) • fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q0 h₁ h₁ h₁‖ := norm_add₃_le
-    _ ≤ L₁ * ‖h₂‖ ^ 2 + L₂ * ‖h₁‖ ^ 2 * ‖h₂‖ + L₃ * ‖h₁‖ ^ 4 := by gcongr
-
-end Taylor
 
 /-! ## The third-order data of a smooth field -/
 
@@ -320,41 +170,6 @@ omit [DecidableEq X] in
   refine ⟨ForcedOrbit.green_periodic _ _ _ hc hp, ForcedOrbit.green_hasDerivAt hL hR hc hp,
     fun y₃ hy hd => funext fun t => ForcedOrbit.periodic_eq_green hL hR hc hp hd hy t⟩
 
-/-- The balls of the split Taylor bound for a `C⁴` map. -/
-@[tmio T, powerlib_foundation] private theorem exists_split_ball {P V : Type*}
-    [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {G : P → V} {q0 : P} (hG : ContDiffAt ℝ 4 G q0) :
-    ∃ r L, 0 < r ∧ 0 ≤ L ∧ ∀ h₁ h₂ : P, ‖h₁‖ + ‖h₂‖ ≤ r →
-      ‖G (q0 + h₁ + h₂) - G q0 - fderiv ℝ G q0 (h₁ + h₂) -
-          (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h₁ h₁ -
-          (1 / 6 : ℝ) • fderiv ℝ (fderiv ℝ (fderiv ℝ G)) q0 h₁ h₁ h₁ -
-          fderiv ℝ (fderiv ℝ G) q0 h₁ h₂‖ ≤
-        L * (‖h₁‖ ^ 4 + ‖h₁‖ ^ 2 * ‖h₂‖ + ‖h₂‖ ^ 2) := by
-  obtain ⟨r1, L1, hr1, hL1, hd1, hl1⟩ := exists_lipschitz_ball (hG.of_le (by norm_num))
-  have hG1 : ContDiffAt ℝ 3 (fderiv ℝ G) q0 := hG.fderiv_right (m := 3) (by norm_num)
-  obtain ⟨r2, L2, hr2, hL2, hd2, hl2⟩ := exists_lipschitz_ball (hG1.of_le (by norm_num))
-  have hG2 : ContDiffAt ℝ 2 (fderiv ℝ (fderiv ℝ G)) q0 := hG1.fderiv_right (m := 2) (by norm_num)
-  obtain ⟨r3, L3, hr3, hL3, hd3, hl3⟩ := exists_lipschitz_ball hG2
-  set r := min r1 (min r2 r3) with hr
-  have hs1 : closedBall q0 r ⊆ closedBall q0 r1 := closedBall_subset_closedBall (min_le_left _ _)
-  have hs2 : closedBall q0 r ⊆ closedBall q0 r2 :=
-    closedBall_subset_closedBall ((min_le_right _ _).trans (min_le_left _ _))
-  have hs3 : closedBall q0 r ⊆ closedBall q0 r3 :=
-    closedBall_subset_closedBall ((min_le_right _ _).trans (min_le_right _ _))
-  refine ⟨r, L1 + L2 + L3, lt_min hr1 (lt_min hr2 hr3), by positivity, fun h₁ h₂ hh => ?_⟩
-  have ht := taylor_split hL1 hL2 hL3 (fun q hq => hd1 q (hs1 hq))
-    (fun q hq q' hq' => hl1 q (hs1 hq) q' (hs1 hq')) (fun q hq => hd2 q (hs2 hq))
-    (fun q hq => hl2 q (hs2 hq) q0 (mem_closedBall_self hr2.le)) (fun q hq => hd3 q (hs3 hq))
-    (fun q hq => hl3 q (hs3 hq) q0 (mem_closedBall_self hr3.le)) hh
-  refine ht.trans ?_
-  have a1 := norm_nonneg h₁
-  have a2 := norm_nonneg h₂
-  have b1 : 0 ≤ ‖h₂‖ ^ 2 := by positivity
-  have b2 : 0 ≤ ‖h₁‖ ^ 2 * ‖h₂‖ := by positivity
-  have b3 : 0 ≤ ‖h₁‖ ^ 4 := by positivity
-  nlinarith [mul_nonneg hL1 b2, mul_nonneg hL1 b3, mul_nonneg hL2 b1, mul_nonneg hL2 b3,
-    mul_nonneg hL3 b1, mul_nonneg hL3 b2]
-
 omit [Fintype X] [DecidableEq X] in
 @[tmio T, powerlib_foundation] private theorem smK_point (q0 : (X → ℝ) × ℝ) (z : X → ℂ)
     (Vh ω ε t : ℝ) (y : X → ℝ) :
@@ -365,7 +180,7 @@ omit [Fintype X] [DecidableEq X] in
 
 /-- The nonlinearity along the second-order orbit is `ε² h₂ + ε³ h₃ + O(ε⁴)`: with `F(q₀) = 0`,
 `N_ε(t, ε y₁ + ε² y₂) − ε² h₂ − ε³ h₃` is the split Taylor remainder of `F` at `q₀` for
-`h₁ = ε k`, `h₂ = ε² (y₂, 0)` (`taylor_split`), for a `C⁴` field. -/
+`h₁ = ε k`, `h₂ = ε² (y₂, 0)` (`ForcedOrbit.exists_split_ball`), for a `C⁴` field. -/
 @[tmio T, powerlib_foundation] theorem smooth_h3_bound {F : (X → ℝ) × ℝ → X → ℝ}
     {q0 : (X → ℝ) × ℝ} (hF : ContDiffAt ℝ 4 F q0) (hF0 : F q0 = 0) (Vh ω : ℝ)
     (A0' : Matrix X X ℝ) (z : X → ℂ) (y₂ : ℝ → X → ℝ) :
@@ -376,9 +191,8 @@ omit [Fintype X] [DecidableEq X] in
         L * (‖ε • smK z Vh ω t‖ ^ 4 + ‖ε • smK z Vh ω t‖ ^ 2 *
           ‖ε ^ 2 • ((y₂ t, (0 : ℝ)) : (X → ℝ) × ℝ)‖ +
           ‖ε ^ 2 • ((y₂ t, (0 : ℝ)) : (X → ℝ) × ℝ)‖ ^ 2) := by
-  obtain ⟨r, L, hr, hL, hsplit⟩ := exists_split_ball hF
+  obtain ⟨r, L, hr, hL, hsplit⟩ := exists_split_ball (m := 1) (N := 3) (by norm_num) hF
   refine ⟨r, L, hr, hL, fun ε t hk => ?_⟩
-  have ht := hsplit _ _ hk
   set k := smK z Vh ω t with hkd
   set k₂ : (X → ℝ) × ℝ := (y₂ t, 0) with hk₂
   set D2 := fderiv ℝ (fderiv ℝ F) q0 with hD2
@@ -408,7 +222,12 @@ omit [Fintype X] [DecidableEq X] in
     simp only [smul_add, smul_smul]
     module
   rw [e]
-  exact ht
+  convert hsplit _ _ hk using 2
+  · simp [Finset.sum_range_succ, iteratedFDeriv_succ_apply_right, Fin.init, Nat.factorial,
+      hD2, hD3]
+    abel
+  · simp [Finset.sum_range_succ]
+    ring
 
 /-- The variational matrix along the second-order orbit is
 `A + ε A₁ + ε² A₂ + ε³ B₃ + O(ε⁴)` for a `C⁵` field: the remainder is the split Taylor remainder
@@ -426,9 +245,8 @@ of `∂ₓF` at `q₀` for `h₁ = ε k`, `h₂ = ε² (y₂, 0)`. -/
           ‖ε ^ 2 • ((y₂ t, (0 : ℝ)) : (X → ℝ) × ℝ)‖ ^ 2) := by
   have hJ4 : ContDiffAt ℝ 4 (jacX F) q0 :=
     (hF.fderiv_right (m := 4) (by norm_num)).clm_comp contDiffAt_const
-  obtain ⟨r, L, hr, hL, hsplit⟩ := exists_split_ball hJ4
+  obtain ⟨r, L, hr, hL, hsplit⟩ := exists_split_ball (m := 1) (N := 3) (by norm_num) hJ4
   refine ⟨r, L, hr, hL, fun ε t hk => ?_⟩
-  have ht := hsplit _ _ hk
   set k := smK z Vh ω t with hkd
   set k₂ : (X → ℝ) × ℝ := (y₂ t, 0) with hk₂
   set D1 := fderiv ℝ (jacX F) q0 with hD1
@@ -463,7 +281,12 @@ of `∂ₓF` at `q₀` for `h₁ = ε k`, `h₂ = ε² (y₂, 0)`. -/
       ContinuousLinearMap.toLinearMap_smul, map_sub, map_add, map_smul, smul_add, smul_smul]
     module
   rw [e, Matrix.linfty_opNorm_toMatrix]
-  exact ht
+  convert hsplit _ _ hk using 2
+  · simp [Finset.sum_range_succ, iteratedFDeriv_succ_apply_right, Fin.init, Nat.factorial,
+      hD1, hD2, hD3]
+    abel
+  · simp [Finset.sum_range_succ]
+    ring
 
 end Smooth
 

@@ -19,11 +19,10 @@ displacement `k(t) = (Re{z e^{jωt}}, V̂ cos ωt)` (`ForcedOrbitSecond.smK`) an
 * the fourth-order part of the Jacobian (`smB4`)
   `B₄ = ¹⁄₂₄ D⁴(∂ₓF)(q₀)[k, k, k, k] + ½ D³(∂ₓF)(q₀)[k, k, k₂] + D²(∂ₓF)(q₀)[k, k₃] +
   ½ D²(∂ₓF)(q₀)[k₂, k₂]`, so that `A₄ = D_x(∂ₓF)(q₀) y₄ + B₄`;
-* for a field whose input direction `∂_wF` is the same at every point (`fderiv3_of_input_const`,
-  `fderiv4_of_input_const`): `D³F(q)[a, b, c] = D²(∂ₓF)(q)[a, b] c_x` and
-  `D⁴F(q)[a, b, d, c] = D³(∂ₓF)(q)[a, b, d] c_x` at every point, so that the derivatives of `F`
-  in `h₄` are those of `∂ₓF` (the higher-order versions of
-  `PolynomialField.fderiv2_of_input_const`);
+* for a field whose input direction `∂_wF` is the same at every point,
+  `D³F(q)[a, b, c] = D²(∂ₓF)(q)[a, b] c_x` and `D⁴F(q)[a, b, d, c] = D³(∂ₓF)(q)[a, b, d] c_x`
+  at every point (`PolynomialField.iteratedFDeriv_of_input_const`, every order), so that the
+  derivatives of `F` in `h₄` are those of `∂ₓF`;
 * the harmonics of the products of degree `4` that make up `h₄` and `B₄` along a harmonic
   first-order displacement and the harmonic form of a real trigonometric polynomial of degree `4`
   are model-free and in `theorem/ParametricResonance/CoupledOrbitMixed.lean`
@@ -32,8 +31,7 @@ displacement `k(t) = (Re{z e^{jωt}}, V̂ cos ωt)` (`ForcedOrbitSecond.smK`) an
 
 Scope.
 * Generic: `F : ℝ^X × ℝ → ℝ^X` (finite `X`), any base point `q₀`, any first-order response `z`
-  and any responses `y₂`, `y₃`; the input-constant derivatives for `C⁵` fields with
-  `∂_wF(q) = b` at every point.
+  and any responses `y₂`, `y₃`.
 * Only the data: the expansion of the forced orbit and of its variational matrix to order `ε⁴`
   with these data (the fourth-order analogue of `ForcedOrbitThird.smooth_h3_bound`,
   `ForcedOrbitThird.smooth_B3_bound`) and with it the identification `R₂ = A₄` of the third
@@ -45,14 +43,11 @@ Scope.
 
 Source: the open item of `theorem/ParametricResonance/SmoothForcedOrbitAllOrders.lean` (Scope:
 "`κₖ` for `k ≥ 3` is not reduced to closed form here"); `ForcedOrbitThird.smH3`,
-`ForcedOrbitThird.smB3`, `PolynomialField.fderiv2_of_input_const`,
-`ForcedOrbit.toMatrix_fderiv_jacX`, `PolynomialField.fderiv_line`; fourth-order perturbation of
+`ForcedOrbitThird.smB3`; fourth-order perturbation of
 a forced periodic orbit (Nayfeh–Mook, *Nonlinear Oscillations*, Ch. 4–5).
 
 Results.
 * `smH4`, `smB4`, `continuous_smH4`, `smH4_periodic`, `continuous_smB4` — the fourth-order data.
-* `fderiv3_of_input_const`, `fderiv4_of_input_const` — the third and fourth derivatives of a
-  field with a constant input direction through those of `∂ₓF`.
 
 Corrections.
 None: an extension (the fourth-order data after `ForcedOrbitThird.smH3`,
@@ -68,7 +63,7 @@ namespace powerlib.ParametricResonance.ForcedOrbitFourth
 set_option maxSynthPendingDepth 3
 
 open Complex Matrix
-open ForcedOrbit (jacX smDx smM1 continuous_toMatrix)
+open ForcedOrbit (jacX continuous_toMatrix)
 open ForcedOrbitSecond (smK continuous_smK smK_periodic)
 
 section Data
@@ -156,69 +151,6 @@ omit [DecidableEq X] in
     ((fderiv ℝ (fderiv ℝ (jacX F)) q0).continuous.comp hk₂).clm_apply hk₂
   exact continuous_toMatrix.comp ((((h1.const_smul (1 / 24 : ℝ)).add
     (h2.const_smul (1 / 2 : ℝ))).add h3).add (h4.const_smul (1 / 2 : ℝ)))
-
-/-- **The third derivative of a field with a constant input direction.** If `F` is `C⁵` and
-`∂_wF(q) = b` at every point, then `D³F(q)[a, b', c] = D²(∂ₓF)(q)[a, b'] c_x` at every point
-(`PolynomialField.fderiv2_of_input_const` at every point, differentiated along `a`). -/
-@[tmio T, powerlib_foundation] theorem fderiv3_of_input_const {F : (X → ℝ) × ℝ → X → ℝ}
-    (hF : ContDiff ℝ 5 F) {b : X → ℝ} (hb : ∀ q, fderiv ℝ F q (0, 1) = b)
-    (q a b' c : (X → ℝ) × ℝ) :
-    fderiv ℝ (fderiv ℝ (fderiv ℝ F)) q a b' c =
-      fderiv ℝ (fderiv ℝ (jacX F)) q a b' c.1 := by
-  have hJ : ContDiff ℝ 4 (jacX F) := (hF.fderiv_right (m := 4) (by norm_num)).clm_comp
-    contDiff_const
-  have h2 : ∀ q' a' c' : (X → ℝ) × ℝ, fderiv ℝ (fderiv ℝ F) q' a' c' =
-      fderiv ℝ (jacX F) q' a' c'.1 := fun q' a' c' => by
-    rw [PolynomialField.fderiv2_of_input_const (hF.of_le (by norm_num)).contDiffAt hb a' c',
-      ← ForcedOrbit.toMatrix_fderiv_jacX, LinearMap.toMatrix'_mulVec]
-    rfl
-  have hd2 : ContDiff ℝ 1 (fderiv ℝ (fderiv ℝ F)) :=
-    (hF.fderiv_right (m := 4) (by norm_num)).fderiv_right (by norm_num)
-  have hdJ : ContDiff ℝ 1 (fderiv ℝ (jacX F)) := hJ.fderiv_right (by norm_num)
-  set Λ' : ((X → ℝ) × ℝ →L[ℝ] (X → ℝ) →L[ℝ] (X → ℝ)) →L[ℝ] (X → ℝ) :=
-    (ContinuousLinearMap.apply ℝ (X → ℝ) c.1).comp
-      (ContinuousLinearMap.apply ℝ ((X → ℝ) →L[ℝ] (X → ℝ)) b') with hΛ'
-  have hl : HasDerivAt (fun s : ℝ => q + s • a) a 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const a).const_add q
-  have hd := (Λ'.hasFDerivAt.comp q
-    ((hdJ.differentiable one_ne_zero) q).hasFDerivAt).comp_hasDerivAt_of_eq (0 : ℝ) hl (by simp)
-  refine PolynomialField.fderiv_line ((hd2.differentiable one_ne_zero) q)
-    ((ContinuousLinearMap.apply ℝ (X → ℝ) c).comp
-      (ContinuousLinearMap.apply ℝ ((X → ℝ) × ℝ →L[ℝ] (X → ℝ)) b')) a ?_
-  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearMap.apply_apply, h2]
-  exact hd
-
-/-- **The fourth derivative of a field with a constant input direction.** If `F` is `C⁵` and
-`∂_wF(q) = b` at every point, then `D⁴F(q)[a, b', d, c] = D³(∂ₓF)(q)[a, b', d] c_x` at every
-point (`fderiv3_of_input_const` at every point, differentiated along `a`). -/
-@[tmio T, powerlib_foundation] theorem fderiv4_of_input_const {F : (X → ℝ) × ℝ → X → ℝ}
-    (hF : ContDiff ℝ 5 F) {b : X → ℝ} (hb : ∀ q, fderiv ℝ F q (0, 1) = b)
-    (q a b' d c : (X → ℝ) × ℝ) :
-    fderiv ℝ (fderiv ℝ (fderiv ℝ (fderiv ℝ F))) q a b' d c =
-      fderiv ℝ (fderiv ℝ (fderiv ℝ (jacX F))) q a b' d c.1 := by
-  have hJ : ContDiff ℝ 4 (jacX F) := (hF.fderiv_right (m := 4) (by norm_num)).clm_comp
-    contDiff_const
-  have hd3 : ContDiff ℝ 1 (fderiv ℝ (fderiv ℝ (fderiv ℝ F))) :=
-    ((hF.fderiv_right (m := 4) (by norm_num)).fderiv_right (m := 3) (by norm_num)).fderiv_right
-      (by norm_num)
-  have hd2J : ContDiff ℝ 1 (fderiv ℝ (fderiv ℝ (jacX F))) :=
-    (hJ.fderiv_right (m := 3) (by norm_num)).fderiv_right (by norm_num)
-  set Λ' : ((X → ℝ) × ℝ →L[ℝ] (X → ℝ) × ℝ →L[ℝ] (X → ℝ) →L[ℝ] (X → ℝ)) →L[ℝ] (X → ℝ) :=
-    (ContinuousLinearMap.apply ℝ (X → ℝ) c.1).comp
-      ((ContinuousLinearMap.apply ℝ ((X → ℝ) →L[ℝ] (X → ℝ)) d).comp
-        (ContinuousLinearMap.apply ℝ ((X → ℝ) × ℝ →L[ℝ] (X → ℝ) →L[ℝ] (X → ℝ)) b')) with hΛ'
-  have hl : HasDerivAt (fun s : ℝ => q + s • a) a 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const a).const_add q
-  have hd := (Λ'.hasFDerivAt.comp q
-    ((hd2J.differentiable one_ne_zero) q).hasFDerivAt).comp_hasDerivAt_of_eq (0 : ℝ) hl (by simp)
-  refine PolynomialField.fderiv_line ((hd3.differentiable one_ne_zero) q)
-    ((ContinuousLinearMap.apply ℝ (X → ℝ) c).comp
-      ((ContinuousLinearMap.apply ℝ ((X → ℝ) × ℝ →L[ℝ] (X → ℝ)) d).comp
-        (ContinuousLinearMap.apply ℝ ((X → ℝ) × ℝ →L[ℝ] (X → ℝ) × ℝ →L[ℝ] (X → ℝ)) b'))) a ?_
-  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearMap.apply_apply, fderiv3_of_input_const hF hb]
-  exact hd
 
 end Data
 

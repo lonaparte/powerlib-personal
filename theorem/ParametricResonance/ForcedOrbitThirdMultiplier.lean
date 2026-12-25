@@ -416,7 +416,7 @@ open BlockAveraging (expS physJ physLeft physRight)
 open TwoToOne (modReal)
 open ForcedOrbit (jacX matX matX_mulVec smDx smM1 smB smN smJ smDu smA1 smooth_estimates smooth_link
   harm norm_prod_zero continuous_toMatrix exists_minv_of_modal exists_lipschitz_ball quad_remainder
-  taylor_two smN_rhs)
+  smN_rhs)
 open ForcedOrbitSecond (smK smH2 smB2 smooth_h2_bound smooth_jac_lip continuous_smK
   smK_periodic smK_smul continuous_smH2 continuous_smB2 smH2_periodic orbitMixed smooth_orbit_L0)
 open ForcedOrbitThird (smH3 smB3 smooth_h3_bound smooth_B3_bound continuous_smH3 smH3_periodic

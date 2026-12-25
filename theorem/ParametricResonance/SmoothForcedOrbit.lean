@@ -44,8 +44,12 @@ Results.
   `‖G(a + h) − G(a + h') − DG(a)(h − h')‖ ≤ K max(‖h‖, ‖h'‖) ‖h − h'‖` and the quadratic Taylor
   remainder (its case `h' = 0`) uniform over base points of it; first-order Taylor bounds follow
   with Mathlib's `Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le'`.
-* `taylor_two` — `‖G(q₀ + h) − G(q₀) − G'(q₀)h − ½G''(q₀)hh‖ ≤ L‖h‖³` from a derivative of `G'`
-  that is `L`-Lipschitz at `q₀`.
+* `taylor_line`, `taylor_lip` — Taylor bounds of any order `d`: along a segment, and
+  `‖G(q₀ + h) − ∑_{k ≤ d} DᵏG(q₀)[h, …, h]/k!‖ ≤ L‖h‖^{d+1}` from a `DᵈG` that is `L`-Lipschitz at
+  `q₀`; `taylor_split_lip` — the split form for `h = h₁ + h₂` (`h₂` counted twice) with the
+  remainder `L'‖h₂‖^{m+1} + ∑_{j ≤ m} L_j‖h₁‖^{N−2j+1}‖h₂‖ʲ/j!`; `exists_taylor_ball`,
+  `exists_split_ball` — both on a ball for a `C^{d+1}` (`C^{N+1}`) map. The nested derivatives
+  `fderiv ℝ (fderiv ℝ G)`, … are recovered with Mathlib's `iteratedFDeriv_succ_apply_right`.
 * `jacX`, `matX`, `matX_mulVec`, `smDx`, `smMwV`, `norm_prod_zero`, `continuous_toMatrix`,
   `smBV`, `smNV`, `smJV`, `smDuV`, `smNV_rhs` — the forced system of a smooth field with the drive
   `d`; `smooth_estimates_vec` — every estimate of `forced_orbit` and `orbit_variational`
@@ -149,70 +153,266 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [NormedAddComm
     (by rwa [norm_zero, max_eq_left (norm_nonneg h)])
   rwa [norm_zero, max_eq_left (norm_nonneg h), add_zero, sub_zero, mul_assoc, ← sq] at h1
 
-/-- **Second-order Taylor bound.** If `G` is differentiable on the ball `‖q − q₀‖ ≤ r` with a
-differentiable derivative whose derivative is Lipschitz at `q₀`
-(`‖G''(q) − G''(q₀)‖ ≤ L ‖q − q₀‖`), then
-`‖G(q₀ + h) − G(q₀) − G'(q₀) h − ½ G''(q₀) h h‖ ≤ L ‖h‖³` for `‖h‖ ≤ r` (mean value inequality for
-`s ↦ G(q₀ + s h) − s G'(q₀) h − (s²/2) G''(q₀) h h` on `[0, 1]`; no symmetry of `G''` is used). -/
-@[tmio T, powerlib_foundation] theorem taylor_two {G : P → V} {q0 : P} {r L : ℝ} (hL0 : 0 ≤ L)
-    (hd : ∀ q ∈ closedBall q0 r, HasFDerivAt G (fderiv ℝ G q) q)
-    (hd2 : ∀ q ∈ closedBall q0 r, HasFDerivAt (fderiv ℝ G) (fderiv ℝ (fderiv ℝ G) q) q)
+open scoped Nat in
+/-- **Taylor bound along a segment, any order.** If `f k` has the derivative `f (k + 1)` on
+`[0, 1]` for `k < d` and `‖f d s − f d 0‖ ≤ M s` there, then
+`‖f 0 1 − ∑_{k ≤ d} f k 0 / k!‖ ≤ M` (induction on `d`: the mean value inequality for
+`s ↦ f 0 s − ∑_{k ≤ d} (sᵏ/k!) f k 0`, whose derivative is bounded by the case `d − 1` for
+`f (· + 1)`). -/
+@[tmio T, powerlib_foundation] theorem taylor_line {f : ℕ → ℝ → V} {d : ℕ} {M : ℝ}
+    (hf : ∀ k < d, ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt (f k) (f (k + 1) s) s)
+    (hb : ∀ s ∈ Icc (0 : ℝ) 1, ‖f d s - f d 0‖ ≤ M * s) :
+    ‖f 0 1 - ∑ k ∈ Finset.range (d + 1), (k ! : ℝ)⁻¹ • f k 0‖ ≤ M := by
+  suffices H : ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖f 0 t - ∑ k ∈ Finset.range (d + 1), (t ^ k / (k ! : ℝ)) • f k 0‖ ≤ M * t ^ (d + 1) by
+    simpa using H 1 ⟨zero_le_one, le_rfl⟩
+  induction d generalizing f with
+  | zero => intro t ht; simpa using hb t ht
+  | succ d ih =>
+    intro t ht
+    have hM : 0 ≤ M := by
+      have := hb 1 ⟨zero_le_one, le_rfl⟩
+      rw [mul_one] at this
+      exact (norm_nonneg _).trans this
+    have ih' := ih (f := fun k => f (k + 1)) (fun k hk s hs => hf (k + 1) (by omega) s hs) hb
+    have hder : ∀ s ∈ Icc (0 : ℝ) t, HasDerivWithinAt
+        (fun s : ℝ => f 0 s - ∑ k ∈ Finset.range (d + 2), (s ^ k / (k ! : ℝ)) • f k 0)
+        (f 1 s - ∑ k ∈ Finset.range (d + 1), (s ^ k / (k ! : ℝ)) • f (k + 1) 0) (Icc 0 t) s := by
+      intro s hs
+      have h1 := hf 0 (by omega) s ⟨hs.1, hs.2.trans ht.2⟩
+      have hsum : HasDerivAt (fun s : ℝ => ∑ k ∈ Finset.range (d + 1),
+          (s ^ (k + 1) / ((k + 1) ! : ℝ)) • f (k + 1) 0)
+          (∑ k ∈ Finset.range (d + 1), (s ^ k / (k ! : ℝ)) • f (k + 1) 0) s := by
+        refine HasDerivAt.fun_sum fun k _ => ?_
+        have := ((hasDerivAt_pow (k + 1) s).div_const ((k + 1)! : ℝ)).smul_const (f (k + 1) 0)
+        convert this using 2
+        rw [Nat.factorial_succ]
+        push_cast
+        field_simp
+      have e : (fun s : ℝ => ∑ k ∈ Finset.range (d + 2), (s ^ k / (k ! : ℝ)) • f k 0) =
+          fun s : ℝ => ∑ k ∈ Finset.range (d + 1),
+            (s ^ (k + 1) / ((k + 1) ! : ℝ)) • f (k + 1) 0 + f 0 0 :=
+        funext fun s => by rw [Finset.sum_range_succ']; simp
+      have h2 : HasDerivAt (fun s : ℝ => ∑ k ∈ Finset.range (d + 2), (s ^ k / (k ! : ℝ)) • f k 0)
+          (∑ k ∈ Finset.range (d + 1), (s ^ k / (k ! : ℝ)) • f (k + 1) 0) s := by
+        rw [e]; exact hsum.add_const _
+      exact (h1.sub h2).hasDerivWithinAt
+    have hbound : ∀ s ∈ Ico (0 : ℝ) t,
+        ‖f 1 s - ∑ k ∈ Finset.range (d + 1), (s ^ k / (k ! : ℝ)) • f (k + 1) 0‖ ≤
+          M * t ^ (d + 1) := by
+      intro s hs
+      refine (ih' s ⟨hs.1, hs.2.le.trans ht.2⟩).trans ?_
+      gcongr
+      exacts [hs.1, hs.2.le]
+    have hmv := norm_image_sub_le_of_norm_deriv_le_segment' hder hbound t ⟨ht.1, le_rfl⟩
+    rw [pow_succ, ← mul_assoc]
+    convert hmv using 2
+    · simp [Finset.sum_range_succ' _ (d + 1)]
+    · ring
+
+/-- The derivative of `s ↦ DⁿG(q₀ + s h)[v]` is `Dⁿ⁺¹G(q₀ + s h)[h, v]`. -/
+@[tmio T, powerlib_foundation] private theorem hasDerivAt_iteratedFDeriv_line {G : P → V} {n : ℕ}
+    {q0 h : P} {s : ℝ} (hG : DifferentiableAt ℝ (iteratedFDeriv ℝ n G) (q0 + s • h))
+    (v : Fin n → P) :
+    HasDerivAt (fun s : ℝ => iteratedFDeriv ℝ n G (q0 + s • h) v)
+      (iteratedFDeriv ℝ (n + 1) G (q0 + s • h) (Fin.cons h v)) s := by
+  have hl : HasDerivAt (fun s : ℝ => q0 + s • h) h s := by
+    simpa using ((hasDerivAt_id s).smul_const h).const_add q0
+  have h1 := ((ContinuousMultilinearMap.apply ℝ (fun _ : Fin n => P) V v).hasFDerivAt.comp _
+    hG.hasFDerivAt).comp_hasDerivAt s hl
+  refine h1.congr_deriv ?_
+  rw [iteratedFDeriv_succ_apply_left]
+  simp
+
+open scoped Nat in
+/-- **Taylor bound of any order from a Lipschitz top derivative.** If `G, …, D^{d−1}G` are
+differentiable on the ball `‖q − q₀‖ ≤ r` and `DᵈG` is Lipschitz at `q₀`
+(`‖DᵈG(q) − DᵈG(q₀)‖ ≤ L ‖q − q₀‖`), then
+`‖G(q₀ + h) − ∑_{k ≤ d} DᵏG(q₀)[h, …, h]/k!‖ ≤ L ‖h‖^{d+1}` for `‖h‖ ≤ r` (`taylor_line` along
+`s ↦ q₀ + s h`; no symmetry of the derivatives is used). The nested derivatives
+`fderiv ℝ (fderiv ℝ G)` and so on are those of `iteratedFDeriv_succ_apply_right`. -/
+@[tmio T, powerlib_foundation] theorem taylor_lip {G : P → V} {q0 : P} {r L : ℝ} {d : ℕ}
+    (hd : ∀ k < d, ∀ q ∈ closedBall q0 r, DifferentiableAt ℝ (iteratedFDeriv ℝ k G) q)
     (hL : ∀ q ∈ closedBall q0 r,
-      ‖fderiv ℝ (fderiv ℝ G) q - fderiv ℝ (fderiv ℝ G) q0‖ ≤ L * ‖q - q0‖)
+      ‖iteratedFDeriv ℝ d G q - iteratedFDeriv ℝ d G q0‖ ≤ L * ‖q - q0‖)
     {h : P} (hh : ‖h‖ ≤ r) :
-    ‖G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • fderiv ℝ (fderiv ℝ G) q0 h h‖ ≤
-      L * ‖h‖ ^ 3 := by
-  set D2 := fderiv ℝ (fderiv ℝ G) q0 with hD2
-  set g : ℝ → V := fun s => G (q0 + s • h) - s • fderiv ℝ G q0 h - (s ^ 2 / 2) • D2 h h with hg
-  set g' : ℝ → V := fun s => fderiv ℝ G (q0 + s • h) h - fderiv ℝ G q0 h - s • D2 h h with hg'
-  have hsn : ∀ s ∈ Icc (0 : ℝ) 1, ‖s • h‖ ≤ ‖h‖ := fun s hs => by
-    rw [norm_smul, Real.norm_of_nonneg hs.1]
-    exact mul_le_of_le_one_left (norm_nonneg _) hs.2
+    ‖G (q0 + h) - ∑ k ∈ Finset.range (d + 1), (k ! : ℝ)⁻¹ •
+      iteratedFDeriv ℝ k G q0 (fun _ => h)‖ ≤ L * ‖h‖ ^ (d + 1) := by
   have hmem : ∀ s ∈ Icc (0 : ℝ) 1, q0 + s • h ∈ closedBall q0 r := fun s hs => by
-    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left]
-    exact (hsn s hs).trans hh
-  have hder : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivWithinAt g (g' s) (Icc 0 1) s := by
-    intro s hs
-    have hline : HasDerivAt (fun s : ℝ => q0 + s • h) h s := by
-      simpa using ((hasDerivAt_id s).smul_const h).const_add q0
-    have h1 := (hd _ (hmem s hs)).comp_hasDerivAt s hline
-    have h2 : HasDerivAt (fun s : ℝ => s • fderiv ℝ G q0 h) (fderiv ℝ G q0 h) s := by
-      simpa using (hasDerivAt_id s).smul_const (fderiv ℝ G q0 h)
-    have h3 : HasDerivAt (fun s : ℝ => (s ^ 2 / 2) • D2 h h) (s • D2 h h) s := by
-      have := ((hasDerivAt_pow 2 s).div_const 2).smul_const (D2 h h)
-      convert this using 1
-      rw [show ((2 : ℕ) : ℝ) * s ^ (2 - 1) / 2 = s by norm_num]
-    exact ((h1.sub h2).sub h3).hasDerivWithinAt
-  have hbound : ∀ s ∈ Ico (0 : ℝ) 1, ‖g' s‖ ≤ L * ‖h‖ ^ 3 := by
-    intro s hs
-    have hs' : s ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self hs
-    have hm : ‖s • h‖ ≤ r := (hsn s hs').trans hh
-    have ht := (convex_closedBall q0 ‖s • h‖).norm_image_sub_le_of_norm_hasFDerivWithin_le'
-      (fun q hq => (hd2 q (closedBall_subset_closedBall hm hq)).hasFDerivWithinAt)
-      (fun q hq => (hL q (closedBall_subset_closedBall hm hq)).trans
-        (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hq) hL0))
-      (mem_closedBall_self (norm_nonneg _))
-      (by rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left] : q0 + s • h ∈ _)
-    rw [add_sub_cancel_left] at ht
-    have e : g' s = (fderiv ℝ G (q0 + s • h) - fderiv ℝ G q0 - D2 (s • h)) h := by
-      simp only [hg', map_smul, _root_.sub_apply, _root_.smul_apply]
-    rw [e]
-    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-    have h0 := norm_nonneg h
-    have hs0 := norm_nonneg (s • h)
-    calc ‖fderiv ℝ G (q0 + s • h) - fderiv ℝ G q0 - D2 (s • h)‖ * ‖h‖ ≤
-          L * ‖s • h‖ * ‖s • h‖ * ‖h‖ := mul_le_mul_of_nonneg_right ht h0
-      _ ≤ L * ‖h‖ * ‖h‖ * ‖h‖ := by
-          have := hsn s hs'
-          gcongr
-      _ = L * ‖h‖ ^ 3 := by ring
-  have hmv := norm_image_sub_le_of_norm_deriv_le_segment_01' hder hbound
-  have e : g 1 - g 0 = G (q0 + h) - G q0 - fderiv ℝ G q0 h - (1 / 2 : ℝ) • D2 h h := by
-    simp only [hg, one_smul, zero_smul, add_zero, one_pow, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zero_pow, zero_div, sub_zero]
+    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hs.1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) hs.2).trans hh
+  have hc : ∀ k, (Fin.cons h fun _ : Fin k => h) = fun _ : Fin (k + 1) => h := fun k => by
+    funext l; refine Fin.cases ?_ (fun _ => ?_) l <;> simp
+  have ht := taylor_line (f := fun k s => iteratedFDeriv ℝ k G (q0 + s • h) (fun _ => h))
+    (d := d) (M := L * ‖h‖ ^ (d + 1)) (fun k hk s hs => by
+      convert hasDerivAt_iteratedFDeriv_line (hd k hk _ (hmem s hs)) _ using 2
+      exact (hc k).symm)
+    (fun s hs => by
+      simp only [zero_smul, add_zero]
+      refine ((iteratedFDeriv ℝ d G (q0 + s • h) - iteratedFDeriv ℝ d G q0).le_opNorm _).trans ?_
+      rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      have := hL _ (hmem s hs)
+      rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hs.1] at this
+      calc _ ≤ L * (s * ‖h‖) * ‖h‖ ^ d := by gcongr
+        _ = _ := by ring)
+  simpa using ht
+
+@[tmio T, powerlib_foundation] private theorem prod_mix (j d : ℕ) (a b : ℝ) :
+    ∏ l : Fin (j + d), (if (l : ℕ) < d then a else b) = a ^ d * b ^ j := by
+  rw [Fin.prod_univ_eq_prod_range (fun l => if l < d then a else b), add_comm,
+    Finset.prod_range_add]
+  congr 1
+  · rw [Finset.prod_congr rfl (g := fun _ => a) fun x hx => by simp [Finset.mem_range.1 hx],
+      Finset.prod_const, Finset.card_range]
+  · rw [Finset.prod_congr rfl (g := fun _ => b) fun x _ => by simp, Finset.prod_const,
+      Finset.card_range]
+
+open scoped Nat in
+/-- **The split Taylor bound, any order.** For `h = h₁ + h₂` with `h₂` counted twice (orders
+`ε`, `ε²`): if `G, …, D^{max(m,N)−1}G` are differentiable on the ball `‖q − q₀‖ ≤ r`, `DᵐG` is
+`L'`-Lipschitz there and `D^{j+(N−2j)}G` is `L_j`-Lipschitz at `q₀` (`j ≤ m`), then for
+`‖h₁‖ + ‖h₂‖ ≤ r`
+`‖G(q₀ + h₁ + h₂) − ∑_{j ≤ m} ∑_{i ≤ N−2j} D^{j+i}G(q₀)[h₁ⁱ, h₂ʲ]/(j! i!)‖ ≤
+L'‖h₂‖^{m+1} + ∑_{j ≤ m} L_j ‖h₁‖^{N−2j+1}‖h₂‖ʲ/j!` (the arguments `h₁` come first; `taylor_lip`
+at `q₀ + h₁` in the direction `h₂`, and `taylor_line` for `s ↦ DʲG(q₀ + s h₁)[h₂ʲ]`). -/
+@[tmio T, powerlib_foundation] theorem taylor_split_lip {G : P → V} {q0 : P} {r L' : ℝ}
+    {L : ℕ → ℝ} {m N : ℕ}
+    (hd : ∀ k < max m N, ∀ q ∈ closedBall q0 r, DifferentiableAt ℝ (iteratedFDeriv ℝ k G) q)
+    (hl : ∀ q ∈ closedBall q0 r, ∀ q' ∈ closedBall q0 r,
+      ‖iteratedFDeriv ℝ m G q - iteratedFDeriv ℝ m G q'‖ ≤ L' * ‖q - q'‖)
+    (hlj : ∀ j ≤ m, ∀ q ∈ closedBall q0 r, ‖iteratedFDeriv ℝ (j + (N - 2 * j)) G q -
+      iteratedFDeriv ℝ (j + (N - 2 * j)) G q0‖ ≤ L j * ‖q - q0‖)
+    {h₁ h₂ : P} (hh : ‖h₁‖ + ‖h₂‖ ≤ r) :
+    ‖G (q0 + h₁ + h₂) - ∑ j ∈ Finset.range (m + 1), (j ! : ℝ)⁻¹ •
+        ∑ i ∈ Finset.range (N - 2 * j + 1), (i ! : ℝ)⁻¹ •
+          iteratedFDeriv ℝ (j + i) G q0 (fun l => if (l : ℕ) < i then h₁ else h₂)‖ ≤
+      L' * ‖h₂‖ ^ (m + 1) + ∑ j ∈ Finset.range (m + 1),
+        (j ! : ℝ)⁻¹ * (L j * ‖h₁‖ ^ (N - 2 * j + 1) * ‖h₂‖ ^ j) := by
+  have h20 := norm_nonneg h₂
+  have hsub : closedBall (q0 + h₁) ‖h₂‖ ⊆ closedBall q0 r := by
+    intro q hq
+    rw [mem_closedBall, dist_eq_norm] at hq ⊢
+    have : ‖q - q0‖ ≤ ‖q - (q0 + h₁)‖ + ‖h₁‖ := by
+      have := norm_add_le (q - (q0 + h₁)) h₁
+      rwa [show q - (q0 + h₁) + h₁ = q - q0 by abel] at this
+    linarith
+  have hq1 : q0 + h₁ ∈ closedBall q0 r := hsub (mem_closedBall_self h20)
+  -- the expansion at `q₀ + h₁` in the direction `h₂`
+  have ha := taylor_lip (G := G) (q0 := q0 + h₁) (r := ‖h₂‖) (L := L') (d := m)
+    (fun k hk q hq => hd k (lt_max_of_lt_left hk) q (hsub hq))
+    (fun q hq => hl q (hsub hq) _ hq1) (h := h₂) le_rfl
+  -- the expansions at `q₀` in the direction `h₁` of its coefficients
+  have hmem : ∀ s ∈ Icc (0 : ℝ) 1, q0 + s • h₁ ∈ closedBall q0 r := fun s hs => by
+    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hs.1]
+    nlinarith [hs.2, norm_nonneg h₁]
+  have hb : ∀ j ≤ m, ‖iteratedFDeriv ℝ j G (q0 + h₁) (fun _ => h₂) -
+      ∑ i ∈ Finset.range (N - 2 * j + 1), (i ! : ℝ)⁻¹ •
+        iteratedFDeriv ℝ (j + i) G q0 (fun l => if (l : ℕ) < i then h₁ else h₂)‖ ≤
+      L j * ‖h₁‖ ^ (N - 2 * j + 1) * ‖h₂‖ ^ j := by
+    intro j hj
+    have hc : ∀ i, (Fin.cons h₁ fun l : Fin (j + i) => if (l : ℕ) < i then h₁ else h₂) =
+        fun l : Fin (j + (i + 1)) => if (l : ℕ) < i + 1 then h₁ else h₂ := fun i => by
+      funext l; refine Fin.cases ?_ (fun l => ?_) l <;> simp
+    have ht := taylor_line
+      (f := fun i s => iteratedFDeriv ℝ (j + i) G (q0 + s • h₁)
+        (fun l => if (l : ℕ) < i then h₁ else h₂)) (d := N - 2 * j)
+      (M := L j * ‖h₁‖ ^ (N - 2 * j + 1) * ‖h₂‖ ^ j) (fun i hi s hs => by
+        convert hasDerivAt_iteratedFDeriv_line
+          (hd (j + i) (lt_max_of_lt_right (by omega)) _ (hmem s hs)) _ using 2
+        exact (hc i).symm)
+      (fun s hs => by
+        simp only [zero_smul, add_zero]
+        refine ((iteratedFDeriv ℝ (j + (N - 2 * j)) G (q0 + s • h₁) -
+          iteratedFDeriv ℝ (j + (N - 2 * j)) G q0).le_opNorm _).trans ?_
+        have hp : ∏ l : Fin (j + (N - 2 * j)), ‖if (l : ℕ) < N - 2 * j then h₁ else h₂‖ =
+            ‖h₁‖ ^ (N - 2 * j) * ‖h₂‖ ^ j := by
+          rw [← prod_mix]
+          exact Finset.prod_congr rfl fun l _ => by split_ifs <;> rfl
+        rw [hp]
+        have := hlj j hj _ (hmem s hs)
+        rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hs.1] at this
+        calc _ ≤ L j * (s * ‖h₁‖) * (‖h₁‖ ^ (N - 2 * j) * ‖h₂‖ ^ j) := by gcongr
+          _ = _ := by ring)
+    have e : (fun l : Fin (j + 0) => if (l : ℕ) < 0 then h₁ else h₂) = fun _ => h₂ := by
+      funext l; simp
+    simpa [e] using ht
+  have e : G (q0 + h₁ + h₂) - ∑ j ∈ Finset.range (m + 1), (j ! : ℝ)⁻¹ •
+        ∑ i ∈ Finset.range (N - 2 * j + 1), (i ! : ℝ)⁻¹ •
+          iteratedFDeriv ℝ (j + i) G q0 (fun l => if (l : ℕ) < i then h₁ else h₂) =
+      (G (q0 + h₁ + h₂) - ∑ j ∈ Finset.range (m + 1), (j ! : ℝ)⁻¹ •
+        iteratedFDeriv ℝ j G (q0 + h₁) (fun _ => h₂)) +
+      ∑ j ∈ Finset.range (m + 1), (j ! : ℝ)⁻¹ • (iteratedFDeriv ℝ j G (q0 + h₁) (fun _ => h₂) -
+        ∑ i ∈ Finset.range (N - 2 * j + 1), (i ! : ℝ)⁻¹ •
+          iteratedFDeriv ℝ (j + i) G q0 (fun l => if (l : ℕ) < i then h₁ else h₂)) := by
+    simp only [smul_sub, Finset.sum_sub_distrib]
     abel
-  rw [← e]
-  exact hmv
+  rw [e]
+  refine (norm_add_le _ _).trans (add_le_add ha ((norm_sum_le _ _).trans
+    (Finset.sum_le_sum fun j hj => ?_)))
+  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+  exact mul_le_mul_of_nonneg_left (hb j (by simpa [Nat.lt_succ_iff] using hj)) (by positivity)
+
+/-- A `C^{N+1}` map has, on a closed ball, differentiable and Lipschitz derivatives `DᵏG`,
+`k ≤ N`, with one constant. -/
+@[tmio T, powerlib_foundation] private theorem exists_iteratedFDeriv_ball {G : P → V} {q0 : P}
+    {N : ℕ} (hG : ContDiffAt ℝ (N + 1) G q0) :
+    ∃ r K, 0 < r ∧ 0 ≤ K ∧
+      (∀ k ≤ N, ∀ q ∈ closedBall q0 r, DifferentiableAt ℝ (iteratedFDeriv ℝ k G) q) ∧
+      ∀ k ≤ N, ∀ q ∈ closedBall q0 r, ∀ q' ∈ closedBall q0 r,
+        ‖iteratedFDeriv ℝ k G q - iteratedFDeriv ℝ k G q'‖ ≤ K * ‖q - q'‖ := by
+  have hl : ∀ k, ∃ K : NNReal, ∃ t ∈ 𝓝 q0, k ≤ N →
+      LipschitzOnWith K (iteratedFDeriv ℝ k G) t := fun k => by
+    by_cases hk : k ≤ N
+    · obtain ⟨K, t, ht, hK⟩ := (hG.iteratedFDeriv_right (m := 1) (i := k)
+        (by norm_cast; omega)).exists_lipschitzOnWith
+      exact ⟨K, t, ht, fun _ => hK⟩
+    · exact ⟨0, univ, univ_mem, fun h => absurd h hk⟩
+  choose K t ht hK using hl
+  have hev : ∀ᶠ q in 𝓝 q0, (∀ k ∈ Finset.range (N + 1), q ∈ t k) ∧ ContDiffAt ℝ (N + 1) G q :=
+    ((Finset.eventually_all _).2 fun k _ => ht k).and (hG.eventually (by simp))
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hev
+  have hsub : closedBall q0 (δ / 2) ⊆ ball q0 δ := closedBall_subset_ball (by linarith)
+  refine ⟨δ / 2, ∑ k ∈ Finset.range (N + 1), (K k : ℝ), by positivity, by positivity,
+    fun k hk q hq => ?_, fun k hk q hq q' hq' => ?_⟩
+  · exact (hball (hsub hq)).2.differentiableAt_iteratedFDeriv (by norm_cast; omega)
+  · have hk' : k ∈ Finset.range (N + 1) := Finset.mem_range.2 (by omega)
+    have := (hK k hk).dist_le_mul q ((hball (hsub hq)).1 k hk') q' ((hball (hsub hq')).1 k hk')
+    rw [dist_eq_norm, dist_eq_norm] at this
+    refine this.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+    exact Finset.single_le_sum (f := fun k => (K k : ℝ)) (fun _ _ => NNReal.coe_nonneg _) hk'
+
+open scoped Nat in
+/-- **The Taylor bound of a `C^{d+1}` map**: `taylor_lip` on a ball where `DᵈG` is Lipschitz. -/
+@[tmio T, powerlib_foundation] theorem exists_taylor_ball {G : P → V} {q0 : P} {d : ℕ}
+    (hG : ContDiffAt ℝ (d + 1) G q0) :
+    ∃ r L, 0 < r ∧ 0 ≤ L ∧ ∀ h : P, ‖h‖ ≤ r →
+      ‖G (q0 + h) - ∑ k ∈ Finset.range (d + 1), (k ! : ℝ)⁻¹ •
+        iteratedFDeriv ℝ k G q0 (fun _ => h)‖ ≤ L * ‖h‖ ^ (d + 1) := by
+  obtain ⟨r, K, hr, hK, hd, hl⟩ := exists_iteratedFDeriv_ball hG
+  exact ⟨r, K, hr, hK, fun h hh => taylor_lip (fun k hk => hd k hk.le)
+    (fun q hq => hl d le_rfl q hq q0 (mem_closedBall_self hr.le)) hh⟩
+
+open scoped Nat in
+/-- **The split Taylor bound of a `C^{N+1}` map** (`m ≤ N`): `taylor_split_lip` on a ball where
+`DᵏG` is Lipschitz for `k ≤ N`, with one constant. -/
+@[tmio T, powerlib_foundation] theorem exists_split_ball {G : P → V} {q0 : P} {m N : ℕ}
+    (hmN : m ≤ N) (hG : ContDiffAt ℝ (N + 1) G q0) :
+    ∃ r L, 0 < r ∧ 0 ≤ L ∧ ∀ h₁ h₂ : P, ‖h₁‖ + ‖h₂‖ ≤ r →
+      ‖G (q0 + h₁ + h₂) - ∑ j ∈ Finset.range (m + 1), (j ! : ℝ)⁻¹ •
+          ∑ i ∈ Finset.range (N - 2 * j + 1), (i ! : ℝ)⁻¹ •
+            iteratedFDeriv ℝ (j + i) G q0 (fun l => if (l : ℕ) < i then h₁ else h₂)‖ ≤
+        L * (‖h₂‖ ^ (m + 1) +
+          ∑ j ∈ Finset.range (m + 1), ‖h₁‖ ^ (N - 2 * j + 1) * ‖h₂‖ ^ j) := by
+  obtain ⟨r, K, hr, hK, hd, hl⟩ := exists_iteratedFDeriv_ball hG
+  refine ⟨r, K, hr, hK, fun h₁ h₂ hh => ?_⟩
+  refine (taylor_split_lip (L := fun _ => K) (fun k hk => hd k (by omega)) (hl m hmN)
+    (fun j _ q hq => hl _ (by omega) q hq q0 (mem_closedBall_self hr.le)) hh).trans ?_
+  rw [mul_add, Finset.mul_sum]
+  refine add_le_add_right (Finset.sum_le_sum fun j _ => ?_) _
+  calc _ ≤ 1 * (K * ‖h₁‖ ^ (N - 2 * j + 1) * ‖h₂‖ ^ j) :=
+        mul_le_mul_of_nonneg_right (inv_le_one_of_one_le₀ (by exact_mod_cast j.factorial_pos))
+          (by positivity)
+    _ = _ := by ring
 
 end Lipschitz
 
