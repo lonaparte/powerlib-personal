@@ -45,9 +45,10 @@ Scope.
 * The chart is normalized: the fibre map is `u + r² β` and `β (·, 0)` vanishes to order `2`
   (`theorem/Map/ParabolicChartNormalize.lean` reaches this form from a general chart).
   Loss: `C³` data give a `C²` graph.
-* Not proved here: `Cᵏ` for `k ≥ 3`; it needs the triangular structure of the `ℓ`-th derivative
-  of the invariance relation (the inhomogeneous term involves only lower derivatives of `φ`),
-  that is, a jet prolongation of the chart.
+* `Cᴺ` for `N ≥ 3` (`C^{N+1}` data, `β (·, 0)` vanishing to order `N`) and `C^∞`: the jet
+  prolongation of the chart in `theorem/Map/ParabolicJet.lean` and
+  `theorem/Map/ParabolicInvariantGraphHigher.lean` (`parabolic_graph_contDiff_normalized`,
+  `parabolic_graph_smooth_normalized`).
 * Generic; nothing here describes a physical system (foundation).
 
 Source: wave-17 brief K2 (higher regularity of the `1:4` fast curve), the general-remainder gap

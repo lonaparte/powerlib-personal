@@ -57,8 +57,10 @@ Scope.
   limit at `0⁺`, so `φ` has no `C¹` extension to `[0, ε)`.
 * `Cⁿ` regularity in the rectified class: `theorem/Map/StrongResonanceFastCurveHigher.lean`;
   `C²` up to `0` for a general remainder (`F` of class `C⁶`):
-  `theorem/Map/StrongResonanceFastCurveGeneralC2.lean`. Not proved: `Cᵏ`, `k ≥ 3`, for a general
-  remainder.
+  `theorem/Map/StrongResonanceFastCurveGeneralC2.lean`; `Cᴺ` (`F` of class `C^{N+4}`) and `C^∞`
+  on a fixed `[0, r₀)` for a general remainder:
+  `theorem/Map/StrongResonanceFastCurveGeneralSmooth.lean`,
+  `theorem/Map/StrongResonanceFastCurveGeneralSmoothInterval.lean`.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: wave-16 brief J2, items 1 (`C¹` on `(0, r₁)` by the derivative cocycle) and 2 (the

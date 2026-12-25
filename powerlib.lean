@@ -1010,7 +1010,11 @@ import theorem.Map.StrongResonanceFastCurveChart
 import theorem.Map.ParabolicChartNormalize
 import theorem.Map.StrongResonanceFastCurveGeneral
 import theorem.Map.ParabolicInvariantGraph
+import theorem.Map.ParabolicJet
+import theorem.Map.ParabolicInvariantGraphHigher
 import theorem.Map.StrongResonanceFastCurveGeneralC2
+import theorem.Map.StrongResonanceFastCurveGeneralSmooth
+import theorem.Map.StrongResonanceFastCurveGeneralSmoothInterval
 import theorem.Map.Wazewski
 import theorem.LinearAlgebra.Complexification
 import theorem.LinearAlgebra.ResolventGrowth

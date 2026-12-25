@@ -39,8 +39,10 @@ Scope.
 * The setting of `resonance14_fast_curve` (`ℓ₁ < 0`, `|d| = |c₁|`, `Λ > 0`). The rectified class
   needs the extra hypothesis that `U` straightens the fast set; without it see
   `theorem/Map/StrongResonanceFastCurveGeneralC2.lean` (general remainder, `C²`).
-* Not proved here: `Cᵏ` regularity for `k ≥ 3` with a general (non-rectifying) remainder; the
-  sharp loss of derivatives in that generality.
+* `Cᴺ` (`F` of class `C^{N+4}`) and `C^∞` with a general (non-rectifying) remainder:
+  `theorem/Map/StrongResonanceFastCurveGeneralSmooth.lean` and
+  `theorem/Map/StrongResonanceFastCurveGeneralSmoothInterval.lean`. Not proved: the sharp loss
+  of derivatives in that generality.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: wave-17 brief K2 (higher regularity of the fast curve); Hirsch, Pugh and Shub,

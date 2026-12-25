@@ -16,7 +16,8 @@ import theorem.Map.ParabolicInvariantGraph
   `StrongResonanceFastCurveGeneral.resonance14_chart`).
 
 Scope.
-* `C²` up to `0`; `Cᵏ` for `k ≥ 3` with a general remainder is not proved here.
+* `C²` up to `0`. `Cᴺ` (`F` of class `C^{N+4}`) and `C^∞` with a general remainder:
+  `theorem/Map/StrongResonanceFastCurveGeneralSmooth.lean`.
 * Generic; nothing here describes a physical system (foundation).
 
 Source: wave-17 brief K2 (the general-remainder `C²` theorem); Baldomá, Fontich and Martín,
