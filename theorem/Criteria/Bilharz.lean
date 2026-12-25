@@ -38,14 +38,14 @@ open BilharzPoly
       (x4 * x1 - x0) (x4 * y1) (x4 * x0) (x4 * y0) =
       x4 ^ 1 * quintic4 x4 y4 x3 y3 x2 y2 x1 y1 x0 y0 := by
   simp only [BilharzPoly.quartic2, BilharzPoly.quintic4]
-  ring
+  poly_rfl
 
 @[tmio T, powerlib_foundation] private theorem quintic_step6 (x4 y4 x3 y3 x2 y2 x1 y1 x0 y0 : ℝ) :
     quartic4 (x4 * x4) (x4 * y4 - y3) (x4 * x3 - x2) (x4 * y3) (x4 * x2) (x4 * y2 - y1)
       (x4 * x1 - x0) (x4 * y1) (x4 * x0) (x4 * y0) =
       x4 ^ 3 * quintic6 x4 y4 x3 y3 x2 y2 x1 y1 x0 y0 := by
   simp only [BilharzPoly.quartic4, BilharzPoly.quintic6]
-  ring
+  poly_rfl
 
 @[tmio T, powerlib_foundation] private theorem quintic_step8 (x4 y4 x3 y3 x2 y2 x1 y1 x0 y0 : ℝ) :
     quartic6 (x4 * x4) (x4 * y4 - y3) (x4 * x3 - x2) (x4 * y3) (x4 * x2) (x4 * y2 - y1)
@@ -54,7 +54,7 @@ open BilharzPoly
   simp only [BilharzPoly.quartic6_0, BilharzPoly.quartic6_1, BilharzPoly.quartic6,
     BilharzPoly.quintic8_0, BilharzPoly.quintic8_1, BilharzPoly.quintic8_2, BilharzPoly.quintic8_3,
     BilharzPoly.quintic8_4, BilharzPoly.quintic8]
-  ring
+  poly_rfl
 
 @[tmio T, powerlib_foundation] private theorem quintic_step10 (x4 y4 x3 y3 x2 y2 x1 y1 x0 y0 : ℝ) :
     quartic8 (x4 * x4) (x4 * y4 - y3) (x4 * x3 - x2) (x4 * y3) (x4 * x2) (x4 * y2 - y1)
@@ -67,7 +67,7 @@ open BilharzPoly
     BilharzPoly.quintic10_6, BilharzPoly.quintic10_7, BilharzPoly.quintic10_8,
     BilharzPoly.quintic10_9, BilharzPoly.quintic10_10, BilharzPoly.quintic10_11,
     BilharzPoly.quintic10_12, BilharzPoly.quintic10_13, BilharzPoly.quintic10]
-  ring
+  poly_rfl
 
 end Identities
 

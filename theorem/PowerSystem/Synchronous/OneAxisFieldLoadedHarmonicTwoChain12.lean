@@ -13,9 +13,11 @@ the factors `fS1 = s² + ν²`, `fS4 = s² + 4ν²`, `fS9 = s² + 9ν²`, `fS16 
 outer variables `w, c, α, β, γ, α₂, β₂, γ₂, α₃, k, V` with coefficient polynomials `p…` in
 `e, s, ν` only. Each step of the composition (a linear combination of products, a division by
 `jκν` or by `jκν + s`) is one theorem `g…`: from the forms of its inputs it gives the form of
-its output. Its proof splits into one `ring` identity per outer monomial between the
+its output. Its proof splits into one polynomial identity per outer monomial between the
 coefficient polynomials (`i…`, each a few thousand products at most), their assembly over the
 outer monomials (`a…`, `linear_combination` over opaque coefficients) and the complex glue.
+The identities are checked by the kernel with the reflective check `poly_rfl` of
+`theorem/Dynamics/PolyIdentity.lean`.
 
 The reduced variables are those of `OneAxisFieldLoadedResponse.Loaded.response_closed`:
 `w = ω₀`, `c = −K₂/(2H)`, `e = −1/τ`, `s = σ`, `ν`, `α = K₁δ/(2H)`, `β = K₁E/(2H)`,
@@ -39,8 +41,8 @@ Source: the Scope item on the expansion of the composition into one rational fun
 `Loaded.harmData_solve`.
 
 Results.
-* `HarmTwoChain.iT4c…` — coefficient identities of the step `T4` (one `ring` identity per outer
-  monomial).
+* `HarmTwoChain.iT4c…` — coefficient identities of the step `T4` (one polynomial identity per
+  outer monomial).
 
 Corrections.
 None: an extension (closed forms of the steps of `harmG_two_loaded`).
@@ -55,14 +57,12 @@ namespace powerlib.Synchronous.OneAxisFieldPumped.HarmTwoChain
 
 open Complex
 
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c63 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r16 e s ν =
       pb1r1 e s ν * pb3r5 e s ν + pb1i1 e s ν * pb3i5 e s ν + pb1r1 e s ν * pb3r5 e s ν
       + pb1i1 e s ν * pb3i5 e s ν) := by
-  simp only [fEN, fS1, fS4, pT4r16, pb1i1, pb1r1, pb3i5, pb3r5]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, fS4, pT4r16, pb1i1, pb1r1, pb3i5, pb3r5]; poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c64 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r17 e s ν =
@@ -70,24 +70,23 @@ set_option maxRecDepth 100000 in
       + pb1u1i0 e s ν * pb3i5 e s ν + pb1r0 e s ν * pb3r13 e s ν + pb1u1r0 e s ν * pb3r5 e s ν
       + pb1i0 e s ν * pb3i13 e s ν + pb1u1i0 e s ν * pb3i5 e s ν) := by
   simp only [fEN, fS1, fS4, pT4r17, pb1i0, pb1r0, pb1u1i0, pb1u1r0, pb3i13, pb3i5, pb3r13, pb3r5];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c65 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r18 e s ν =
       pb1r0 e s ν * pb3r14 e s ν + pb1r1 e s ν * pb3r6 e s ν + pb1i0 e s ν * pb3i14 e s ν
       + pb1i1 e s ν * pb3i6 e s ν + pb1r0 e s ν * pb3r14 e s ν + pb1r1 e s ν * pb3r6 e s ν
       + pb1i0 e s ν * pb3i14 e s ν + pb1i1 e s ν * pb3i6 e s ν) := by
-  simp only [fEN, fS1, fS4, pT4r18, pb1i0, pb1i1, pb1r0, pb1r1, pb3i14, pb3i6, pb3r14, pb3r6]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, fS4, pT4r18, pb1i0, pb1i1, pb1r0, pb1r1, pb3i14, pb3i6, pb3r14, pb3r6]
+  poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c66 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r19 e s ν =
       pb1r0 e s ν * pb3r15 e s ν + pb1r1 e s ν * pb3r7 e s ν + pb1i0 e s ν * pb3i15 e s ν
       + pb1i1 e s ν * pb3i7 e s ν + pb1r0 e s ν * pb3r15 e s ν + pb1r1 e s ν * pb3r7 e s ν
       + pb1i0 e s ν * pb3i15 e s ν + pb1i1 e s ν * pb3i7 e s ν) := by
-  simp only [fEN, fS1, fS4, pT4r19, pb1i0, pb1i1, pb1r0, pb1r1, pb3i15, pb3i7, pb3r15, pb3r7]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, fS4, pT4r19, pb1i0, pb1i1, pb1r0, pb1r1, pb3i15, pb3i7, pb3r15, pb3r7]
+  poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c67 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r20 e s ν =
@@ -96,15 +95,13 @@ set_option maxRecDepth 100000 in
       + pb1r0 e s ν * pb3r16 e s ν + pb1r1 e s ν * pb3r8 e s ν + pb1u1r0 e s ν * pb3r6 e s ν
       + pb1i0 e s ν * pb3i16 e s ν + pb1i1 e s ν * pb3i8 e s ν + pb1u1i0 e s ν * pb3i6 e s ν) := by
   simp only [fEN, fS1, fS4, pT4r20, pb1i0, pb1i1, pb1r0, pb1r1, pb1u1i0, pb1u1r0, pb3i16, pb3i6,
-      pb3i8, pb3r16, pb3r6, pb3r8]; ring
-set_option maxRecDepth 100000 in
+      pb3i8, pb3r16, pb3r6, pb3r8]; poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c68 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r21 e s ν =
       pb1r1 e s ν * pb3r9 e s ν + pb1i1 e s ν * pb3i9 e s ν + pb1r1 e s ν * pb3r9 e s ν
       + pb1i1 e s ν * pb3i9 e s ν) := by
-  simp only [fEN, fS1, fS4, pT4r21, pb1i1, pb1r1, pb3i9, pb3r9]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, fS4, pT4r21, pb1i1, pb1r1, pb3i9, pb3r9]; poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c69 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r22 e s ν =
@@ -112,8 +109,7 @@ set_option maxRecDepth 100000 in
       + pb1u1i0 e s ν * pb3i7 e s ν + pb1r0 e s ν * pb3r17 e s ν + pb1u1r0 e s ν * pb3r7 e s ν
       + pb1i0 e s ν * pb3i17 e s ν + pb1u1i0 e s ν * pb3i7 e s ν) := by
   simp only [fEN, fS1, fS4, pT4r22, pb1i0, pb1r0, pb1u1i0, pb1u1r0, pb3i17, pb3i7, pb3r17, pb3r7];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c70 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r23 e s ν =
@@ -121,15 +117,13 @@ set_option maxRecDepth 100000 in
       + pb1u1i0 e s ν * pb3i8 e s ν + pb1r0 e s ν * pb3r18 e s ν + pb1u1r0 e s ν * pb3r8 e s ν
       + pb1i0 e s ν * pb3i18 e s ν + pb1u1i0 e s ν * pb3i8 e s ν) := by
   simp only [fEN, fS1, fS4, pT4r23, pb1i0, pb1r0, pb1u1i0, pb1u1r0, pb3i18, pb3i8, pb3r18, pb3r8];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c71 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r24 e s ν =
       pb1r1 e s ν * pb3r10 e s ν + pb1i1 e s ν * pb3i10 e s ν + pb1r1 e s ν * pb3r10 e s ν
       + pb1i1 e s ν * pb3i10 e s ν) := by
-  simp only [fEN, fS1, fS4, pT4r24, pb1i1, pb1r1, pb3i10, pb3r10]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, fS4, pT4r24, pb1i1, pb1r1, pb3i10, pb3r10]; poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c72 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r25 e s ν =
@@ -137,8 +131,7 @@ set_option maxRecDepth 100000 in
       + pb1u1i0 e s ν * pb3i9 e s ν + pb1r1 e s ν * pb3r11 e s ν + pb1u1r0 e s ν * pb3r9 e s ν
       + pb1i1 e s ν * pb3i11 e s ν + pb1u1i0 e s ν * pb3i9 e s ν) := by
   simp only [fEN, fS1, fS4, pT4r25, pb1i1, pb1r1, pb1u1i0, pb1u1r0, pb3i11, pb3i9, pb3r11, pb3r9];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c73 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r26 e s ν =
@@ -146,22 +139,19 @@ set_option maxRecDepth 100000 in
       + pb1i1 e s ν * pb3i12 e s ν + pb1r0 e s ν * pb3r19 e s ν + pb1r1 e s ν * pb3r12 e s ν
       + pb1i0 e s ν * pb3i19 e s ν + pb1i1 e s ν * pb3i12 e s ν) := by
   simp only [fEN, fS1, fS4, pT4r26, pb1i0, pb1i1, pb1r0, pb1r1, pb3i12, pb3i19, pb3r12, pb3r19];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c74 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r27 e s ν =
       pb1u1r0 e s ν * pb3r10 e s ν + pb1u1i0 e s ν * pb3i10 e s ν + pb1u1r0 e s ν * pb3r10 e s ν
       + pb1u1i0 e s ν * pb3i10 e s ν) := by
-  simp only [fEN, fS1, fS4, pT4r27, pb1u1i0, pb1u1r0, pb3i10, pb3r10]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, fS4, pT4r27, pb1u1i0, pb1u1r0, pb3i10, pb3r10]; poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c75 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r28 e s ν =
       pb1u1r0 e s ν * pb3r11 e s ν + pb1u1i0 e s ν * pb3i11 e s ν + pb1u1r0 e s ν * pb3r11 e s ν
       + pb1u1i0 e s ν * pb3i11 e s ν) := by
-  simp only [fEN, fS1, fS4, pT4r28, pb1u1i0, pb1u1r0, pb3i11, pb3r11]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, fS4, pT4r28, pb1u1i0, pb1u1r0, pb3i11, pb3r11]; poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c76 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r29 e s ν =
@@ -169,21 +159,19 @@ set_option maxRecDepth 100000 in
       + pb1u1i0 e s ν * pb3i12 e s ν + pb1r0 e s ν * pb3r20 e s ν + pb1u1r0 e s ν * pb3r12 e s ν
       + pb1i0 e s ν * pb3i20 e s ν + pb1u1i0 e s ν * pb3i12 e s ν) := by
   simp only [fEN, fS1, fS4, pT4r29, pb1i0, pb1r0, pb1u1i0, pb1u1r0, pb3i12, pb3i20, pb3r12,
-      pb3r20]; ring
-set_option maxRecDepth 100000 in
+      pb3r20]; poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c77 (e s ν : ℝ) :
     (-(2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r27 e s ν) =
       pb1r1 e s ν * pb3r13 e s ν + pb1i1 e s ν * pb3i13 e s ν + pb1r1 e s ν * pb3r13 e s ν
       + pb1i1 e s ν * pb3i13 e s ν) := by
-  simp only [fEN, fS1, fS4, pT4r27, pb1i1, pb1r1, pb3i13, pb3r13]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, fS4, pT4r27, pb1i1, pb1r1, pb3i13, pb3r13]; poly_rfl
 /-- Coefficient identities of the step `T4`. -/
 @[tmio M, powerlib_domain] theorem iT4c78 (e s ν : ℝ) :
     (2 * (fS1 s ν) * (fS4 s ν) * (fEN e ν) ^ (2:ℕ) * pT4r31 e s ν =
       pb1u1r0 e s ν * pb3r13 e s ν + pb1u1i0 e s ν * pb3i13 e s ν + pb1u1r0 e s ν * pb3r13 e s ν
       + pb1u1i0 e s ν * pb3i13 e s ν) := by
-  simp only [fEN, fS1, fS4, pT4r31, pb1u1i0, pb1u1r0, pb3i13, pb3r13]; ring
+  simp only [fEN, fS1, fS4, pT4r31, pb1u1i0, pb1u1r0, pb3i13, pb3r13]; poly_rfl
 
 end powerlib.Synchronous.OneAxisFieldPumped.HarmTwoChain
 

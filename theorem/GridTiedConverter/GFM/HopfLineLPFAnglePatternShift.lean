@@ -228,7 +228,7 @@ private def agY3raw {R : Type*} [CommRing R] (c d K g N σ w O j : R) : R :=
       dotProduct, Fin.sum_univ_five, Fin.isValue,
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
     Matrix.cons_val_four, Matrix.head_cons, Matrix.tail_cons]
-  ring
+  poly_rfl
 
 /-- `⟨p̃, B(q̄, s̄)⟩` reduced modulo the Hopf relations. Static algebra. -/
 @[tmio M, powerlib_domain] theorem AnglePattern.shift_pairing {c d K g N σ w O j : ℂ}

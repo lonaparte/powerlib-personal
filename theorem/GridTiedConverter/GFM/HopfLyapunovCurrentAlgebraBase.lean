@@ -1,3 +1,4 @@
+import theorem.Dynamics.PolyIdentity
 import theorem.GridTiedConverter.GFM.HopfLyapunovCurrentModel
 import theorem.NormalForm.ProjectionCombination
 
@@ -525,7 +526,7 @@ def zkSC (A D K N S W O j : ℂ) : Fin 4 → ℂ :=
   have e0 : (zkBil A B N (zkQC A D K S W O j) (zkRC A D K N S W O)) 0 = 0 := rfl
   have e3 : (zkBil A B N (zkQC A D K S W O j) (zkRC A D K N S W O)) 3 = 0 := rfl
   rw [e0, e3]
-  ring
+  poly_rfl
 
 @[tmio M, powerlib_domain] theorem zk_Y3p1 {A B D S W O K N j : ℂ}
     (hS : starRingEnd ℂ S = S) (hW : starRingEnd ℂ W = W) (hO : starRingEnd ℂ O = O)
@@ -821,7 +822,7 @@ def zkSC (A D K N S W O j : ℂ) : Fin 4 → ℂ :=
   have e0 : (zkBil A B N (zkQC A D K S W (-O) j) (zkSC A D K N S W O j)) 0 = 0 := rfl
   have e3 : (zkBil A B N (zkQC A D K S W (-O) j) (zkSC A D K N S W O j)) 3 = 0 := rfl
   rw [e0, e3]
-  ring
+  poly_rfl
 
 @[tmio M, powerlib_domain] theorem zk_right {A B D S W O K j : ℂ}
     (hj : j ^ 2 = -1) (h1 : D * (S ^ 2 + W ^ 2 - O ^ 2) = 2 * S * (K + O ^ 2))
@@ -918,7 +919,7 @@ def zkSC (A D K N S W O j : ℂ) : Fin 4 → ℂ :=
   simp only [Criteria.det_fin_four, zkJ, Fin.isValue, Matrix.of_apply, Matrix.cons_val',
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
       Matrix.tail_cons, Matrix.vecHead, Matrix.empty_val', Matrix.cons_val_fin_one]
-  ring
+  poly_rfl
 
 end VSM
 end powerlib.GFM.Line

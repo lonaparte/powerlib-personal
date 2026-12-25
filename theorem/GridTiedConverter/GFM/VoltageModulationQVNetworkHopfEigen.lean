@@ -1,3 +1,4 @@
+import theorem.Dynamics.PolyIdentity
 import theorem.GridTiedConverter.GFM.VoltageModulationQVNetworkHopfData
 
 /-! # Dynamic Q–V loop behind a dynamic line: eigen-data, part `Eigen`
@@ -101,7 +102,7 @@ private def nrightResRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (i : Fin 6) : P
   field_simp
   simp only [nΛ, nΔ, nT, nρ, nqδ, nqE]
   push_cast
-  ring
+  poly_rfl
 
 @[powerlib_foundation] private theorem nright_res_row5 (x : Fin 6 → ℝ) (V : ℝ) {s : ℂ}
     (hX : X ≠ 0) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hτ : c.τ ≠ 0)
@@ -116,7 +117,7 @@ private def nrightResRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (i : Fin 6) : P
   field_simp
   simp only [nΛ, nΔ, nT, nρ, nqδ, nqE]
   push_cast
-  ring
+  poly_rfl
 
 /-- The right residual: `J r(s) = s r(s) + (P(s)/(ω₀Λ(s))) e_{P_f}` for every `s` with
 `Δ(s), Λ(s) ≠ 0`. -/
@@ -203,7 +204,7 @@ private def nlvEigRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (j : Fin 6) : Prop
   field_simp
   simp only [nΛ, nΔ, nT, nρ, npE, nqE]
   push_cast
-  ring
+  poly_rfl
 
 @[powerlib_foundation] private theorem nlv_eig_row4 (x : Fin 6 → ℝ) (V : ℝ) {s : ℂ}
     (hX : X ≠ 0) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hτ : c.τ ≠ 0)
@@ -218,7 +219,7 @@ private def nlvEigRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (j : Fin 6) : Prop
   field_simp
   simp only [nΛ, nΔ, nT, nρ, npE, nqE]
   push_cast
-  ring
+  poly_rfl
 
 @[powerlib_foundation] private theorem nlv_eig_row5 (x : Fin 6 → ℝ) (V : ℝ) {s : ℂ}
     (hX : X ≠ 0) (hω0 : c.ω0 ≠ 0) (hH : c.H ≠ 0) (hτ : c.τ ≠ 0)
@@ -233,7 +234,7 @@ private def nlvEigRow (x : Fin 6 → ℝ) (V : ℝ) (s : ℂ) (j : Fin 6) : Prop
   field_simp
   simp only [nΛ, nΔ, nT, nρ, npE, nqE]
   push_cast
-  ring
+  poly_rfl
 
 /-- At a root `s` of the sextic `P`, `nlv` is a left eigenvector of `njac` for `s`. -/
 @[tmio M, powerlib_domain] theorem nlv_eig (x : Fin 6 → ℝ) (V : ℝ) {s : ℂ} (hX : X ≠ 0)

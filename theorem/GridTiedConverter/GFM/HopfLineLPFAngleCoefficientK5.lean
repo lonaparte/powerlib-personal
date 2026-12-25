@@ -30,7 +30,7 @@ namespace Internal
       agKS5 c d N w O := by
   simp only [agKS5, agUiS1, agUiS2, agUiS3, agUiS4, agUiS5, agUrS0, agUrS1, agUrS2, agUrS3, agUrS4,
       agWiS0, agWiS1, agWiS2, agWiS3, agWiS4, agWrS1, agWrS2, agWrS3, agWrS4, agWrS5]
-  ring
+  poly_rfl
 
 end Internal
 

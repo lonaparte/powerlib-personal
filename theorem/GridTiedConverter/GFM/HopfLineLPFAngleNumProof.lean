@@ -1,3 +1,4 @@
+import theorem.Dynamics.PolyIdentity
 import theorem.GridTiedConverter.GFM.HopfLineLPFAngleNumIm
 
 /-! # The Bautin form of the VSM with a power filter at every angle, part `NumProof`
@@ -32,7 +33,7 @@ open Complex
             * AngleKey.shiftRe c d N σ w O := by
   simp only [AngleKey.numRe, AngleKey.constRed, AngleKey.trilinRe, AngleKey.trilinIm,
       AngleKey.cub2Re, AngleKey.cub2Im, AngleKey.bilinRed, AngleKey.shiftRe]
-  ring
+  poly_rfl
 
 /-- The explicit imaginary part of `Û` equals its factored form. Static algebra. -/
 @[tmio M, powerlib_domain] theorem AngleKey.numIm_eq (c d N σ w O : ℝ) :
@@ -44,7 +45,7 @@ open Complex
             * AngleKey.shiftIm c d N σ w O := by
   simp only [AngleKey.numIm, AngleKey.constRed, AngleKey.trilinRe, AngleKey.trilinIm,
       AngleKey.cub2Re, AngleKey.cub2Im, AngleKey.bilinRed, AngleKey.shiftIm]
-  ring
+  poly_rfl
 
 end VSMLPF
 end powerlib.GFM.Line

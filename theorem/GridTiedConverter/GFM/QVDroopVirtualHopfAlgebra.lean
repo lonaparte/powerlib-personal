@@ -48,7 +48,7 @@ cleared pairing numerators. -/
           (2 * w * (D * k * ω + M * k ^ 2 * ω ^ 2 - M * w ^ 2)) := by
   simp only [hopfNum, hopfNum1, hopfNum2, hopfNum3, hopfZ1re, hopfZ1im, hopfZ2reN, hopfZ2imN,
     hopfZ3reN, hopfZ3imN, QVDroop.hopfL, QVDroop.hopfQ4]
-  ring
+  poly_rfl
 
 @[tmio M, powerlib_domain] theorem hopf_final (hc : c ≠ 0) (hw : 0 < w)
     (hL : 0 < QVDroop.hopfL M D ω k) :
@@ -66,7 +66,7 @@ cleared pairing numerators. -/
     simp [Complex.normSq_apply, QVDroop.hopfN0, QVDroop.hopfQ1, QVDroop.hopfL,
       -Complex.ofReal_mul, -Complex.ofReal_pow, -Complex.ofReal_add, -Complex.ofReal_neg,
       -Complex.ofReal_sub]
-    ring
+    poly_rfl
   rw [Complex.div_re, hn]
   simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.add_im, Complex.sub_im,
     Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
@@ -96,7 +96,7 @@ end Internal
     hopfNum M D ω w k c μ (-c) (QVDroop.hopfA M D ω w k) = QVDroop.hopfNum M D ω w k c μ := by
   simp only [hopfNum, hopfNum1, hopfNum2, hopfNum3, QVDroop.hopfNum, QVDroop.hopfNum1,
     QVDroop.hopfNum2, QVDroop.hopfNum3, QVDroop.hopfA]
-  ring
+  poly_rfl
 
 
 end Core

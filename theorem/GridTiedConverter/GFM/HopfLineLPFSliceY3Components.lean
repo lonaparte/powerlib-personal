@@ -1,3 +1,4 @@
+import theorem.Dynamics.PolyIdentity
 import theorem.GridTiedConverter.GFM.HopfLineLPFSliceY3CoeffHJ
 
 /-! # The VSM with a power filter on the zero-current slice, part `Y3Components`
@@ -53,13 +54,13 @@ def slS4Linear (d c σ w O j : ℂ) : ℂ :=
 @[powerlib_foundation] theorem slS_zero_affine (d c g σ w O j : ℂ) :
     slS d c g σ w O j 0 = slS0Constant d c σ w O j + g * slS0Linear d c σ w O j := by
   simp only [slS0Constant, slS0Linear, slS, Fin.isValue, Matrix.cons_val_zero]
-  ring
+  poly_rfl
 
 @[powerlib_foundation] theorem slS_four_affine (d c g σ w O j : ℂ) :
     slS d c g σ w O j 4 = slS4Constant d c σ w O j + g * slS4Linear d c σ w O j := by
   simp only [slS4Constant, slS4Linear, slS, Fin.isValue, Matrix.cons_val_four,
     Matrix.head_cons, Matrix.tail_cons]
-  ring
+  poly_rfl
 
 def slY3RelationH1 (d c σ w O : ℂ) : ℂ :=
   c * (d * (σ ^ 2 + w ^ 2 - O ^ 2) - 2 * σ * O ^ 2) -
@@ -100,13 +101,13 @@ def slY3KJ1 (d c σ w O j : ℂ) : ℂ :=
     slY3CoeffH2 d c g σ w O j =
       slY3K20 d c σ w O j + g * slY3K21 d c σ w O j := by
   simp only [slY3K20, slY3K21, slY3CoeffH2]
-  ring
+  poly_rfl
 
 @[powerlib_foundation] theorem slY3KJ_quadratic (d c g σ w O j : ℂ) :
     slY3CoeffHJ d c g σ w O j =
       g * slY3KJ1 d c σ w O j + g ^ 2 * slY3KJ2 d c σ w O j := by
   simp only [slY3KJ1, slY3KJ2, slY3CoeffHJ]
-  ring
+  poly_rfl
 
 def slY3TargetG0 (d c σ w O j : ℂ) : ℂ :=
   let q := sliceVecQ d σ w (-O) j

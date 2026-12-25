@@ -12,9 +12,12 @@ the factors `fS1 = s² + ν²`, `fS4 = s² + 4ν²`, `fS9 = s² + 9ν²`, `fS16 
 outer variables `w, c, α, β, γ, α₂, β₂, γ₂, α₃, k, V` with coefficient polynomials `p…` in
 `e, s, ν` only. Each step of the composition (a linear combination of products, a division by
 `jκν` or by `jκν + s`) is one theorem `g…`: from the forms of its inputs it gives the form of
-its output. Its proof splits into one `ring` identity per outer monomial between the
+its output. Its proof splits into one polynomial identity per outer monomial between the
 coefficient polynomials (`i…`, each a few thousand products at most), their assembly over the
 outer monomials (`a…`, `linear_combination` over opaque coefficients) and the complex glue.
+The identities are checked by the kernel with the reflective check `poly_rfl` of
+`theorem/Dynamics/PolyIdentity.lean`; `ring` is kept where an identity has more than `46`
+atoms or is not an integer polynomial identity in its atoms.
 
 The reduced variables are those of `OneAxisFieldLoadedResponse.Loaded.response_closed`:
 `w = ω₀`, `c = −K₂/(2H)`, `e = −1/τ`, `s = σ`, `ν`, `α = K₁δ/(2H)`, `β = K₁E/(2H)`,
@@ -54,64 +57,55 @@ namespace powerlib.Synchronous.OneAxisFieldPumped.HarmTwoChain
 
 open Complex
 
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_0`. -/
 @[tmio M, powerlib_domain] private theorem ima31u0c1 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u0i1 e s ν =
       -(pz2r0 e s ν * pxDm10i1 e s ν) - pu1i0 e s ν * pxDm10i0 e s ν
       - pz2i0 e s ν * pxDm10r1 e s ν - pz0i0 e s ν * pxDm10r0 e s ν) := by
   simp only [fS4, pma31u0i1, pu1i0, pxDm10i0, pxDm10i1, pxDm10r0, pxDm10r1, pz0i0, pz2i0, pz2r0];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `ma31_0`. -/
 @[tmio M, powerlib_domain] private theorem ima31u0c2 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u0i2 e s ν =
       -(pz2r0 e s ν * pxDm10i2 e s ν) - pz2i0 e s ν * pxDm10r2 e s ν) := by
-  simp only [fS4, pma31u0i2, pxDm10i2, pxDm10r2, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u0i2, pxDm10i2, pxDm10r2, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_0`. -/
 @[tmio M, powerlib_domain] private theorem ima31u0c3 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u0i3 e s ν =
       -(pu1i0 e s ν * pxDm10i1 e s ν) - pz0i0 e s ν * pxDm10r1 e s ν) := by
-  simp only [fS4, pma31u0i3, pu1i0, pxDm10i1, pxDm10r1, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u0i3, pu1i0, pxDm10i1, pxDm10r1, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_0`. -/
 @[tmio M, powerlib_domain] private theorem ima31u0c4 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u0i4 e s ν =
       -(pu1i0 e s ν * pxDm10i2 e s ν) - pz0i0 e s ν * pxDm10r2 e s ν) := by
-  simp only [fS4, pma31u0i4, pu1i0, pxDm10i2, pxDm10r2, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u0i4, pu1i0, pxDm10i2, pxDm10r2, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_0`. -/
 @[tmio M, powerlib_domain] private theorem ima31u0c5 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u0r0 e s ν =
       -(pz2r0 e s ν * pxDm10r0 e s ν) + pz2i0 e s ν * pxDm10i0 e s ν) := by
-  simp only [fS4, pma31u0r0, pxDm10i0, pxDm10r0, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u0r0, pxDm10i0, pxDm10r0, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_0`. -/
 @[tmio M, powerlib_domain] private theorem ima31u0c6 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u0r1 e s ν =
       -(pz2r0 e s ν * pxDm10r1 e s ν) - pu1i0 e s ν * pxDm10r0 e s ν
       + pz2i0 e s ν * pxDm10i1 e s ν + pz0i0 e s ν * pxDm10i0 e s ν) := by
   simp only [fS4, pma31u0r1, pu1i0, pxDm10i0, pxDm10i1, pxDm10r0, pxDm10r1, pz0i0, pz2i0, pz2r0];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `ma31_0`. -/
 @[tmio M, powerlib_domain] private theorem ima31u0c7 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u0r2 e s ν =
       -(pz2r0 e s ν * pxDm10r2 e s ν) + pz2i0 e s ν * pxDm10i2 e s ν) := by
-  simp only [fS4, pma31u0r2, pxDm10i2, pxDm10r2, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u0r2, pxDm10i2, pxDm10r2, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_0`. -/
 @[tmio M, powerlib_domain] private theorem ima31u0c8 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u0r3 e s ν =
       -(pu1i0 e s ν * pxDm10r1 e s ν) + pz0i0 e s ν * pxDm10i1 e s ν) := by
-  simp only [fS4, pma31u0r3, pu1i0, pxDm10i1, pxDm10r1, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u0r3, pu1i0, pxDm10i1, pxDm10r1, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_0`. -/
 @[tmio M, powerlib_domain] private theorem ima31u0c9 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u0r4 e s ν =
       -(pu1i0 e s ν * pxDm10r2 e s ν) + pz0i0 e s ν * pxDm10i2 e s ν) := by
-  simp only [fS4, pma31u0r4, pu1i0, pxDm10i2, pxDm10r2, pz0i0]; ring
+  simp only [fS4, pma31u0r4, pu1i0, pxDm10i2, pxDm10r2, pz0i0]; poly_rfl
 /-- The real part of the step `ma31_0`. -/
 @[tmio M, powerlib_domain] private theorem ama31u0r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_0R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * ((fS4 s ν)) =
@@ -123,7 +117,7 @@ set_option maxRecDepth 100000 in
   have hima31u0c8_0 := ima31u0c8 e s ν
   have hima31u0c9_0 := ima31u0c9 e s ν
   simp only [qX1I, qX1R, qma31_0R, qxDm10I, qxDm10R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u0c5_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u0c5_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u0c6_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hima31u0c7_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u0c8_0
@@ -139,7 +133,7 @@ set_option maxRecDepth 100000 in
   have hima31u0c3_0 := ima31u0c3 e s ν
   have hima31u0c4_0 := ima31u0c4 e s ν
   simp only [qX1I, qX1R, qma31_0I, qxDm10I, qxDm10R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u0c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u0c0_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u0c1_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hima31u0c2_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u0c3_0
@@ -160,7 +154,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_0D w c e s ν * ((fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qX1D w c e s ν * qxDm10D
       w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qX1D, qma31_0D, qxDm10D]; ring)
+    congrArg _ (by simp only [qX1D, qma31_0D, qxDm10D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * x_X1 * x_xDm10) * hD0 + ((1:ℂ) * x_xDm10 * ((qxDm10D w c e s ν :
@@ -281,42 +275,36 @@ def qma31_1I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
   + pma31u1i2 e s ν * w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ)
 /-- Denominator of `ma31_1`. -/
 def qma31_1D (_w _c _e s ν : ℝ) : ℝ := 864 * ν ^ (7:ℕ) * (fS1 s ν) ^ (4:ℕ) * (fS4 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_1`. -/
 @[tmio M, powerlib_domain] private theorem ima31u1c0 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u1i0 e s ν =
       -(pu1i0 e s ν * pxDm12i0 e s ν) - pz0i0 e s ν * pxDm12r0 e s ν) := by
-  simp only [fS4, pma31u1i0, pu1i0, pxDm12i0, pxDm12r0, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u1i0, pu1i0, pxDm12i0, pxDm12r0, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_1`. -/
 @[tmio M, powerlib_domain] private theorem ima31u1c1 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u1i1 e s ν =
       -(pu1i0 e s ν * pxDm12i1 e s ν) - pz0i0 e s ν * pxDm12r1 e s ν) := by
-  simp only [fS4, pma31u1i1, pu1i0, pxDm12i1, pxDm12r1, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u1i1, pu1i0, pxDm12i1, pxDm12r1, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_1`. -/
 @[tmio M, powerlib_domain] private theorem ima31u1c2 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u1i2 e s ν =
       -(pu1i0 e s ν * pxDm12i2 e s ν) - pz0i0 e s ν * pxDm12r2 e s ν) := by
-  simp only [fS4, pma31u1i2, pu1i0, pxDm12i2, pxDm12r2, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u1i2, pu1i0, pxDm12i2, pxDm12r2, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_1`. -/
 @[tmio M, powerlib_domain] private theorem ima31u1c3 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u1r0 e s ν =
       -(pu1i0 e s ν * pxDm12r0 e s ν) + pz0i0 e s ν * pxDm12i0 e s ν) := by
-  simp only [fS4, pma31u1r0, pu1i0, pxDm12i0, pxDm12r0, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u1r0, pu1i0, pxDm12i0, pxDm12r0, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_1`. -/
 @[tmio M, powerlib_domain] private theorem ima31u1c4 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u1r1 e s ν =
       -(pu1i0 e s ν * pxDm12r1 e s ν) + pz0i0 e s ν * pxDm12i1 e s ν) := by
-  simp only [fS4, pma31u1r1, pu1i0, pxDm12i1, pxDm12r1, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u1r1, pu1i0, pxDm12i1, pxDm12r1, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_1`. -/
 @[tmio M, powerlib_domain] private theorem ima31u1c5 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u1r2 e s ν =
       -(pu1i0 e s ν * pxDm12r2 e s ν) + pz0i0 e s ν * pxDm12i2 e s ν) := by
-  simp only [fS4, pma31u1r2, pu1i0, pxDm12i2, pxDm12r2, pz0i0]; ring
+  simp only [fS4, pma31u1r2, pu1i0, pxDm12i2, pxDm12r2, pz0i0]; poly_rfl
 /-- The real part of the step `ma31_1`. -/
 @[tmio M, powerlib_domain] private theorem ama31u1r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (c * (fS4 s ν)) =
@@ -326,7 +314,7 @@ set_option maxRecDepth 100000 in
   have hima31u1c4_0 := ima31u1c4 e s ν
   have hima31u1c5_0 := ima31u1c5 e s ν
   simp only [qY1I, qY1R, qma31_1R, qxDm12I, qxDm12R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u1c3_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u1c3_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u1c4_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u1c5_0
 /-- The imaginary part of the step `ma31_1`. -/
@@ -338,7 +326,7 @@ set_option maxRecDepth 100000 in
   have hima31u1c1_0 := ima31u1c1 e s ν
   have hima31u1c2_0 := ima31u1c2 e s ν
   simp only [qY1I, qY1R, qma31_1I, qxDm12I, qxDm12R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u1c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u1c0_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u1c1_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u1c2_0
 /-- The closed form of the step `ma31_1` of the composition of `harmG harmData 2`. -/
@@ -357,7 +345,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_1D w c e s ν * (c * (fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qY1D w c e s ν *
       qxDm12D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qY1D, qma31_1D, qxDm12D]; ring)
+    congrArg _ (by simp only [qY1D, qma31_1D, qxDm12D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * x_Y1 * x_xDm12) * hD0 + ((1:ℂ) * x_xDm12 * ((qxDm12D w c e s ν :
@@ -395,13 +383,13 @@ def qma31_2D (_w _c _e s ν : ℝ) : ℝ := 1152 * ν ^ (7:ℕ) * s * (fS1 s ν)
     qma31_2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       -(k * qxD11R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V) := by
   simp only [qma31_2R, qxD11R]
-  ring
+  poly_rfl
 /-- The imaginary part of the step `ma31_2`. -/
 @[tmio M, powerlib_domain] private theorem ama31u2i (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
       -(k * qxD11I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V) := by
   simp only [qma31_2I, qxD11I]
-  ring
+  poly_rfl
 /-- The closed form of the step `ma31_2` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gma31u2 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ)  (X x_xD11 : ℂ)
     (hX : X = (-1:ℂ) * (k : ℂ) * x_xD11) (h_xD11 : x_xD11 * ((qxD11D w c e s ν : ℝ) : ℂ) = ((qxD11R
@@ -414,7 +402,7 @@ def qma31_2D (_w _c _e s ν : ℝ) : ℝ := 1152 * ν ^ (7:ℕ) * s * (fS1 s ν)
   have hi := congrArg (fun x : ℝ => (x : ℂ)) (ama31u2i w c e s ν α β γ α₂ β₂ γ₂ α₃ k V)
   push_cast at hr hi
   have hD0 : ((qma31_2D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((1:ℝ) * 1 * qxD11D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31_2D, qxD11D]; ring)
+    congrArg _ (by simp only [qma31_2D, qxD11D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((-1:ℂ) * (k : ℂ) * x_xD11) * hD0 + ((-1:ℂ) * (k : ℂ)) * h_xD11 - hr - I * hi
@@ -574,68 +562,60 @@ def qma31_3I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
 /-- Denominator of `ma31_3`. -/
 def qma31_3D (_w _c _e s ν : ℝ) : ℝ := 3456 * ν ^ (7:ℕ) * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) ^ (2:ℕ) *
     (fS9 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ima31u3c0 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u3i0 e s ν =
       -(pz2r0 e s ν * pxD30i0 e s ν) + pz2i0 e s ν * pxD30r0 e s ν) := by
-  simp only [fS4, pma31u3i0, pxD30i0, pxD30r0, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u3i0, pxD30i0, pxD30r0, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ima31u3c1 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u3i1 e s ν =
       -(pz2r0 e s ν * pxD30i1 e s ν) - pu1i0 e s ν * pxD30i0 e s ν + pz2i0 e s ν * pxD30r1 e s ν
       + pz0i0 e s ν * pxD30r0 e s ν) := by
-  simp only [fS4, pma31u3i1, pu1i0, pxD30i0, pxD30i1, pxD30r0, pxD30r1, pz0i0, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u3i1, pu1i0, pxD30i0, pxD30i1, pxD30r0, pxD30r1, pz0i0, pz2i0, pz2r0]
+  poly_rfl
 /-- Coefficient identities of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ima31u3c2 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u3i2 e s ν =
       -(pz2r0 e s ν * pxD30i2 e s ν) + pz2i0 e s ν * pxD30r2 e s ν) := by
-  simp only [fS4, pma31u3i2, pxD30i2, pxD30r2, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u3i2, pxD30i2, pxD30r2, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ima31u3c3 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u3i3 e s ν =
       -(pu1i0 e s ν * pxD30i1 e s ν) + pz0i0 e s ν * pxD30r1 e s ν) := by
-  simp only [fS4, pma31u3i3, pu1i0, pxD30i1, pxD30r1, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u3i3, pu1i0, pxD30i1, pxD30r1, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ima31u3c4 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u3i4 e s ν =
       -(pu1i0 e s ν * pxD30i2 e s ν) + pz0i0 e s ν * pxD30r2 e s ν) := by
-  simp only [fS4, pma31u3i4, pu1i0, pxD30i2, pxD30r2, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u3i4, pu1i0, pxD30i2, pxD30r2, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ima31u3c5 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u3r0 e s ν =
       -(pz2r0 e s ν * pxD30r0 e s ν) - pz2i0 e s ν * pxD30i0 e s ν) := by
-  simp only [fS4, pma31u3r0, pxD30i0, pxD30r0, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u3r0, pxD30i0, pxD30r0, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ima31u3c6 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u3r1 e s ν =
       -(pz2r0 e s ν * pxD30r1 e s ν) - pu1i0 e s ν * pxD30r0 e s ν - pz2i0 e s ν * pxD30i1 e s ν
       - pz0i0 e s ν * pxD30i0 e s ν) := by
-  simp only [fS4, pma31u3r1, pu1i0, pxD30i0, pxD30i1, pxD30r0, pxD30r1, pz0i0, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u3r1, pu1i0, pxD30i0, pxD30i1, pxD30r0, pxD30r1, pz0i0, pz2i0, pz2r0]
+  poly_rfl
 /-- Coefficient identities of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ima31u3c7 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u3r2 e s ν =
       -(pz2r0 e s ν * pxD30r2 e s ν) - pz2i0 e s ν * pxD30i2 e s ν) := by
-  simp only [fS4, pma31u3r2, pxD30i2, pxD30r2, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u3r2, pxD30i2, pxD30r2, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ima31u3c8 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u3r3 e s ν =
       -(pu1i0 e s ν * pxD30r1 e s ν) - pz0i0 e s ν * pxD30i1 e s ν) := by
-  simp only [fS4, pma31u3r3, pu1i0, pxD30i1, pxD30r1, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u3r3, pu1i0, pxD30i1, pxD30r1, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ima31u3c9 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u3r4 e s ν =
       -(pu1i0 e s ν * pxD30r2 e s ν) - pz0i0 e s ν * pxD30i2 e s ν) := by
-  simp only [fS4, pma31u3r4, pu1i0, pxD30i2, pxD30r2, pz0i0]; ring
+  simp only [fS4, pma31u3r4, pu1i0, pxD30i2, pxD30r2, pz0i0]; poly_rfl
 /-- The real part of the step `ma31_3`. -/
 @[tmio M, powerlib_domain] private theorem ama31u3r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_3R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * ((fS4 s ν)) =
@@ -647,7 +627,7 @@ set_option maxRecDepth 100000 in
   have hima31u3c8_0 := ima31u3c8 e s ν
   have hima31u3c9_0 := ima31u3c9 e s ν
   simp only [qX1I, qX1R, qma31_3R, qxD30I, qxD30R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u3c5_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u3c5_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u3c6_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hima31u3c7_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u3c8_0
@@ -663,7 +643,7 @@ set_option maxRecDepth 100000 in
   have hima31u3c3_0 := ima31u3c3 e s ν
   have hima31u3c4_0 := ima31u3c4 e s ν
   simp only [qX1I, qX1R, qma31_3I, qxD30I, qxD30R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u3c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u3c0_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u3c1_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hima31u3c2_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u3c3_0
@@ -685,7 +665,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_3D w c e s ν * ((fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qX1D w c e s ν * qxD30D w
       c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qX1D, qma31_3D, qxD30D]; ring)
+    congrArg _ (by simp only [qX1D, qma31_3D, qxD30D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * star x_X1 * x_xD30) * hD0 + ((1:ℂ) * x_xD30 * ((qxD30D w c e s ν :
@@ -809,42 +789,36 @@ def qma31_4I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
 /-- Denominator of `ma31_4`. -/
 def qma31_4D (_w _c _e s ν : ℝ) : ℝ := 3456 * ν ^ (7:ℕ) * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) ^ (2:ℕ) *
     (fS9 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_4`. -/
 @[tmio M, powerlib_domain] private theorem ima31u4c0 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u4i0 e s ν =
       -(pu1i0 e s ν * pxD32i0 e s ν) + pz0i0 e s ν * pxD32r0 e s ν) := by
-  simp only [fS4, pma31u4i0, pu1i0, pxD32i0, pxD32r0, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u4i0, pu1i0, pxD32i0, pxD32r0, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_4`. -/
 @[tmio M, powerlib_domain] private theorem ima31u4c1 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u4i1 e s ν =
       -(pu1i0 e s ν * pxD32i1 e s ν) + pz0i0 e s ν * pxD32r1 e s ν) := by
-  simp only [fS4, pma31u4i1, pu1i0, pxD32i1, pxD32r1, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u4i1, pu1i0, pxD32i1, pxD32r1, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_4`. -/
 @[tmio M, powerlib_domain] private theorem ima31u4c2 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u4i2 e s ν =
       -(pu1i0 e s ν * pxD32i2 e s ν) + pz0i0 e s ν * pxD32r2 e s ν) := by
-  simp only [fS4, pma31u4i2, pu1i0, pxD32i2, pxD32r2, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u4i2, pu1i0, pxD32i2, pxD32r2, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_4`. -/
 @[tmio M, powerlib_domain] private theorem ima31u4c3 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u4r0 e s ν =
       -(pu1i0 e s ν * pxD32r0 e s ν) - pz0i0 e s ν * pxD32i0 e s ν) := by
-  simp only [fS4, pma31u4r0, pu1i0, pxD32i0, pxD32r0, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u4r0, pu1i0, pxD32i0, pxD32r0, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_4`. -/
 @[tmio M, powerlib_domain] private theorem ima31u4c4 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u4r1 e s ν =
       -(pu1i0 e s ν * pxD32r1 e s ν) - pz0i0 e s ν * pxD32i1 e s ν) := by
-  simp only [fS4, pma31u4r1, pu1i0, pxD32i1, pxD32r1, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u4r1, pu1i0, pxD32i1, pxD32r1, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_4`. -/
 @[tmio M, powerlib_domain] private theorem ima31u4c5 (e s ν : ℝ) :
     ((fS4 s ν) * pma31u4r2 e s ν =
       -(pu1i0 e s ν * pxD32r2 e s ν) - pz0i0 e s ν * pxD32i2 e s ν) := by
-  simp only [fS4, pma31u4r2, pu1i0, pxD32i2, pxD32r2, pz0i0]; ring
+  simp only [fS4, pma31u4r2, pu1i0, pxD32i2, pxD32r2, pz0i0]; poly_rfl
 /-- The real part of the step `ma31_4`. -/
 @[tmio M, powerlib_domain] private theorem ama31u4r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_4R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (c * (fS4 s ν)) =
@@ -854,7 +828,7 @@ set_option maxRecDepth 100000 in
   have hima31u4c4_0 := ima31u4c4 e s ν
   have hima31u4c5_0 := ima31u4c5 e s ν
   simp only [qY1I, qY1R, qma31_4R, qxD32I, qxD32R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u4c3_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u4c3_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u4c4_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u4c5_0
 /-- The imaginary part of the step `ma31_4`. -/
@@ -866,7 +840,7 @@ set_option maxRecDepth 100000 in
   have hima31u4c1_0 := ima31u4c1 e s ν
   have hima31u4c2_0 := ima31u4c2 e s ν
   simp only [qY1I, qY1R, qma31_4I, qxD32I, qxD32R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u4c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u4c0_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u4c1_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u4c2_0
 /-- The closed form of the step `ma31_4` of the composition of `harmG harmData 2`. -/
@@ -886,7 +860,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_4D w c e s ν * (c * (fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qY1D w c e s ν *
       qxD32D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qY1D, qma31_4D, qxD32D]; ring)
+    congrArg _ (by simp only [qY1D, qma31_4D, qxD32D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * star x_Y1 * x_xD32) * hD0 + ((1:ℂ) * x_xD32 * ((qxD32D w c e s ν :
@@ -993,70 +967,60 @@ def qma31_5I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
   + pma31u5i4 e s ν * w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * k * V ^ (2:ℕ)
 /-- Denominator of `ma31_5`. -/
 def qma31_5D (_w _c _e s ν : ℝ) : ℝ := 216 * ν ^ (7:ℕ) * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ima31u5c0 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u5i0 e s ν =
       -(pw12r0 e s ν * pxCm10i0 e s ν) - pw12i0 e s ν * pxCm10r0 e s ν) := by
-  simp only [fS4, pma31u5i0, pw12i0, pw12r0, pxCm10i0, pxCm10r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u5i0, pw12i0, pw12r0, pxCm10i0, pxCm10r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ima31u5c1 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u5i1 e s ν =
       -(pw12r0 e s ν * pxCm10i1 e s ν) - pw10r0 e s ν * pxCm10i0 e s ν
       - pw12i0 e s ν * pxCm10r1 e s ν - pw10i0 e s ν * pxCm10r0 e s ν) := by
   simp only [fS4, pma31u5i1, pw10i0, pw10r0, pw12i0, pw12r0, pxCm10i0, pxCm10i1, pxCm10r0,
-      pxCm10r1]; ring
-set_option maxRecDepth 100000 in
+      pxCm10r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ima31u5c2 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u5i2 e s ν =
       -(pw12r0 e s ν * pxCm10i2 e s ν) - pw12i0 e s ν * pxCm10r2 e s ν) := by
-  simp only [fS4, pma31u5i2, pw12i0, pw12r0, pxCm10i2, pxCm10r2]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u5i2, pw12i0, pw12r0, pxCm10i2, pxCm10r2]; poly_rfl
 /-- Coefficient identities of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ima31u5c3 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u5i3 e s ν =
       -(pw10r0 e s ν * pxCm10i1 e s ν) - pw10i0 e s ν * pxCm10r1 e s ν) := by
-  simp only [fS4, pma31u5i3, pw10i0, pw10r0, pxCm10i1, pxCm10r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u5i3, pw10i0, pw10r0, pxCm10i1, pxCm10r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ima31u5c4 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u5i4 e s ν =
       -(pw10r0 e s ν * pxCm10i2 e s ν) - pw10i0 e s ν * pxCm10r2 e s ν) := by
-  simp only [fS4, pma31u5i4, pw10i0, pw10r0, pxCm10i2, pxCm10r2]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u5i4, pw10i0, pw10r0, pxCm10i2, pxCm10r2]; poly_rfl
 /-- Coefficient identities of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ima31u5c5 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u5r0 e s ν =
       -(pw12r0 e s ν * pxCm10r0 e s ν) + pw12i0 e s ν * pxCm10i0 e s ν) := by
-  simp only [fS4, pma31u5r0, pw12i0, pw12r0, pxCm10i0, pxCm10r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u5r0, pw12i0, pw12r0, pxCm10i0, pxCm10r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ima31u5c6 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u5r1 e s ν =
       -(pw12r0 e s ν * pxCm10r1 e s ν) - pw10r0 e s ν * pxCm10r0 e s ν
       + pw12i0 e s ν * pxCm10i1 e s ν + pw10i0 e s ν * pxCm10i0 e s ν) := by
   simp only [fS4, pma31u5r1, pw10i0, pw10r0, pw12i0, pw12r0, pxCm10i0, pxCm10i1, pxCm10r0,
-      pxCm10r1]; ring
-set_option maxRecDepth 100000 in
+      pxCm10r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ima31u5c7 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u5r2 e s ν =
       -(pw12r0 e s ν * pxCm10r2 e s ν) + pw12i0 e s ν * pxCm10i2 e s ν) := by
-  simp only [fS4, pma31u5r2, pw12i0, pw12r0, pxCm10i2, pxCm10r2]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u5r2, pw12i0, pw12r0, pxCm10i2, pxCm10r2]; poly_rfl
 /-- Coefficient identities of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ima31u5c8 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u5r3 e s ν =
       -(pw10r0 e s ν * pxCm10r1 e s ν) + pw10i0 e s ν * pxCm10i1 e s ν) := by
-  simp only [fS4, pma31u5r3, pw10i0, pw10r0, pxCm10i1, pxCm10r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u5r3, pw10i0, pw10r0, pxCm10i1, pxCm10r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ima31u5c9 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u5r4 e s ν =
       -(pw10r0 e s ν * pxCm10r2 e s ν) + pw10i0 e s ν * pxCm10i2 e s ν) := by
-  simp only [fS4, pma31u5r4, pw10i0, pw10r0, pxCm10i2, pxCm10r2]; ring
+  simp only [fS4, pma31u5r4, pw10i0, pw10r0, pxCm10i2, pxCm10r2]; poly_rfl
 /-- The real part of the step `ma31_5`. -/
 @[tmio M, powerlib_domain] private theorem ama31u5r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_5R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (2 * (fS4 s ν)) =
@@ -1068,7 +1032,7 @@ set_option maxRecDepth 100000 in
   have hima31u5c8_0 := ima31u5c8 e s ν
   have hima31u5c9_0 := ima31u5c9 e s ν
   simp only [qXfI, qXfR, qma31_5R, qxCm10I, qxCm10R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u5c5_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u5c5_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u5c6_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hima31u5c7_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u5c8_0
@@ -1084,7 +1048,7 @@ set_option maxRecDepth 100000 in
   have hima31u5c3_0 := ima31u5c3 e s ν
   have hima31u5c4_0 := ima31u5c4 e s ν
   simp only [qXfI, qXfR, qma31_5I, qxCm10I, qxCm10R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u5c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u5c0_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u5c1_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hima31u5c2_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u5c3_0
@@ -1105,7 +1069,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_5D w c e s ν * (2 * (fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qXfD w c e s ν *
       qxCm10D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qXfD, qma31_5D, qxCm10D]; ring)
+    congrArg _ (by simp only [qXfD, qma31_5D, qxCm10D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * x_Xf * x_xCm10) * hD0 + ((1:ℂ) * x_xCm10 * ((qxCm10D w c e s ν :
@@ -1186,42 +1150,36 @@ def qma31_6I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
   + pma31u6i2 e s ν * w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ)
 /-- Denominator of `ma31_6`. -/
 def qma31_6D (_w _c _e s ν : ℝ) : ℝ := 216 * ν ^ (7:ℕ) * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_6`. -/
 @[tmio M, powerlib_domain] private theorem ima31u6c0 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u6i0 e s ν =
       -(pw10r0 e s ν * pxCm12i0 e s ν) - pw10i0 e s ν * pxCm12r0 e s ν) := by
-  simp only [fS4, pma31u6i0, pw10i0, pw10r0, pxCm12i0, pxCm12r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u6i0, pw10i0, pw10r0, pxCm12i0, pxCm12r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_6`. -/
 @[tmio M, powerlib_domain] private theorem ima31u6c1 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u6i1 e s ν =
       -(pw10r0 e s ν * pxCm12i1 e s ν) - pw10i0 e s ν * pxCm12r1 e s ν) := by
-  simp only [fS4, pma31u6i1, pw10i0, pw10r0, pxCm12i1, pxCm12r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u6i1, pw10i0, pw10r0, pxCm12i1, pxCm12r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_6`. -/
 @[tmio M, powerlib_domain] private theorem ima31u6c2 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u6i2 e s ν =
       -(pw10r0 e s ν * pxCm12i2 e s ν) - pw10i0 e s ν * pxCm12r2 e s ν) := by
-  simp only [fS4, pma31u6i2, pw10i0, pw10r0, pxCm12i2, pxCm12r2]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u6i2, pw10i0, pw10r0, pxCm12i2, pxCm12r2]; poly_rfl
 /-- Coefficient identities of the step `ma31_6`. -/
 @[tmio M, powerlib_domain] private theorem ima31u6c3 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u6r0 e s ν =
       -(pw10r0 e s ν * pxCm12r0 e s ν) + pw10i0 e s ν * pxCm12i0 e s ν) := by
-  simp only [fS4, pma31u6r0, pw10i0, pw10r0, pxCm12i0, pxCm12r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u6r0, pw10i0, pw10r0, pxCm12i0, pxCm12r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_6`. -/
 @[tmio M, powerlib_domain] private theorem ima31u6c4 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u6r1 e s ν =
       -(pw10r0 e s ν * pxCm12r1 e s ν) + pw10i0 e s ν * pxCm12i1 e s ν) := by
-  simp only [fS4, pma31u6r1, pw10i0, pw10r0, pxCm12i1, pxCm12r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u6r1, pw10i0, pw10r0, pxCm12i1, pxCm12r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_6`. -/
 @[tmio M, powerlib_domain] private theorem ima31u6c5 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u6r2 e s ν =
       -(pw10r0 e s ν * pxCm12r2 e s ν) + pw10i0 e s ν * pxCm12i2 e s ν) := by
-  simp only [fS4, pma31u6r2, pw10i0, pw10r0, pxCm12i2, pxCm12r2]; ring
+  simp only [fS4, pma31u6r2, pw10i0, pw10r0, pxCm12i2, pxCm12r2]; poly_rfl
 /-- The real part of the step `ma31_6`. -/
 @[tmio M, powerlib_domain] private theorem ama31u6r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_6R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (2 * c * (fS4 s ν)) =
@@ -1231,7 +1189,7 @@ set_option maxRecDepth 100000 in
   have hima31u6c4_0 := ima31u6c4 e s ν
   have hima31u6c5_0 := ima31u6c5 e s ν
   simp only [qYfI, qYfR, qma31_6R, qxCm12I, qxCm12R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u6c3_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u6c3_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u6c4_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u6c5_0
 /-- The imaginary part of the step `ma31_6`. -/
@@ -1243,7 +1201,7 @@ set_option maxRecDepth 100000 in
   have hima31u6c1_0 := ima31u6c1 e s ν
   have hima31u6c2_0 := ima31u6c2 e s ν
   simp only [qYfI, qYfR, qma31_6I, qxCm12I, qxCm12R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u6c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u6c0_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u6c1_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u6c2_0
 /-- The closed form of the step `ma31_6` of the composition of `harmG harmData 2`. -/
@@ -1263,7 +1221,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_6D w c e s ν * (2 * c * (fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qYfD w c e s ν *
       qxCm12D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qYfD, qma31_6D, qxCm12D]; ring)
+    congrArg _ (by simp only [qYfD, qma31_6D, qxCm12D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * x_Yf * x_xCm12) * hD0 + ((1:ℂ) * x_xCm12 * ((qxCm12D w c e s ν :
@@ -1373,78 +1331,66 @@ def qma31_7I (w c e s ν α β γ α₂ β₂ _γ₂ _α₃ k V : ℝ) : ℝ :=
   + pxC10i0 e s ν * w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * k * V ^ (2:ℕ)
 /-- Denominator of `ma31_7`. -/
 def qma31_7D (_w _c _e s ν : ℝ) : ℝ := 144 * ν ^ (7:ℕ) * s * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c0 (e s ν : ℝ) :
     (pma31u7i0 e s ν =
       -(pw02r0 e s ν * pxC10i0 e s ν)) := by
-  simp only [pma31u7i0, pw02r0, pxC10i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u7i0, pw02r0, pxC10i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c1 (e s ν : ℝ) :
     (pma31u7i1 e s ν =
       pXcr1 e s ν * pxC10i0 e s ν) := by
-  simp only [pXcr1, pma31u7i1, pxC10i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pXcr1, pma31u7i1, pxC10i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c2 (e s ν : ℝ) :
     (pma31u7i2 e s ν =
       pXcu0r1 e s ν * pxC10i0 e s ν) := by
-  simp only [pXcu0r1, pma31u7i2, pxC10i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pXcu0r1, pma31u7i2, pxC10i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c3 (e s ν : ℝ) :
     (pma31u7i3 e s ν =
       pXcr3 e s ν * pxC10i0 e s ν) := by
-  simp only [pXcr3, pma31u7i3, pxC10i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pXcr3, pma31u7i3, pxC10i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c4 (e s ν : ℝ) :
     (pma31u7i4 e s ν =
       -(pw02r2 e s ν * pxC10i0 e s ν)) := by
-  simp only [pma31u7i4, pw02r2, pxC10i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u7i4, pw02r2, pxC10i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c5 (e s ν : ℝ) :
     (pma31u7i5 e s ν =
       pr0r0 e s ν * pxC10i0 e s ν) := by
-  simp only [pma31u7i5, pr0r0, pxC10i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u7i5, pr0r0, pxC10i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c7 (e s ν : ℝ) :
     (pma31u7r0 e s ν =
       -(pw02r0 e s ν * pxC10r0 e s ν)) := by
-  simp only [pma31u7r0, pw02r0, pxC10r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u7r0, pw02r0, pxC10r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c8 (e s ν : ℝ) :
     (pma31u7r1 e s ν =
       pXcr1 e s ν * pxC10r0 e s ν) := by
-  simp only [pXcr1, pma31u7r1, pxC10r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pXcr1, pma31u7r1, pxC10r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c9 (e s ν : ℝ) :
     (pma31u7r2 e s ν =
       pXcu0r1 e s ν * pxC10r0 e s ν) := by
-  simp only [pXcu0r1, pma31u7r2, pxC10r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pXcu0r1, pma31u7r2, pxC10r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c10 (e s ν : ℝ) :
     (pma31u7r3 e s ν =
       pXcr3 e s ν * pxC10r0 e s ν) := by
-  simp only [pXcr3, pma31u7r3, pxC10r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pXcr3, pma31u7r3, pxC10r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c11 (e s ν : ℝ) :
     (pma31u7r4 e s ν =
       -(pw02r2 e s ν * pxC10r0 e s ν)) := by
-  simp only [pma31u7r4, pw02r2, pxC10r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u7r4, pw02r2, pxC10r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ima31u7c12 (e s ν : ℝ) :
     (pma31u7r5 e s ν =
       pr0r0 e s ν * pxC10r0 e s ν) := by
-  simp only [pma31u7r5, pr0r0, pxC10r0]; ring
+  simp only [pma31u7r5, pr0r0, pxC10r0]; poly_rfl
 /-- The real part of the step `ma31_7`. -/
 @[tmio M, powerlib_domain] private theorem ama31u7r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_7R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -1457,7 +1403,7 @@ set_option maxRecDepth 100000 in
   have hima31u7c11_0 := ima31u7c11 e s ν
   have hima31u7c12_0 := ima31u7c12 e s ν
   simp only [pl1r0, qXcI, qXcR, qma31_7R, qxC10I, qxC10R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u7c7_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u7c7_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * hima31u7c8_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u7c9_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k * V ^ (2:ℕ) * hima31u7c10_0
@@ -1475,7 +1421,7 @@ set_option maxRecDepth 100000 in
   have hima31u7c4_0 := ima31u7c4 e s ν
   have hima31u7c5_0 := ima31u7c5 e s ν
   simp only [pl1r0, qXcI, qXcR, qma31_7I, qxC10I, qxC10R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u7c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u7c0_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * hima31u7c1_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u7c2_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k * V ^ (2:ℕ) * hima31u7c3_0
@@ -1495,7 +1441,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_7D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((1:ℝ) * 1 * qXcD w c e s ν * qxC10D w c e
       s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qXcD, qma31_7D, qxC10D]; ring)
+    congrArg _ (by simp only [qXcD, qma31_7D, qxC10D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_Xc * x_xC10) * hD0 + ((1:ℂ) * x_xC10 * ((qxC10D w c e s ν : ℝ) :
@@ -1564,42 +1510,36 @@ def qma31_8I (w c e s ν α β γ _α₂ β₂ _γ₂ _α₃ k V : ℝ) : ℝ :=
   + pxC12i0 e s ν * w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ)
 /-- Denominator of `ma31_8`. -/
 def qma31_8D (_w _c _e s ν : ℝ) : ℝ := 144 * ν ^ (7:ℕ) * s * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_8`. -/
 @[tmio M, powerlib_domain] private theorem ima31u8c0 (e s ν : ℝ) :
     (pma31u8i0 e s ν =
       -(pw00r0 e s ν * pxC12i0 e s ν)) := by
-  simp only [pma31u8i0, pw00r0, pxC12i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u8i0, pw00r0, pxC12i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_8`. -/
 @[tmio M, powerlib_domain] private theorem ima31u8c1 (e s ν : ℝ) :
     (pma31u8i1 e s ν =
       pXcr3 e s ν * pxC12i0 e s ν) := by
-  simp only [pXcr3, pma31u8i1, pxC12i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pXcr3, pma31u8i1, pxC12i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_8`. -/
 @[tmio M, powerlib_domain] private theorem ima31u8c2 (e s ν : ℝ) :
     (pma31u8i2 e s ν =
       pr0r0 e s ν * pxC12i0 e s ν) := by
-  simp only [pma31u8i2, pr0r0, pxC12i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u8i2, pr0r0, pxC12i0]; poly_rfl
 /-- Coefficient identities of the step `ma31_8`. -/
 @[tmio M, powerlib_domain] private theorem ima31u8c4 (e s ν : ℝ) :
     (pma31u8r0 e s ν =
       -(pw00r0 e s ν * pxC12r0 e s ν)) := by
-  simp only [pma31u8r0, pw00r0, pxC12r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u8r0, pw00r0, pxC12r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_8`. -/
 @[tmio M, powerlib_domain] private theorem ima31u8c5 (e s ν : ℝ) :
     (pma31u8r1 e s ν =
       pXcr3 e s ν * pxC12r0 e s ν) := by
-  simp only [pXcr3, pma31u8r1, pxC12r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pXcr3, pma31u8r1, pxC12r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_8`. -/
 @[tmio M, powerlib_domain] private theorem ima31u8c6 (e s ν : ℝ) :
     (pma31u8r2 e s ν =
       pr0r0 e s ν * pxC12r0 e s ν) := by
-  simp only [pma31u8r2, pr0r0, pxC12r0]; ring
+  simp only [pma31u8r2, pr0r0, pxC12r0]; poly_rfl
 /-- The real part of the step `ma31_8`. -/
 @[tmio M, powerlib_domain] private theorem ama31u8r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_8R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (c) =
@@ -1609,7 +1549,7 @@ set_option maxRecDepth 100000 in
   have hima31u8c5_0 := ima31u8c5 e s ν
   have hima31u8c6_0 := ima31u8c6 e s ν
   simp only [pl1r0, qYcI, qYcR, qma31_8R, qxC12I, qxC12R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u8c4_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u8c4_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * c * hima31u8c5_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u8c6_0
 /-- The imaginary part of the step `ma31_8`. -/
@@ -1621,7 +1561,7 @@ set_option maxRecDepth 100000 in
   have hima31u8c1_0 := ima31u8c1 e s ν
   have hima31u8c2_0 := ima31u8c2 e s ν
   simp only [pl1r0, qYcI, qYcR, qma31_8I, qxC12I, qxC12R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u8c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u8c0_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * c * hima31u8c1_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u8c2_0
 /-- The closed form of the step `ma31_8` of the composition of `harmG harmData 2`. -/
@@ -1640,7 +1580,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_8D w c e s ν * (c) : ℝ) : ℂ) = (((1:ℝ) * 1 * qYcD w c e s ν * qxC12D w c e s
       ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qYcD, qma31_8D, qxC12D]; ring)
+    congrArg _ (by simp only [qYcD, qma31_8D, qxC12D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_Yc * x_xC12) * hD0 + ((1:ℂ) * x_xC12 * ((qxC12D w c e s ν : ℝ) :
@@ -1722,70 +1662,60 @@ def qma31_9I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
   + pma31u9i4 e s ν * w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * k * V ^ (2:ℕ)
 /-- Denominator of `ma31_9`. -/
 def qma31_9D (_w _c _e s ν : ℝ) : ℝ := 432 * ν ^ (7:ℕ) * (fS4 s ν) ^ (2:ℕ) * (fS9 s ν)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ima31u9c0 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u9i0 e s ν =
       -(pw12r0 e s ν * pxC30i0 e s ν) + pw12i0 e s ν * pxC30r0 e s ν) := by
-  simp only [fS4, pma31u9i0, pw12i0, pw12r0, pxC30i0, pxC30r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u9i0, pw12i0, pw12r0, pxC30i0, pxC30r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ima31u9c1 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u9i1 e s ν =
       -(pw12r0 e s ν * pxC30i1 e s ν) - pw10r0 e s ν * pxC30i0 e s ν
       + pw12i0 e s ν * pxC30r1 e s ν + pw10i0 e s ν * pxC30r0 e s ν) := by
   simp only [fS4, pma31u9i1, pw10i0, pw10r0, pw12i0, pw12r0, pxC30i0, pxC30i1, pxC30r0, pxC30r1];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ima31u9c2 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u9i2 e s ν =
       -(pw12r0 e s ν * pC3yi2 e s ν) + pw12i0 e s ν * pC3yr2 e s ν) := by
-  simp only [fS4, pC3yi2, pC3yr2, pma31u9i2, pw12i0, pw12r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pC3yi2, pC3yr2, pma31u9i2, pw12i0, pw12r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ima31u9c3 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u9i3 e s ν =
       -(pw10r0 e s ν * pxC30i1 e s ν) + pw10i0 e s ν * pxC30r1 e s ν) := by
-  simp only [fS4, pma31u9i3, pw10i0, pw10r0, pxC30i1, pxC30r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u9i3, pw10i0, pw10r0, pxC30i1, pxC30r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ima31u9c4 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u9i4 e s ν =
       -(pw10r0 e s ν * pC3yi2 e s ν) + pw10i0 e s ν * pC3yr2 e s ν) := by
-  simp only [fS4, pC3yi2, pC3yr2, pma31u9i4, pw10i0, pw10r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pC3yi2, pC3yr2, pma31u9i4, pw10i0, pw10r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ima31u9c5 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u9r0 e s ν =
       -(pw12r0 e s ν * pxC30r0 e s ν) - pw12i0 e s ν * pxC30i0 e s ν) := by
-  simp only [fS4, pma31u9r0, pw12i0, pw12r0, pxC30i0, pxC30r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u9r0, pw12i0, pw12r0, pxC30i0, pxC30r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ima31u9c6 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u9r1 e s ν =
       -(pw12r0 e s ν * pxC30r1 e s ν) - pw10r0 e s ν * pxC30r0 e s ν
       - pw12i0 e s ν * pxC30i1 e s ν - pw10i0 e s ν * pxC30i0 e s ν) := by
   simp only [fS4, pma31u9r1, pw10i0, pw10r0, pw12i0, pw12r0, pxC30i0, pxC30i1, pxC30r0, pxC30r1];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ima31u9c7 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u9r2 e s ν =
       -(pw12r0 e s ν * pC3yr2 e s ν) - pw12i0 e s ν * pC3yi2 e s ν) := by
-  simp only [fS4, pC3yi2, pC3yr2, pma31u9r2, pw12i0, pw12r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pC3yi2, pC3yr2, pma31u9r2, pw12i0, pw12r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ima31u9c8 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u9r3 e s ν =
       -(pw10r0 e s ν * pxC30r1 e s ν) - pw10i0 e s ν * pxC30i1 e s ν) := by
-  simp only [fS4, pma31u9r3, pw10i0, pw10r0, pxC30i1, pxC30r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u9r3, pw10i0, pw10r0, pxC30i1, pxC30r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ima31u9c9 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u9r4 e s ν =
       -(pw10r0 e s ν * pC3yr2 e s ν) - pw10i0 e s ν * pC3yi2 e s ν) := by
-  simp only [fS4, pC3yi2, pC3yr2, pma31u9r4, pw10i0, pw10r0]; ring
+  simp only [fS4, pC3yi2, pC3yr2, pma31u9r4, pw10i0, pw10r0]; poly_rfl
 /-- The real part of the step `ma31_9`. -/
 @[tmio M, powerlib_domain] private theorem ama31u9r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_9R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (2 * (fS4 s ν)) =
@@ -1797,7 +1727,7 @@ set_option maxRecDepth 100000 in
   have hima31u9c8_0 := ima31u9c8 e s ν
   have hima31u9c9_0 := ima31u9c9 e s ν
   simp only [qXfI, qXfR, qma31_9R, qxC30I, qxC30R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u9c5_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u9c5_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u9c6_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hima31u9c7_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u9c8_0
@@ -1813,7 +1743,7 @@ set_option maxRecDepth 100000 in
   have hima31u9c3_0 := ima31u9c3 e s ν
   have hima31u9c4_0 := ima31u9c4 e s ν
   simp only [qXfI, qXfR, qma31_9I, qxC30I, qxC30R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u9c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u9c0_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u9c1_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hima31u9c2_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u9c3_0
@@ -1835,7 +1765,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_9D w c e s ν * (2 * (fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qXfD w c e s ν *
       qxC30D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qXfD, qma31_9D, qxC30D]; ring)
+    congrArg _ (by simp only [qXfD, qma31_9D, qxC30D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * star x_Xf * x_xC30) * hD0 + ((1:ℂ) * x_xC30 * ((qxC30D w c e s ν :
@@ -1898,42 +1828,36 @@ def qma31_10I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ 
   + pma31u10i2 e s ν * w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ)
 /-- Denominator of `ma31_10`. -/
 def qma31_10D (_w _c _e s ν : ℝ) : ℝ := 432 * ν ^ (7:ℕ) * (fS4 s ν) ^ (2:ℕ) * (fS9 s ν)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_10`. -/
 @[tmio M, powerlib_domain] private theorem ima31u10c0 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u10i0 e s ν =
       pw10r0 e s ν * pxC32u2i0 e s ν - pw10i0 e s ν * pxC32u2r0 e s ν) := by
-  simp only [fS4, pma31u10i0, pw10i0, pw10r0, pxC32u2i0, pxC32u2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u10i0, pw10i0, pw10r0, pxC32u2i0, pxC32u2r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_10`. -/
 @[tmio M, powerlib_domain] private theorem ima31u10c1 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u10i1 e s ν =
       pw10r0 e s ν * pxC32u2i1 e s ν - pw10i0 e s ν * pxC32u2r1 e s ν) := by
-  simp only [fS4, pma31u10i1, pw10i0, pw10r0, pxC32u2i1, pxC32u2r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u10i1, pw10i0, pw10r0, pxC32u2i1, pxC32u2r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_10`. -/
 @[tmio M, powerlib_domain] private theorem ima31u10c2 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u10i2 e s ν =
       -(pw10r0 e s ν * pxC32i2 e s ν) + pw10i0 e s ν * pxC32r2 e s ν) := by
-  simp only [fS4, pma31u10i2, pw10i0, pw10r0, pxC32i2, pxC32r2]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u10i2, pw10i0, pw10r0, pxC32i2, pxC32r2]; poly_rfl
 /-- Coefficient identities of the step `ma31_10`. -/
 @[tmio M, powerlib_domain] private theorem ima31u10c3 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u10r0 e s ν =
       pw10r0 e s ν * pxC32u2r0 e s ν + pw10i0 e s ν * pxC32u2i0 e s ν) := by
-  simp only [fS4, pma31u10r0, pw10i0, pw10r0, pxC32u2i0, pxC32u2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u10r0, pw10i0, pw10r0, pxC32u2i0, pxC32u2r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_10`. -/
 @[tmio M, powerlib_domain] private theorem ima31u10c4 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u10r1 e s ν =
       pw10r0 e s ν * pxC32u2r1 e s ν + pw10i0 e s ν * pxC32u2i1 e s ν) := by
-  simp only [fS4, pma31u10r1, pw10i0, pw10r0, pxC32u2i1, pxC32u2r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma31u10r1, pw10i0, pw10r0, pxC32u2i1, pxC32u2r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_10`. -/
 @[tmio M, powerlib_domain] private theorem ima31u10c5 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma31u10r2 e s ν =
       -(pw10r0 e s ν * pxC32r2 e s ν) - pw10i0 e s ν * pxC32i2 e s ν) := by
-  simp only [fS4, pma31u10r2, pw10i0, pw10r0, pxC32i2, pxC32r2]; ring
+  simp only [fS4, pma31u10r2, pw10i0, pw10r0, pxC32i2, pxC32r2]; poly_rfl
 /-- The real part of the step `ma31_10`. -/
 @[tmio M, powerlib_domain] private theorem ama31u10r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_10R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (2 * c * (fS4 s ν)) =
@@ -1943,7 +1867,7 @@ set_option maxRecDepth 100000 in
   have hima31u10c4_0 := ima31u10c4 e s ν
   have hima31u10c5_0 := ima31u10c5 e s ν
   simp only [qYfI, qYfR, qma31_10R, qxC32I, qxC32R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u10c3_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u10c3_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u10c4_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u10c5_0
 /-- The imaginary part of the step `ma31_10`. -/
@@ -1955,7 +1879,7 @@ set_option maxRecDepth 100000 in
   have hima31u10c1_0 := ima31u10c1 e s ν
   have hima31u10c2_0 := ima31u10c2 e s ν
   simp only [qYfI, qYfR, qma31_10I, qxC32I, qxC32R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u10c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u10c0_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u10c1_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u10c2_0
 /-- The closed form of the step `ma31_10` of the composition of `harmG harmData 2`. -/
@@ -1976,7 +1900,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_10D w c e s ν * (2 * c * (fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qYfD w c e s ν *
       qxC32D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qYfD, qma31_10D, qxC32D]; ring)
+    congrArg _ (by simp only [qYfD, qma31_10D, qxC32D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * star x_Yf * x_xC32) * hD0 + ((1:ℂ) * x_xC32 * ((qxC32D w c e s ν :
@@ -2056,90 +1980,76 @@ def qma31_11I (w c e s ν α β γ α₂ β₂ _γ₂ _α₃ k V : ℝ) : ℝ :=
   + pma31u11i6 e s ν * w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * k * V ^ (2:ℕ)
 /-- Denominator of `ma31_11`. -/
 def qma31_11D (_w _c _e s ν : ℝ) : ℝ := 27 * ν ^ (6:ℕ) * s * (fS4 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c0 (e s ν : ℝ) :
     (pma31u11i0 e s ν =
       pv02r0 e s ν * pu1r0 e s ν) := by
-  simp only [pma31u11i0, pu1r0, pv02r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u11i0, pu1r0, pv02r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c1 (e s ν : ℝ) :
     (pma31u11i1 e s ν =
       -(pX3cr1 e s ν * pu1r0 e s ν)) := by
-  simp only [pX3cr1, pma31u11i1, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pX3cr1, pma31u11i1, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c2 (e s ν : ℝ) :
     (pma31u11i2 e s ν =
       -(pX3cu0r1 e s ν * pu1r0 e s ν)) := by
-  simp only [pX3cu0r1, pma31u11i2, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pX3cu0r1, pma31u11i2, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c3 (e s ν : ℝ) :
     (pma31u11i3 e s ν =
       -(pX3cr3 e s ν * pu1r0 e s ν)) := by
-  simp only [pX3cr3, pma31u11i3, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pX3cr3, pma31u11i3, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c4 (e s ν : ℝ) :
     (pma31u11i4 e s ν =
       pv02r2 e s ν * pu1r0 e s ν) := by
-  simp only [pma31u11i4, pu1r0, pv02r2]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u11i4, pu1r0, pv02r2]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c5 (e s ν : ℝ) :
     (pma31u11i5 e s ν =
       pv00r1 e s ν * pu1r0 e s ν) := by
-  simp only [pma31u11i5, pu1r0, pv00r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u11i5, pu1r0, pv00r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c6 (e s ν : ℝ) :
     (pma31u11i6 e s ν =
       pv00r2 e s ν * pu1r0 e s ν) := by
-  simp only [pma31u11i6, pu1r0, pv00r2]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u11i6, pu1r0, pv00r2]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c7 (e s ν : ℝ) :
     (pma31u11r0 e s ν =
       -(pv02r0 e s ν * pr0r0 e s ν)) := by
-  simp only [pma31u11r0, pr0r0, pv02r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u11r0, pr0r0, pv02r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c8 (e s ν : ℝ) :
     (pma31u11r1 e s ν =
       pX3cr1 e s ν * pr0r0 e s ν) := by
-  simp only [pX3cr1, pma31u11r1, pr0r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pX3cr1, pma31u11r1, pr0r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c9 (e s ν : ℝ) :
     (pma31u11r2 e s ν =
       pX3cu0r1 e s ν * pr0r0 e s ν) := by
-  simp only [pX3cu0r1, pma31u11r2, pr0r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pX3cu0r1, pma31u11r2, pr0r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c10 (e s ν : ℝ) :
     (pma31u11r3 e s ν =
       pX3cr3 e s ν * pr0r0 e s ν) := by
-  simp only [pX3cr3, pma31u11r3, pr0r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pX3cr3, pma31u11r3, pr0r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c11 (e s ν : ℝ) :
     (pma31u11r4 e s ν =
       -(pv02r2 e s ν * pr0r0 e s ν)) := by
-  simp only [pma31u11r4, pr0r0, pv02r2]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u11r4, pr0r0, pv02r2]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c12 (e s ν : ℝ) :
     (pma31u11r5 e s ν =
       -(pv00r1 e s ν * pr0r0 e s ν)) := by
-  simp only [pma31u11r5, pr0r0, pv00r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u11r5, pr0r0, pv00r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ima31u11c13 (e s ν : ℝ) :
     (-(pv00r1 e s ν) =
       -(pv00r2 e s ν * pr0r0 e s ν)) := by
-  simp only [pr0r0, pv00r1, pv00r2]; ring
+  simp only [pr0r0, pv00r1, pv00r2]; poly_rfl
 /-- The real part of the step `ma31_11`. -/
 @[tmio M, powerlib_domain] private theorem ama31u11r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_11R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -2153,7 +2063,7 @@ set_option maxRecDepth 100000 in
   have hima31u11c12_0 := ima31u11c12 e s ν
   have hima31u11c13_0 := ima31u11c13 e s ν
   simp only [qX3cI, qX3cR, qma31_11R, qr0I, qr0R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u11c7_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u11c7_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * hima31u11c8_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u11c9_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k * V ^ (2:ℕ) * hima31u11c10_0
@@ -2173,7 +2083,7 @@ set_option maxRecDepth 100000 in
   have hima31u11c5_0 := ima31u11c5 e s ν
   have hima31u11c6_0 := ima31u11c6 e s ν
   simp only [qX3cI, qX3cR, qma31_11I, qr0I, qr0R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u11c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hima31u11c0_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * hima31u11c1_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hima31u11c2_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k * V ^ (2:ℕ) * hima31u11c3_0
@@ -2194,7 +2104,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_11D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((1:ℝ) * 1 * qX3cD w c e s ν * qr0D w c e
       s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qX3cD, qma31_11D, qr0D]; ring)
+    congrArg _ (by simp only [qX3cD, qma31_11D, qr0D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_X3c * x_r0) * hD0 + ((1:ℂ) * x_r0 * ((qr0D w c e s ν : ℝ) : ℂ)) *
@@ -2221,30 +2131,26 @@ def qma31_12I (_w _c _e _s _ν _α _β _γ _α₂ _β₂ _γ₂ _α₃ _k _V : �
   0
 /-- Denominator of `ma31_12`. -/
 def qma31_12D (_w _c _e s ν : ℝ) : ℝ := 27 * ν ^ (6:ℕ) * s * (fS4 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31_12`. -/
 @[tmio M, powerlib_domain] private theorem ima31u12c0 (e s ν : ℝ) :
     (pma31u11r0 e s ν =
       -(pv00r0 e s ν * pr2r0 e s ν)) := by
-  simp only [pma31u11r0, pr2r0, pv00r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u11r0, pr2r0, pv00r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_12`. -/
 @[tmio M, powerlib_domain] private theorem ima31u12c1 (e s ν : ℝ) :
     (pma31u12r1 e s ν =
       pX3cr3 e s ν * pr2r0 e s ν) := by
-  simp only [pX3cr3, pma31u12r1, pr2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pX3cr3, pma31u12r1, pr2r0]; poly_rfl
 /-- Coefficient identities of the step `ma31_12`. -/
 @[tmio M, powerlib_domain] private theorem ima31u12c2 (e s ν : ℝ) :
     (pma31u12r2 e s ν =
       -(pv00r1 e s ν * pr2r0 e s ν)) := by
-  simp only [pma31u12r2, pr2r0, pv00r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma31u12r2, pr2r0, pv00r1]; poly_rfl
 /-- Coefficient identities of the step `ma31_12`. -/
 @[tmio M, powerlib_domain] private theorem ima31u12c3 (e s ν : ℝ) :
     (-(pv02r1 e s ν) =
       -(pv00r2 e s ν * pr2r0 e s ν)) := by
-  simp only [pr2r0, pv00r2, pv02r1]; ring
+  simp only [pr2r0, pv00r2, pv02r1]; poly_rfl
 /-- The real part of the step `ma31_12`. -/
 @[tmio M, powerlib_domain] private theorem ama31u12r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31_12R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (c) =
@@ -2255,7 +2161,7 @@ set_option maxRecDepth 100000 in
   have hima31u12c2_0 := ima31u12c2 e s ν
   have hima31u12c3_0 := ima31u12c3 e s ν
   simp only [qY3cI, qY3cR, qma31_12R, qr2I, qr2R]
-  linear_combination w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u12c0_0
+  linear_combination (norm := poly_rfl) w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * c * hima31u12c0_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * c * hima31u12c1_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * c * hima31u12c2_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * c * hima31u12c3_0
@@ -2265,7 +2171,7 @@ set_option maxRecDepth 100000 in
       qY3cR w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qr2I w c e s ν α β γ α₂ β₂ γ₂ α₃ k V
       + qY3cI w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * qr2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V := by
   simp only [qY3cI, qY3cR, qma31_12I, qr2I, qr2R]
-  ring
+  poly_rfl
 /-- The closed form of the step `ma31_12` of the composition of `harmG harmData 2`. -/
 @[tmio M, powerlib_domain] theorem gma31u12 (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) (hc : c ≠ 0) (X
     x_Y3c x_r2 : ℂ) (hX : X = (1:ℂ) * x_Y3c * x_r2) (h_Y3c : x_Y3c * ((qY3cD w c e s ν : ℝ) : ℂ) =
@@ -2282,7 +2188,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31_12D w c e s ν * (c) : ℝ) : ℂ) = (((1:ℝ) * 1 * qY3cD w c e s ν * qr2D w c e s
       ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qY3cD, qma31_12D, qr2D]; ring)
+    congrArg _ (by simp only [qY3cD, qma31_12D, qr2D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_Y3c * x_r2) * hD0 + ((1:ℂ) * x_r2 * ((qr2D w c e s ν : ℝ) : ℂ)) *
@@ -2644,13 +2550,11 @@ def qma31I (w c e s ν α β γ α₂ β₂ γ₂ _α₃ k V : ℝ) : ℝ :=
 /-- Denominator of `ma31`. -/
 def qma31D (_w _c _e s ν : ℝ) : ℝ := 3456 * ν ^ (7:ℕ) * s * (fS1 s ν) ^ (4:ℕ) * (fS4 s ν) ^ (2:ℕ) *
     (fS9 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c0 (e s ν : ℝ) :
     (pma31i0 e s ν =
       -(3 * (fS4 s ν) * (fS9 s ν) * pxD11i0 e s ν)) := by
-  simp only [fS4, fS9, pma31i0, pxD11i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, fS9, pma31i0, pxD11i0]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c1 (e s ν : ℝ) :
     (pma31i1 e s ν =
@@ -2665,8 +2569,7 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u10i0 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11i0 e s ν) := by
   simp only [fS1, fS4, fS9, pma31i1, pma31u0i0, pma31u10i0, pma31u11i0, pma31u1i0, pma31u3i0,
-      pma31u4i0, pma31u5i0, pma31u6i0, pma31u7i0, pma31u8i0, pma31u9i0, pxD11i1]; ring
-set_option maxRecDepth 100000 in
+      pma31u4i0, pma31u5i0, pma31u6i0, pma31u7i0, pma31u8i0, pma31u9i0, pxD11i1]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c2 (e s ν : ℝ) :
     (pma31i2 e s ν =
@@ -2674,8 +2577,7 @@ set_option maxRecDepth 100000 in
       + 24 * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) * (fS9 s ν) ^ (2:ℕ) * pma31u7i1 e s ν
       + 24 * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) * (fS9 s ν) ^ (2:ℕ) * pma31u8i1 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11i1 e s ν) := by
-  simp only [fS1, fS4, fS9, pma31i2, pma31u11i1, pma31u7i1, pma31u8i1, pxD11i2]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, fS4, fS9, pma31i2, pma31u11i1, pma31u7i1, pma31u8i1, pxD11i2]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c3 (e s ν : ℝ) :
     (pma31i3 e s ν =
@@ -2690,16 +2592,14 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u10i1 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11i2 e s ν) := by
   simp only [fS1, fS4, fS9, pma31i3, pma31u0i1, pma31u10i1, pma31u11i2, pma31u1i1, pma31u3i1,
-      pma31u4i1, pma31u5i1, pma31u6i1, pma31u7i2, pma31u8i2, pma31u9i1, pxD11i3]; ring
-set_option maxRecDepth 100000 in
+      pma31u4i1, pma31u5i1, pma31u6i1, pma31u7i2, pma31u8i2, pma31u9i1, pxD11i3]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c4 (e s ν : ℝ) :
     (pma31i4 e s ν =
       -(3 * (fS4 s ν) * (fS9 s ν) * pxD11i4 e s ν)
       + 24 * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) * (fS9 s ν) ^ (2:ℕ) * pma31u7i3 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11i3 e s ν) := by
-  simp only [fS1, fS4, fS9, pma31i4, pma31u11i3, pma31u7i3, pxD11i4]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, fS4, fS9, pma31i4, pma31u11i3, pma31u7i3, pxD11i4]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c5 (e s ν : ℝ) :
     (pma31i5 e s ν =
@@ -2714,14 +2614,12 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u10i2 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11i4 e s ν) := by
   simp only [fS1, fS4, fS9, pma31i5, pma31u0i2, pma31u10i2, pma31u11i4, pma31u1i2, pma31u3i2,
-      pma31u4i2, pma31u5i2, pma31u6i2, pma31u7i4, pma31u9i2, pxC12i0, pxD11i5]; ring
-set_option maxRecDepth 100000 in
+      pma31u4i2, pma31u5i2, pma31u6i2, pma31u7i4, pma31u9i2, pxC12i0, pxD11i5]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c6 (e s ν : ℝ) :
     (pma31i6 e s ν =
       -(3 * (fS4 s ν) * (fS9 s ν) * pxD11i6 e s ν)) := by
-  simp only [fS4, fS9, pma31i6, pxD11i6]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, fS9, pma31i6, pxD11i6]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c7 (e s ν : ℝ) :
     (pma31i7 e s ν =
@@ -2732,8 +2630,7 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u9i3 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11i5 e s ν) := by
   simp only [fS1, fS4, fS9, pma31i7, pma31u0i3, pma31u11i5, pma31u3i3, pma31u5i3, pma31u7i5,
-      pma31u9i3, pxD11i7]; ring
-set_option maxRecDepth 100000 in
+      pma31u9i3, pxD11i7]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c8 (e s ν : ℝ) :
     (pma31i8 e s ν =
@@ -2744,20 +2641,17 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u9i4 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11i6 e s ν) := by
   simp only [fS1, fS4, fS9, pma31i8, pma31u0i4, pma31u11i6, pma31u3i4, pma31u5i4, pma31u9i4,
-      pxC10i0, pxD11i8]; ring
-set_option maxRecDepth 100000 in
+      pxC10i0, pxD11i8]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c9 (e s ν : ℝ) :
     (pma31i9 e s ν =
       -(3 * (fS4 s ν) * (fS9 s ν) * pxD11i9 e s ν)) := by
-  simp only [fS4, fS9, pma31i9, pxD11i9]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, fS9, pma31i9, pxD11i9]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c10 (e s ν : ℝ) :
     (pma31r0 e s ν =
       -(3 * (fS4 s ν) * (fS9 s ν) * pxD11r0 e s ν)) := by
-  simp only [fS4, fS9, pma31r0, pxD11r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, fS9, pma31r0, pxD11r0]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c11 (e s ν : ℝ) :
     (pma31r1 e s ν =
@@ -2773,8 +2667,7 @@ set_option maxRecDepth 100000 in
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11r0 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11r0 e s ν) := by
   simp only [fS1, fS4, fS9, pma31r1, pma31u0r0, pma31u10r0, pma31u11r0, pma31u1r0, pma31u3r0,
-      pma31u4r0, pma31u5r0, pma31u6r0, pma31u7r0, pma31u8r0, pma31u9r0, pxD11r1]; ring
-set_option maxRecDepth 100000 in
+      pma31u4r0, pma31u5r0, pma31u6r0, pma31u7r0, pma31u8r0, pma31u9r0, pxD11r1]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c12 (e s ν : ℝ) :
     (pma31r2 e s ν =
@@ -2783,7 +2676,8 @@ set_option maxRecDepth 100000 in
       + 24 * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) * (fS9 s ν) ^ (2:ℕ) * pma31u8r1 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11r1 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u12r1 e s ν) := by
-  simp only [fS1, fS4, fS9, pma31r2, pma31u11r1, pma31u12r1, pma31u7r1, pma31u8r1, pxD11r2]; ring
+  simp only [fS1, fS4, fS9, pma31r2, pma31u11r1, pma31u12r1, pma31u7r1, pma31u8r1, pxD11r2]
+  poly_rfl
 set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c13 (e s ν : ℝ) :
@@ -2801,15 +2695,13 @@ set_option maxRecDepth 100000 in
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u12r2 e s ν) := by
   simp only [fS1, fS4, fS9, pma31r3, pma31u0r1, pma31u10r1, pma31u11r2, pma31u12r2, pma31u1r1,
       pma31u3r1, pma31u4r1, pma31u5r1, pma31u6r1, pma31u7r2, pma31u8r2, pma31u9r1, pxD11r3]; ring
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c14 (e s ν : ℝ) :
     (pma31r4 e s ν =
       -(3 * (fS4 s ν) * (fS9 s ν) * pxD11r4 e s ν)
       + 24 * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) * (fS9 s ν) ^ (2:ℕ) * pma31u7r3 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11r3 e s ν) := by
-  simp only [fS1, fS4, fS9, pma31r4, pma31u11r3, pma31u7r3, pxD11r4]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, fS4, fS9, pma31r4, pma31u11r3, pma31u7r3, pxD11r4]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c15 (e s ν : ℝ) :
     (pma31r5 e s ν =
@@ -2825,14 +2717,12 @@ set_option maxRecDepth 100000 in
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11r4 e s ν
       - 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pv02r1 e s ν) := by
   simp only [fS1, fS4, fS9, pma31r5, pma31u0r2, pma31u10r2, pma31u11r4, pma31u1r2, pma31u3r2,
-      pma31u4r2, pma31u5r2, pma31u6r2, pma31u7r4, pma31u9r2, pv02r1, pxC12r0, pxD11r5]; ring
-set_option maxRecDepth 100000 in
+      pma31u4r2, pma31u5r2, pma31u6r2, pma31u7r4, pma31u9r2, pv02r1, pxC12r0, pxD11r5]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c16 (e s ν : ℝ) :
     (pma31r6 e s ν =
       -(3 * (fS4 s ν) * (fS9 s ν) * pxD11r6 e s ν)) := by
-  simp only [fS4, fS9, pma31r6, pxD11r6]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, fS9, pma31r6, pxD11r6]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c17 (e s ν : ℝ) :
     (pma31r7 e s ν =
@@ -2843,8 +2733,7 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u9r3 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11r5 e s ν) := by
   simp only [fS1, fS4, fS9, pma31r7, pma31u0r3, pma31u11r5, pma31u3r3, pma31u5r3, pma31u7r5,
-      pma31u9r3, pxD11r7]; ring
-set_option maxRecDepth 100000 in
+      pma31u9r3, pxD11r7]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c18 (e s ν : ℝ) :
     (pma31r8 e s ν =
@@ -2855,13 +2744,12 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u9r4 e s ν
       - 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pv00r1 e s ν) := by
   simp only [fS1, fS4, fS9, pma31r8, pma31u0r4, pma31u3r4, pma31u5r4, pma31u9r4, pv00r1, pxC10r0,
-      pxD11r8]; ring
-set_option maxRecDepth 100000 in
+      pxD11r8]; poly_rfl
 /-- Coefficient identities of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ima31c19 (e s ν : ℝ) :
     (pma31r9 e s ν =
       -(3 * (fS4 s ν) * (fS9 s ν) * pxD11r9 e s ν)) := by
-  simp only [fS4, fS9, pma31r9, pxD11r9]; ring
+  simp only [fS4, fS9, pma31r9, pxD11r9]; poly_rfl
 /-- The real part of the step `ma31`. -/
 @[tmio M, powerlib_domain] private theorem ama31r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma31R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -2982,55 +2870,55 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((4:ℝ) * s * (fS9 s ν) ^ (2:ℕ) * qma31_0D w
       c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_0D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_0D]; poly_rfl)
   push_cast at hD0
   have hD1 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((4:ℝ) * s * (fS9 s ν) ^ (2:ℕ) * qma31_1D w
       c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_1D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_1D]; poly_rfl)
   push_cast at hD1
   have hD2 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((3:ℝ) * (fS4 s ν) * (fS9 s ν) * qma31_2D w
       c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_2D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_2D]; poly_rfl)
   push_cast at hD2
   have hD3 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((1:ℝ) * s * (fS1 s ν) ^ (2:ℕ) * qma31_3D w
       c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_3D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_3D]; poly_rfl)
   push_cast at hD3
   have hD4 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((1:ℝ) * s * (fS1 s ν) ^ (2:ℕ) * qma31_4D w
       c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_4D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_4D]; poly_rfl)
   push_cast at hD4
   have hD5 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((16:ℝ) * s * (fS1 s ν) ^ (2:ℕ) * (fS9 s ν)
       ^ (2:ℕ) * qma31_5D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_5D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_5D]; poly_rfl)
   push_cast at hD5
   have hD6 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((16:ℝ) * s * (fS1 s ν) ^ (2:ℕ) * (fS9 s ν)
       ^ (2:ℕ) * qma31_6D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_6D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_6D]; poly_rfl)
   push_cast at hD6
   have hD7 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((24:ℝ) * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) *
       (fS9 s ν) ^ (2:ℕ) * qma31_7D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_7D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_7D]; poly_rfl)
   push_cast at hD7
   have hD8 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((24:ℝ) * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) *
       (fS9 s ν) ^ (2:ℕ) * qma31_8D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_8D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_8D]; poly_rfl)
   push_cast at hD8
   have hD9 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((8:ℝ) * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) *
       qma31_9D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_9D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_9D]; poly_rfl)
   push_cast at hD9
   have hD10 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((8:ℝ) * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν)
       * qma31_10D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_10D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_10D]; poly_rfl)
   push_cast at hD10
   have hD11 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((128:ℝ) * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s
       ν) ^ (2:ℕ) * qma31_11D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_11D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_11D]; poly_rfl)
   push_cast at hD11
   have hD12 : ((qma31D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((128:ℝ) * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s
       ν) ^ (2:ℕ) * qma31_12D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma31D, qma31_12D]; ring)
+    congrArg _ (by simp only [qma31D, qma31_12D]; poly_rfl)
   push_cast at hD12
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_ma31_0) * hD0 + ((4:ℂ) * ((s : ℝ) : ℂ) * ((fS9 s ν : ℝ) : ℂ) ^
@@ -3093,18 +2981,16 @@ def qma32_0I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
   + pma31u0i4 e s ν * w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ)
 /-- Denominator of `ma32_0`. -/
 def qma32_0D (_w _c _e s ν : ℝ) : ℝ := 864 * ν ^ (7:ℕ) * (fS1 s ν) ^ (4:ℕ) * (fS4 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma32_0`. -/
 @[tmio M, powerlib_domain] private theorem ima32u0c0 (e s ν : ℝ) :
     ((fS4 s ν) * pma32u0i0 e s ν =
       -(pu1i0 e s ν * pxDm10i0 e s ν) - pz0i0 e s ν * pxDm10r0 e s ν) := by
-  simp only [fS4, pma32u0i0, pu1i0, pxDm10i0, pxDm10r0, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma32u0i0, pu1i0, pxDm10i0, pxDm10r0, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma32_0`. -/
 @[tmio M, powerlib_domain] private theorem ima32u0c3 (e s ν : ℝ) :
     ((fS4 s ν) * pma32u0r0 e s ν =
       -(pu1i0 e s ν * pxDm10r0 e s ν) + pz0i0 e s ν * pxDm10i0 e s ν) := by
-  simp only [fS4, pma32u0r0, pu1i0, pxDm10i0, pxDm10r0, pz0i0]; ring
+  simp only [fS4, pma32u0r0, pu1i0, pxDm10i0, pxDm10r0, pz0i0]; poly_rfl
 /-- The real part of the step `ma32_0`. -/
 @[tmio M, powerlib_domain] private theorem ama32u0r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma32_0R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * ((fS4 s ν)) =
@@ -3114,7 +3000,7 @@ set_option maxRecDepth 100000 in
   have hima32u0c4_0 := ima31u0c8 e s ν
   have hima32u0c5_0 := ima31u0c9 e s ν
   simp only [qZ1I, qZ1R, qma32_0R, qxDm10I, qxDm10R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u0c3_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u0c3_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u0c4_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u0c5_0
 /-- The imaginary part of the step `ma32_0`. -/
@@ -3126,7 +3012,7 @@ set_option maxRecDepth 100000 in
   have hima32u0c1_0 := ima31u0c3 e s ν
   have hima32u0c2_0 := ima31u0c4 e s ν
   simp only [qZ1I, qZ1R, qma32_0I, qxDm10I, qxDm10R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u0c0_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u0c0_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u0c1_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u0c2_0
 /-- The closed form of the step `ma32_0` of the composition of `harmG harmData 2`. -/
@@ -3145,7 +3031,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma32_0D w c e s ν * ((fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qZ1D w c e s ν * qxDm10D
       w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qZ1D, qma32_0D, qxDm10D]; ring)
+    congrArg _ (by simp only [qZ1D, qma32_0D, qxDm10D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * x_Z1 * x_xDm10) * hD0 + ((1:ℂ) * x_xDm10 * ((qxDm10D w c e s ν :
@@ -3198,18 +3084,16 @@ def qma32_1I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
 /-- Denominator of `ma32_1`. -/
 def qma32_1D (_w _c _e s ν : ℝ) : ℝ := 3456 * ν ^ (7:ℕ) * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) ^ (2:ℕ) *
     (fS9 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma32_1`. -/
 @[tmio M, powerlib_domain] private theorem ima32u1c0 (e s ν : ℝ) :
     ((fS4 s ν) * pma32u1i0 e s ν =
       -(pu1i0 e s ν * pxD30i0 e s ν) + pz0i0 e s ν * pxD30r0 e s ν) := by
-  simp only [fS4, pma32u1i0, pu1i0, pxD30i0, pxD30r0, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma32u1i0, pu1i0, pxD30i0, pxD30r0, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `ma32_1`. -/
 @[tmio M, powerlib_domain] private theorem ima32u1c3 (e s ν : ℝ) :
     ((fS4 s ν) * pma32u1r0 e s ν =
       -(pu1i0 e s ν * pxD30r0 e s ν) - pz0i0 e s ν * pxD30i0 e s ν) := by
-  simp only [fS4, pma32u1r0, pu1i0, pxD30i0, pxD30r0, pz0i0]; ring
+  simp only [fS4, pma32u1r0, pu1i0, pxD30i0, pxD30r0, pz0i0]; poly_rfl
 /-- The real part of the step `ma32_1`. -/
 @[tmio M, powerlib_domain] private theorem ama32u1r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma32_1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * ((fS4 s ν)) =
@@ -3219,7 +3103,7 @@ set_option maxRecDepth 100000 in
   have hima32u1c4_0 := ima31u3c8 e s ν
   have hima32u1c5_0 := ima31u3c9 e s ν
   simp only [qZ1I, qZ1R, qma32_1R, qxD30I, qxD30R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u1c3_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u1c3_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u1c4_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u1c5_0
 /-- The imaginary part of the step `ma32_1`. -/
@@ -3231,7 +3115,7 @@ set_option maxRecDepth 100000 in
   have hima32u1c1_0 := ima31u3c3 e s ν
   have hima32u1c2_0 := ima31u3c4 e s ν
   simp only [qZ1I, qZ1R, qma32_1I, qxD30I, qxD30R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u1c0_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u1c0_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u1c1_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u1c2_0
 /-- The closed form of the step `ma32_1` of the composition of `harmG harmData 2`. -/
@@ -3251,7 +3135,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma32_1D w c e s ν * ((fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qZ1D w c e s ν * qxD30D w
       c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qZ1D, qma32_1D, qxD30D]; ring)
+    congrArg _ (by simp only [qZ1D, qma32_1D, qxD30D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * star x_Z1 * x_xD30) * hD0 + ((1:ℂ) * x_xD30 * ((qxD30D w c e s ν :
@@ -3291,18 +3175,16 @@ def qma32_2I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
   + pma31u5i4 e s ν * w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ)
 /-- Denominator of `ma32_2`. -/
 def qma32_2D (_w _c _e s ν : ℝ) : ℝ := 216 * ν ^ (7:ℕ) * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma32_2`. -/
 @[tmio M, powerlib_domain] private theorem ima32u2c0 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma32u2i0 e s ν =
       -(pw10r0 e s ν * pxCm10i0 e s ν) - pw10i0 e s ν * pxCm10r0 e s ν) := by
-  simp only [fS4, pma32u2i0, pw10i0, pw10r0, pxCm10i0, pxCm10r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma32u2i0, pw10i0, pw10r0, pxCm10i0, pxCm10r0]; poly_rfl
 /-- Coefficient identities of the step `ma32_2`. -/
 @[tmio M, powerlib_domain] private theorem ima32u2c3 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma32u2r0 e s ν =
       -(pw10r0 e s ν * pxCm10r0 e s ν) + pw10i0 e s ν * pxCm10i0 e s ν) := by
-  simp only [fS4, pma32u2r0, pw10i0, pw10r0, pxCm10i0, pxCm10r0]; ring
+  simp only [fS4, pma32u2r0, pw10i0, pw10r0, pxCm10i0, pxCm10r0]; poly_rfl
 /-- The real part of the step `ma32_2`. -/
 @[tmio M, powerlib_domain] private theorem ama32u2r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma32_2R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (2 * (fS4 s ν)) =
@@ -3312,7 +3194,7 @@ set_option maxRecDepth 100000 in
   have hima32u2c4_0 := ima31u5c8 e s ν
   have hima32u2c5_0 := ima31u5c9 e s ν
   simp only [qZfI, qZfR, qma32_2R, qxCm10I, qxCm10R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u2c3_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u2c3_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u2c4_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u2c5_0
 /-- The imaginary part of the step `ma32_2`. -/
@@ -3324,7 +3206,7 @@ set_option maxRecDepth 100000 in
   have hima32u2c1_0 := ima31u5c3 e s ν
   have hima32u2c2_0 := ima31u5c4 e s ν
   simp only [qZfI, qZfR, qma32_2I, qxCm10I, qxCm10R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u2c0_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u2c0_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u2c1_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u2c2_0
 /-- The closed form of the step `ma32_2` of the composition of `harmG harmData 2`. -/
@@ -3343,7 +3225,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma32_2D w c e s ν * (2 * (fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qZfD w c e s ν *
       qxCm10D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qZfD, qma32_2D, qxCm10D]; ring)
+    congrArg _ (by simp only [qZfD, qma32_2D, qxCm10D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * x_Zf * x_xCm10) * hD0 + ((1:ℂ) * x_xCm10 * ((qxCm10D w c e s ν :
@@ -3378,18 +3260,16 @@ def qma32_3I (w c e s ν α β γ _α₂ _β₂ γ₂ _α₃ k V : ℝ) : ℝ :=
   + pxC10i0 e s ν * w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ)
 /-- Denominator of `ma32_3`. -/
 def qma32_3D (_w _c _e s ν : ℝ) : ℝ := 144 * ν ^ (7:ℕ) * s * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma32_3`. -/
 @[tmio M, powerlib_domain] private theorem ima32u3c0 (e s ν : ℝ) :
     (pma32u3i0 e s ν =
       -(pw00r0 e s ν * pxC10i0 e s ν)) := by
-  simp only [pma32u3i0, pw00r0, pxC10i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma32u3i0, pw00r0, pxC10i0]; poly_rfl
 /-- Coefficient identities of the step `ma32_3`. -/
 @[tmio M, powerlib_domain] private theorem ima32u3c4 (e s ν : ℝ) :
     (pma32u3r0 e s ν =
       -(pw00r0 e s ν * pxC10r0 e s ν)) := by
-  simp only [pma32u3r0, pw00r0, pxC10r0]; ring
+  simp only [pma32u3r0, pw00r0, pxC10r0]; poly_rfl
 /-- The real part of the step `ma32_3`. -/
 @[tmio M, powerlib_domain] private theorem ama32u3r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma32_3R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -3399,7 +3279,7 @@ set_option maxRecDepth 100000 in
   have hima32u3c5_0 := ima31u7c10 e s ν
   have hima32u3c6_0 := ima31u7c12 e s ν
   simp only [pl1r0, qZcI, qZcR, qma32_3R, qxC10I, qxC10R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u3c4_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u3c4_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * γ₂ * k * V ^ (2:ℕ) * hima32u3c5_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u3c6_0
 /-- The imaginary part of the step `ma32_3`. -/
@@ -3411,7 +3291,7 @@ set_option maxRecDepth 100000 in
   have hima32u3c1_0 := ima31u7c3 e s ν
   have hima32u3c2_0 := ima31u7c5 e s ν
   simp only [pl1r0, qZcI, qZcR, qma32_3I, qxC10I, qxC10R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u3c0_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u3c0_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * γ₂ * k * V ^ (2:ℕ) * hima32u3c1_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u3c2_0
 /-- The closed form of the step `ma32_3` of the composition of `harmG harmData 2`. -/
@@ -3428,7 +3308,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma32_3D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((1:ℝ) * 1 * qZcD w c e s ν * qxC10D w c e
       s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qZcD, qma32_3D, qxC10D]; ring)
+    congrArg _ (by simp only [qZcD, qma32_3D, qxC10D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_Zc * x_xC10) * hD0 + ((1:ℂ) * x_xC10 * ((qxC10D w c e s ν : ℝ) :
@@ -3461,18 +3341,16 @@ def qma32_4I (w c e s ν α β γ _α₂ _β₂ _γ₂ _α₃ k V : ℝ) : ℝ :
   + pma31u9i4 e s ν * w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ)
 /-- Denominator of `ma32_4`. -/
 def qma32_4D (_w _c _e s ν : ℝ) : ℝ := 432 * ν ^ (7:ℕ) * (fS4 s ν) ^ (2:ℕ) * (fS9 s ν)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma32_4`. -/
 @[tmio M, powerlib_domain] private theorem ima32u4c0 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma32u4i0 e s ν =
       -(pw10r0 e s ν * pxC30i0 e s ν) + pw10i0 e s ν * pxC30r0 e s ν) := by
-  simp only [fS4, pma32u4i0, pw10i0, pw10r0, pxC30i0, pxC30r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pma32u4i0, pw10i0, pw10r0, pxC30i0, pxC30r0]; poly_rfl
 /-- Coefficient identities of the step `ma32_4`. -/
 @[tmio M, powerlib_domain] private theorem ima32u4c3 (e s ν : ℝ) :
     (2 * (fS4 s ν) * pma32u4r0 e s ν =
       -(pw10r0 e s ν * pxC30r0 e s ν) - pw10i0 e s ν * pxC30i0 e s ν) := by
-  simp only [fS4, pma32u4r0, pw10i0, pw10r0, pxC30i0, pxC30r0]; ring
+  simp only [fS4, pma32u4r0, pw10i0, pw10r0, pxC30i0, pxC30r0]; poly_rfl
 /-- The real part of the step `ma32_4`. -/
 @[tmio M, powerlib_domain] private theorem ama32u4r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma32_4R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (2 * (fS4 s ν)) =
@@ -3482,7 +3360,7 @@ set_option maxRecDepth 100000 in
   have hima32u4c4_0 := ima31u9c8 e s ν
   have hima32u4c5_0 := ima31u9c9 e s ν
   simp only [qZfI, qZfR, qma32_4R, qxC30I, qxC30R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u4c3_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u4c3_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u4c4_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u4c5_0
 /-- The imaginary part of the step `ma32_4`. -/
@@ -3494,7 +3372,7 @@ set_option maxRecDepth 100000 in
   have hima32u4c1_0 := ima31u9c3 e s ν
   have hima32u4c2_0 := ima31u9c4 e s ν
   simp only [qZfI, qZfR, qma32_4I, qxC30I, qxC30R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u4c0_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u4c0_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u4c1_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u4c2_0
 /-- The closed form of the step `ma32_4` of the composition of `harmG harmData 2`. -/
@@ -3514,7 +3392,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma32_4D w c e s ν * (2 * (fS4 s ν)) : ℝ) : ℂ) = (((2:ℝ) * 1 * qZfD w c e s ν *
       qxC30D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qZfD, qma32_4D, qxC30D]; ring)
+    congrArg _ (by simp only [qZfD, qma32_4D, qxC30D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1/2:ℂ) * star x_Zf * x_xC30) * hD0 + ((1:ℂ) * x_xC30 * ((qxC30D w c e s ν :
@@ -3544,18 +3422,16 @@ def qma32_5I (w c e s ν α β γ _α₂ _β₂ γ₂ _α₃ k V : ℝ) : ℝ :=
   + pma31u11i6 e s ν * w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ)
 /-- Denominator of `ma32_5`. -/
 def qma32_5D (_w _c _e s ν : ℝ) : ℝ := 27 * ν ^ (6:ℕ) * s * (fS4 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma32_5`. -/
 @[tmio M, powerlib_domain] private theorem ima32u5c0 (e s ν : ℝ) :
     (pma32u5i0 e s ν =
       pv00r0 e s ν * pu1r0 e s ν) := by
-  simp only [pma32u5i0, pu1r0, pv00r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pma32u5i0, pu1r0, pv00r0]; poly_rfl
 /-- Coefficient identities of the step `ma32_5`. -/
 @[tmio M, powerlib_domain] private theorem ima32u5c4 (e s ν : ℝ) :
     (pma32u5r0 e s ν =
       -(pv00r0 e s ν * pr0r0 e s ν)) := by
-  simp only [pma32u5r0, pr0r0, pv00r0]; ring
+  simp only [pma32u5r0, pr0r0, pv00r0]; poly_rfl
 /-- The real part of the step `ma32_5`. -/
 @[tmio M, powerlib_domain] private theorem ama32u5r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma32_5R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -3566,7 +3442,7 @@ set_option maxRecDepth 100000 in
   have hima32u5c6_0 := ima31u11c12 e s ν
   have hima32u5c7_0 := ima31u11c13 e s ν
   simp only [qZ3cI, qZ3cR, qma32_5R, qr0I, qr0R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u5c4_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u5c4_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * γ₂ * k * V ^ (2:ℕ) * hima32u5c5_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u5c6_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u5c7_0
@@ -3580,7 +3456,7 @@ set_option maxRecDepth 100000 in
   have hima32u5c2_0 := ima31u11c5 e s ν
   have hima32u5c3_0 := ima31u11c6 e s ν
   simp only [qZ3cI, qZ3cR, qma32_5I, qr0I, qr0R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u5c0_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32u5c0_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * γ₂ * k * V ^ (2:ℕ) * hima32u5c1_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32u5c2_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32u5c3_0
@@ -3598,7 +3474,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma32_5D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((1:ℝ) * 1 * qZ3cD w c e s ν * qr0D w c e
       s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qZ3cD, qma32_5D, qr0D]; ring)
+    congrArg _ (by simp only [qZ3cD, qma32_5D, qr0D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_Z3c * x_r0) * hD0 + ((1:ℂ) * x_r0 * ((qr0D w c e s ν : ℝ) : ℂ)) *
@@ -3743,7 +3619,6 @@ def qma32I (w c e s ν α β γ _α₂ _β₂ γ₂ _α₃ k V : ℝ) : ℝ :=
 /-- Denominator of `ma32`. -/
 def qma32D (_w _c _e s ν : ℝ) : ℝ := 3456 * ν ^ (7:ℕ) * s * (fS1 s ν) ^ (4:ℕ) * (fS4 s ν) ^ (2:ℕ) *
     (fS9 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `ma32`. -/
 @[tmio M, powerlib_domain] private theorem ima32c0 (e s ν : ℝ) :
     (pma32i0 e s ν =
@@ -3753,15 +3628,13 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma32u4i0 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma32u5i0 e s ν) := by
   simp only [fS1, fS4, fS9, pma32i0, pma32u0i0, pma32u1i0, pma32u2i0, pma32u3i0, pma32u4i0,
-      pma32u5i0]; ring
-set_option maxRecDepth 100000 in
+      pma32u5i0]; poly_rfl
 /-- Coefficient identities of the step `ma32`. -/
 @[tmio M, powerlib_domain] private theorem ima32c1 (e s ν : ℝ) :
     (pma32i1 e s ν =
       24 * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) * (fS9 s ν) ^ (2:ℕ) * pma31u7i3 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11i3 e s ν) := by
-  simp only [fS1, fS4, fS9, pma31u11i3, pma31u7i3, pma32i1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, fS4, fS9, pma31u11i3, pma31u7i3, pma32i1]; poly_rfl
 /-- Coefficient identities of the step `ma32`. -/
 @[tmio M, powerlib_domain] private theorem ima32c2 (e s ν : ℝ) :
     (pma32i2 e s ν =
@@ -3771,8 +3644,7 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u9i3 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11i5 e s ν) := by
   simp only [fS1, fS4, fS9, pma31u0i3, pma31u11i5, pma31u3i3, pma31u5i3, pma31u7i5, pma31u9i3,
-      pma32i2]; ring
-set_option maxRecDepth 100000 in
+      pma32i2]; poly_rfl
 /-- Coefficient identities of the step `ma32`. -/
 @[tmio M, powerlib_domain] private theorem ima32c3 (e s ν : ℝ) :
     (pma32i3 e s ν =
@@ -3782,8 +3654,7 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u9i4 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11i6 e s ν) := by
   simp only [fS1, fS4, fS9, pma31u0i4, pma31u11i6, pma31u3i4, pma31u5i4, pma31u9i4, pma32i3,
-      pxC10i0]; ring
-set_option maxRecDepth 100000 in
+      pxC10i0]; poly_rfl
 /-- Coefficient identities of the step `ma32`. -/
 @[tmio M, powerlib_domain] private theorem ima32c4 (e s ν : ℝ) :
     (pma32r0 e s ν =
@@ -3793,15 +3664,13 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma32u4r0 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma32u5r0 e s ν) := by
   simp only [fS1, fS4, fS9, pma32r0, pma32u0r0, pma32u1r0, pma32u2r0, pma32u3r0, pma32u4r0,
-      pma32u5r0]; ring
-set_option maxRecDepth 100000 in
+      pma32u5r0]; poly_rfl
 /-- Coefficient identities of the step `ma32`. -/
 @[tmio M, powerlib_domain] private theorem ima32c5 (e s ν : ℝ) :
     (pma32r1 e s ν =
       24 * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) * (fS9 s ν) ^ (2:ℕ) * pma31u7r3 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11r3 e s ν) := by
-  simp only [fS1, fS4, fS9, pma31u11r3, pma31u7r3, pma32r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, fS4, fS9, pma31u11r3, pma31u7r3, pma32r1]; poly_rfl
 /-- Coefficient identities of the step `ma32`. -/
 @[tmio M, powerlib_domain] private theorem ima32c6 (e s ν : ℝ) :
     (pma32r2 e s ν =
@@ -3811,8 +3680,7 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u9r3 e s ν
       + 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pma31u11r5 e s ν) := by
   simp only [fS1, fS4, fS9, pma31u0r3, pma31u11r5, pma31u3r3, pma31u5r3, pma31u7r5, pma31u9r3,
-      pma32r2]; ring
-set_option maxRecDepth 100000 in
+      pma32r2]; poly_rfl
 /-- Coefficient identities of the step `ma32`. -/
 @[tmio M, powerlib_domain] private theorem ima32c7 (e s ν : ℝ) :
     (pma32r3 e s ν =
@@ -3822,7 +3690,7 @@ set_option maxRecDepth 100000 in
       + 8 * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) * pma31u9r4 e s ν
       - 128 * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) ^ (2:ℕ) * pv00r1 e s ν) := by
   simp only [fS1, fS4, fS9, pma31u0r4, pma31u3r4, pma31u5r4, pma31u9r4, pma32r3, pv00r1, pxC10r0];
-      ring
+      poly_rfl
 /-- The real part of the step `ma32`. -/
 @[tmio M, powerlib_domain] private theorem ama32r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qma32R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -3839,7 +3707,7 @@ set_option maxRecDepth 100000 in
   have hima32c6_0 := ima32c6 e s ν
   have hima32c7_0 := ima32c7 e s ν
   simp only [qma32R, qma32_0R, qma32_1R, qma32_2R, qma32_3R, qma32_4R, qma32_5R]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32c4_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32c4_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * γ₂ * k * V ^ (2:ℕ) * hima32c5_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32c6_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32c7_0
@@ -3859,7 +3727,7 @@ set_option maxRecDepth 100000 in
   have hima32c2_0 := ima32c2 e s ν
   have hima32c3_0 := ima32c3 e s ν
   simp only [qma32I, qma32_0I, qma32_1I, qma32_2I, qma32_3I, qma32_4I, qma32_5I]
-  linear_combination w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32c0_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c * β * γ * k * V ^ (2:ℕ) * hima32c0_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * γ₂ * k * V ^ (2:ℕ) * hima32c1_0
     + w ^ (4:ℕ) * c ^ (2:ℕ) * α * γ * k * V ^ (2:ℕ) * hima32c2_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hima32c3_0
@@ -3886,27 +3754,27 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qma32D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((4:ℝ) * s * (fS9 s ν) ^ (2:ℕ) * qma32_0D w
       c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma32D, qma32_0D]; ring)
+    congrArg _ (by simp only [qma32D, qma32_0D]; poly_rfl)
   push_cast at hD0
   have hD1 : ((qma32D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((1:ℝ) * s * (fS1 s ν) ^ (2:ℕ) * qma32_1D w
       c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma32D, qma32_1D]; ring)
+    congrArg _ (by simp only [qma32D, qma32_1D]; poly_rfl)
   push_cast at hD1
   have hD2 : ((qma32D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((16:ℝ) * s * (fS1 s ν) ^ (2:ℕ) * (fS9 s ν)
       ^ (2:ℕ) * qma32_2D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma32D, qma32_2D]; ring)
+    congrArg _ (by simp only [qma32D, qma32_2D]; poly_rfl)
   push_cast at hD2
   have hD3 : ((qma32D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((24:ℝ) * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) *
       (fS9 s ν) ^ (2:ℕ) * qma32_3D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma32D, qma32_3D]; ring)
+    congrArg _ (by simp only [qma32D, qma32_3D]; poly_rfl)
   push_cast at hD3
   have hD4 : ((qma32D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((8:ℝ) * s * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν) *
       qma32_4D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma32D, qma32_4D]; ring)
+    congrArg _ (by simp only [qma32D, qma32_4D]; poly_rfl)
   push_cast at hD4
   have hD5 : ((qma32D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((128:ℝ) * ν * (fS1 s ν) ^ (4:ℕ) * (fS9 s ν)
       ^ (2:ℕ) * qma32_5D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qma32D, qma32_5D]; ring)
+    congrArg _ (by simp only [qma32D, qma32_5D]; poly_rfl)
   push_cast at hD5
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_ma32_0) * hD0 + ((4:ℂ) * ((s : ℝ) : ℂ) * ((fS9 s ν : ℝ) : ℂ) ^
@@ -4293,126 +4161,106 @@ def qa3_0I (w c e s ν α β γ α₂ β₂ γ₂ _α₃ k V : ℝ) : ℝ :=
 /-- Denominator of `a3_0`. -/
 def qa3_0D (_w _c _e s ν : ℝ) : ℝ := 6912 * ν ^ (8:ℕ) * s * (fS1 s ν) ^ (5:ℕ) * (fS4 s ν) ^ (2:ℕ) *
     (fS9 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c0 (e s ν : ℝ) :
     (pa3u0i0 e s ν =
       pu1r0 e s ν * pma31i0 e s ν + pu1i0 e s ν * pma31r0 e s ν) := by
-  simp only [pa3u0i0, pma31i0, pma31r0, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0i0, pma31i0, pma31r0, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c1 (e s ν : ℝ) :
     (pa3u0i1 e s ν =
       pu1r0 e s ν * pma31i1 e s ν + pu1i0 e s ν * pma31r1 e s ν) := by
-  simp only [pa3u0i1, pma31i1, pma31r1, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0i1, pma31i1, pma31r1, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c2 (e s ν : ℝ) :
     (pa3u0i2 e s ν =
       pu1r0 e s ν * pma31i2 e s ν + pu1i0 e s ν * pma31r2 e s ν) := by
-  simp only [pa3u0i2, pma31i2, pma31r2, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0i2, pma31i2, pma31r2, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c3 (e s ν : ℝ) :
     (pa3u0i3 e s ν =
       pu1r0 e s ν * pma31i3 e s ν + pu1i0 e s ν * pma31r3 e s ν) := by
-  simp only [pa3u0i3, pma31i3, pma31r3, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0i3, pma31i3, pma31r3, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c4 (e s ν : ℝ) :
     (pa3u0i4 e s ν =
       pu1r0 e s ν * pma31i4 e s ν + pu1i0 e s ν * pma31r4 e s ν) := by
-  simp only [pa3u0i4, pma31i4, pma31r4, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0i4, pma31i4, pma31r4, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c5 (e s ν : ℝ) :
     (pa3u0i5 e s ν =
       pu1r0 e s ν * pma31i5 e s ν + pu1i0 e s ν * pma31r5 e s ν) := by
-  simp only [pa3u0i5, pma31i5, pma31r5, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0i5, pma31i5, pma31r5, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c6 (e s ν : ℝ) :
     (pa3u0i6 e s ν =
       pu1r0 e s ν * pma31i6 e s ν + pu1i0 e s ν * pma31r6 e s ν) := by
-  simp only [pa3u0i6, pma31i6, pma31r6, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0i6, pma31i6, pma31r6, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c7 (e s ν : ℝ) :
     (pa3u0i7 e s ν =
       pu1r0 e s ν * pma31i7 e s ν + pu1i0 e s ν * pma31r7 e s ν) := by
-  simp only [pa3u0i7, pma31i7, pma31r7, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0i7, pma31i7, pma31r7, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c8 (e s ν : ℝ) :
     (pa3u0i8 e s ν =
       pu1r0 e s ν * pma31i8 e s ν + pu1i0 e s ν * pma31r8 e s ν) := by
-  simp only [pa3u0i8, pma31i8, pma31r8, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0i8, pma31i8, pma31r8, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c9 (e s ν : ℝ) :
     (pa3u0i9 e s ν =
       pu1r0 e s ν * pma31i9 e s ν + pu1i0 e s ν * pma31r9 e s ν) := by
-  simp only [pa3u0i9, pma31i9, pma31r9, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0i9, pma31i9, pma31r9, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c10 (e s ν : ℝ) :
     (pa3u0r0 e s ν =
       pu1r0 e s ν * pma31r0 e s ν - pu1i0 e s ν * pma31i0 e s ν) := by
-  simp only [pa3u0r0, pma31i0, pma31r0, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0r0, pma31i0, pma31r0, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c11 (e s ν : ℝ) :
     (pa3u0r1 e s ν =
       pu1r0 e s ν * pma31r1 e s ν - pu1i0 e s ν * pma31i1 e s ν) := by
-  simp only [pa3u0r1, pma31i1, pma31r1, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0r1, pma31i1, pma31r1, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c12 (e s ν : ℝ) :
     (pa3u0r2 e s ν =
       pu1r0 e s ν * pma31r2 e s ν - pu1i0 e s ν * pma31i2 e s ν) := by
-  simp only [pa3u0r2, pma31i2, pma31r2, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0r2, pma31i2, pma31r2, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c13 (e s ν : ℝ) :
     (pa3u0r3 e s ν =
       pu1r0 e s ν * pma31r3 e s ν - pu1i0 e s ν * pma31i3 e s ν) := by
-  simp only [pa3u0r3, pma31i3, pma31r3, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0r3, pma31i3, pma31r3, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c14 (e s ν : ℝ) :
     (pa3u0r4 e s ν =
       pu1r0 e s ν * pma31r4 e s ν - pu1i0 e s ν * pma31i4 e s ν) := by
-  simp only [pa3u0r4, pma31i4, pma31r4, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0r4, pma31i4, pma31r4, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c15 (e s ν : ℝ) :
     (pa3u0r5 e s ν =
       pu1r0 e s ν * pma31r5 e s ν - pu1i0 e s ν * pma31i5 e s ν) := by
-  simp only [pa3u0r5, pma31i5, pma31r5, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0r5, pma31i5, pma31r5, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c16 (e s ν : ℝ) :
     (pa3u0r6 e s ν =
       pu1r0 e s ν * pma31r6 e s ν - pu1i0 e s ν * pma31i6 e s ν) := by
-  simp only [pa3u0r6, pma31i6, pma31r6, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0r6, pma31i6, pma31r6, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c17 (e s ν : ℝ) :
     (pa3u0r7 e s ν =
       pu1r0 e s ν * pma31r7 e s ν - pu1i0 e s ν * pma31i7 e s ν) := by
-  simp only [pa3u0r7, pma31i7, pma31r7, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0r7, pma31i7, pma31r7, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c18 (e s ν : ℝ) :
     (pa3u0r8 e s ν =
       pu1r0 e s ν * pma31r8 e s ν - pu1i0 e s ν * pma31i8 e s ν) := by
-  simp only [pa3u0r8, pma31i8, pma31r8, pu1i0, pu1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3u0r8, pma31i8, pma31r8, pu1i0, pu1r0]; poly_rfl
 /-- Coefficient identities of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem ia3u0c19 (e s ν : ℝ) :
     (pa3u0r9 e s ν =
       pu1r0 e s ν * pma31r9 e s ν - pu1i0 e s ν * pma31i9 e s ν) := by
-  simp only [pa3u0r9, pma31i9, pma31r9, pu1i0, pu1r0]; ring
+  simp only [pa3u0r9, pma31i9, pma31r9, pu1i0, pu1r0]; poly_rfl
 /-- The real part of the step `a3_0`. -/
 @[tmio M, powerlib_domain] private theorem aa3u0r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qa3_0R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (1) =
@@ -4429,7 +4277,8 @@ set_option maxRecDepth 100000 in
   have hia3u0c18_0 := ia3u0c18 e s ν
   have hia3u0c19_0 := ia3u0c19 e s ν
   simp only [qa3_0R, qma31I, qma31R, qu1I, qu1R]
-  linear_combination k ^ (3:ℕ) * hia3u0c10_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hia3u0c11_0
+  linear_combination (norm := poly_rfl)
+    k ^ (3:ℕ) * hia3u0c10_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hia3u0c11_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * hia3u0c12_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hia3u0c13_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k * V ^ (2:ℕ) * hia3u0c14_0
@@ -4454,7 +4303,8 @@ set_option maxRecDepth 100000 in
   have hia3u0c8_0 := ia3u0c8 e s ν
   have hia3u0c9_0 := ia3u0c9 e s ν
   simp only [qa3_0I, qma31I, qma31R, qu1I, qu1R]
-  linear_combination k ^ (3:ℕ) * hia3u0c0_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hia3u0c1_0
+  linear_combination (norm := poly_rfl)
+    k ^ (3:ℕ) * hia3u0c0_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hia3u0c1_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * hia3u0c2_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hia3u0c3_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k * V ^ (2:ℕ) * hia3u0c4_0
@@ -4477,7 +4327,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qa3_0D w c e s ν * ((1:ℝ)) : ℝ) : ℂ) = (((1:ℝ) * 1 * qu1D w c e s ν * qma31D w c e s
       ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qa3_0D, qma31D, qu1D]; ring)
+    congrArg _ (by simp only [qa3_0D, qma31D, qu1D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_u1 * x_ma31) * hD0 + ((1:ℂ) * x_ma31 * ((qma31D w c e s ν : ℝ) :
@@ -4588,54 +4438,46 @@ def qa3_1I (w c e s ν α β γ _α₂ _β₂ γ₂ _α₃ k V : ℝ) : ℝ :=
 /-- Denominator of `a3_1`. -/
 def qa3_1D (_w _c _e s ν : ℝ) : ℝ := 6912 * ν ^ (8:ℕ) * s * (fS1 s ν) ^ (4:ℕ) * (fS4 s ν) ^ (2:ℕ) *
     (fS9 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `a3_1`. -/
 @[tmio M, powerlib_domain] private theorem ia3u1c0 (e s ν : ℝ) :
     ((fS1 s ν) * (fEN e ν) * pa3u1i0 e s ν =
       pu2r0 e s ν * pma32i0 e s ν + pu2i0 e s ν * pma32r0 e s ν) := by
-  simp only [fEN, fS1, pa3u1i0, pma32i0, pma32r0, pu2i0, pu2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, pa3u1i0, pma32i0, pma32r0, pu2i0, pu2r0]; poly_rfl
 /-- Coefficient identities of the step `a3_1`. -/
 @[tmio M, powerlib_domain] private theorem ia3u1c1 (e s ν : ℝ) :
     ((fS1 s ν) * (fEN e ν) * pa3u1i1 e s ν =
       pu2r0 e s ν * pma32i1 e s ν + pu2i0 e s ν * pma32r1 e s ν) := by
-  simp only [fEN, fS1, pa3u1i1, pma32i1, pma32r1, pu2i0, pu2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, pa3u1i1, pma32i1, pma32r1, pu2i0, pu2r0]; poly_rfl
 /-- Coefficient identities of the step `a3_1`. -/
 @[tmio M, powerlib_domain] private theorem ia3u1c2 (e s ν : ℝ) :
     ((fS1 s ν) * (fEN e ν) * pa3u1i2 e s ν =
       pu2r0 e s ν * pma32i2 e s ν + pu2i0 e s ν * pma32r2 e s ν) := by
-  simp only [fEN, fS1, pa3u1i2, pma32i2, pma32r2, pu2i0, pu2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, pa3u1i2, pma32i2, pma32r2, pu2i0, pu2r0]; poly_rfl
 /-- Coefficient identities of the step `a3_1`. -/
 @[tmio M, powerlib_domain] private theorem ia3u1c3 (e s ν : ℝ) :
     ((fS1 s ν) * (fEN e ν) * pa3u1i3 e s ν =
       pu2r0 e s ν * pma32i3 e s ν + pu2i0 e s ν * pma32r3 e s ν) := by
-  simp only [fEN, fS1, pa3u1i3, pma32i3, pma32r3, pu2i0, pu2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, pa3u1i3, pma32i3, pma32r3, pu2i0, pu2r0]; poly_rfl
 /-- Coefficient identities of the step `a3_1`. -/
 @[tmio M, powerlib_domain] private theorem ia3u1c4 (e s ν : ℝ) :
     ((fS1 s ν) * (fEN e ν) * pa3u1r0 e s ν =
       pu2r0 e s ν * pma32r0 e s ν - pu2i0 e s ν * pma32i0 e s ν) := by
-  simp only [fEN, fS1, pa3u1r0, pma32i0, pma32r0, pu2i0, pu2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, pa3u1r0, pma32i0, pma32r0, pu2i0, pu2r0]; poly_rfl
 /-- Coefficient identities of the step `a3_1`. -/
 @[tmio M, powerlib_domain] private theorem ia3u1c5 (e s ν : ℝ) :
     ((fS1 s ν) * (fEN e ν) * pa3u1r1 e s ν =
       pu2r0 e s ν * pma32r1 e s ν - pu2i0 e s ν * pma32i1 e s ν) := by
-  simp only [fEN, fS1, pa3u1r1, pma32i1, pma32r1, pu2i0, pu2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, pa3u1r1, pma32i1, pma32r1, pu2i0, pu2r0]; poly_rfl
 /-- Coefficient identities of the step `a3_1`. -/
 @[tmio M, powerlib_domain] private theorem ia3u1c6 (e s ν : ℝ) :
     ((fS1 s ν) * (fEN e ν) * pa3u1r2 e s ν =
       pu2r0 e s ν * pma32r2 e s ν - pu2i0 e s ν * pma32i2 e s ν) := by
-  simp only [fEN, fS1, pa3u1r2, pma32i2, pma32r2, pu2i0, pu2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fEN, fS1, pa3u1r2, pma32i2, pma32r2, pu2i0, pu2r0]; poly_rfl
 /-- Coefficient identities of the step `a3_1`. -/
 @[tmio M, powerlib_domain] private theorem ia3u1c7 (e s ν : ℝ) :
     ((fS1 s ν) * (fEN e ν) * pa3u1r3 e s ν =
       pu2r0 e s ν * pma32r3 e s ν - pu2i0 e s ν * pma32i3 e s ν) := by
-  simp only [fEN, fS1, pa3u1r3, pma32i3, pma32r3, pu2i0, pu2r0]; ring
+  simp only [fEN, fS1, pa3u1r3, pma32i3, pma32r3, pu2i0, pu2r0]; poly_rfl
 /-- The real part of the step `a3_1`. -/
 @[tmio M, powerlib_domain] private theorem aa3u1r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qa3_1R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * ((fS1 s ν) * (fEN e ν)) =
@@ -4646,7 +4488,7 @@ set_option maxRecDepth 100000 in
   have hia3u1c6_0 := ia3u1c6 e s ν
   have hia3u1c7_0 := ia3u1c7 e s ν
   simp only [qa3_1R, qma32I, qma32R, qu2I, qu2R]
-  linear_combination w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hia3u1c4_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hia3u1c4_0
     + w ^ (3:ℕ) * c ^ (3:ℕ) * γ₂ * k * V ^ (2:ℕ) * hia3u1c5_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * k * V ^ (2:ℕ) * hia3u1c6_0
     + w ^ (4:ℕ) * c ^ (4:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hia3u1c7_0
@@ -4660,7 +4502,7 @@ set_option maxRecDepth 100000 in
   have hia3u1c2_0 := ia3u1c2 e s ν
   have hia3u1c3_0 := ia3u1c3 e s ν
   simp only [qa3_1I, qma32I, qma32R, qu2I, qu2R]
-  linear_combination w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hia3u1c0_0
+  linear_combination (norm := poly_rfl) w ^ (3:ℕ) * c ^ (2:ℕ) * β * γ * k * V ^ (2:ℕ) * hia3u1c0_0
     + w ^ (3:ℕ) * c ^ (3:ℕ) * γ₂ * k * V ^ (2:ℕ) * hia3u1c1_0
     + w ^ (4:ℕ) * c ^ (3:ℕ) * α * γ * k * V ^ (2:ℕ) * hia3u1c2_0
     + w ^ (4:ℕ) * c ^ (4:ℕ) * γ ^ (2:ℕ) * k * V ^ (2:ℕ) * hia3u1c3_0
@@ -4680,7 +4522,7 @@ set_option maxRecDepth 100000 in
   push_cast at hr hi
   have hD0 : ((qa3_1D w c e s ν * ((fS1 s ν) * (fEN e ν)) : ℝ) : ℂ) = (((1:ℝ) * 1 * qu2D w c e s ν
       * qma32D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qa3_1D, qma32D, qu2D]; ring)
+    congrArg _ (by simp only [qa3_1D, qma32D, qu2D]; poly_rfl)
   push_cast at hD0
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_u2 * x_ma32) * hD0 + ((1:ℂ) * x_ma32 * ((qma32D w c e s ν : ℝ) :
@@ -5060,126 +4902,106 @@ def qa3I (w c e s ν α β γ α₂ β₂ γ₂ _α₃ k V : ℝ) : ℝ :=
 /-- Denominator of `a3`. -/
 def qa3D (_w _c _e s ν : ℝ) : ℝ := 6912 * ν ^ (7:ℕ) * s * (fS1 s ν) ^ (5:ℕ) * (fS4 s ν) ^ (2:ℕ) *
     (fS9 s ν) ^ (2:ℕ)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c0 (e s ν : ℝ) :
     (ν * pa3i0 e s ν =
       pa3u0i0 e s ν) := by
-  simp only [pa3i0, pa3u0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3i0, pa3u0i0]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c1 (e s ν : ℝ) :
     (ν * pa3i1 e s ν =
       pa3u0i1 e s ν) := by
-  simp only [pa3i1, pa3u0i1]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3i1, pa3u0i1]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c2 (e s ν : ℝ) :
     (ν * pa3i2 e s ν =
       pa3u0i2 e s ν) := by
-  simp only [pa3i2, pa3u0i2]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3i2, pa3u0i2]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c3 (e s ν : ℝ) :
     (ν * pa3i3 e s ν =
       pa3u0i3 e s ν) := by
-  simp only [pa3i3, pa3u0i3]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3i3, pa3u0i3]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c4 (e s ν : ℝ) :
     (ν * pa3i4 e s ν =
       pa3u0i4 e s ν) := by
-  simp only [pa3i4, pa3u0i4]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3i4, pa3u0i4]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c5 (e s ν : ℝ) :
     (ν * pa3i5 e s ν =
       pa3u0i5 e s ν + (fS1 s ν) * pa3u1i0 e s ν) := by
-  simp only [fS1, pa3i5, pa3u0i5, pa3u1i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, pa3i5, pa3u0i5, pa3u1i0]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c6 (e s ν : ℝ) :
     (ν * pa3i6 e s ν =
       pa3u0i6 e s ν + (fS1 s ν) * pa3u1i1 e s ν) := by
-  simp only [fS1, pa3i6, pa3u0i6, pa3u1i1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, pa3i6, pa3u0i6, pa3u1i1]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c7 (e s ν : ℝ) :
     (ν * pa3i7 e s ν =
       pa3u0i7 e s ν) := by
-  simp only [pa3i7, pa3u0i7]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3i7, pa3u0i7]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c8 (e s ν : ℝ) :
     (ν * pa3i8 e s ν =
       pa3u0i8 e s ν + (fS1 s ν) * pa3u1i2 e s ν) := by
-  simp only [fS1, pa3i8, pa3u0i8, pa3u1i2]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, pa3i8, pa3u0i8, pa3u1i2]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c9 (e s ν : ℝ) :
     (ν * pa3i9 e s ν =
       pa3u0i9 e s ν + (fS1 s ν) * pa3u1i3 e s ν) := by
-  simp only [fS1, pa3i9, pa3u0i9, pa3u1i3]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, pa3i9, pa3u0i9, pa3u1i3]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c10 (e s ν : ℝ) :
     (ν * pa3r0 e s ν =
       pa3u0r0 e s ν) := by
-  simp only [pa3r0, pa3u0r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3r0, pa3u0r0]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c11 (e s ν : ℝ) :
     (ν * pa3r1 e s ν =
       pa3u0r1 e s ν) := by
-  simp only [pa3r1, pa3u0r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3r1, pa3u0r1]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c12 (e s ν : ℝ) :
     (ν * pa3r2 e s ν =
       pa3u0r2 e s ν) := by
-  simp only [pa3r2, pa3u0r2]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3r2, pa3u0r2]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c13 (e s ν : ℝ) :
     (ν * pa3r3 e s ν =
       pa3u0r3 e s ν) := by
-  simp only [pa3r3, pa3u0r3]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3r3, pa3u0r3]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c14 (e s ν : ℝ) :
     (ν * pa3r4 e s ν =
       pa3u0r4 e s ν) := by
-  simp only [pa3r4, pa3u0r4]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3r4, pa3u0r4]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c15 (e s ν : ℝ) :
     (ν * pa3r5 e s ν =
       pa3u0r5 e s ν + (fS1 s ν) * pa3u1r0 e s ν) := by
-  simp only [fS1, pa3r5, pa3u0r5, pa3u1r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, pa3r5, pa3u0r5, pa3u1r0]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c16 (e s ν : ℝ) :
     (ν * pa3r6 e s ν =
       pa3u0r6 e s ν + (fS1 s ν) * pa3u1r1 e s ν) := by
-  simp only [fS1, pa3r6, pa3u0r6, pa3u1r1]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, pa3r6, pa3u0r6, pa3u1r1]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c17 (e s ν : ℝ) :
     (ν * pa3r7 e s ν =
       pa3u0r7 e s ν) := by
-  simp only [pa3r7, pa3u0r7]; ring
-set_option maxRecDepth 100000 in
+  simp only [pa3r7, pa3u0r7]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c18 (e s ν : ℝ) :
     (ν * pa3r8 e s ν =
       pa3u0r8 e s ν + (fS1 s ν) * pa3u1r2 e s ν) := by
-  simp only [fS1, pa3r8, pa3u0r8, pa3u1r2]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS1, pa3r8, pa3u0r8, pa3u1r2]; poly_rfl
 /-- Coefficient identities of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem ia3c19 (e s ν : ℝ) :
     (ν * pa3r9 e s ν =
       pa3u0r9 e s ν + (fS1 s ν) * pa3u1r3 e s ν) := by
-  simp only [fS1, pa3r9, pa3u0r9, pa3u1r3]; ring
+  simp only [fS1, pa3r9, pa3u0r9, pa3u1r3]; poly_rfl
 /-- The real part of the step `a3`. -/
 @[tmio M, powerlib_domain] private theorem aa3r (w c e s ν α β γ α₂ β₂ γ₂ α₃ k V : ℝ) :
     qa3R w c e s ν α β γ α₂ β₂ γ₂ α₃ k V * (ν) =
@@ -5196,7 +5018,8 @@ set_option maxRecDepth 100000 in
   have hia3c18_0 := ia3c18 e s ν
   have hia3c19_0 := ia3c19 e s ν
   simp only [qa3R, qa3_0R, qa3_1R]
-  linear_combination k ^ (3:ℕ) * hia3c10_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hia3c11_0
+  linear_combination (norm := poly_rfl)
+    k ^ (3:ℕ) * hia3c10_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hia3c11_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * hia3c12_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hia3c13_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k * V ^ (2:ℕ) * hia3c14_0
@@ -5221,7 +5044,8 @@ set_option maxRecDepth 100000 in
   have hia3c8_0 := ia3c8 e s ν
   have hia3c9_0 := ia3c9 e s ν
   simp only [qa3I, qa3_0I, qa3_1I]
-  linear_combination k ^ (3:ℕ) * hia3c0_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hia3c1_0
+  linear_combination (norm := poly_rfl)
+    k ^ (3:ℕ) * hia3c0_0 + w ^ (2:ℕ) * β ^ (2:ℕ) * k * V ^ (2:ℕ) * hia3c1_0
     + w ^ (2:ℕ) * c * β₂ * k * V ^ (2:ℕ) * hia3c2_0
     + w ^ (3:ℕ) * c * α * β * k * V ^ (2:ℕ) * hia3c3_0
     + w ^ (3:ℕ) * c ^ (2:ℕ) * α₂ * k * V ^ (2:ℕ) * hia3c4_0
@@ -5245,10 +5069,10 @@ set_option maxRecDepth 100000 in
   have hi := congrArg (fun x : ℝ => (x : ℂ)) (aa3i w c e s ν α β γ α₂ β₂ γ₂ α₃ k V)
   push_cast at hr hi
   have hD0 : ((qa3D w c e s ν * (ν) : ℝ) : ℂ) = (((1:ℝ) * 1 * qa3_0D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qa3D, qa3_0D]; ring)
+    congrArg _ (by simp only [qa3D, qa3_0D]; poly_rfl)
   push_cast at hD0
   have hD1 : ((qa3D w c e s ν * (ν) : ℝ) : ℂ) = (((1:ℝ) * (fS1 s ν) * qa3_1D w c e s ν : ℝ) : ℂ) :=
-    congrArg _ (by simp only [qa3D, qa3_1D]; ring)
+    congrArg _ (by simp only [qa3D, qa3_1D]; poly_rfl)
   push_cast at hD1
   rw [hX]; refine mul_right_cancel₀ hG ?_
   linear_combination ((1:ℂ) * x_a3_0) * hD0 + ((1:ℂ)) * h_a3_0 + ((1:ℂ) * x_a3_1) * hD1 + ((1:ℂ) *
@@ -5757,186 +5581,158 @@ def qmb31_0I (w c e s ν α β γ α₂ β₂ γ₂ _α₃ _k V : ℝ) : ℝ :=
 /-- Denominator of `mb31_0`. -/
 def qmb31_0D (_w _c _e s ν : ℝ) : ℝ := 207360 * ν ^ (10:ℕ) * (fS1 s ν) ^ (2:ℕ) * (fS4 s ν) ^ (2:ℕ)
     * (fS9 s ν) ^ (2:ℕ) * (fS16 s ν)
-set_option maxRecDepth 100000 in
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c0 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i0 e s ν =
       -(pz2r0 e s ν * pxDm30i0 e s ν) - pz2i0 e s ν * pxDm30r0 e s ν) := by
-  simp only [fS4, pmb31u0i0, pxDm30i0, pxDm30r0, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i0, pxDm30i0, pxDm30r0, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c1 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i1 e s ν =
       -(pz2r0 e s ν * pxDm30i1 e s ν) - pz2i0 e s ν * pxDm30r1 e s ν) := by
-  simp only [fS4, pmb31u0i1, pxDm30i1, pxDm30r1, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i1, pxDm30i1, pxDm30r1, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c2 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i2 e s ν =
       -(pz2r0 e s ν * pxDm30i2 e s ν) - pu1i0 e s ν * pxDm30i0 e s ν
       - pz2i0 e s ν * pxDm30r2 e s ν - pz0i0 e s ν * pxDm30r0 e s ν) := by
   simp only [fS4, pmb31u0i2, pu1i0, pxDm30i0, pxDm30i2, pxDm30r0, pxDm30r2, pz0i0, pz2i0, pz2r0];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c3 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i3 e s ν =
       -(pz2r0 e s ν * pxDm30i3 e s ν) - pz2i0 e s ν * pxDm30r3 e s ν) := by
-  simp only [fS4, pmb31u0i3, pxDm30i3, pxDm30r3, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i3, pxDm30i3, pxDm30r3, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c4 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i4 e s ν =
       -(pz2r0 e s ν * pxDm30i4 e s ν) - pz2i0 e s ν * pxDm30r4 e s ν) := by
-  simp only [fS4, pmb31u0i4, pxDm30i4, pxDm30r4, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i4, pxDm30i4, pxDm30r4, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c5 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i5 e s ν =
       -(pu1i0 e s ν * pxDm30i1 e s ν) - pz0i0 e s ν * pxDm30r1 e s ν) := by
-  simp only [fS4, pmb31u0i5, pu1i0, pxDm30i1, pxDm30r1, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i5, pu1i0, pxDm30i1, pxDm30r1, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c6 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i6 e s ν =
       -(pz2r0 e s ν * pxDm30i5 e s ν) - pz2i0 e s ν * pxDm30r5 e s ν) := by
-  simp only [fS4, pmb31u0i6, pxDm30i5, pxDm30r5, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i6, pxDm30i5, pxDm30r5, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c7 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i7 e s ν =
       -(pz2r0 e s ν * pxDm30i6 e s ν) - pu1i0 e s ν * pxDm30i2 e s ν
       - pz2i0 e s ν * pxDm30r6 e s ν - pz0i0 e s ν * pxDm30r2 e s ν) := by
   simp only [fS4, pmb31u0i7, pu1i0, pxDm30i2, pxDm30i6, pxDm30r2, pxDm30r6, pz0i0, pz2i0, pz2r0];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c8 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i8 e s ν =
       -(pu1i0 e s ν * pxDm30i3 e s ν) - pz0i0 e s ν * pxDm30r3 e s ν) := by
-  simp only [fS4, pmb31u0i8, pu1i0, pxDm30i3, pxDm30r3, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i8, pu1i0, pxDm30i3, pxDm30r3, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c9 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i9 e s ν =
       -(pz2r0 e s ν * pxDm30i7 e s ν) - pu1i0 e s ν * pxDm30i4 e s ν
       - pz2i0 e s ν * pxDm30r7 e s ν - pz0i0 e s ν * pxDm30r4 e s ν) := by
   simp only [fS4, pmb31u0i9, pu1i0, pxDm30i4, pxDm30i7, pxDm30r4, pxDm30r7, pz0i0, pz2i0, pz2r0];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c10 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i10 e s ν =
       -(pz2r0 e s ν * pxDm30i8 e s ν) - pz2i0 e s ν * pxDm30r8 e s ν) := by
-  simp only [fS4, pmb31u0i10, pxDm30i8, pxDm30r8, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i10, pxDm30i8, pxDm30r8, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c11 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i11 e s ν =
       -(pu1i0 e s ν * pxDm30i5 e s ν) - pz0i0 e s ν * pxDm30r5 e s ν) := by
-  simp only [fS4, pmb31u0i11, pu1i0, pxDm30i5, pxDm30r5, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i11, pu1i0, pxDm30i5, pxDm30r5, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c12 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i12 e s ν =
       -(pu1i0 e s ν * pxDm30i6 e s ν) - pz0i0 e s ν * pxDm30r6 e s ν) := by
-  simp only [fS4, pmb31u0i12, pu1i0, pxDm30i6, pxDm30r6, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i12, pu1i0, pxDm30i6, pxDm30r6, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c13 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i13 e s ν =
       -(pu1i0 e s ν * pxDm30i7 e s ν) - pz0i0 e s ν * pxDm30r7 e s ν) := by
-  simp only [fS4, pmb31u0i13, pu1i0, pxDm30i7, pxDm30r7, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i13, pu1i0, pxDm30i7, pxDm30r7, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c14 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0i14 e s ν =
       -(pu1i0 e s ν * pxDm30i8 e s ν) - pz0i0 e s ν * pxDm30r8 e s ν) := by
-  simp only [fS4, pmb31u0i14, pu1i0, pxDm30i8, pxDm30r8, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0i14, pu1i0, pxDm30i8, pxDm30r8, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c15 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r0 e s ν =
       -(pz2r0 e s ν * pxDm30r0 e s ν) + pz2i0 e s ν * pxDm30i0 e s ν) := by
-  simp only [fS4, pmb31u0r0, pxDm30i0, pxDm30r0, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0r0, pxDm30i0, pxDm30r0, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c16 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r1 e s ν =
       -(pz2r0 e s ν * pxDm30r1 e s ν) + pz2i0 e s ν * pxDm30i1 e s ν) := by
-  simp only [fS4, pmb31u0r1, pxDm30i1, pxDm30r1, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0r1, pxDm30i1, pxDm30r1, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c17 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r2 e s ν =
       -(pz2r0 e s ν * pxDm30r2 e s ν) - pu1i0 e s ν * pxDm30r0 e s ν
       + pz2i0 e s ν * pxDm30i2 e s ν + pz0i0 e s ν * pxDm30i0 e s ν) := by
   simp only [fS4, pmb31u0r2, pu1i0, pxDm30i0, pxDm30i2, pxDm30r0, pxDm30r2, pz0i0, pz2i0, pz2r0];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c18 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r3 e s ν =
       -(pz2r0 e s ν * pxDm30r3 e s ν) + pz2i0 e s ν * pxDm30i3 e s ν) := by
-  simp only [fS4, pmb31u0r3, pxDm30i3, pxDm30r3, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0r3, pxDm30i3, pxDm30r3, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c19 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r4 e s ν =
       -(pz2r0 e s ν * pxDm30r4 e s ν) + pz2i0 e s ν * pxDm30i4 e s ν) := by
-  simp only [fS4, pmb31u0r4, pxDm30i4, pxDm30r4, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0r4, pxDm30i4, pxDm30r4, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c20 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r5 e s ν =
       -(pu1i0 e s ν * pxDm30r1 e s ν) + pz0i0 e s ν * pxDm30i1 e s ν) := by
-  simp only [fS4, pmb31u0r5, pu1i0, pxDm30i1, pxDm30r1, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0r5, pu1i0, pxDm30i1, pxDm30r1, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c21 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r6 e s ν =
       -(pz2r0 e s ν * pxDm30r5 e s ν) + pz2i0 e s ν * pxDm30i5 e s ν) := by
-  simp only [fS4, pmb31u0r6, pxDm30i5, pxDm30r5, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0r6, pxDm30i5, pxDm30r5, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c22 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r7 e s ν =
       -(pz2r0 e s ν * pxDm30r6 e s ν) - pu1i0 e s ν * pxDm30r2 e s ν
       + pz2i0 e s ν * pxDm30i6 e s ν + pz0i0 e s ν * pxDm30i2 e s ν) := by
   simp only [fS4, pmb31u0r7, pu1i0, pxDm30i2, pxDm30i6, pxDm30r2, pxDm30r6, pz0i0, pz2i0, pz2r0];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c23 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r8 e s ν =
       -(pu1i0 e s ν * pxDm30r3 e s ν) + pz0i0 e s ν * pxDm30i3 e s ν) := by
-  simp only [fS4, pmb31u0r8, pu1i0, pxDm30i3, pxDm30r3, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0r8, pu1i0, pxDm30i3, pxDm30r3, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c24 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r9 e s ν =
       -(pz2r0 e s ν * pxDm30r7 e s ν) - pu1i0 e s ν * pxDm30r4 e s ν
       + pz2i0 e s ν * pxDm30i7 e s ν + pz0i0 e s ν * pxDm30i4 e s ν) := by
   simp only [fS4, pmb31u0r9, pu1i0, pxDm30i4, pxDm30i7, pxDm30r4, pxDm30r7, pz0i0, pz2i0, pz2r0];
-      ring
-set_option maxRecDepth 100000 in
+      poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c25 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r10 e s ν =
       -(pz2r0 e s ν * pxDm30r8 e s ν) + pz2i0 e s ν * pxDm30i8 e s ν) := by
-  simp only [fS4, pmb31u0r10, pxDm30i8, pxDm30r8, pz2i0, pz2r0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0r10, pxDm30i8, pxDm30r8, pz2i0, pz2r0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c26 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r11 e s ν =
       -(pu1i0 e s ν * pxDm30r5 e s ν) + pz0i0 e s ν * pxDm30i5 e s ν) := by
-  simp only [fS4, pmb31u0r11, pu1i0, pxDm30i5, pxDm30r5, pz0i0]; ring
-set_option maxRecDepth 100000 in
+  simp only [fS4, pmb31u0r11, pu1i0, pxDm30i5, pxDm30r5, pz0i0]; poly_rfl
 /-- Coefficient identities of the step `mb31_0`. -/
 @[tmio M, powerlib_domain] theorem imb31u0c27 (e s ν : ℝ) :
     ((fS4 s ν) * pmb31u0r12 e s ν =
       -(pu1i0 e s ν * pxDm30r6 e s ν) + pz0i0 e s ν * pxDm30i6 e s ν) := by
-  simp only [fS4, pmb31u0r12, pu1i0, pxDm30i6, pxDm30r6, pz0i0]; ring
+  simp only [fS4, pmb31u0r12, pu1i0, pxDm30i6, pxDm30r6, pz0i0]; poly_rfl
 
 end powerlib.Synchronous.OneAxisFieldPumped.HarmTwoChain
 

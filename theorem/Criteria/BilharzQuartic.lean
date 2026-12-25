@@ -1,4 +1,5 @@
 import theorem.Criteria.BilharzCubic
+import theorem.Dynamics.PolyIdentity
 
 /-! # The Bilharz determinants: the complex quartic
 
@@ -34,21 +35,21 @@ open BilharzPoly
       (cr * x1 - ci * y1) (cr * y1 + ci * x1) (cr * x0 - ci * y0) (cr * y0 + ci * x0) =
       (cr * cr + ci * ci) ^ 1 * quartic2 1 0 x3 y3 x2 y2 x1 y1 x0 y0 := by
   simp only [BilharzPoly.quartic2]
-  ring
+  poly_rfl
 
 @[tmio T, powerlib_foundation] private theorem quartic_scale4 (cr ci x3 y3 x2 y2 x1 y1 x0 y0 : ℝ) :
     quartic4 cr ci (cr * x3 - ci * y3) (cr * y3 + ci * x3) (cr * x2 - ci * y2) (cr * y2 + ci * x2)
       (cr * x1 - ci * y1) (cr * y1 + ci * x1) (cr * x0 - ci * y0) (cr * y0 + ci * x0) =
       (cr * cr + ci * ci) ^ 2 * quartic4 1 0 x3 y3 x2 y2 x1 y1 x0 y0 := by
   simp only [BilharzPoly.quartic4]
-  ring
+  poly_rfl
 
 @[tmio T, powerlib_foundation] private theorem quartic_scale6 (cr ci x3 y3 x2 y2 x1 y1 x0 y0 : ℝ) :
     quartic6 cr ci (cr * x3 - ci * y3) (cr * y3 + ci * x3) (cr * x2 - ci * y2) (cr * y2 + ci * x2)
       (cr * x1 - ci * y1) (cr * y1 + ci * x1) (cr * x0 - ci * y0) (cr * y0 + ci * x0) =
       (cr * cr + ci * ci) ^ 3 * quartic6 1 0 x3 y3 x2 y2 x1 y1 x0 y0 := by
   simp only [BilharzPoly.quartic6_0, BilharzPoly.quartic6_1, BilharzPoly.quartic6]
-  ring
+  poly_rfl
 
 @[tmio T, powerlib_foundation] private theorem quartic_scale8 (cr ci x3 y3 x2 y2 x1 y1 x0 y0 : ℝ) :
     quartic8 cr ci (cr * x3 - ci * y3) (cr * y3 + ci * x3) (cr * x2 - ci * y2) (cr * y2 + ci * x2)
@@ -56,14 +57,14 @@ open BilharzPoly
       (cr * cr + ci * ci) ^ 4 * quartic8 1 0 x3 y3 x2 y2 x1 y1 x0 y0 := by
   simp only [BilharzPoly.quartic8_0, BilharzPoly.quartic8_1, BilharzPoly.quartic8_2,
     BilharzPoly.quartic8_3, BilharzPoly.quartic8_4, BilharzPoly.quartic8_5, BilharzPoly.quartic8]
-  ring
+  poly_rfl
 
 @[tmio T, powerlib_foundation] private theorem quartic_step4 (x3 y3 x2 y2 x1 y1 x0 y0 : ℝ) :
     cubic2 (x3 * x3) (x3 * y3 - y2) (x3 * x2 - x1) (x3 * y2) (x3 * x1) (x3 * y1 - y0) (x3 * x0)
       (x3 * y0) =
       x3 ^ 1 * quartic4 1 0 x3 y3 x2 y2 x1 y1 x0 y0 := by
   simp only [BilharzPoly.cubic2, BilharzPoly.quartic4]
-  ring
+  poly_rfl
 
 @[tmio T, powerlib_foundation] private theorem quartic_step6 (x3 y3 x2 y2 x1 y1 x0 y0 : ℝ) :
     cubic4 (x3 * x3) (x3 * y3 - y2) (x3 * x2 - x1) (x3 * y2) (x3 * x1) (x3 * y1 - y0) (x3 * x0)
@@ -71,7 +72,7 @@ open BilharzPoly
       x3 ^ 3 * quartic6 1 0 x3 y3 x2 y2 x1 y1 x0 y0 := by
   simp only [BilharzPoly.cubic4, BilharzPoly.quartic6_0, BilharzPoly.quartic6_1,
     BilharzPoly.quartic6]
-  ring
+  poly_rfl
 
 @[tmio T, powerlib_foundation] private theorem quartic_step8 (x3 y3 x2 y2 x1 y1 x0 y0 : ℝ) :
     cubic6 (x3 * x3) (x3 * y3 - y2) (x3 * x2 - x1) (x3 * y2) (x3 * x1) (x3 * y1 - y0) (x3 * x0)
@@ -80,7 +81,7 @@ open BilharzPoly
   simp only [BilharzPoly.cubic6, BilharzPoly.quartic8_0, BilharzPoly.quartic8_1,
     BilharzPoly.quartic8_2, BilharzPoly.quartic8_3, BilharzPoly.quartic8_4, BilharzPoly.quartic8_5,
     BilharzPoly.quartic8]
-  ring
+  poly_rfl
 
 end Identities
 
@@ -155,7 +156,7 @@ negative real part iff its Bilharz determinants `Δ₂ = Re a₃`, `Δ₄`, `Δ�
     (by rw [(quarticC_monic a3 a2 a1 a0).leadingCoeff, Complex.ofReal_one])
   simp only [quarticC_eval, quarticC_nextCoeff] at hstep
   have h2 : quarticBilharz2 1 a3 a2 a1 a0 = a3.re := by
-    simp only [quarticBilharz2, quartic2, Complex.one_re, Complex.one_im]; ring
+    simp only [quarticBilharz2, quartic2, Complex.one_re, Complex.one_im]; poly_rfl
   rw [hstep, h2]
   refine and_congr_right fun hx => ?_
   have hG : (⟨a3.re * a3.re, a3.re * a3.im - a2.im⟩ : ℂ) ≠ 0 := fun h => by

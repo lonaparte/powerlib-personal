@@ -1,3 +1,4 @@
+import theorem.Dynamics.PolyIdentity
 import theorem.GridTiedConverter.GFM.QVDroopHopfInternalZ
 
 /-! # Q–V droop on the Hopf surface, part `InternalFinal`
@@ -43,7 +44,7 @@ cleared pairing numerators. -/
           (2 * w * (D * k * ω + M * k ^ 2 * ω ^ 2 - M * w ^ 2)) := by
   simp only [hopfNum, hopfNum1, hopfNum2, hopfNum3, hopfZ1re, hopfZ1im, hopfZ2reN, hopfZ2imN,
     hopfZ3reN, hopfZ3imN, hopfL, hopfQ4]
-  ring
+  poly_rfl
 
 @[tmio M, powerlib_domain] theorem hopf_final (hc : c ≠ 0) (hw : 0 < w)
     (hL : 0 < hopfL M D ω k) :
@@ -59,7 +60,7 @@ cleared pairing numerators. -/
       4 * w ^ 2 * (w ^ 2 + ω ^ 2 * k ^ 2) * hopfQ1 M D ω w k := by
     simp [Complex.normSq_apply, hopfN0, hopfQ1, hopfL, -Complex.ofReal_mul, -Complex.ofReal_pow,
       -Complex.ofReal_add, -Complex.ofReal_neg, -Complex.ofReal_sub]
-    ring
+    poly_rfl
   rw [Complex.div_re, hn]
   simp only [Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.add_im, Complex.sub_im,
     Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,

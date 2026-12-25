@@ -32,7 +32,7 @@ namespace Internal
   simp only [agKS6, agUiS1, agUiS2, agUiS3, agUiS4, agUiS5, agUiS6, agUrS0, agUrS1, agUrS2, agUrS3,
       agUrS4, agUrS5, agWiS0, agWiS1, agWiS2, agWiS3, agWiS4, agWiS5, agWrS1, agWrS2, agWrS3,
           agWrS4, agWrS5, agWrS6]
-  ring
+  poly_rfl
 
 end Internal
 

@@ -22,7 +22,6 @@ namespace VSMLPF
 open Complex Matrix Polynomial
 namespace Internal
 
-set_option maxHeartbeats 1000000 in
 @[powerlib_foundation] theorem slY3_coefficient_g1 (d c σ w O j : ℂ) :
     slY3TargetG1 d c σ w O j =
       slY3K20 d c σ w O j * slY3RelationH2Linear c w +
@@ -33,8 +32,7 @@ set_option maxHeartbeats 1000000 in
     slS4Constant, sliceVecQ, sliceVecP, slS, slY3CoeffH2, slY3CoeffHJ,
     Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_two, Matrix.cons_val_three,
     Matrix.cons_val_four, Matrix.head_cons, Matrix.tail_cons]
-  set_option maxRecDepth 100000 in
-    ring
+  poly_rfl
 
 end Internal
 end VSMLPF

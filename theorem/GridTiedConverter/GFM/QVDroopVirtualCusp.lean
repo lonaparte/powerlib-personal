@@ -1,3 +1,4 @@
+import theorem.Dynamics.PolyIdentity
 import theorem.GridTiedConverter.GFM.QVDroopVirtualFold
 import theorem.Dynamics.CuspReduction
 
@@ -140,9 +141,9 @@ fold null vector `q = QVDroop.foldQ k c`. Static evidence on the model. -/
     Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, WithLp.ofLp_toLp] at v0 v1 v2
   have e1 : v 1 = -(ρ / m.q.M) * (k * k) + μ * a / m.q.M * (k * c + c * k) -
       μ * (b + μ * ρ) / m.q.M * (c * c) := by
-    apply Complex.ofReal_injective; rw [v1]; push_cast; ring
+    apply Complex.ofReal_injective; rw [v1]; push_cast; poly_rfl
   have e2 : v 2 = m.q.ωq * (k ^ 2 * τ - μ * c ^ 2 * k - μ * c ^ 2 + μ ^ 2 * c ^ 2 * τ) := by
-    apply Complex.ofReal_injective; rw [v2]; push_cast; ring
+    apply Complex.ofReal_injective; rw [v2]; push_cast; poly_rfl
   have hv0 : v 0 = 0 := by apply Complex.ofReal_injective; rw [v0]; simp
   have hM1 : m.q.M * v 1 = -(ρ * k ^ 2) + 2 * μ * a * k * c - μ * (b + μ * ρ) * c ^ 2 := by
     rw [e1]; field_simp; ring
@@ -154,7 +155,7 @@ fold null vector `q = QVDroop.foldQ k c`. Static evidence on the model. -/
   have hv1 : v 1 = -(a * (k ^ 2 * τ - μ * c ^ 2 * k - μ * c ^ 2 + μ ^ 2 * c ^ 2 * τ)) /
       (c * m.q.M) := by
     rw [eq_div_iff (mul_ne_zero hc hM)]
-    linear_combination key1
+    linear_combination (norm := poly_rfl) key1
   apply Dynamics.state3_ext
   · rw [Dynamics.toEuclideanCLM_apply3]
     simp [droopJacobian, cuspW, hv0]
@@ -217,7 +218,7 @@ on the model. -/
   have hT1 : m.q.M * T 1 = a * k ^ 3 + 3 * μ * ρ * k ^ 2 * c := by
     have e : T 1 = a / m.q.M * (k * k * k) +
         μ * ρ / m.q.M * (k * k * c + k * c * k + c * k * k) := by
-      apply Complex.ofReal_injective; rw [t1]; push_cast; ring
+      apply Complex.ofReal_injective; rw [t1]; push_cast; poly_rfl
     rw [e]; field_simp; ring
   have hT2 : T 2 = -(m.q.ωq * c * k ^ 3) - 3 * m.q.ωq * μ * τ * k ^ 2 * c := by
     apply Complex.ofReal_injective; rw [t2]; push_cast; ring
@@ -226,14 +227,14 @@ on the model. -/
     have e : U 1 = -(ρ / m.q.M) * (k * (-(k ^ 2 * τ - μ * c ^ 2 * k - μ * c ^ 2 +
         μ ^ 2 * c ^ 2 * τ) / c)) + μ * a / m.q.M * (k * 0 + c * (-(k ^ 2 * τ - μ * c ^ 2 * k -
         μ * c ^ 2 + μ ^ 2 * c ^ 2 * τ) / c)) - μ * (b + μ * ρ) / m.q.M * (c * 0) := by
-      apply Complex.ofReal_injective; rw [u1]; push_cast; ring
+      apply Complex.ofReal_injective; rw [u1]; push_cast; poly_rfl
     rw [e]; field_simp; ring
   have hU2 : c * U 2 = -(m.q.ωq * (k ^ 2 * τ - μ * c ^ 2 * k - μ * c ^ 2 + μ ^ 2 * c ^ 2 * τ)) *
       (τ * k - μ * c ^ 2) := by
     have e : U 2 = m.q.ωq * τ * (k * (-(k ^ 2 * τ - μ * c ^ 2 * k - μ * c ^ 2 +
         μ ^ 2 * c ^ 2 * τ) / c)) - m.q.ωq * μ * c * (k * 0 + c * (-(k ^ 2 * τ - μ * c ^ 2 * k -
         μ * c ^ 2 + μ ^ 2 * c ^ 2 * τ) / c)) + m.q.ωq * μ * (k - 1 + μ * τ) * (c * 0) := by
-      apply Complex.ofReal_injective; rw [u2]; push_cast; ring
+      apply Complex.ofReal_injective; rw [u2]; push_cast; poly_rfl
     rw [e]; field_simp; ring
   simp only [QVDroop.foldP, PiLp.inner_apply, Fin.sum_univ_three, RCLike.inner_apply,
     conj_trivial, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -284,7 +285,7 @@ on the model. -/
       (-(m.q.gain m.δ (m.q.emf m.Qf) * (m.q.nq / m.q.emf m.Qf) * m.q.Qtδ m.δ (m.q.emf m.Qf) *
         m.q.Ptδδ m.δ (m.q.emf m.Qf))) := by
     rw [div_mul_eq_mul_div, eq_div_iff (by positivity)]
-    linear_combination h
+    linear_combination (norm := poly_rfl) h
   rw [hX, sign_mul, sign_pos (by positivity), one_mul]
 
 /-! ## Connection conclusions at the cusp points -/
@@ -519,7 +520,7 @@ part in `(C, (x − y + 1)²)` has discriminant `−(x − y + 1)² Dr ≥ 0`, `
   generalize hK : x - y + 1 = K
   have h3 : 0 < 3 * x + 2 := by linarith
   have hE2 : (3 * x + 2) * e2 = ((3 * x + 2) * y - 2 * (x + 1) ^ 2) ^ 2 +
-      x ^ 2 * (2 * x ^ 2 + 6 * x + 3) := by rw [← he]; ring
+      x ^ 2 * (2 * x ^ 2 + 6 * x + 3) := by rw [← he]; poly_rfl
   have he2 : 0 ≤ e2 := by
     have : 0 ≤ (3 * x + 2) * e2 := by rw [hE2]; positivity
     exact nonneg_of_mul_nonneg_right (by linarith) h3
@@ -543,7 +544,7 @@ part in `(C, (x − y + 1)²)` has discriminant `−(x − y + 1)² Dr ≥ 0`, `
       linarith
     have hx8 : x < 1 / 8 := by
       have e : 4 * (3 * x + 4) * f1 = (2 * (3 * x + 4) * y - (2 * x ^ 2 + 6 * x + 6)) ^ 2 +
-          8 * x ^ 4 + 40 * x ^ 3 + 64 * x ^ 2 + 32 * x - 4 := by rw [← hf]; ring
+          8 * x ^ 4 + 40 * x ^ 3 + 64 * x ^ 2 + 32 * x - 4 := by rw [← hf]; poly_rfl
       have h1 : 4 * (3 * x + 4) * f1 < 0 := by
         have : 0 < 4 * (3 * x + 4) := by linarith
         exact mul_neg_of_pos_of_neg this hf1
@@ -565,7 +566,7 @@ part in `(C, (x − y + 1)²)` has discriminant `−(x − y + 1)² Dr ≥ 0`, `
         (2 * e2 * C + f1 * K ^ 2) ^ 2 - (x ^ 4 - 2 * x ^ 3 * y + 6 * x ^ 3 - 3 * x ^ 2 * y ^ 2 -
           10 * x ^ 2 * y + 13 * x ^ 2 - 8 * x * y ^ 2 - 20 * x * y + 12 * x - 16 * y + 4) *
           K ^ 6 := by
-      rw [← he, ← hf, ← hK]; ring
+      rw [← he, ← hf, ← hK]; poly_rfl
     have he2p : 0 < e2 := by
       rcases he2.lt_or_eq with h | h
       · exact h
@@ -614,7 +615,7 @@ exclusion is nonnegative for `C, x ≥ 0`: for `g ≥ 0` termwise; for `g < 0` (
   · -- `g < 0` forces `x < 1/16` and `2/3 < y < 1`, where the discriminant is nonnegative
     have hx16 : x < 1 / 16 := by
       have e : 4 * (2 * x + 3) * g = (2 * (2 * x + 3) * y - (2 * x ^ 2 + 6 * x + 5)) ^ 2 +
-          4 * x ^ 4 + 20 * x ^ 3 + 32 * x ^ 2 + 16 * x - 1 := by rw [← hg]; ring
+          4 * x ^ 4 + 20 * x ^ 3 + 32 * x ^ 2 + 16 * x - 1 := by rw [← hg]; poly_rfl
       have h1 : 4 * (2 * x + 3) * g < 0 := mul_neg_of_pos_of_neg (by linarith) hg0
       nlinarith [sq_nonneg (2 * (2 * x + 3) * y - (2 * x ^ 2 + 6 * x + 5)), pow_nonneg hx 4,
         pow_nonneg hx 3, pow_nonneg hx 2]
@@ -631,7 +632,7 @@ exclusion is nonnegative for `C, x ≥ 0`: for `g ≥ 0` termwise; for `g < 0` (
       linarith
     have hy1 : y < 1 := by
       have e : g - x * (x + 1) ^ 2 =
-          (y - 1) * ((2 * x + 3) * (y + 1) - (2 * x ^ 2 + 6 * x + 5)) := by rw [← hg]; ring
+          (y - 1) * ((2 * x + 3) * (y + 1) - (2 * x ^ 2 + 6 * x + 5)) := by rw [← hg]; poly_rfl
       by_contra hle
       push Not at hle
       have h1 : 0 < (2 * x + 3) * (y + 1) - (2 * x ^ 2 + 6 * x + 5) := by nlinarith
@@ -647,7 +648,7 @@ exclusion is nonnegative for `C, x ≥ 0`: for `g ≥ 0` termwise; for `g < 0` (
           s ^ 2 * (7 - 10 * s - s ^ 2) + 2 * s * x * (9 - 11 * s - 8 * s ^ 2) +
             x ^ 2 * (7 + 8 * s - 52 * s ^ 2 - 4 * s ^ 3) + 2 * x ^ 3 * (4 - 13 * s - 13 * s ^ 2) -
             2 * x ^ 4 * (2 * s ^ 2 + 10 * s + 1) - 4 * x ^ 5 * (s + 1) - x ^ 6 := by
-        rw [← hg]; ring
+        rw [← hg]; poly_rfl
       rw [e]
       have t0 : 0 ≤ s ^ 2 * (7 - 10 * s - s ^ 2) := mul_nonneg (by positivity) (by nlinarith)
       have t1 : 0 ≤ 2 * s * x * (9 - 11 * s - 8 * s ^ 2) :=
@@ -739,10 +740,10 @@ with `N = N₂ + 2 e C² B + e² (X + 2) C⁴ (C² + T²) ≥ 0` (`cuspN2_nonneg
     (he : 0 ≤ e) :
     ((m * c) ^ 2 + k ^ 2 + e * (m * c) ^ 2) * (m * a * (m * τ) - m * c * (m * ρ)) -
       m * a * (m * c) ^ 2 ≠ 0 := by
-  have hk' : k = m * x + 1 - m * τ := by rw [hk]; ring
+  have hk' : k = m * x + 1 - m * τ := by rw [hk]; poly_rfl
   rw [hk']
   refine cusp_core (A := m * a) (R := m * ρ) (T := m * τ) (Rr := m * r) (mul_pos hm hx)
-    (mul_ne_zero hm.ne' hc) he (by rw [← hk']; linear_combination m * hC) ?_
+    (mul_ne_zero hm.ne' hc) he (by rw [← hk']; linear_combination (norm := poly_rfl) m * hC) ?_
   have e : ((m * a) ^ 2 + (m * ρ) ^ 2 - (m * c) ^ 2 - (m * τ) ^ 2) * (m * x) -
       2 * (m * a * (m * c) + m * ρ * (m * τ)) * (m * r) =
       m ^ 3 * ((a ^ 2 + ρ ^ 2 - c ^ 2 - τ ^ 2) * x - 2 * (a * c + ρ * τ) * r) := by ring
@@ -759,7 +760,7 @@ model. -/
   intro hF
   apply foldQuad_scaled hm hx hc hk hC hH le_rfl
   have e : ((m * c) ^ 2 + k ^ 2 + 0 * (m * c) ^ 2) * (m * a * (m * τ) - m * c * (m * ρ)) -
-      m * a * (m * c) ^ 2 = m ^ 2 * foldQuad a c k m ρ τ := by unfold foldQuad; ring
+      m * a * (m * c) ^ 2 = m ^ 2 * foldQuad a c k m ρ τ := by unfold foldQuad; poly_rfl
   rw [e, hF, mul_zero]
 
 /-- **The sign of the cusp quantity on an inductive fold** (pure algebra). Under the hypotheses
@@ -780,7 +781,7 @@ the scaled exclusion. Static evidence on the model. -/
     exact mul_ne_zero (pow_ne_zero 2 hm.ne') hD
   have hcm : (m * c) ^ 2 ≠ 0 := pow_ne_zero 2 (mul_ne_zero hm.ne' hc)
   have hF : (k ^ 2 + (m * c) ^ 2) * D - m * a * (m * c) ^ 2 = m ^ 2 * foldQuad a c k m ρ τ := by
-    rw [hDdef]; unfold foldQuad; ring
+    rw [hDdef]; unfold foldQuad; poly_rfl
   have hDF : D * ((k ^ 2 + (m * c) ^ 2) * D - m * a * (m * c) ^ 2) ≤ 0 := by
     rw [hF, show D = m ^ 2 * (a * τ - c * ρ) by rw [hDdef]; ring]
     have : 0 ≤ m ^ 2 * m ^ 2 := by positivity
@@ -855,7 +856,7 @@ virtual reactance. Static evidence on the model. -/
     have e : q.nq / E * (2 * q.Rg * E ^ 2 / q.ztsq - q.Ptδδ δ E) = q.nq * q.PtE δ E := by
       rw [← hP]; field_simp; ring
     rw [e]
-    linear_combination h0
+    linear_combination (norm := poly_rfl) h0
   · rw [q.reactanceMinor_eq hZ.ne']
     positivity
 
@@ -989,10 +990,10 @@ evidence on the model. -/
     Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, WithLp.ofLp_toLp] at v0 v1 v2
   have e1 : m.q.M * v 1 = -(ρ * k ^ 2) := by
     have : v 1 = -(ρ / m.q.M) * (k * k) := by
-      apply Complex.ofReal_injective; rw [v1]; push_cast; ring
+      apply Complex.ofReal_injective; rw [v1]; push_cast; poly_rfl
     rw [this]; field_simp
   have e2 : v 2 = m.q.ωq * τ * k ^ 2 := by
-    apply Complex.ofReal_injective; rw [v2]; push_cast; ring
+    apply Complex.ofReal_injective; rw [v2]; push_cast; poly_rfl
   have hv0 : v 0 = 0 := by apply Complex.ofReal_injective; rw [v0]; simp
   simp only [QVDroop.foldP, PiLp.inner_apply, Fin.sum_univ_three, RCLike.inner_apply,
     conj_trivial, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -1029,7 +1030,7 @@ is `(b τ − k ρ)/(2 D) ≠ 0` (`Model.foldCoeff_fold_of_Qtδ_eq_zero`,
   have hN0 : m.q.D * m.q.ωq * m.q.gain m.δ (m.q.emf m.Qf) ^ 2 ≠ 0 := by
     have e : m.q.D * m.q.ωq * m.q.gain m.δ (m.q.emf m.Qf) ^ 2 = m.q.gain m.δ (m.q.emf m.Qf) *
         (m.q.Ptδ m.δ (m.q.emf m.Qf) + m.q.D * m.q.ωq * m.q.gain m.δ (m.q.emf m.Qf)) := by
-      rw [ha0]; ring
+      rw [ha0]; poly_rfl
     rw [e]
     exact mul_ne_zero hk ha1.ne'
   have hN : m.q.D * m.q.ωq * m.q.gain m.δ (m.q.emf m.Qf) ^ 2 +
