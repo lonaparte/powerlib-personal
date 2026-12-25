@@ -25,10 +25,11 @@ region `σ ≥ 11/10 ν`:
 
 Scope.
 * The region `σ ≥ 11/10 ν` (with `D₀ > 0`, any `τ`, `t = cot δ₀`, `x`) is a certified
-  sub-region; it is not sharp. Exact samples put the threshold of "`G̃ > 0` at every real root of
-  `Q`" between `σ = 1.06 ν` and `σ = 1.065 ν`; below it all three fibre types of
+  sub-region; it is not sharp. The sharp threshold of "`G̃ > 0` at every real root of `Q`" is
+  `cStar ≈ 1.0627101267`, `8219/7734 < cStar ≤ 6321/5948` (`Loaded.harmG_two_pos_iff_cStar`,
+  `OneAxisFieldLoadedHarmonicTwoSharp.lean`); below it all three fibre types of
   `HarmTwoSign.gTil_fiber_signs` occur. Hence the doubly degenerate set `Q = 0 = harmG harmData 2`
-  (`D₀ > 0`, `P* = 0`) lies in `σ < 11/10 ν` (numerically in `σ < 1.06 ν`); there `κ₃ > 0`
+  (`D₀ > 0`, `P* = 0`) lies in `σ < cStar ν` (`Loaded.doubly_degenerate_lt_cStar`); there `κ₃ > 0`
   and the forced orbit is unstable (`Loaded.doubly_degenerate_nK3_pos`, `Loaded.kappa3_pos`,
   `OneAxisFieldLoadedKappaThreeVerdict.lean`, `OneAxisFieldLoadedKappaThreeLocus.lean`).
 

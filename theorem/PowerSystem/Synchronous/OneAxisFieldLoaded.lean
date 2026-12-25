@@ -134,9 +134,13 @@ Model boundary.
   degenerate case `Q = Δ₃ = 0` (only for `D₀ > 0`, `σ < 11/10 ν`) `κ₃ > 0`: every such machine
   has an unstable forced orbit (`Loaded.kappa3_pos`, `Loaded.harmG_four_three_ne_zero`,
   `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedKappaThreeLocus.lean`).
-  Not covered: a closed description of the sign of `Δ₃` for `D₀ > 0`, `σ < 11/10 ν` (it is
-  decided pointwise by `q₁ t x + q₀`), `κₖ` (`k ≥ 5`) in closed form, detuning, AVR, PSS,
-  saturation.
+  The sign of `Δ₃` on the threshold is described without `x` by `Loaded.harmG_two_sign_branch`
+  (`theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoBranch.lean`); for `D₀ > 0`,
+  `σ ≥ c ν` forces `Δ₃ > 0` exactly when `c ≥ cStar`, `8219/7734 < cStar ≤ 6321/5948`
+  (`Loaded.harmG_two_pos_iff_cStar`, `Loaded.harmG_two_pos_cStar`, `HarmTwoSharp.cStar_bounds`,
+  `theorem/PowerSystem/Synchronous/OneAxisFieldLoadedHarmonicTwoSharp.lean`).
+  Not covered: the exact algebraic value of `cStar`, `κₖ` (`k ≥ 5`) in closed form, detuning,
+  AVR, PSS, saturation.
 
 Source: the loaded-machine item of `theorem/PowerSystem/Synchronous/OneAxisFieldPumped.lean`
 (Model boundary: "a loaded machine (`δ₀ ≠ 0`, where `K₂, K₄ ≠ 0` and the pump also reaches the

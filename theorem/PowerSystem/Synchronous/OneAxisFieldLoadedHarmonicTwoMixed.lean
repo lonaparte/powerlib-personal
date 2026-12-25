@@ -42,8 +42,10 @@ Scope.
   for `σ ≳ 1.065 ν` every real root of `Q` has `G̃ > 0`, with `P* > 0` and `mSum > 0` wherever
   `discQ ≥ 0` (`P*` itself vanishes at `q₁ = q₀ = 0`, inside `discQ < 0`, for
   `1.35 ν ≲ σ ≲ 2.1 ν`); for `σ ≲ 1.06 ν` all three fibre types occur, real roots needing
-  `1/τ ≲ 0.4 σ` for `σ ≲ 1.1 ν`). A certified sub-region: for `σ ≥ 11/10 ν` every root of `Q`
-  has `G̃ > 0` and the forced orbit is stable (`Loaded.harmG_two_pos_region`,
+  `1/τ ≲ 0.4 σ` for `σ ≲ 1.1 ν`; the sharp threshold is `cStar ≈ 1.0627 ν`,
+  `Loaded.harmG_two_pos_iff_cStar`, `OneAxisFieldLoadedHarmonicTwoSharp.lean`). A certified
+  sub-region: for `σ ≥ 11/10 ν` every root of `Q` has `G̃ > 0` and the forced orbit is stable
+  (`Loaded.harmG_two_pos_region`,
   `Loaded.orbit_at_threshold_third_region`, `OneAxisFieldLoadedHarmonicTwoRegion.lean`).
   A doubly degenerate machine is decided by `κ₃` (`Loaded.kappa3_harmonic`): `κ₃ > 0` there, the
   forced orbit is unstable (`Loaded.kappa3_pos`, `OneAxisFieldLoadedKappaThreeLocus.lean`).
