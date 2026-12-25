@@ -1035,6 +1035,8 @@ import theorem.ParametricResonance.CoupledWordSeries
 import theorem.ParametricResonance.CoupledOrbitMixed
 import theorem.ParametricResonance.CoupledThirdExplicit
 import theorem.ParametricResonance.CoupledFourthExplicit
+import theorem.ParametricResonance.CoupledWordCollected
+import theorem.ParametricResonance.CoupledWordFourthCheck
 import theorem.ParametricResonance.SmoothForcedOrbitFourth
 import theorem.ParametricResonance.DefectiveMultipliers
 import theorem.ParametricResonance.ForcedOrbitMultiplierRates

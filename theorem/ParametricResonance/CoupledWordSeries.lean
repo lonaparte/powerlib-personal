@@ -46,9 +46,10 @@ Scope.
   convergent over the full index type of each word, terms that vanish by a pin included. The
   `a₄`, `b₄` check `coeffs_four_words` assumes grades `1, 2, 3` in `ℓ²` (`aG_four_series` needs
   grade `1` only).
-* The words are not collected: equal monomials of different words are not merged, and words
+* The words are not collected here: equal monomials of different words are not merged, and words
   whose terms vanish identically (e.g. `s` of a term at `m = 1` along `p`) are kept. The number of
-  words grows geometrically with the order (see above).
+  words grows geometrically with the order (see above). The pruned and merged form, for every
+  order, is in `CoupledWordCollected` (`cG_collected`, `coeffs_collected`).
 * Vectors carry the sup norm and matrices the `ℓ∞` operator norm.
 
 Source: the wave-16 question of this library (closed limits `a_j`, `b_j` of `physCoupledI` for
@@ -70,6 +71,8 @@ Results.
 * `cW_succ`, `dW_one`, `letters_le` — the word sets and the word lengths.
 * `cG_words`, `coeffs_words` — `c_n`, `a_j`, `b_j` over all harmonics as series over words, with
   absolute summability.
+* `val_k`, `val_s`, `val_a`, `val_b`, `phys_l2` — the series of one letter; the kernels of the
+  coupled block core in `ℓ²`.
 * `coeffs_words_physCoupledI` — the same for the coupled block core, every `j`.
 * `coeffs_eq_of_lin` — data over all harmonics acting as graded data of finite order has its
   recursion.
@@ -431,7 +434,7 @@ omit [Fintype Y] [DecidableEq Y] in
 
 /-- The series of `k g w`: `∑'_{(h, x)} K_{g,h} (w at m − 2h) = ∑'_h K_{g,h} ∑'_x (w at m − 2h)`,
 and the right-hand series is summable. -/
-@[tmio T, powerlib_foundation] private theorem val_k (G : IData Y) {g : ℕ} {w : HWord} (m : ℤ)
+@[tmio T, powerlib_foundation] theorem val_k (G : IData Y) {g : ℕ} {w : HWord} (m : ℤ)
     (hw : ∀ r : ℤ, Summable fun x => ‖w.ev G x r‖)
     (hs : Summable fun p : ℤ × w.Sl => ‖(HWord.k g w).ev G p m‖) :
     (Summable fun h => G.K g h *ᵥ ∑' x, w.ev G x (m - 2 * h)) ∧
@@ -450,14 +453,14 @@ and the right-hand series is summable. -/
   exact ⟨h1, h2⟩
 
 /-- The series of `s w`: `∑'_x S_m (w at m) = S_m ∑'_x (w at m)`. -/
-@[tmio T, powerlib_foundation] private theorem val_s (G : IData Y) {w : HWord} (m : ℤ)
+@[tmio T, powerlib_foundation] theorem val_s (G : IData Y) {w : HWord} (m : ℤ)
     (hw : Summable fun x => ‖w.ev G x m‖) :
     ∑' x : (HWord.s w).Sl, (HWord.s w).ev G x m = G.base.solve m (∑' x, w.ev G x m) := by
   have := hw.of_norm.map_tsum (solveHom G.base m) (continuous_solve G.base m)
   exact this.symm
 
 /-- The series of `a u w`: `−(∑' u at 1)_p · ∑' (w at m)`. -/
-@[tmio T, powerlib_foundation] private theorem val_a (G : IData Y) {u w : HWord} (m : ℤ)
+@[tmio T, powerlib_foundation] theorem val_a (G : IData Y) {u w : HWord} (m : ℤ)
     (hu : Summable fun x => ‖u.ev G x 1‖) (hw : Summable fun x => ‖w.ev G x m‖) :
     ∑' p : (HWord.a u w).Sl, (HWord.a u w).ev G p m =
       -((∑' x, u.ev G x 1) (Sum.inl 0)) • ∑' y, w.ev G y m := by
@@ -476,7 +479,7 @@ and the right-hand series is summable. -/
   exact e.symm
 
 /-- The series of `b u w`: `−(∑' u at −1)_q · cj ∑' (w at −m)`. -/
-@[tmio T, powerlib_foundation] private theorem val_b (G : IData Y) {u w : HWord} (m : ℤ)
+@[tmio T, powerlib_foundation] theorem val_b (G : IData Y) {u w : HWord} (m : ℤ)
     (hu : Summable fun x => ‖u.ev G x (-1)‖) (hw : Summable fun x => ‖w.ev G x (-m)‖) :
     ∑' p : (HWord.b u w).Sl, (HWord.b u w).ev G p m =
       -((∑' x, u.ev G x (-1)) (Sum.inl 1)) • cj (∑' y, w.ev G y (-m)) := by
@@ -768,7 +771,7 @@ with `ν ≠ 0` and the kernels of the grades `g ≤ n` in `ℓ²`, every word `
 
 /-- The kernels of the coupled block core over all harmonics are in `ℓ²` up to grade `n` when
 the remainder harmonics `R̂_g`, `g < n`, are. -/
-@[tmio T, powerlib_foundation] private theorem phys_l2 {X : Type*} [Fintype X]
+@[tmio T, powerlib_foundation] theorem phys_l2 {X : Type*} [Fintype X]
     (P : Matrix X (Fin 2 ⊕ Y) ℝ) (Q : Matrix (Fin 2 ⊕ Y) X ℝ) (As : Matrix Y Y ℝ) (ω : ℝ)
     (A0' : Matrix X X ℝ) (A1 : Matrix X X ℂ) (Rh : ℕ → ℤ → Matrix X X ℂ) {n : ℕ}
     (hR : ∀ g < n, Summable fun h => ‖Rh g h‖ ^ 2) :
