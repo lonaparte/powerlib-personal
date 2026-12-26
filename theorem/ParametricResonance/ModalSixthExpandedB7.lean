@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.ModalSixthConjugates
+import theorem.Dynamics.PolyIdentityField
 
 /-! # Block cores at sixth order: part 7 of the pump `b₆` as an expanded sum of path words
 
@@ -1330,7 +1331,7 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there).
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    poly_field
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -2796,7 +2797,7 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there).
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    poly_field
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -3286,7 +3287,7 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there).
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    poly_field
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -4386,13 +4387,13 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there),
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    poly_field
   · rw [cjS_resC4m1 ν R C P M hR hC hP, elim_smul, solveR_p1]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    poly_field
 
 set_option maxHeartbeats 64000000 in
 set_option maxRecDepth 20000 in
@@ -5336,7 +5337,7 @@ right-hand sides of `ModalSixthOrder.resC5…` (with the sign they carry there),
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,
       dotProduct_add, dotProduct_sub, dotProduct_smul, dotProduct_neg, smul_eq_mul, path1,
       pathSq, path2, pathW, List.foldr_cons, List.foldr_nil, Sum.elim_inr]
-    ring
+    poly_field
   · rw [resC3p1, elim_smul, solveR_p1]
     simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
       Matrix.mulVec_add, Matrix.mulVec_sub, Matrix.mulVec_smul, Matrix.mulVec_neg,

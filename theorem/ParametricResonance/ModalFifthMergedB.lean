@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.ModalFifthExpandedB
+import theorem.Dynamics.PolyIdentityField
 
 /-! # Block cores at fifth order: the pump `b₅` as one sum of path words, like terms combined
 
@@ -2846,10 +2847,10 @@ equals `resB5m`, for all `ν`, `R`, `C`, `P`, `M`. -/
   rw [resB5_expanded, resB5x, resB5m, key]
   refine congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg₂ (· + ·)
     (congrArg _ ?_) (congrArg _ ?_)) (congrArg _ ?_)) (congrArg _ ?_)) ?_
-  · ring
-  · ring
-  · ring
-  · ring
-  · ring
+  · poly_field
+  · poly_field
+  · poly_field
+  · poly_field
+  · poly_field
 
 end powerlib.ParametricResonance.ModalFifthMergedB

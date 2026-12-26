@@ -1,4 +1,5 @@
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoRoots04
+import theorem.Dynamics.PolyIdentityField
 
 /-! # The loaded one-axis machine: the remainder of `G̃` at the roots of `Q` (5)
 
@@ -291,7 +292,7 @@ set_option maxRecDepth 100000 in
 /-- `mP00i4j4` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP00i4j4 (s u ν : ℝ) :
     mP00i4j4 s u ν = rq0t8 (-s - u) s ν * rq0t8 (-s - u) s ν := by
-  simp only [mP00i4j4, rq0t8]; ring
+  simp only [mP00i4j4, rq0t8]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- The coefficient of `T^0` in `Mprod = q₁² T (c′ T + q) − q₁ q₀ b′ T + a q₀²` is
@@ -301,7 +302,7 @@ set_option maxRecDepth 100000 in
         u ν + pStarPart3T0 s u ν + pStarRest0T0 s u ν + pStarRest1T0 s u ν + pStarRest2T0 s u ν) =
         quadXX s ν * (mP00i0j0 s u ν) := by
   simp only [mP00i0j0, pStarPart0T0, pStarPart2T0, pStarPart3T0, pStarRest0T0, pStarRest1T0,
-      pStarRest2T0, quadXX]; ring
+      pStarRest2T0, quadXX]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- The coefficient of `T^1` in `Mprod = q₁² T (c′ T + q) − q₁ q₀ b′ T + a q₀²` is
@@ -312,7 +313,7 @@ set_option maxRecDepth 100000 in
         quadOne s ν * (mP11i0j0 s u ν) - (quadXT (-s - u) s ν * (mP10i0j0 s u ν)) + quadXX s ν * (2
         * mP00i0j1 s u ν) := by
   simp only [mP00i0j1, mP10i0j0, mP11i0j0, pStarPart0T1, pStarPart2T1, pStarPart3T1, pStarRest0T1,
-      pStarRest1T1, pStarRest2T1, quadOne, quadXT, quadXX]; ring
+      pStarRest1T1, pStarRest2T1, quadOne, quadXT, quadXX]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- The coefficient of `T^2` in `Mprod = q₁² T (c′ T + q) − q₁ q₀ b′ T + a q₀²` is
@@ -324,7 +325,8 @@ set_option maxRecDepth 100000 in
         u) s ν * (mP10i0j1 s u ν + mP10i1j0 s u ν)) + quadXX s ν * (2 * mP00i0j2 s u ν + mP00i1j1 s
         u ν) := by
   simp only [mP00i0j2, mP00i1j1, mP10i0j1, mP10i1j0, mP11i0j0, mP11i0j1, pStarPart0T2, pStarPart2T2,
-      pStarPart4T2, pStarRest0T2, pStarRest1T2, pStarRest2T2, quadTT, quadOne, quadXT, quadXX]; ring
+      pStarPart4T2, pStarRest0T2, pStarRest1T2, pStarRest2T2, quadTT, quadOne, quadXT, quadXX]
+  poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- The coefficient of `T^3` in `Mprod = q₁² T (c′ T + q) − q₁ q₀ b′ T + a q₀²` is
@@ -337,7 +339,7 @@ set_option maxRecDepth 100000 in
         ν * (2 * mP00i0j3 s u ν + 2 * mP00i1j2 s u ν) := by
   simp only [mP00i0j3, mP00i1j2, mP10i0j2, mP10i1j1, mP10i2j0, mP11i0j1, mP11i0j2, mP11i1j1,
       pStarPart0T3, pStarPart1T3, pStarPart3T3, pStarRest0T3, pStarRest1T3, pStarRest2T3, quadTT,
-      quadOne, quadXT, quadXX]; ring
+      quadOne, quadXT, quadXX]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- The coefficient of `T^4` in `Mprod = q₁² T (c′ T + q) − q₁ q₀ b′ T + a q₀²` is
@@ -350,7 +352,7 @@ set_option maxRecDepth 100000 in
         * mP00i0j4 s u ν + 2 * mP00i1j3 s u ν + mP00i2j2 s u ν) := by
   simp only [mP00i0j4, mP00i1j3, mP00i2j2, mP10i0j3, mP10i1j2, mP10i2j1, mP10i3j0, mP11i0j2,
       mP11i0j3, mP11i1j1, mP11i1j2, pStarPart0T4, pStarRest0T4, pStarRest1T4, pStarRest2T4, quadTT,
-      quadOne, quadXT, quadXX]; ring
+      quadOne, quadXT, quadXX]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- The coefficient of `T^5` in `Mprod = q₁² T (c′ T + q) − q₁ q₀ b′ T + a q₀²` is
@@ -363,6 +365,6 @@ set_option maxRecDepth 100000 in
         ν)) + quadXX s ν * (2 * mP00i1j4 s u ν + 2 * mP00i2j3 s u ν) := by
   simp only [mP00i1j4, mP00i2j3, mP10i0j4, mP10i1j3, mP10i2j2, mP10i3j1, mP11i0j3, mP11i1j2,
       mP11i1j3, mP11i2j2, pStarPart0T5, pStarPart2T5, pStarRest0T5, pStarRest1T5, pStarRest2T5,
-      quadTT, quadOne, quadXT, quadXX]; ring
+      quadTT, quadOne, quadXT, quadXX]; poly_rfl
 
 end powerlib.Synchronous.OneAxisFieldPumped.HarmTwoSign

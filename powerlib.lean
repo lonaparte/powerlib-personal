@@ -940,6 +940,7 @@ import theorem.GridTiedConverter.GFM.HopfLineLPFAngle
 import theorem.GridTiedConverter.GFM.VSMLPFBasin
 import theorem.GridTiedConverter.GFM.DCLink.VSMDCBasin
 import theorem.Dynamics.PolyIdentity
+import theorem.Dynamics.PolyIdentityField
 import theorem.Dynamics.LaSalleLipschitz
 import theorem.Dynamics.SaturationIntegral
 import theorem.Dynamics.LogisticDichotomy

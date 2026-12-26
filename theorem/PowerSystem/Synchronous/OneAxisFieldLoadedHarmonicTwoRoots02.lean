@@ -1,4 +1,5 @@
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoRoots01
+import theorem.Dynamics.PolyIdentityField
 
 /-! # The loaded one-axis machine: the remainder of `G̃` at the roots of `Q` (2)
 
@@ -1907,66 +1908,66 @@ set_option maxRecDepth 100000 in
 /-- `mP10i0j4` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i0j4 (s u ν : ℝ) :
     mP10i0j4 s u ν = rq1t0 (-s - u) s ν * rq0t8 (-s - u) s ν := by
-  simp only [mP10i0j4, rq0t8, rq1t0]; ring
+  simp only [mP10i0j4, rq0t8, rq1t0]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i1j0` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i1j0 (s u ν : ℝ) :
     mP10i1j0 s u ν = rq1t2 (-s - u) s ν * rq0t0 (-s - u) s ν := by
-  simp only [mP10i1j0, rq0t0, rq1t2]; ring
+  simp only [mP10i1j0, rq0t0, rq1t2]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i1j1` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i1j1 (s u ν : ℝ) :
     mP10i1j1 s u ν = rq1t2 (-s - u) s ν * rq0t2 (-s - u) s ν := by
-  simp only [mP10i1j1, rq0t2, rq1t2]; ring
+  simp only [mP10i1j1, rq0t2, rq1t2]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i1j2` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i1j2 (s u ν : ℝ) :
     mP10i1j2 s u ν = rq1t2 (-s - u) s ν * rq0t4 (-s - u) s ν := by
-  simp only [mP10i1j2, rq0t4, rq1t2]; ring
+  simp only [mP10i1j2, rq0t4, rq1t2]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i1j3` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i1j3 (s u ν : ℝ) :
     mP10i1j3 s u ν = rq1t2 (-s - u) s ν * rq0t6 (-s - u) s ν := by
-  simp only [mP10i1j3, rq0t6, rq1t2]; ring
+  simp only [mP10i1j3, rq0t6, rq1t2]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i1j4` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i1j4 (s u ν : ℝ) :
     mP10i1j4 s u ν = rq1t2 (-s - u) s ν * rq0t8 (-s - u) s ν := by
-  simp only [mP10i1j4, rq0t8, rq1t2]; ring
+  simp only [mP10i1j4, rq0t8, rq1t2]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i2j0` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i2j0 (s u ν : ℝ) :
     mP10i2j0 s u ν = rq1t4 (-s - u) s ν * rq0t0 (-s - u) s ν := by
-  simp only [mP10i2j0, rq0t0, rq1t4]; ring
+  simp only [mP10i2j0, rq0t0, rq1t4]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i2j1` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i2j1 (s u ν : ℝ) :
     mP10i2j1 s u ν = rq1t4 (-s - u) s ν * rq0t2 (-s - u) s ν := by
-  simp only [mP10i2j1, rq0t2, rq1t4]; ring
+  simp only [mP10i2j1, rq0t2, rq1t4]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i2j2` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i2j2 (s u ν : ℝ) :
     mP10i2j2 s u ν = rq1t4 (-s - u) s ν * rq0t4 (-s - u) s ν := by
-  simp only [mP10i2j2, rq0t4, rq1t4]; ring
+  simp only [mP10i2j2, rq0t4, rq1t4]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i2j3` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i2j3 (s u ν : ℝ) :
     mP10i2j3 s u ν = rq1t4 (-s - u) s ν * rq0t6 (-s - u) s ν := by
-  simp only [mP10i2j3, rq0t6, rq1t4]; ring
+  simp only [mP10i2j3, rq0t6, rq1t4]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i2j4` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i2j4 (s u ν : ℝ) :
     mP10i2j4 s u ν = rq1t4 (-s - u) s ν * rq0t8 (-s - u) s ν := by
-  simp only [mP10i2j4, rq0t8, rq1t4]; ring
+  simp only [mP10i2j4, rq0t8, rq1t4]; poly_rfl
 
 end powerlib.Synchronous.OneAxisFieldPumped.HarmTwoSign

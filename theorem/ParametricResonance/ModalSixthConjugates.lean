@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.ModalSixthOrder
+import theorem.Dynamics.PolyIdentityField
 
 /-! # Block cores at sixth order: the conjugated lower harmonics and the solve, by parts
 
@@ -157,13 +158,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -200,13 +201,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -243,13 +244,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -290,13 +291,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -338,13 +339,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -389,13 +390,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -440,13 +441,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -540,13 +541,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -653,13 +654,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -785,13 +786,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -940,13 +941,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -1749,13 +1750,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -2551,13 +2552,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -3525,13 +3526,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,
@@ -4683,13 +4684,13 @@ set_option maxRecDepth 20000 in
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · simp only [star_add, star_sub, star_neg, star_mul', star_div₀, star_ci, star_ofNat, star_pow,
       star_zero, star_one, hC, hP, hM, sp, sq, path1, pathSq, path2, pathW, List.foldr_cons,
       List.foldr_nil, star_dot, star_mulVec_map, hR, toBlocks₂₂_map_star hC,
       toBlocks₂₂_map_star hP, toBlocks₂₂_map_star hM, star_rowS_eq hC, star_rowS_eq hP,
       star_rowS_eq hM, star_colS_eq hC, star_colS_eq hP, star_colS_eq hM, r0, r1, Int.reduceNeg,
-      neg_neg] <;> ring
+      neg_neg] <;> poly_field
   · rw [star_mulVec_map, hR]
     congr 1
     simp only [star_add, star_sub, star_neg, star_smul, star_mulVec_map, hR,

@@ -1,4 +1,5 @@
 import theorem.ParametricResonance.TwoStatePicardSixth
+import theorem.Dynamics.PolyIdentityField
 
 /-! # The two-state family: the Picard coefficient `Z₇` of the frame monodromy
 
@@ -1957,7 +1958,8 @@ set_option maxRecDepth 20000 in
       4955881530600000 : ℝ) * d))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexFr4, cexFr5, cexFr6, cexW1, cexW2, cexW3, cexW4, cexW5,
     cexW6, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((1 / 480 : ℝ)) * (t ^ (6 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 720 : ℝ)) * (t
+  linear_combination (norm := poly_field)
+      (((1 / 480 : ℝ)) * (t ^ (6 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 720 : ℝ)) * (t
     ^ (6 : ℕ)) + ((1 / 60 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((1 / 24 : ℝ) * b + (1 / 9
     : ℝ) * d + (-31 / 1080 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-1 / 40 : ℝ) * b + (-7 /
     60 : ℝ) * d + (-43 / 14400 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 60 : ℝ) * d +
@@ -2473,7 +2475,8 @@ set_option maxRecDepth 20000 in
       21430817620404192000000 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexFr4, cexFr5, cexFr6, cexW1, cexW2, cexW3, cexW4, cexW5,
     cexW6, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((1 / 480 : ℝ)) * (t ^ (6 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 720 : ℝ)) * (t
+  linear_combination (norm := poly_field)
+      (((1 / 480 : ℝ)) * (t ^ (6 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 720 : ℝ)) * (t
     ^ (6 : ℕ)) + ((1 / 60 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((1 / 24 : ℝ) * b + (1 / 9
     : ℝ) * d + (-31 / 1080 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-7 / 160 : ℝ) * b + (-11
     / 120 : ℝ) * d + (-101 / 28800 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 80 : ℝ) * b
@@ -2990,7 +2993,8 @@ set_option maxRecDepth 20000 in
       (16984905331726146308141 / 21430817620404192000000 : ℝ)))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexFr4, cexFr5, cexFr6, cexW1, cexW2, cexW3, cexW4, cexW5,
     cexW6, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((1 / 480 : ℝ)) * (t ^ (6 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 1440 : ℝ)) * (t
+  linear_combination (norm := poly_field)
+      (((1 / 480 : ℝ)) * (t ^ (6 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 1440 : ℝ)) * (t
     ^ (6 : ℕ)) + ((-1 / 60 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((1 / 24 : ℝ) * b + (1 / 9
     : ℝ) * d + (1 / 216 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-1 / 160 : ℝ) * b + (-1 /
     24 : ℝ) * d + (577 / 28800 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 160 : ℝ) * b +
@@ -3495,7 +3499,8 @@ set_option maxRecDepth 20000 in
       4955881530600000 : ℝ) * d))).congr_deriv ?_
   simp [cexFr0, cexFr1, cexFr2, cexFr3, cexFr4, cexFr5, cexFr6, cexW1, cexW2, cexW3, cexW4, cexW5,
     cexW6, -Real.sin_sq_add_cos_sq, -Real.cos_sq_add_sin_sq]
-  linear_combination (((1 / 480 : ℝ)) * (t ^ (6 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 1440 : ℝ)) * (t
+  linear_combination (norm := poly_field)
+      (((1 / 480 : ℝ)) * (t ^ (6 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((1 / 1440 : ℝ)) * (t
     ^ (6 : ℕ)) + ((-1 / 60 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (6 : ℕ)) + ((1 / 24 : ℝ) * b + (1 / 9
     : ℝ) * d + (1 / 216 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (4 : ℕ)) + ((-1 / 40 : ℝ) * b + (-1 / 60
     : ℝ) * d + (281 / 14400 : ℝ)) * (t ^ (5 : ℕ) * Real.cos t ^ (2 : ℕ)) + ((-1 / 360 : ℝ)) * (t ^
@@ -3754,7 +3759,7 @@ set_option maxHeartbeats 4000000 in
       10843638220800000 : ℝ) * Real.pi * b + (730243263824741 / 813272866560000 : ℝ) * Real.pi * d +
       (82480150421861827 / 57832737177600000 : ℝ) * Real.pi] := by
   refine ⟨?_, ?_⟩
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW7] <;> ring
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW7] <;> ring
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW7] <;> poly_field
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [cexW7] <;> poly_field
 
 end powerlib.ParametricResonance.TwoStatePicardSeventh

@@ -1,4 +1,5 @@
 import theorem.PowerSystem.Synchronous.OneAxisFieldLoadedHarmonicTwoDivision
+import theorem.Dynamics.PolyIdentityField
 
 /-! # The loaded one-axis machine: the remainder of `G̃` at the roots of `Q` (1)
 
@@ -2867,34 +2868,34 @@ set_option maxRecDepth 100000 in
         * T ^ (5:ℕ) + pStarPart0T6 s u ν * T ^ (6:ℕ) + pStarPart0T7 s u ν * T ^ (7:ℕ) + pStarPart0T8
         s u ν * T ^ (8:ℕ) := by
   simp only [pStarPart0, pStarPart0T0, pStarPart0T1, pStarPart0T2, pStarPart0T3, pStarPart0T4,
-      pStarPart0T5, pStarPart0T6, pStarPart0T7, pStarPart0T8]; ring
+      pStarPart0T5, pStarPart0T6, pStarPart0T7, pStarPart0T8]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `pStarPart1` collected by powers of `T`. -/
 @[tmio M, powerlib_domain] theorem pStarPart1_T (s u ν T : ℝ) :
     pStarPart1 s u ν T = pStarPart1T3 s u ν * T ^ (3:ℕ) + pStarPart1T7 s u ν * T ^ (7:ℕ) +
         pStarPart1T8 s u ν * T ^ (8:ℕ) := by
-  simp only [pStarPart1, pStarPart1T3, pStarPart1T7, pStarPart1T8]; ring
+  simp only [pStarPart1, pStarPart1T3, pStarPart1T7, pStarPart1T8]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `pStarPart2` collected by powers of `T`. -/
 @[tmio M, powerlib_domain] theorem pStarPart2_T (s u ν T : ℝ) :
     pStarPart2 s u ν T = pStarPart2T0 s u ν + pStarPart2T1 s u ν * T + pStarPart2T2 s u ν * T ^
         (2:ℕ) + pStarPart2T5 s u ν * T ^ (5:ℕ) := by
-  simp only [pStarPart2, pStarPart2T0, pStarPart2T1, pStarPart2T2, pStarPart2T5]; ring
+  simp only [pStarPart2, pStarPart2T0, pStarPart2T1, pStarPart2T2, pStarPart2T5]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `pStarPart3` collected by powers of `T`. -/
 @[tmio M, powerlib_domain] theorem pStarPart3_T (s u ν T : ℝ) :
     pStarPart3 s u ν T = pStarPart3T0 s u ν + pStarPart3T1 s u ν * T + pStarPart3T3 s u ν * T ^
         (3:ℕ) := by
-  simp only [pStarPart3, pStarPart3T0, pStarPart3T1, pStarPart3T3]; ring
+  simp only [pStarPart3, pStarPart3T0, pStarPart3T1, pStarPart3T3]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `pStarPart4` collected by powers of `T`. -/
 @[tmio M, powerlib_domain] theorem pStarPart4_T (s u ν T : ℝ) :
     pStarPart4 s u ν T = pStarPart4T2 s u ν * T ^ (2:ℕ) := by
-  simp only [pStarPart4, pStarPart4T2]; ring
+  simp only [pStarPart4, pStarPart4T2]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `pStarRest0` collected by powers of `T`. -/
@@ -2904,7 +2905,7 @@ set_option maxRecDepth 100000 in
         * T ^ (5:ℕ) + pStarRest0T6 s u ν * T ^ (6:ℕ) + pStarRest0T7 s u ν * T ^ (7:ℕ) + pStarRest0T8
         s u ν * T ^ (8:ℕ) := by
   simp only [pStarRest0, pStarRest0T0, pStarRest0T1, pStarRest0T2, pStarRest0T3, pStarRest0T4,
-      pStarRest0T5, pStarRest0T6, pStarRest0T7, pStarRest0T8]; ring
+      pStarRest0T5, pStarRest0T6, pStarRest0T7, pStarRest0T8]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `pStarRest1` collected by powers of `T`. -/
@@ -2914,7 +2915,7 @@ set_option maxRecDepth 100000 in
         * T ^ (5:ℕ) + pStarRest1T6 s u ν * T ^ (6:ℕ) + pStarRest1T7 s u ν * T ^ (7:ℕ) + pStarRest1T8
         s u ν * T ^ (8:ℕ) := by
   simp only [pStarRest1, pStarRest1T0, pStarRest1T1, pStarRest1T2, pStarRest1T3, pStarRest1T4,
-      pStarRest1T5, pStarRest1T6, pStarRest1T7, pStarRest1T8]; ring
+      pStarRest1T5, pStarRest1T6, pStarRest1T7, pStarRest1T8]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `pStarRest2` collected by powers of `T`. -/
@@ -2924,90 +2925,90 @@ set_option maxRecDepth 100000 in
         * T ^ (5:ℕ) + pStarRest2T6 s u ν * T ^ (6:ℕ) + pStarRest2T7 s u ν * T ^ (7:ℕ) + pStarRest2T8
         s u ν * T ^ (8:ℕ) := by
   simp only [pStarRest2, pStarRest2T0, pStarRest2T1, pStarRest2T2, pStarRest2T3, pStarRest2T4,
-      pStarRest2T5, pStarRest2T6, pStarRest2T7, pStarRest2T8]; ring
+      pStarRest2T5, pStarRest2T6, pStarRest2T7, pStarRest2T8]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP11i0j0` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP11i0j0 (s u ν : ℝ) :
     mP11i0j0 s u ν = rq1t0 (-s - u) s ν * rq1t0 (-s - u) s ν := by
-  simp only [mP11i0j0, rq1t0]; ring
+  simp only [mP11i0j0, rq1t0]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP11i0j1` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP11i0j1 (s u ν : ℝ) :
     mP11i0j1 s u ν = rq1t0 (-s - u) s ν * rq1t2 (-s - u) s ν := by
-  simp only [mP11i0j1, rq1t0, rq1t2]; ring
+  simp only [mP11i0j1, rq1t0, rq1t2]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP11i0j2` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP11i0j2 (s u ν : ℝ) :
     mP11i0j2 s u ν = rq1t0 (-s - u) s ν * rq1t4 (-s - u) s ν := by
-  simp only [mP11i0j2, rq1t0, rq1t4]; ring
+  simp only [mP11i0j2, rq1t0, rq1t4]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP11i0j3` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP11i0j3 (s u ν : ℝ) :
     mP11i0j3 s u ν = rq1t0 (-s - u) s ν * rq1t6 (-s - u) s ν := by
-  simp only [mP11i0j3, rq1t0, rq1t6]; ring
+  simp only [mP11i0j3, rq1t0, rq1t6]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP11i1j1` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP11i1j1 (s u ν : ℝ) :
     mP11i1j1 s u ν = rq1t2 (-s - u) s ν * rq1t2 (-s - u) s ν := by
-  simp only [mP11i1j1, rq1t2]; ring
+  simp only [mP11i1j1, rq1t2]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP11i1j2` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP11i1j2 (s u ν : ℝ) :
     mP11i1j2 s u ν = rq1t2 (-s - u) s ν * rq1t4 (-s - u) s ν := by
-  simp only [mP11i1j2, rq1t2, rq1t4]; ring
+  simp only [mP11i1j2, rq1t2, rq1t4]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP11i1j3` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP11i1j3 (s u ν : ℝ) :
     mP11i1j3 s u ν = rq1t2 (-s - u) s ν * rq1t6 (-s - u) s ν := by
-  simp only [mP11i1j3, rq1t2, rq1t6]; ring
+  simp only [mP11i1j3, rq1t2, rq1t6]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP11i2j2` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP11i2j2 (s u ν : ℝ) :
     mP11i2j2 s u ν = rq1t4 (-s - u) s ν * rq1t4 (-s - u) s ν := by
-  simp only [mP11i2j2, rq1t4]; ring
+  simp only [mP11i2j2, rq1t4]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP11i2j3` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP11i2j3 (s u ν : ℝ) :
     mP11i2j3 s u ν = rq1t4 (-s - u) s ν * rq1t6 (-s - u) s ν := by
-  simp only [mP11i2j3, rq1t4, rq1t6]; ring
+  simp only [mP11i2j3, rq1t4, rq1t6]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP11i3j3` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP11i3j3 (s u ν : ℝ) :
     mP11i3j3 s u ν = rq1t6 (-s - u) s ν * rq1t6 (-s - u) s ν := by
-  simp only [mP11i3j3, rq1t6]; ring
+  simp only [mP11i3j3, rq1t6]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i0j0` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i0j0 (s u ν : ℝ) :
     mP10i0j0 s u ν = rq1t0 (-s - u) s ν * rq0t0 (-s - u) s ν := by
-  simp only [mP10i0j0, rq0t0, rq1t0]; ring
+  simp only [mP10i0j0, rq0t0, rq1t0]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i0j1` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i0j1 (s u ν : ℝ) :
     mP10i0j1 s u ν = rq1t0 (-s - u) s ν * rq0t2 (-s - u) s ν := by
-  simp only [mP10i0j1, rq0t2, rq1t0]; ring
+  simp only [mP10i0j1, rq0t2, rq1t0]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i0j2` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i0j2 (s u ν : ℝ) :
     mP10i0j2 s u ν = rq1t0 (-s - u) s ν * rq0t4 (-s - u) s ν := by
-  simp only [mP10i0j2, rq0t4, rq1t0]; ring
+  simp only [mP10i0j2, rq0t4, rq1t0]; poly_rfl
 
 set_option maxRecDepth 100000 in
 /-- `mP10i0j3` is the product of its two factors. -/
 @[tmio M, powerlib_domain] theorem imP10i0j3 (s u ν : ℝ) :
     mP10i0j3 s u ν = rq1t0 (-s - u) s ν * rq0t6 (-s - u) s ν := by
-  simp only [mP10i0j3, rq0t6, rq1t0]; ring
+  simp only [mP10i0j3, rq0t6, rq1t0]; poly_rfl
 
 end powerlib.Synchronous.OneAxisFieldPumped.HarmTwoSign
